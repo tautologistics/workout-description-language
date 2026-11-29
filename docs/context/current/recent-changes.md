@@ -2,6 +2,8 @@
 
 ## Changes
 
+- **2026-11-29: the `wdl-author` review closed, and movement-set items decided.** Chris answered every open guess in `docs/agent-skills.md`: all stand as built, and the three tool defects found while building the skill are queued as W1 (`fmt` drops a rest range), W2 (the spec's `- Bike easy` example) and W3 (`wdl check` reports unregistered movements). Movement sets: each item is a WDL cue-line fragment ([DEC-030](../topics/settled-decisions.md#dec-030-a-movement-sets-items-are-wdl-cue-line-fragments), correcting DEC-027), queued as MS1. Also queued F1 (formatting levels for `wdl fmt` and the builder's Canonicalise), raised by Chris. Docs only.
+
 - **2026-11-21: superuser email scrubbed from tracked files; rate limiting on.** The repo is public, so the superuser's login email is now `<superuser-email>` in the docs, `you@example.com` in the env examples and `chris@example.com` in the mock-only `fixtures/users.json`. Chris turned on PocketBase's built-in rate limiting, a partial mitigation for SEC-5. History not rewritten (Chris's earlier call).
 
 - **2026-11-21: SEC-2, SEC-3, SEC-4, SEC-6 and SEC-7 deployed.** Chris ran `make deploy:db`, which copied `1757800000_guard_ownership_rules.js` and made the first `pb_hooks/` sync (the directory didn't exist on the box before), then `make deploy:unit`, which installed the `--origins` unit. Both restarts were healthy. There was no production write probe, by design. Only SEC-5 (the DreamHost firewall ticket) is still open from the 2026-11-21 audit.

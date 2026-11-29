@@ -116,13 +116,13 @@ Chris asked for this to be built without stopping to ask questions, with every
 guess recorded for review. Each item gives the guess that was built, so a
 different answer is a known change rather than an archaeology exercise.
 Strike through and annotate each one when it's decided, rather than
-deleting it. **Decided 2026-11-21: #3, #5, #7, #11.** The rest are still
-guesses.
+deleting it. **Decided 2026-11-21: #3, #5, #7, #11. Every remaining item was decided
+2026-11-29**: the guesses stand as built, and #14–#16 are queued as W1–W3.
 
 ### Packaging and discovery
 
-1. **Skill name `wdl-author`.** Alternatives: `wdl-workout`, `write-workout`.
-   It's short, and leaves room for siblings (`wdl-review`, `wdl-convert`).
+1. ~~**Skill name `wdl-author`.**~~ Alternatives: `wdl-workout`, `write-workout`.
+   It's short, and leaves room for siblings (`wdl-review`, `wdl-convert`). **Decided 2026-11-29 (Chris): keep as built.**
 2. ~~**The real files live in `.agents/skills/`, and `.claude/skills/` is a
    symlink.**~~ **Verified 2026-11-21:** Claude Code follows the symlink.
 3. ~~**"A discoverable set of skills, optionally loaded from a source."**~~
@@ -131,37 +131,37 @@ guesses.
    mirror `tautologistics/workout-description-language`. An installed copy
    finds the spec and tools locally first, then falls back to a cached clone
    of that mirror. Built; see "## Installing from outside this repo".
-4. **A plain chat window (ChatGPT web, claude.ai) gets no automatic
-   discovery.** The skill degrades gracefully if it's pasted in, but nothing
+4. ~~**A plain chat window (ChatGPT web, claude.ai) gets no automatic
+   discovery.**~~ The skill degrades gracefully if it's pasted in, but nothing
    publishes it there. **Question:** does that matter, or is "agents working in
-   a checkout of this repo" the real audience?
+   a checkout of this repo" the real audience? **Decided 2026-11-29 (Chris):** the audience is agents with the skill available, in a checkout of this repo or installed through the marketplace or `npx skills`. Pasting it into a chat still works, but nothing is published for chat apps.
 
 ### Behavior
 
 5. ~~**It drafts first and asks later.**~~ **Decided 2026-11-21 (Chris):
    draft first.** It makes coaching calls on anything unstated and lists them
    under *Assumptions*.
-6. **Loads when the athlete is unknown:** prefer RPE, `% 1RM`,
+6. ~~**Loads when the athlete is unknown:**~~ prefer RPE, `% 1RM`,
    `heavy`/`moderate`/`light`, or an rx split over a made-up absolute number.
    **Question:** would you rather it default to your own numbers? That would
-   mean an athlete profile the skill can read, which doesn't exist yet.
+   mean an athlete profile the skill can read, which doesn't exist yet. **Decided 2026-11-29 (Chris): keep as built.** No athlete profile.
 7. ~~**Where a finished workout goes.**~~ **Decided 2026-11-21 (Chris):**
    print it as a raw text block, or ask where to save it. As built, it always
    prints, then asks whether and where to save, suggesting a filename but
    never a location. It writes into `examples/workouts/` (which feeds the
    hosted DB) only when told to in so many words.
-8. **Default equipment:** a standard gym. Default units: whatever the request
-   uses, otherwise lb (the language's own unitless-load default).
-9. **Movement names that aren't in the registry** are kept and flagged, with a
+8. ~~**Default equipment:**~~ a standard gym. Default units: whatever the request
+   uses, otherwise lb (the language's own unitless-load default). **Decided 2026-11-29 (Chris): keep as built.**
+9. ~~**Movement names that aren't in the registry**~~ are kept and flagged, with a
    suggestion to add them. The skill doesn't edit `registry/movements.json`
-   itself (it's the hand-curated layer).
+   itself (it's the hand-curated layer). **Decided 2026-11-29 (Chris): keep as built.**
 
 ### Gap reports
 
-10. **What counts as a gap:** anything *held* (unread text carrying meaning),
+10. ~~**What counts as a gap:**~~ anything *held* (unread text carrying meaning),
     *approximated*, *verbose* (repetition no coach would write) or
     *inexpressible*. A pure human cue in a `note:` or `//` comment is **not** a
-    gap. A missing registry movement is **not** a syntax gap.
+    gap. A missing registry movement is **not** a syntax gap. **Decided 2026-11-29 (Chris): keep as built.**
 11. ~~**Where reports go.**~~ **Decided 2026-11-21 (Chris):** add them to
     the task queue, marked as raised from a real workout. *As built (an
     interpretation, so worth a glance):* the detailed report still goes in
@@ -171,28 +171,27 @@ guesses.
     or a test gets a report but no queue entry. As of 2026-11-21 the queue
     holds B1 (an unread score primary passes `wdl check` silently) and G1 (a
     tonnage score with unscored steps), both from "Gross Tonnage". G2 was
-    considered and not queued (Chris: a comment covers that case). If you'd rather drop
-    the separate reports and put everything in the queue entry, that's a small
-    change to the skill's step 6.
-12. **Reports propose but don't decide.** Each one carries 1–3 candidate
-    notations. The skill never edits the spec or grammar.
-13. **One seed report** was written from the skill's own dry run:
+    considered and not queued (Chris: a comment covers that case). **Confirmed 2026-11-29 (Chris):** keep both, the detailed report and the
+    short queue entry linking to it.
+12. ~~**Reports propose but don't decide.**~~ Each one carries 1–3 candidate
+    notations. The skill never edits the spec or grammar. **Decided 2026-11-29 (Chris): keep as built.**
+13. ~~**One seed report**~~ was written from the skill's own dry run:
     [per-round change beyond reps](syntax-gaps/2026-11-19-per-round-change-beyond-reps.md).
     *Update 2026-11-21:* "Gross Tonnage" brushed against the same shortfall,
     but Chris ruled a comment acceptable there, so it stays unqueued in the
-    inbox until a real case needs it.
+    inbox until a real case needs it. **Superseded 2026-11-29:** Chris queued it as **G2 (reopened)** in `docs/context/tasks/current.md` after `-N each round` landed.
 
 ### Things found along the way (not decided, not fixed)
 
-14. **`wdl fmt` loses a rest range.** `rest 2-3min` is reported as an error
+14. ~~**`wdl fmt` loses a rest range.**~~ `rest 2-3min` is reported as an error
     (`unreadable rest duration`), but `fmt` then writes a bare `rest`, which
     means *unbounded*. Text is lost and the meaning flips. This looks like the
     same class of bug as the closed "spelled-out rest duration" debt. Worth a
-    queue item.
-15. **The spec's own `- Bike easy` example (§4)** puts `easy` into the movement
+    queue item. **Queued 2026-11-29 (Chris) as W1**, a bug: `fmt` must never drop text. Whether a rest range should be read is a separate syntax question.
+15. ~~**The spec's own `- Bike easy` example (§4)**~~ puts `easy` into the movement
     name, so it resolves to nothing in the registry. Either the example should
     change (`- Bike, note: "easy"`), or a trailing intensity word should be
-    read.
-16. **`wdl check` doesn't report unregistered movements.** The skill works
+    read. **Queued 2026-11-29 (Chris) as W2:** fix the example; don't read a trailing intensity word.
+16. ~~**`wdl check` doesn't report unregistered movements.**~~ The skill works
     around it with `scripts/check-movements.ts`. **Question:** should this
-    become a `note` in `wdl check` itself? Then the helper script could go.
+    become a `note` in `wdl check` itself? Then the helper script could go. **Queued 2026-11-29 (Chris) as W3:** yes, a `note` in `wdl check`; retire `scripts/check-movements.ts` once it lands.

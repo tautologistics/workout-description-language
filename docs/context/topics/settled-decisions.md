@@ -1798,7 +1798,9 @@ admin "＋ new term" row in the token-input picker.*
   not the guard.
 
 ### DEC-027 Movement sets are a PocketBase collection on the workouts pattern; `localStorage['wdl.sets']` is retired
-*Status: active. Settled 2026-09-02 with the movement-sets database epic (S0) —
+*Status: active, with the `movements` shape corrected 2026-11-29 by
+[DEC-030](#dec-030-a-movement-sets-items-are-wdl-cue-line-fragments) (items are WDL
+cue-line fragments, not ids). Settled 2026-09-02 with the movement-sets database epic (S0) —
 the design task that opens tasks S0–S4. Mirrors
 [DEC-021](#dec-021-an-accounts-handle-is-the-id-namespace-forced-onto-every-workout-on-save-workoutswdlid-mirrors-it)
 for workouts and
@@ -2233,6 +2235,45 @@ future trash view, is deferred work that view needs anyway.
   list / view rules and rebuilds three unique indexes as partial. All three are
   schema / config and share one real-binary up / down verification (the M1 / M2
   / G1 method).
+
+### DEC-030 A movement set's items are WDL cue-line fragments
+*Status: active. Settled 2026-11-29 by Chris, closing the movement-sets "per-movement
+count / weight / modifiers" question raised 2026-09-10 (see
+[../tasks/current.md](../tasks/current.md), MS1). Corrects
+[DEC-027](#dec-027-movement-sets-are-a-pocketbase-collection-on-the-workouts-pattern-localstoragewdlsets-is-retired)'s
+"`movements` stays an ordered id array end to end". No code shipped with the
+decision.*
+
+- **Shape.** `movement_sets.movements` stays an ordered JSON array of strings,
+  but each string is now **one WDL cue line without its leading `- `**:
+  `"10 Back Squat @ 100kg"`, `"400m Run"`, or a bare `"Back Squat"`. A set is
+  a reusable chunk of a workout, not just a shortlist of movements.
+- **Why fragments, not objects.** The at-rest format must read on a
+  whiteboard, and that is a hard constraint. A fragment is already WDL, so the
+  stored set reads like the workouts it feeds, and `↧` "to outline" becomes
+  "prefix `- ` and indent". The rejected alternatives: an array of
+  `{id, quantity, load, modifiers}` objects (easiest to edit field by field,
+  but the stored form isn't WDL) and index-aligned parallel arrays (fragile:
+  four arrays kept in lockstep).
+- **Reading a fragment.** The builder finds the movement by parsing the
+  fragment with the core parser and resolving its name through the registry,
+  the same path a workout's cue lines take. The palette, reorder and
+  "in this set" filters use that resolved id.
+- **A fragment that doesn't parse or resolve** is kept as typed and flagged on
+  the set card, never dropped or rewritten. Same rule as everywhere else:
+  held, not silently lost.
+- **Back-compat.** Existing rows hold registry ids (`"back-squat"`). A read-time
+  normaliser treats an entry that is exactly a registry id as the bare cue for
+  that movement's title. The `movement-sets.json` Export/Import carrier and
+  its bare `{name: [ids]}` path keep reading for the same reason.
+- **Still open, for MS1 to settle:** whether the set card edits a fragment as
+  free text or through count / load fields that write the text; whether
+  normalised legacy rows are rewritten on next save; the carrier format's
+  version bump.
+
+**Correction to DEC-027 (2026-11-29).** DEC-027's "`movements` — json; an
+**ordered** array of movement ids" is superseded by the shape above. The
+collection, its rules and `setId` are unchanged.
 
 What was *tried* and turned out wrong is in
 [lessons-learned.md](lessons-learned.md); what is not built on purpose is in

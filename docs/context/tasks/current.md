@@ -9,7 +9,13 @@ task named. When one lands, move it into `completed.md` and update
 
 ## Open
 
-**PENDING REVIEW (needs Chris), 2026-11-19: the `wdl-author` agent skill.** *Partly answered 2026-11-21: #3, #5, #7 and #11 are decided (see that doc); the rest stand.* Built without stopping for questions, at Chris's request; every guess is listed in [docs/agent-skills.md](../../agent-skills.md) "## Guesses made while building it, and open questions" (16 items). Three of them are self-contained defects worth their own queue items once Chris confirms: `wdl fmt` rewrites an unreadable `rest 2-3min` to a bare, unbounded `rest` (#14); the spec's `- Bike easy` example puts `easy` into the movement name (#15); `wdl check` does not report unregistered movements (#16).
+**~~PENDING REVIEW~~ REVIEWED 2026-11-29: the `wdl-author` agent skill.** Chris went through every remaining guess in [docs/agent-skills.md](../../agent-skills.md) "## Guesses made while building it, and open questions": all of them stand as built (#1, #4, #6, #8–#10, #12, and #11's report-plus-queue-entry split confirmed), #13 is superseded by G2 (reopened), and the three defects found along the way are queued below as W1–W3. *Previously (2026-11-19, partly answered 2026-11-21): pending review, 16 guesses open.*
+
+Three tool defects found while building the skill, queued by Chris 2026-11-29. Each is self-contained and needs no further decision. Do them after B1:
+
+- **W1 (bug): `wdl fmt` turns an unreadable `rest 2-3min` into a bare `rest`.** `wdl check` reports `unreadable rest duration`, but `fmt` then writes `rest`, which means *unbounded* rest: text is lost and the meaning flips. Same class as the closed "spelled-out rest duration" debt in [../topics/known-debts.md](../topics/known-debts.md). Fix: `fmt` must round-trip the original text of a rest it can't read (never emit something that means something else). Whether `rest 2-3min` should become readable syntax is a separate syntax question, out of scope here. Add a `fmt` test with the range. (Skill review #14.)
+- **W2 (docs): the spec's `- Bike easy` example (§4) folds `easy` into the movement name.** It resolves to no registry movement. Chris's call: fix the example (`- Bike, note: "easy"` or `- Bike @ easy pace`, whichever §4 is illustrating), don't teach the parser a trailing intensity word. Check the grammar docs and any test fixture that copies the example. (Skill review #15.)
+- **W3: `wdl check` should report unregistered movements, at `note` severity.** Today only the skill's `scripts/check-movements.ts` resolves names against the registry (`canonicalRegistry().resolve()` from `packages/core/node.ts`), so `wdl check` passes a typo'd movement silently. Add a note for a movement that doesn't resolve (and decide whether an ambiguous match is a note too), keeping `packages/core`'s browser-safe entry free of the Node-only registry loader. Once it lands, retire the helper script and update `.agents/skills/wdl-author/SKILL.md` step 4 and `references/known-gaps.md` to use `wdl check` alone. (Skill review #16.)
 
 The deployment epic (items 18–20) **landed 2026-08-30** and the **builder
 layout redesign** — direction **C (Document + margin)**, the ten-stage chain
@@ -201,6 +207,16 @@ self-contained defect from
 [../topics/known-debts.md](../topics/known-debts.md) or one found by driving the
 builder ([../topics/builder-ux.md](../topics/builder-ux.md)).
 
+**F1: formatting levels for `wdl fmt` and the builder's *Canonicalise*.** Raised by Chris, 2026-11-29. Not yet broken down or prioritised against B1 / W1–W3 / MS1; needs a short design pass first.
+
+Today there is one formatter and it is all-or-nothing: `wdl fmt` and the builder's **Canonicalise** button (`apps/builder/index.html` `#canon`) both rewrite to full canonical form. That wipes out choices Chris makes on purpose: where comments sit and in what order, and extra blank lines used to group things. He finds the default too opinionated and strict for hand-written work. The ask is to choose how much the formatter touches, from the command line and in the UI:
+
+- **Basic / light:** cleanup only. Strip trailing whitespace, collapse doubled spaces, fix small mechanical things. Comments, their order and placement, and blank lines are left exactly where they are.
+- **Strict:** today's full canonical form. It stays the default for the corpus, which is held to "every file equals `wdl fmt` of itself" (DEC-019's corpus note in [../topics/settled-decisions.md](../topics/settled-decisions.md)); `make` checks and the generators keep using it.
+- **Or named classes of rule** that can be switched on and off individually (whitespace, blank lines, comment placement, spelling/pluralisation, units such as DEC-022's `@ 95` → `@ 95lb`, punctuation), with basic and strict as presets.
+
+Design questions to settle first: levels vs. individual classes vs. both (presets over classes); the CLI shape (`--level basic|strict`, or `--only` / `--skip <class>`); where the builder exposes the choice (a split button or menu on Canonicalise, remembered per viewer); whether a light pass can be a text-level pass over source lines rather than a regenerate from the AST, which is what lets comments and blank lines survive (DEC-005: "the text is the document … canonicalising is a button, never a side effect"); and making sure no level ever changes what a workout *means* (W1 is the cautionary case).
+
 ## Syntax gaps raised from real workouts
 
 Shortfalls found when a real workout (something someone actually wanted to
@@ -268,7 +284,7 @@ and grammar, record it in `settled-decisions.md` (or
   `every 90s for 12min:` counts as. Add a timeline test beside
   `resolves -N each round, counting down`.
 
-## Movement-sets editing — two bug fixes landed, one model question pending Chris
+## Movement-sets editing — two bug fixes landed; the model question decided 2026-11-29 (DEC-030, task MS1)
 
 *Raised by Chris 2026-09-10 while driving the movement-sets feature (S0–S4).
 Two concrete bugs were fixed and landed `4501c6c` (2026-09-10); the third item is
@@ -305,7 +321,21 @@ only, `make test` 2064/2064 unchanged:**
   composing" and Esc still works. Rename (`✎` prompt) / reorder / remove /
   delete / `↧`-to-outline all re-confirmed by driving the app.
 
-### PENDING DECISION (needs Chris) — should a movement set carry per-movement count / weight / modifiers?
+### ~~PENDING DECISION~~ DECIDED 2026-11-29 — a movement set's items are WDL cue fragments (DEC-030)
+
+**Decided by Chris, 2026-11-29: option 3, raw WDL cue-line fragments**
+([DEC-030](../topics/settled-decisions.md#dec-030-a-movement-sets-items-are-wdl-cue-line-fragments)).
+Each entry in `movement_sets.movements` is the text of one cue line without its
+leading `- `: `"10 Back Squat @ 100kg"`, or a bare `"Back Squat"` for the
+default cue. The deciding reason is the hard constraint: what's stored should
+read on a whiteboard like everything else at rest. **Now an implementation
+task, MS1**, dispatchable as-is: the blast radius and back-compat constraint
+below still describe the work; DEC-030 sets the contract (legacy id strings
+normalised at read time, fragments parsed with the core parser to find the
+movement, a malformed fragment kept and flagged, not dropped). *The question as
+it stood before the decision is kept below.*
+
+#### The question as posed (2026-09-10)
 
 Chris, 2026-09-10: *"I can't edit — it's just a set of exercises. I was
 imagining sets to be building blocks of a workout, where it would include
@@ -364,7 +394,7 @@ sidecar arrays = no per-movement data).
 (array-of-objects) if the set stays a structured builder artifact; option 3
 (raw fragments) if Chris wants the set itself to read on a whiteboard like
 everything else at rest. Option 2 is not recommended (lockstep-array fragility).
-**Do not implement until Chris rules.**
+**Do not implement until Chris rules.** *(Chris ruled 2026-11-29: option 3. See DEC-030 and MS1 above.)*
 
 Also queued / deferred, unchanged:
 - the **flat 129-row palette browse UX** — deferred pending the curation sweep

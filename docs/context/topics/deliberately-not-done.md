@@ -49,6 +49,10 @@ has a reason it is not one here. Check this before proposing one of them.
 - **A file format for palette "sets".** A working preference, not something a
   workout depends on. `localStorage` until it earns more.
 
+  **Further reopened 2026-11-29.** Chris decided a set's items are WDL cue-line
+  fragments ([DEC-030](settled-decisions.md#dec-030-a-movement-sets-items-are-wdl-cue-line-fragments)),
+  so a set is now a reusable piece of a workout, not only a working preference.
+
   **Corrected 2026-08-28.** Half of this still holds and half was given up. When
   hand-composed movement sets landed (a repertoire you *author from*, not just a
   frozen query — see [topics/builder-ux.md](builder-ux.md) under "## Movements"),
