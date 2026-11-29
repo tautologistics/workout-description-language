@@ -396,7 +396,20 @@ bundles (noted inline), but nothing requires bundling them.
 
 ### SEC-1 (Critical, do first) — `users` collection: version-control its rules and lock the `admin`/`org` fields
 
-**DEPLOYED 2026-11-21:** Chris ran `make deploy:db`, and PocketBase restarted healthy, which applies pending migrations. The admin-UI rule check (users → API Rules) is Chris's to eyeball; there was no production write probe, by design. *Previously: landed 2026-11-21, awaiting `make deploy:db`.* The migration is
+**CHECK CLOSED 2026-11-29 (Chris, admin UI):** all five `users` API rules match
+`1757600000_lock_users_rules.js` exactly (screenshot); the Manage rule is
+superusers-only or empty; `admin` is ticked only on intended accounts and `org`
+only on `crossfit` / `hyrox` / `tabata`, so no sign the earlier hole was used.
+
+**STILL OPEN — the box snapshot (step 1 below). Correction 2026-11-29: do not
+commit `1788125462_updated_users.js` as-is.** Migrations run in filename order
+and `1788125462` sorts after every repo migration (`1757…`), so on a fresh
+`pb_data` it would run last and could overwrite the SEC-1 rules. Read the file
+first (check it for secrets), then carry over only what the repo lacks, in a
+form that cannot override the lock, verified on a throwaway instance. The file
+has not been read yet.
+
+**DEPLOYED 2026-11-21:** Chris ran `make deploy:db`, and PocketBase restarted healthy, which applies pending migrations. The admin-UI rule check (users → API Rules) is Chris's to eyeball (done, above); there was no production write probe, by design. *Previously: landed 2026-11-21, awaiting `make deploy:db`.* The migration is
 `deploy/pocketbase/pb_migrations/1757600000_lock_users_rules.js`. It was
 verified locally on v0.40.1: both exploits reproduced on stock rules and
 blocked after `up`, and up/down/up is clean (details in the header). The

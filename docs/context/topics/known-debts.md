@@ -51,6 +51,9 @@ call. The one fix that did land already (H-2, `filter=` injection in
   *Touches: `deploy/pocketbase/pb_migrations/` (a new migration),
   `deploy/README.md` §7a. DEC-020 / DEC-025 / DEC-028 assume admin is not
   self-assignable.*
+  **2026-11-29:** rules verified on the box. Only the box snapshot is still out
+  of the repo, and it must not be committed as-is (SEC-1 in
+  [../tasks/current.md](../tasks/current.md)).
 
 - **HIGH — namespace keys (`wdlId` / `setId` / `goalId`) are client-forced
   only.** **→ SEC-2.** **Fixed and deployed 2026-11-21** (`make deploy:db`, then `make deploy:unit` for SEC-7; healthy restarts). *Earlier the same day: landed, not yet deployed:* `deploy/pocketbase/pb_hooks/wdl_guards.pb.js`. The `<owner-handle>:<slug>` rule (DEC-021 / DEC-027 / DEC-028) is

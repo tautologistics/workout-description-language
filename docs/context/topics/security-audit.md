@@ -161,6 +161,11 @@ settled decision the finding bears on.
   disable password auth on `users`. Earlier status: unfixed, because of the
   blast radius (auth collection, migration re-apply on prod). Filed in
   [known-debts.md](known-debts.md). Reported to Chris.
+  **Verified on the box 2026-11-29 (Chris, admin UI):** the five rules match the
+  migration, the Manage rule is superusers-only or empty, and `admin` / `org`
+  are set only on intended accounts. **Correction, same day:** the snapshot
+  must not be committed as-is; its filename sorts after the lock migration (see
+  SEC-1 in [../tasks/current.md](../tasks/current.md)).
 
 ### H-1 — Namespace keys (`wdlId` / `setId` / `goalId`) are client-forced only; a raw API client can spoof another org's namespace
 
