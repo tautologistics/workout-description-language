@@ -24,3 +24,6 @@ fixtures/equipment.local.json
 fixtures/patterns.local.json
 fixtures/movement-sets.local.json
 fixtures/goals.local.json
+
+# Locally built binaries (e.g. the Pake-wrapped WEX.dmg); not versioned for now.
+binaries/
