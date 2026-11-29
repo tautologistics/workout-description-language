@@ -429,6 +429,9 @@ PocketBase half: admin UI → *Collections → `users` → Options → OAuth2* �
 **Google**, paste client ID + secret, Save. Back up id/secret in
 `deploy/pocketbase/pocketbase.env` (mode `600`) and the password manager.
 
+`users` is OAuth2 only (`1788200000_users_oauth_only.js`): leave **Identity/Password**
+off. New accounts can be created only by the OAuth2 flow (or a superuser).
+
 Verify:
 
 ```sh

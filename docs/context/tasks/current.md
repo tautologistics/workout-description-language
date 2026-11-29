@@ -431,6 +431,17 @@ bundles (noted inline), but nothing requires bundling them.
 superusers-only or empty; `admin` is ticked only on intended accounts and `org`
 only on `crossfit` / `hyrox` / `tabata`, so no sign the earlier hole was used.
 
+**Follow-up 2026-11-29, awaiting `make deploy:db`: `users` is OAuth only**
+(`1788200000_users_oauth_only.js`). Password sign-up never proved control of the
+email, so password auth is off and the create rule also requires
+`@request.context = "oauth2"`. The email/password loaders now default to
+`_superusers`. Tested on a throwaway v0.40.1 with a fake OAuth2 provider: new
+and returning OAuth sign-ins work; anonymous and signed-in direct creates get
+400; password sign-in gets 403; superuser sign-in still works. **After deploy,
+Chris checks that a Google account new to the site can sign up.** Accounts
+created before this are untouched. This settles the password-auth question
+left open below.
+
 **SEC-1 FULLY CLOSED 2026-11-29.** The box snapshot is committed unchanged in
 code, under its own filename. It sets only `oauth2.enabled`. Verified on a
 throwaway v0.40.1 instance: all fourteen migrations apply to a fresh database

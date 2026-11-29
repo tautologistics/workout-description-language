@@ -312,3 +312,9 @@ Binary and data discarded.
   in the admin UI, not by this file. Checked on a throwaway v0.40.1 instance:
   applies last on a fresh `pb_data`, the `users` rules survive, `down 1` / `up`
   is clean.
+
+- `1788200000_users_oauth_only.js` — `users` signs in through OAuth2 only:
+  password auth off, and the create rule also requires
+  `@request.context = "oauth2"`. `_superusers` is unaffected. Checked on a
+  throwaway v0.40.1 instance with a fake OAuth2 provider, including `down 1` /
+  `up`. Real Google sign-up is checked by hand after deploy.

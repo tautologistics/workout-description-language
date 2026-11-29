@@ -27,8 +27,8 @@
  *   - `WDL_PB_ADMIN_TOKEN` — a token, used as-is; or
  *   - `WDL_PB_ADMIN_EMAIL` + `WDL_PB_ADMIN_PASSWORD` — exchanged at
  *     `POST /api/collections/<c>/auth-with-password` where `<c>` is
- *     `WDL_PB_ADMIN_COLLECTION` (default `users`; the row must have `admin:
- *     true` — `deploy/README.md` §7a — or be a `_superusers` row).
+ *     `WDL_PB_ADMIN_COLLECTION` (default `_superusers`;
+ *     `users` has no password sign-in).
  *   - Neither set → the dev-mock OAuth stub is tried (`make serve` accepts it);
  *     against a real PocketBase that fails and the script explains what to set.
  *
@@ -125,7 +125,7 @@ async function authenticate() {
   const email = process.env.WDL_PB_ADMIN_EMAIL;
   const password = process.env.WDL_PB_ADMIN_PASSWORD;
   if (email && password) {
-    const coll = process.env.WDL_PB_ADMIN_COLLECTION || 'users';
+    const coll = process.env.WDL_PB_ADMIN_COLLECTION || '_superusers';
     const out = await send('POST', `${BASE}/api/collections/${coll}/auth-with-password`, null, {
       identity: email,
       password,
@@ -151,7 +151,7 @@ async function authenticate() {
     throw new Error(
       'writing to a real PocketBase needs admin credentials.\n' +
       '  set WDL_PB_ADMIN_TOKEN, or WDL_PB_ADMIN_EMAIL + WDL_PB_ADMIN_PASSWORD\n' +
-      "  (optionally WDL_PB_ADMIN_COLLECTION, default 'users' — the row needs admin: true, deploy/README.md §7a).\n" +
+      "  (optionally WDL_PB_ADMIN_COLLECTION, default '_superusers').\n" +
       `  target: ${BASE}  (override with --api <base> or WDL_PB_URL)`,
     );
   }

@@ -169,6 +169,8 @@ settled decision the finding bears on.
   **Later that day:** that warning was wrong. The file sets only
   `oauth2.enabled`; it is committed, and the rules survive it on a fresh
   database (tested).
+  **Password auth on `users`, decided the same day:** disabled, with direct
+  creates refused, by `1788200000_users_oauth_only.js` (not yet deployed).
 
 ### H-1 — Namespace keys (`wdlId` / `setId` / `goalId`) are client-forced only; a raw API client can spoof another org's namespace
 
