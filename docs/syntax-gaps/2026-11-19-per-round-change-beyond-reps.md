@@ -2,7 +2,7 @@
 
 - **Date:** 2026-11-19
 - **Classification:** held (the one-line form) / verbose (the workaround)
-- **Status:** open
+- **Status:** queued as G2 (Chris, 2026-11-29), in `docs/context/tasks/current.md`
 - **Related:** spec §8.1 ("Only a whole number of reps is read today"); skill
   `known-gaps.md` #1 and #2; the rest-range report isn't written yet (see
   `known-gaps.md` #3)
@@ -109,3 +109,5 @@ sequence:
   only the result knows about, and it directly changes a load-weighted score.
   **Chris ruled a comment acceptable for this case (2026-11-21), so it didn't
   get this report queued.** It still counts as evidence for the result side.
+- 2026-11-29: Chris queued it as G2 after `-N each round` landed (`1c8a876`),
+  reversing the 2026-11-21 "not queued".
