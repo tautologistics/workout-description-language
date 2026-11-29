@@ -431,7 +431,12 @@ bundles (noted inline), but nothing requires bundling them.
 superusers-only or empty; `admin` is ticked only on intended accounts and `org`
 only on `crossfit` / `hyrox` / `tabata`, so no sign the earlier hole was used.
 
-**Follow-up 2026-11-29, awaiting `make deploy:db`: `users` is OAuth only**
+**DEPLOYED AND VERIFIED 2026-11-29** (the follow-up below): Chris ran `make
+deploy:db`; the live `auth-methods` list shows password off and Google on. A
+Google account new to the site signed up (not admin, not org), changed its
+handle and signed out; Chris's own account then signed back in.
+
+*As written before the deploy:* **Follow-up 2026-11-29, awaiting `make deploy:db`: `users` is OAuth only**
 (`1788200000_users_oauth_only.js`). Password sign-up never proved control of the
 email, so password auth is off and the create rule also requires
 `@request.context = "oauth2"`. The email/password loaders now default to

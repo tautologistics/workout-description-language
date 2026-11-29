@@ -171,6 +171,7 @@ settled decision the finding bears on.
   database (tested).
   **Password auth on `users`, decided the same day:** disabled, with direct
   creates refused, by `1788200000_users_oauth_only.js` (not yet deployed).
+  **Deployed and verified the same day**, including a real new Google sign-up.
 
 ### H-1 — Namespace keys (`wdlId` / `setId` / `goalId`) are client-forced only; a raw API client can spoof another org's namespace
 
