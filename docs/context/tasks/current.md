@@ -1519,6 +1519,24 @@ what catches the resolver direction.*
 
 ## Loose bullets
 
+- **A count of 1 prints a plural name (`1 Jump Squats`, `1 Burpees`).**
+  Queued by Chris, 2026-11-29. Cosmetic: the reading is right, only the cue
+  text is wrong. Two places do it:
+  - **The timeline label.** `readAs()` in `packages/core/src/timeline.ts`
+    pluralizes when the count is over 1 and otherwise returns the name *as
+    written*, so a name the author wrote in the plural stays plural at a count
+    of 1. Seen in `8 rounds for time:` / `- 8 Jump Squats, -1 each round`,
+    where round 8 shows `1 Jump Squats`. It shows on the board's cue too.
+  - **The `step-rep-scheme` hint.** `perRoundHint()` in
+    `packages/core/src/validate.ts` writes the step's raw movement next to the
+    first count, so `- 1..8 Burpees` suggests `1 Burpees, +1 each round`.
+  The fix is to read a count of 1 as singular in both places (core already
+  folds plurals for matching — `fold()` / settled-decisions "Movement identity
+  survives spelling" — but a display singular is a different job from a
+  matching key). Check `wdl fmt` while you're there, since it pluralizes too
+  (known-debts has several pluralizer wrong turns). Add a timeline test for
+  round 8 of the `-1 each round` case.
+
 - **A full laterality curation sweep — Chris's manual step, not a coding task.**
   *Confirmed 2026-09-02: "that's a manual step that I need to do."* Run through
   the audit CSV (`make curation:sheet` → review in a spreadsheet →
