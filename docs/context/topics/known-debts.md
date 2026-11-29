@@ -53,7 +53,8 @@ call. The one fix that did land already (H-2, `filter=` injection in
   self-assignable.*
   **2026-11-29:** rules verified on the box. Only the box snapshot is still out
   of the repo, and it must not be committed as-is (SEC-1 in
-  [../tasks/current.md](../tasks/current.md)).
+  [../tasks/current.md](../tasks/current.md)). **Closed later that day:** the
+  snapshot is committed (it sets only `oauth2.enabled`; the warning was wrong).
 
 - **HIGH — namespace keys (`wdlId` / `setId` / `goalId`) are client-forced
   only.** **→ SEC-2.** **Fixed and deployed 2026-11-21** (`make deploy:db`, then `make deploy:unit` for SEC-7; healthy restarts). *Earlier the same day: landed, not yet deployed:* `deploy/pocketbase/pb_hooks/wdl_guards.pb.js`. The `<owner-handle>:<slug>` rule (DEC-021 / DEC-027 / DEC-028) is

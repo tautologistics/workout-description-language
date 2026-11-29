@@ -166,6 +166,9 @@ settled decision the finding bears on.
   are set only on intended accounts. **Correction, same day:** the snapshot
   must not be committed as-is; its filename sorts after the lock migration (see
   SEC-1 in [../tasks/current.md](../tasks/current.md)).
+  **Later that day:** that warning was wrong. The file sets only
+  `oauth2.enabled`; it is committed, and the rules survive it on a fresh
+  database (tested).
 
 ### H-1 — Namespace keys (`wdlId` / `setId` / `goalId`) are client-forced only; a raw API client can spoof another org's namespace
 

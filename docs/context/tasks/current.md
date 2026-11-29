@@ -401,7 +401,16 @@ bundles (noted inline), but nothing requires bundling them.
 superusers-only or empty; `admin` is ticked only on intended accounts and `org`
 only on `crossfit` / `hyrox` / `tabata`, so no sign the earlier hole was used.
 
-**STILL OPEN — the box snapshot (step 1 below). Correction 2026-11-29: do not
+**SEC-1 FULLY CLOSED 2026-11-29.** The box snapshot is committed unchanged in
+code, under its own filename. It sets only `oauth2.enabled`. Verified on a
+throwaway v0.40.1 instance: all fourteen migrations apply to a fresh database
+with it last, the five rules survive, `down 1` / `up` is clean, and an anonymous
+create with `admin: true` gets 400 (a plain one 200). So the warning in the next
+paragraph was **wrong**; it was written before the file had been read, and is
+kept as the record. Not part of closing this: disabling password auth on
+`users`, still a separate undecided question.
+
+*Superseded the same day:* **STILL OPEN — the box snapshot (step 1 below). Correction 2026-11-29: do not
 commit `1788125462_updated_users.js` as-is.** Migrations run in filename order
 and `1788125462` sorts after every repo migration (`1757…`), so on a fresh
 `pb_data` it would run last and could overwrite the SEC-1 rules. Read the file

@@ -305,3 +305,10 @@ probes passed. Those probes check:
 - `migrate down 1` restoring the old rules, and a re-`up` reapplying them
 
 Binary and data discarded.
+
+- `1788125462_updated_users.js` — written by PocketBase's automigrate on the box,
+  committed 2026-11-29. Sets only `oauth2.enabled` on `users`; no API rule. Keep
+  the filename (already applied there). The Google client id and secret are set
+  in the admin UI, not by this file. Checked on a throwaway v0.40.1 instance:
+  applies last on a fresh `pb_data`, the `users` rules survive, `down 1` / `up`
+  is clean.

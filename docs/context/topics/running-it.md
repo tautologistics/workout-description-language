@@ -433,7 +433,8 @@ detail — the MIME finding (`.ohm`/`.wdlg` land as `text/plain`, and are
   are applied on the box as of 2026-09-06** (verified by hitting the live API).
   The box also holds an admin-UI-generated snapshot migration
   (`1788125462_updated_users.js`) that is not in the repo — expected, `make
-  deploy:db` uses no `--delete`. *Corrected over time: this bullet has said "six"
+  deploy:db` uses no `--delete`. *Since 2026-11-29 that file is in the repo; it
+  only enables OAuth2 on `users`.* *Corrected over time: this bullet has said "six"
   (through 2026-09-02, V6 `1757100000_create_vocab.js`), then implicitly "eight"
   (S1 `1757200000_create_movement_sets.js` + G1 `1757300000_create_goals.js`,
   2026-09-03), then "nine" (G4's `1757400000_harden_goals_rules.js`); D6
