@@ -1003,6 +1003,10 @@ marks the ones worth a top-level pointer.
 ### DEC-016 A hosted instance with PocketBase for auth and storage
 *Status: active. Settled 2026-08-30, opening queue items 18–20.*
 
+*The name, recorded 2026-11-29 from Chris:* **WEX** is **Workout EXchange**, the
+hosted site at `wex.androidempathy.com`. **WDL** (Workout Definition Language)
+is the format; WEX is the hosted place built on it.
+
 - **The apps get a public URL on Chris's DreamHost VPS, with PocketBase beside
   them for Google sign-in and saved/shared workouts.** Settled 2026-08-30. This
   reverses the *"Sharing, accounts, a platform"* Non-Goal, which
