@@ -3,18 +3,22 @@
 Things that are wrong, known to be wrong, and left that way for now. Check here
 when something looks odd before treating it as a discovery.
 
+
 ## Syntax defects found 2026-12-01
 
-- **`- Bike, note: "easy"` (no count) is an error.** *Found while fixing W2.* A
-  step with no quantity followed by `, note: "…"` is read as a block header
-  (`Bike, note:` "opens a block … Only `min`, `work` and `every` carry a body after
-  the colon"); `- 5min Bike, note: "easy"` and spec §10's `- 100 Wall Ball, note:
-  "…"` are fine. `wdl fmt` writes the line back unchanged. Workaround: give the
-  step a count, or use `@ easy pace` / a `//` comment. Unfixed; not queued.
-- **An indented `note: "…"` child line under a step is dropped by `wdl fmt`.**
-  `- Bike` then `note: "easy"` on the next line, indented: `check` is silent and
-  `fmt` removes the note. Text loss of the W1 class; not checked further. Unfixed;
-  not queued.
+- **`- Bike, note: "easy"` (no count) is an error.** A step with no quantity
+  followed by `, note: "…"` is read as a block header; `- 5min Bike, note: "easy"`
+  is fine. `wdl fmt` writes the line back unchanged. Workaround: give the step a
+  count, or use `@ easy pace` / a `//` comment. Unfixed; not queued.
+- ~~**An indented `note: "…"` child line under a step is dropped by `wdl fmt`.**~~
+  **Closed 2026-12-01 (DEC-038; `0913e0a`, re-applied on `claude/fmt-note-child`).**
+  Any indented line under a step was dropped, not only `note:`. Now held on
+  `Step.strayLines`, written back by `fmt`, and reported as an error per line.
+  *Original entry:* `- Bike` then `note: "easy"` indented: `check` silent, `fmt`
+  removed the note.
+- **Indented children under a `rest` line may be dropped the same way.** *Found
+  while fixing the step case; not checked.* `parseRest` takes the line, not its
+  children. Unfixed; not queued.
 
 - **Some registry titles do not survive a round trip through the parser.**
   *Found while building MS1 (2026-12-01).* The parser strips modifier words from

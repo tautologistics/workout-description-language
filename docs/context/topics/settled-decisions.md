@@ -2492,3 +2492,31 @@ What was *tried* and turned out wrong is in
   at each round's load. Tests: `per-round-units.test.ts`.
 - **Result side unchanged.** A load dropped mid-workout is still a quoted
   comment (Chris, 2026-11-21).
+
+### DEC-038 Lines indented under a step are held, written back, and reported as an error
+*Status: active. Settled 2026-12-01 (originally landed as `0913e0a`, which a later force-reset of `main` dropped; re-applied on `claude/fmt-note-child`). The number is kept as first recorded, so DEC-031 to DEC-037 are absent here: they belong to other lost work.*
+
+*Correction, 2026-12-04: DEC-031 to DEC-037 were recovered and applied beside this one, so the sentence above about their absence no longer holds.*
+
+- **The defect.** `- Bike` over an indented `note: "easy"`: `parseNode` read the
+  step line and never looked at `line.children`, so the whole subtree was dropped.
+  `check` said `ok`; `fmt` deleted it. Text the language cannot read vanishing
+  from the author's file. It was *any* indented line under a step (`garbage`, a
+  nested `- 3 Squat`), not only `note:`.
+- **No child note form exists.** Spec §11 puts a note after a comma, and a step
+  is not a container. Defining `note:` as a child line is a language change with
+  a second spelling for one thing, so it was **not** made; no human was
+  reachable, so this is the conservative reading. If wanted, it is a later spec
+  decision.
+- **Fix: held and reported.** `Step.strayLines?: string[]` keeps each child line
+  verbatim (indent relative to the step, own-line comments kept as `// …`),
+  `fmt` writes them back one level under the step, and every one is a parse
+  error ("indented under a step … put a note on the step line"). An error, not
+  a note: the author's intent (a note the athlete sees) is lost to every
+  consumer.
+- **Inert.** Held lines reach no cue, export or analysis, like `Step.unknown`.
+- **Not covered, left recorded.** `- Bike, note: "easy"` with no count is still
+  read as a block header. Indented children under a `rest` line are not checked
+  and may be dropped the same way (found here, not fixed).
+- Tests: `errors.test.ts`, "fmt keeps … indented under a step and reports it"
+  (fmt of the source equals the source). Spec §11.1.

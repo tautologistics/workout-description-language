@@ -4159,3 +4159,12 @@ as a bare cue — a core gap, listed in known-debts. Verified by driving the
 builder against `make serve` (edit, flag, reorder, remove, compose toggle on and
 off, drop, `↧`, export, v1 and bare imports). `make test` 2151/2151 (2123 + 28);
 no golden or registry file moved. Not deployed.
+
+**Defect: an indented `note: "…"` child under a step was dropped by `wdl fmt`. DONE
+2026-12-01 (`0913e0a`; re-applied on branch `claude/fmt-note-child` after `main` was
+force-reset).** `parseNode` never read a step's `line.children`, so any indented
+line under a step vanished, `check` clean. **Fix (DEC-038):** `Step.strayLines`
+holds them verbatim, `format.ts` writes them back under the step, `parse.ts`
+`holdStray` reports each as an error. A child `note:` was not made a language
+form. Spec §11.1. Tests in `errors.test.ts`. No golden or registry file moved.
+Not deployed.
