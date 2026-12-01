@@ -443,6 +443,27 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
 
   checkScorePrimary(w.score);
 
+  // `unscored` takes a step out of a score that adds steps up — tonnage, or a
+  // rep total (DEC-036). Against any other stated primary (`time`, `load`, …)
+  // it excludes nothing, and a flag that does nothing should not be silent.
+  // Only an *explicit* primary is judged: an implied one is the block's own.
+  const primary = w.score?.primary;
+  if (primary && !/^(tonnage|reps|rounds \+ reps)(\s+per round)?$/.test(primary.trim())) {
+    const eachStep = (nodes: Node[]) => {
+      for (const n of nodes) {
+        if (n.node === 'step') {
+          if (n.flags.includes('unscored')) {
+            add({ severity: 'note', code: 'unscored-no-effect', line: n.line,
+                  message: '`unscored` excludes a step from `tonnage` or a rep total; '
+                    + `\`score: ${primary}\` does not add steps up, so it changes nothing` });
+          }
+        } else if (n.node === 'block') eachStep(n.children);
+        else if (n.node === 'interrupt') eachStep(n.body);
+      }
+    };
+    eachStep(w.body);
+  }
+
   const top = w.score?.primary ?? '';
   if (/rounds/.test(top)) {
     // The open-ended block may be nested — `3 rounds: AMRAP 5min: … rest 5min`

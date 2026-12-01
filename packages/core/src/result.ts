@@ -412,6 +412,8 @@ export const READS: Record<string, (text: string) => boolean> = {
   load: (t) => parseTarget(t).kind === 'load',
   'max load': (t) => parseTarget(t).kind === 'load',
   complete: (t) => /^(yes|no|done|complete|dnf|scaled)$/i.test(t.trim()),
+  // A weight moved: a number, optionally with thousands commas and a mass unit.
+  tonnage: (t) => /^\d[\d,]*(\.\d+)?\s*(lb|lbs|kg|pood)?$/i.test(t.trim()),
 };
 
 /**

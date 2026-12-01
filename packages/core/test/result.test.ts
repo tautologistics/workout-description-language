@@ -313,3 +313,25 @@ describe('result: one spelling for the id', () => {
     eq(r.workout, undefined);
   });
 });
+
+describe('a tonnage result (G1, DEC-036)', () => {
+  const TON = (score: string) => `result: gross-tonnage
+date: 2026-12-01
+score: ${score}
+
+snapshot:
+  AMRAP 40min:
+    - 8 Deadlifts
+    - 8 Pull-Ups unscored
+  score: tonnage
+`;
+  it('reads a weight, with or without a unit and thousands commas', () => {
+    for (const s of ['41200', '41,200 lb', '18690kg', '1234.5 lbs']) {
+      eq(checkResult(parseResult(TON(s))).diagnostics.filter((d) => d.code === 'result-score-shape'), [], s);
+    }
+  });
+  it('warns on a score that is not a weight', () => {
+    eq(checkResult(parseResult(TON('7 + 23'))).diagnostics.filter((d) => d.code === 'result-score-shape').length, 1);
+    eq(checkResult(parseResult(TON('12:30'))).diagnostics.filter((d) => d.code === 'result-score-shape').length, 1);
+  });
+});

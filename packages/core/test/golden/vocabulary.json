@@ -3468,6 +3468,72 @@
   },
   "fixpoint": true
  },
+ "flags :: 10 Pull-Up unscored": {
+  "canonical": "for time:\n  - 10 Pull-Ups, unscored",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "flags": [
+        "unscored"
+       ],
+       "movement": "Pull-Up",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 10
+       }
+      }
+     ],
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "time",
+      "raw": "time"
+     },
+     "type": "sequence"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "flags :: 10 Pull-Up, unscored": {
+  "canonical": "for time:\n  - 10 Pull-Ups, unscored",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "flags": [
+        "unscored"
+       ],
+       "movement": "Pull-Up",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 10
+       }
+      }
+     ],
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "time",
+      "raw": "time"
+     },
+     "type": "sequence"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
  "right-to-left :: 5 Squat (both) each leg": {
   "canonical": "for time:\n  - 5 Squats (each leg)",
   "errors": [],

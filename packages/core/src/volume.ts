@@ -13,6 +13,7 @@
 
 import type { Timeline, TimelineItem, TimelineStep } from './timeline.ts';
 import { fold, depluralize } from './fold.ts';
+import { loadKilograms } from './units.ts';
 
 export interface MovementVolume {
   reps: number;
@@ -138,4 +139,83 @@ export function repsOf(v: Volume, movement: string): number {
     if (depluralize(fold(name)) === want) return m.reps;
   }
   return 0;
+}
+
+// --- tonnage (G1, DEC-036) --------------------------------------------------
+
+export interface Tonnage {
+  /** Σ reps × load over the scored steps, in kilograms (every load converted once). */
+  kg: number;
+  /** Scored rep steps that stated no kilogram-resolvable load, so added nothing. */
+  unloaded: string[];
+}
+
+/**
+ * What an AMRAP scored, as the athlete reports it: whole rounds, plus the
+ * rep-units done into the next one. The partial round is walked step by step
+ * in order, so it needs the timeline and not just the totals.
+ */
+export interface AmrapProgress { rounds: number; reps?: number }
+
+/**
+ * Total tonnage: reps × load, summed over every step not marked `unscored`.
+ *
+ * - **Loads are read as written**, converted to kilograms once. `2x24kg` is the
+ *   pair, 48kg (spec §3); a single `@ 50lb` is 50lb whatever `(both)` says,
+ *   because laterality is about limbs and doubling a bare load would be a guess.
+ * - **`unscored` adds nothing but still counts as work**: the step is performed,
+ *   paces the round, and in a partial AMRAP round it still takes its reps off
+ *   the count, so skipping the pull-ups cannot buy tonnage.
+ * - **Only fixed rep counts contribute.** Calories, distance and time have no
+ *   reps; a step with no kilogram load (a percentage, `heavy`, nothing) adds 0
+ *   and is listed in `unloaded` rather than invented.
+ * - **An open-ended block needs `amrap`** — the result's rounds + reps. Without
+ *   it an AMRAP / build / until-failure group contributes nothing.
+ */
+export function tonnage(t: Timeline, amrap?: AmrapProgress): Tonnage {
+  const out: Tonnage = { kg: 0, unloaded: [] };
+  const stepKg = (s: TimelineStep): number | undefined => {
+    for (const tg of s.targets) {
+      if (tg.kind === 'load') { const kg = loadKilograms(tg.load); if (kg !== undefined) return kg; }
+    }
+    return undefined;
+  };
+  // One pass over a step list, taking at most `budget` rep-units (Infinity = all).
+  // Returns the budget left, so a partial round can run across nested groups.
+  const walk = (item: TimelineItem, times: number, budget: number): number => {
+    if (item.kind === 'rest') return budget;
+    if (item.kind === 'step') {
+      const q = item.quantity;
+      const units = q.kind === 'reps' ? q.value : q.kind === 'calories' ? q.value : 0;
+      const take = Math.min(units * times, budget);
+      if (q.kind === 'reps' && !item.flags.includes('unscored')) {
+        const kg = stepKg(item);
+        if (kg === undefined) { if (!out.unloaded.includes(item.movement)) out.unloaded.push(item.movement); }
+        else out.kg += take * kg;
+      }
+      return budget - take;
+    }
+    let factor = times;
+    switch (item.type) {
+      case 'repeat': case 'attempts':
+        if (item.rounds === undefined) return budget;
+        factor = times * item.rounds; break;
+      case 'clock':
+        if (item.untilFailure || item.rounds === undefined) return budget;
+        factor = times * item.rounds; break;
+      case 'amrap': case 'build': {
+        if (!amrap) return budget;
+        let left = budget;
+        for (let r = 0; r < amrap.rounds; r++) for (const c of item.items) left = walk(c, times, left);
+        let part = amrap.reps ?? 0;
+        for (const c of item.items) part = walk(c, times, Math.min(part, left));
+        return left;
+      }
+    }
+    let left = budget;
+    for (const c of item.items) left = walk(c, factor, left);
+    return left;
+  };
+  walk(t.root, 1, Infinity);
+  return out;
 }

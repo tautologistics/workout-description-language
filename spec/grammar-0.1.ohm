@@ -355,7 +355,7 @@ WDL {
   teamWord = caseInsensitive<"shared"> | caseInsensitive<"synchronized">
            | caseInsensitive<"each">
   stepFlagWord = caseInsensitive<"unbroken"> | caseInsensitive<"building">
-               | caseInsensitive<"reversed">
+               | caseInsensitive<"reversed"> | caseInsensitive<"unscored">
 
   // ---------- comma-separated modifiers ----------
 

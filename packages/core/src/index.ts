@@ -24,7 +24,7 @@ export {
   type Result, type ResultLoad, type Instantiated, type ResultCheck,
 } from './result.ts';
 export { importZwo, zwoDurationSeconds } from './adapters/zwo.ts';
-export { volume, repsOf, atOrAbove, stepVolume, type Volume, type MovementVolume, type StepFilter } from './volume.ts';
+export { volume, tonnage, repsOf, atOrAbove, stepVolume, type Volume, type MovementVolume, type StepFilter, type Tonnage, type AmrapProgress } from './volume.ts';
 export {
   muscles, musclesFor, exposures, adjacent, within, muscleLoad,
   type Muscle, type Attribution, type AttributionOptions,

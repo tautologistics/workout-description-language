@@ -295,7 +295,7 @@ describe('validation: unread score primary (B1)', () => {
   const body = 'for time:\n  - 100 Burpee\n';
 
   it('notes a primary outside spec 9.1, in the unread-modifier wording', () => {
-    for (const p of ['tonnage', 'wibble']) {
+    for (const p of ['tonnge', 'wibble']) {
       const d = unreadScores(`${body}score: ${p}`);
       eq(d.length, 1, p);
       eq(d[0].severity, 'note');
@@ -313,18 +313,18 @@ describe('validation: unread score primary (B1)', () => {
   });
 
   it('is held, not refused: a note, and the parse is unchanged', () => {
-    eq(errorsOnly(check(`${body}score: tonnage`)).length, 0);
-    eq(parse(`${body}score: tonnage`).workout.score?.primary, 'tonnage');
+    eq(errorsOnly(check(`${body}score: wibble`)).length, 0);
+    eq(parse(`${body}score: wibble`).workout.score?.primary, 'wibble');
   });
 
   it('reaches block scores and brace primaries', () => {
-    eq(unreadScores('for time:\n  - 5 Burpee\n  score: tonnage').length, 1);
+    eq(unreadScores('for time:\n  - 5 Burpee\n  score: wibble').length, 1);
     eq(unreadScores(`${body}score: {primary: wibble, on cap: reps}`).length, 1);
   });
 
   it('stays silent for every primary the spec names', () => {
     for (const p of ['time', 'reps', 'rounds', 'rounds + reps', 'load', 'max load',
-      'distance', 'calories', 'complete', 'best', 'time per round', 'load per round',
+      'distance', 'calories', 'complete', 'best', 'tonnage', 'time per round', 'load per round',
       'rounds + reps per round', 'min per round', 'max per round', 'sum of blocks',
       '{primary: time, on cap: reps}']) {
       eq(unreadScores(`${body}score: ${p}`).length, 0, p);

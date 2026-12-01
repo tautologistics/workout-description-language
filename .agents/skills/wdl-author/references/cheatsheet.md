@@ -58,6 +58,7 @@ for time:
 | ramp within a step | `- 10min Bike, ramp 50% -> 75% FTP` |
 | men/women loads | `- 10 Deadlift (women 105lb / men 145lb)`, or a `variants:` table (§10) |
 | athlete builds the load | `- 2 Front Squat, building` · score `max load` |
+| total weight moved | `score: tonnage` · `- 8 Pull-Ups, unscored` (done, adds nothing) |
 | a load from an earlier block | `build to a heavy single in 12min as heavy-single:` then `@ 85% of heavy-single` (§8.3) |
 
 ## Laterality and side (§4)
@@ -104,7 +105,8 @@ last one, except inside a `work Xs:` interval, where it fires every round.
 
 `score: time` · `reps` · `rounds + reps` · `rounds` · `load` · `max load` ·
 `distance` · `calories` · `complete` · `time per round` · `load per round` ·
-`min per round` · `sum of blocks` · `best`. For a capped workout, add a sibling
+`min per round` · `sum of blocks` · `best` · `tonnage` (reps × load; mark a
+step that paces the round but adds nothing `- 8 Pull-Ups, unscored`). For a capped workout, add a sibling
 line `on cap: reps`. `reps` is the default, so `fmt` drops it; write it only
 when the fallback is something else. For tiebreaks, mark the step `@tiebreak` and add
 `tiebreak: checkpoints`. A `score:` nested inside a block belongs to that

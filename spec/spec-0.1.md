@@ -589,7 +589,7 @@ Attached with `@` (targets) or after a comma (qualifiers).
 - 30 Wall Ball @ 20lb to 10ft
 ```
 
-Qualifiers: `tempo`, `unbroken`, `synchronized`, laterality, `building`, and free-text notes in quotes.
+Qualifiers: `tempo`, `unbroken`, `synchronized`, laterality, `building`, `unscored` (§9.7), and free-text notes in quotes.
 
 `@` also introduces a **marker** — `@tiebreak` (§9.6). **The first character after
 the `@` is what decides which of the two it is: a letter opens a marker, a digit
@@ -732,9 +732,10 @@ score: max load
 score: distance
 score: calories
 score: complete        // done / not done
+score: tonnage         // total weight moved, reps × load — see 9.7
 ```
 
-**A primary outside this list is held, not refused — and said out loud.** `score: tonnage` parses, survives a round trip and ranks nothing; `wdl check` reports it as a `note` (*`tonnage` is not something the language reads*), per unread term, so a typo such as `rounds + rep` is not silent (§11.1). *Stated 2026-12-01.*
+**A primary outside this list is held, not refused — and said out loud.** `score: wibble` parses, survives a round trip and ranks nothing; `wdl check` reports it as a `note` (*`wibble` is not something the language reads*), per unread term, so a typo such as `rounds + rep` is not silent (§11.1). *Stated 2026-12-01; `tonnage`, which was this paragraph's example, became a score the same day (§9.7).*
 
 `for time:` is sugar for a block with `score: time`. `AMRAP:` defaults to `rounds + reps`.
 
@@ -786,6 +787,29 @@ Checkpoints are marked **where they happen** with `@tiebreak`; the score declara
 score: time
 tiebreak: checkpoints          // ordered, last reached wins
 ```
+
+### 9.7 Tonnage, and steps that do not score
+
+```
+AMRAP 40min:
+  - 8 Deadlifts
+  - 8 DB Front Squats
+  - 8 Pull-Ups, unscored
+score: tonnage
+```
+
+`score: tonnage` ranks by **total weight moved: reps × load, summed over every step that is not `unscored`.** It is a score (§9), not a goals measure: `measure: load` is the heaviest, not the total, and tonnage is the total on purpose. Higher is better. A result writes it as a weight — `41200lb`, `41,200 lb`, or a bare number (`results-0.1.md`).
+
+**`unscored` is a step flag**, written beside `unbroken` and `building`, and `wdl fmt` writes it after a comma (`- 8 Pull-Ups, unscored`). It means *the step is done, paces the round, and adds nothing to a score that adds steps up* — tonnage, or a `reps` total. It does **not** make the step optional: in an AMRAP's partial round an unscored step still takes its reps off the count, so skipping the pull-ups cannot buy tonnage. Against any other explicit score (`time`, `load`, …) it excludes nothing, and `wdl check` says so as a `note` (`unscored-no-effect`) rather than leave a flag that does nothing silent.
+
+**How the number is read.**
+
+- **Loads are read as written** and converted to kilograms once, as `measure: load` does. A paired load is the pair (`2x24kg` is 48kg, §3). A single `@ 24kg` is 24kg whatever `(both)` says: laterality describes limbs, and doubling a bare load would be a guess. Write the pair when the pair is what is moved.
+- **Where the load is the athlete's choice** (Gross Tonnage: every athlete picks a load and holds it), the workout states none and the result's `loads:` does. `instantiate` already puts those onto the steps, so the timeline reads the same load a result recorded.
+- **Only a step with a fixed rep count and a kilogram load adds tonnage.** Calories, distance and time have no reps; a percentage, `@ heavy` or no load adds nothing, and the tool reports which movements added nothing rather than inventing a figure.
+- **An open-ended block** (`AMRAP`) is read from the result's `rounds + reps`: whole rounds, then the rep-units into the next round, walked in step order.
+
+**Out of scope: tonnage ÷ bodyweight.** The comparison score stays a quoted comment on the workout (`// To compare with others: tonnage ÷ bodyweight`). It is not syntax, and a result has no `bodyweight:` field for it. *Stated 2026-12-01 (G1, DEC-036).*
 
 ---
 

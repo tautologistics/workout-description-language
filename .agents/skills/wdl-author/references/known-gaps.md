@@ -24,7 +24,7 @@ it. **deferred** means spec §15 parks it for 0.2+.
 | 9 | **Leading `5x5` comes out as trailing `x5`** in canonical output | It reads correctly. Which spelling should be canonical is an open known debt. | open (see known-debts.md) |
 | 10 | Partner relay ordering beyond `shared`/`each`/`synchronized`, structured movement standards (depth, ROM), gym dialect files, extension attributes | Not expressible. | deferred (spec §15) |
 | 11 | Execution strategy for a team: who goes when, strict alternation | Deliberately not represented. Use a `//` comment. | declined (spec §5.11) |
-| 12 | **A tonnage score** (reps × load), and steps excluded from the score | `score: tonnage` is held **with no note** (`wdl check: ok`, the same as `score: wibble`, which is a defect queued as B1). Nothing marks a step unscored, so use a `//` comment. Tonnage ÷ bodyweight is a quoted comment by decision, not a gap. See `docs/syntax-gaps/2026-11-21-tonnage-score.md`. | open, queued as G1 |
+| 12 | **A tonnage score** (reps × load), and steps excluded from the score | **Closed (G1, DEC-036, 2026-12-01).** `score: tonnage`, and `- 8 Pull-Ups, unscored` on a step that paces the round and adds nothing. Loads are read as written (`2x24kg` is the pair; `(both)` does not double a bare load). **Still a quoted comment by decision:** tonnage ÷ bodyweight, and a load dropped at round N. See spec §9.7 and `docs/syntax-gaps/2026-11-21-tonnage-score.md`. | closed |
 
 A movement that's **missing from the registry** is not a syntax gap. Flag it
 under Assumptions and suggest adding it to `registry/movements.json`.
