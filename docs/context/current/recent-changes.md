@@ -2,6 +2,8 @@
 
 ## Changes
 
+- **2026-12-01: G1 landed (`6217a28`): `score: tonnage` and an `unscored` step flag.** Candidate 1 of the report; `- 8 Pull-Ups, unscored` paces the round and adds nothing, and still takes its reps in a partial AMRAP round so it cannot be skipped for free. `tonnage()` in `volume.ts`; `unscored` against a non-additive score is a `note`. Tonnage ÷ bodyweight stays a quoted comment. [DEC-036](../topics/settled-decisions.md#dec-036-score-tonnage-and-an-unscored-step-flag). `make test` 2108/2108; goldens additions only.
+
 - **2026-12-01: W3 landed (`a041456`): `wdl check` notes a movement the registry does not resolve.** `unregistered-movement` / `ambiguous-corpus-movement`, both `note`, against the merged corpus; opt-in via `validate(w, { corpus })` so the browser path is unchanged. `scripts/check-movements.ts` retired; the skill uses `wdl check` alone. One real trip in the repo: `chad.wdl` `Box Step-Ups`. [DEC-035](../topics/settled-decisions.md#dec-035-an-unresolved-movement-is-a-note-from-wdl-check-against-the-merged-corpus-ambiguous-too). No golden or canonical dump moved; `make test` 2093/2093. Not deployed.
 
 - **2026-12-01: W2 landed (`26be5c3`): spec §4's open-step example is now `- Bike @ easy pace`.** `- Bike easy` folded `easy` into the movement name, so it matched no registry movement. Docs/test copies and the `wdl-author` skill's references fixed; parser untouched. Chris's suggested `- Bike, note: "easy"` turned out to be an error on a count-less step, so it was not used and is now a known debt. [DEC-034](../topics/settled-decisions.md#dec-034-an-intensity-word-on-an-open-step-is-a-pace-target-not-part-of-the-movement-name). No golden or registry file moved; `make test` 2086/2086.

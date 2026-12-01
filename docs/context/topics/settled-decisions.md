@@ -2376,3 +2376,40 @@ What was *tried* and turned out wrong is in
   reaches a step's `movement`; rest has its own node and is not checked.
 - **A legitimate trip is reported, not silenced:** `chad.wdl`'s `Box Step-Ups`.
 - Tests: `validate.test.ts`.
+
+### DEC-036 `score: tonnage` and an `unscored` step flag
+*Status: active. Settled 2026-12-01, closing G1 (`6217a28`).*
+
+- **Notation (candidate 1 of the report).** `score: tonnage`, and `unscored` as
+  a step flag beside `unbroken` / `building` / `reversed`, canonical
+  `- 8 Pull-Ups, unscored`. Chosen because `tonnage` is the gym's word, and
+  `unscored` follows `synchronized` (§5.11) as a step-level scoring keyword that
+  reads on a board. One grammar word (`stepFlagWord`), so parse, `format`,
+  the timeline's `flags` and the builder needed nothing else.
+- **It is a score (§9), not a goals measure.** `measure: load` is the heaviest,
+  not the total; goals' `measure: tonnage` stays unread (`goals.test.ts` pins it).
+- **`unscored` means "done, paces the round, adds nothing" — not "optional".**
+  The report left open whether it also leaves `score: reps`; one meaning
+  covers both (any score that adds steps up). In a partial AMRAP round an
+  unscored step still takes its reps off the count, so the pull-ups cannot be
+  skipped for free. Against any other explicit score it does nothing, and
+  `validate` says so (`unscored-no-effect`, `note`) rather than hold a dead flag
+  silently.
+- **Units and pairs.** Loads convert to kg once through `loadKilograms`
+  (2dp per rep, so `10 × 100lb` is 453.6kg, not 453.59). `2x24kg` is the pair. A
+  bare `@ 24kg` on a `(both)` step is **not** doubled: laterality describes
+  limbs, and doubling would be a guess. Write the pair.
+- **Where it is computed.** `tonnage(timeline, { rounds, reps })` in
+  `volume.ts`; only fixed-rep steps with a kg load add; others are listed in
+  `unloaded`, never invented. An AMRAP needs the result's rounds + reps, else
+  it contributes 0. Athlete-chosen loads come from the result's `loads:`
+  through `instantiate`, unchanged.
+- **Result side.** `READS.tonnage` accepts a number with optional `lb`/`kg`/`pood`
+  and thousands commas.
+- **Out of scope (Chris, 2026-11-21), not built:** tonnage ÷ bodyweight (quoted
+  comment; no `bodyweight:` result field); a load dropped at round N (comment).
+- **Not built, and not asked for:** a `wdl` verb or board view that *prints* a
+  tonnage; `tonnage()` is library-only. Mixed-unit board display is therefore
+  unsettled.
+- Tests: `truth.test.ts` (sums by hand), `result.test.ts`, `validate.test.ts`;
+  golden `vocabulary.json` gained the two `unscored` forms (additions only).
