@@ -133,9 +133,8 @@ Write the draft to a scratch or temp file (never into the repo; that's step
 7's question), then run:
 
 ```bash
-node $WDL/packages/core/bin/wdl.ts check draft.wdl      # structure: errors, warnings, notes
+node $WDL/packages/core/bin/wdl.ts check draft.wdl      # structure + movement names: errors, warnings, notes
 node $WDL/packages/core/bin/wdl.ts fmt draft.wdl        # the canonical text to show the user
-WDL_HOME=$WDL node <skill>/scripts/check-movements.ts draft.wdl   # names the registry knows
 node $WDL/packages/core/bin/wdl.ts timeline draft.wdl   # optional: does it run the way you meant?
 node $WDL/packages/core/bin/wdl.ts goals --goals $WDL/examples/goals/<g>.wdlg draft.wdl  # optional
 ```
@@ -149,8 +148,8 @@ result:
   language is holding `X` as inert text, and nothing acts on it. That's fine
   for incidental flavor. It's a **gap** when `X` carries something the athlete
   or a tool needs: load progression, set structure, a range, a rule.
-- **`UNREGISTERED` / `AMBIGUOUS` from check-movements:** rename the movement to a
-  form the registry resolves (search `$WDL/registry/movements.canonical.json` by
+- **`check` notes saying "`X` matches no movement in the registry" (or "more
+  than one movement"):** rename the movement to a form the registry resolves (search `$WDL/registry/movements.canonical.json` by
   title). If the movement really isn't in the registry, keep the name, flag it
   under Assumptions, and suggest adding it. A missing movement is a registry
   gap, not a syntax gap.

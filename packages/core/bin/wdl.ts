@@ -7,6 +7,7 @@ import { parse } from '../src/parse.ts';
 import { format } from '../src/format.ts';
 import { compile, outline, fmtClock } from '../src/timeline.ts';
 import { validate } from '../src/validate.ts';
+import { canonicalRegistry } from '../src/registry.ts';
 import { divisions, resolve } from '../src/variants.ts';
 import { exportZwo } from '../src/adapters/zwo.ts';
 import { exportErg } from '../src/adapters/erg.ts';
@@ -321,7 +322,7 @@ for (const file of files) {
     if (t.cap !== undefined) console.log(`  cap: ${fmtClock(t.cap)} (at most)`);
     for (const w of t.warnings) console.log(`  warning: ${w}`);
   } else if (cmd === 'check') {
-    const diags = validate(workout);
+    const diags = validate(workout, { corpus: canonicalRegistry() });
     for (const d of diags) {
       const where = d.line ? `${file}:${d.line}` : file;
       console.log(`${where}: ${d.severity}: ${d.message}`);
