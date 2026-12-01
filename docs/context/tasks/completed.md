@@ -4103,3 +4103,21 @@ carries the same proof; add one if Chris wants it as a benchmark file. Verified
 with the real workout: `wdl check` ok, `wdl fmt` of it is itself. `make test`
 2108/2108. Goldens: `vocabulary.json` additions only (two `unscored` forms);
 `registry/workouts.canonical.json` did not move. Not deployed.
+
+---
+
+**G2. ~~A per-round change in load, distance or time.~~ DONE 2026-12-01
+(`1b0c10d`).** *Reopened 2026-11-29 after the 2026-11-21 "not queued"; both entries
+stand.* `modifier_perRoundUnit` in `spec/grammar-0.1.ohm` reads `±N` plus a load,
+distance or duration unit; `perRound` keeps `{ delta, unit }` in the unit
+written. `applyPerRound` (`units.ts`) is applied beside the reps case in
+`compileStep`; `formatPerRound` is shared by `fmt` and the cue label; `validate`
+extends `per-round-below-one` / `per-round-unbounded-descent` to the new kinds
+and adds `per-round-no-base`. Spec §8.1. **Decision (DEC-037):** the unit picks
+the field, an inherited header load is the base, percent is not read.
+**Corrections / traps:** (1) the unit rule first read
+`(a | b | c | d) ~wordChar`, which commits to the first alternative that matches
+and made `+1 min` fail on `m`/`mi`; the `~wordChar` guard has to sit inside each
+alternative. (2) Label pluralisation is existing behaviour (`5 Back Squats @
+175lb`). (3) No corpus file or golden moved: `make test` 2123/2123 (2108 + 15
+new). Not deployed.

@@ -2413,3 +2413,52 @@ What was *tried* and turned out wrong is in
   unsettled.
 - Tests: `truth.test.ts` (sums by hand), `result.test.ts`, `validate.test.ts`;
   golden `vocabulary.json` gained the two `unscored` forms (additions only).
+
+### DEC-037 A per-round change with a unit: the unit picks the field that changes
+*Status: active. Settled 2026-12-01, closing G2 (`1b0c10d`).*
+
+- **Notation (candidate 1 of the report).** `±N` followed by a unit: `+10lb`,
+  `+2.5kg` (load); `+100m`, `-50ft` (distance); `+10s`, `-1min` (time). No unit
+  is still reps. It is the spec's own §8.1 example, collides with nothing, and
+  reads on a board. Candidates 2 (`135/145/155lb`, collides with the rx split's
+  `/`) and 3 (`@ 135..175lb` header, no step size) were not taken.
+- **The unit picks the field; no `@ +10lb` marker.** Answers the report's first
+  question: the unit is already unambiguous (lb/kg, distance units, duration
+  units never overlap, and `m` vs `min` is the order the quantity layer already
+  uses), so a second marker would only be more to type.
+- **Inherited header target.** Answers the second: a load change acts on the
+  merged targets, the step's own first, else the header's, so
+  `5 sets @ 135lb:` over `- 5 Back Squat, +10lb each round` climbs from 135. A
+  step's own load wins, as everywhere (`mergeTargets`).
+- **Percent is not read** (the third question). `+5% each round` stays held
+  text. Percent of the starting load, of the 1RM it names, or percentage points
+  on a `75% 1RM` are three readings, and the one real case behind this task is
+  absolute loads. **A real fork, decided conservatively in the absence of Chris;
+  reopen it with a case.** Not in `deliberately-not-done.md`: it is deferred,
+  not declined.
+- **Stored as written, lossless.** `perRound` is `{ delta, unit }` with `unit`
+  `reps | lb | kg | m | km | mi | ft | yd | s | min | h`; only the spelling is
+  normalised (`lbs`/`#` -> `lb`, `seconds` -> `s`). `+90s` stays `+90s`, never
+  `+1.5min`, so `fmt` is idempotent and loses nothing (W1's lesson). `pood` is
+  left out of the load units because `Load.unit` cannot hold it.
+- **Mixed units convert into the base's.** `@ 100lb, +10kg each round` adds
+  22.05lb (2dp). A paired `2x24kg` changes per implement. Resolved by one
+  `applyPerRound` in `units.ts`, used by the timeline and `validate`.
+- **Unresolved means unchanged and said so.** Where the round is not known (an
+  AMRAP) the rule stays on the step and in its label and volume counts it open,
+  as for reps (DEC-031's exactness rule applies unchanged). Where the step has
+  nothing of that kind to change (no load, a percent or `heavy` load, a distance
+  change on a reps step) it is a new warning, `per-round-no-base`: the rule is
+  *read* and then does nothing, which is worse than unrecognized text. An
+  unresolved rx split counts as a base; the change is held until the division
+  is chosen (`variants.resolve` runs on the AST before the timeline, so it
+  resolves then).
+- **The checks cover every kind.** `per-round-below-one` is an error when a
+  count, load, distance or time reaches zero or below by the last round;
+  `per-round-unbounded-descent` names the round after which it runs out, in the
+  base's own unit.
+- **Downstream needed nothing.** Volume, `tonnage()` (G1), the cue label, the
+  board and goals' `measure: load` read the resolved steps, so a ramp now counts
+  at each round's load. Tests: `per-round-units.test.ts`.
+- **Result side unchanged.** A load dropped mid-workout is still a quoted
+  comment (Chris, 2026-11-21).

@@ -232,20 +232,7 @@ and grammar, record it in `settled-decisions.md` (or
   it, which on its own wouldn't queue it. The report stays open in the inbox,
   waiting for a real case →
   [docs/syntax-gaps/2026-11-19-per-round-change-beyond-reps.md](../../syntax-gaps/2026-11-19-per-round-change-beyond-reps.md)
-- **G2 (reopened): a per-round change in load, distance or time — queued by
-  Chris, 2026-11-29.** *This reverses the 2026-11-21 "not queued" just above;
-  that entry stays as written.* Chris asked for it to be tracked after
-  `-N each round` landed (`1c8a876`, 2026-10-27), which made the reps-only
-  limit visible again. Today the grammar's `modifier_perRound` reads
-  `("+" | "-") integer each round`, reps only. Spec §8.1 still shows
-  `5 Back Squat, +10lb each round` as an example and says in so many words
-  that it isn't read, so `+10lb each round` is held as unrecognized text and
-  does nothing. The job is to read a unit after the number (load, distance,
-  duration), apply it in the timeline (`resolveStep`, beside the reps case),
-  carry it through `format`, volume and the `progress` goal rules, and extend
-  the `per-round-below-one` / `per-round-unbounded-descent` checks to the new
-  kinds. Candidate notations and open questions are in the report →
-  [docs/syntax-gaps/2026-11-19-per-round-change-beyond-reps.md](../../syntax-gaps/2026-11-19-per-round-change-beyond-reps.md)
+- ~~**G2 (reopened): a per-round change in load, distance or time**~~ **Landed 2026-12-01 (`1b0c10d`, DEC-037)** — see [completed.md](completed.md). *The "not queued" entry just above stays as written.*
 
 
 ## Movement-sets editing — two bug fixes landed; the model question decided 2026-11-29 (DEC-030, task MS1)

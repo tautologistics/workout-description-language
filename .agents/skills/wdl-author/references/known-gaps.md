@@ -13,8 +13,8 @@ it. **deferred** means spec §15 parks it for 0.2+.
 
 | # | Shortfall | Today's behavior | Status |
 |---|---|---|---|
-| 1 | **A load change per round:** `5 Back Squat, +10lb each round` | Held as unread text. Only whole-rep `+N`/`-N` is read (spec §8.1 says so). Every round gets the same load. Workaround: spell out each round, which is verbose. | open |
-| 2 | **A distance or duration change per round:** `200m Run, +100m each round` | Held as unread text, same cause as #1. | open |
+| 1 | **A load change per round:** `5 Back Squat @ 135lb, +10lb each round` | **Read** since 2026-12-01 (G2, DEC-037). The unit picks the field; a header load (`5 sets @ 135lb:`) is the base. `+5% each round` is still held text. A step with no load to change gets a `per-round-no-base` warning. | closed |
+| 2 | **A distance or duration change per round:** `200m Run, +100m each round`, `30s Plank, +10s each round` | **Read** since 2026-12-01, same change as #1. | closed |
 | 3 | **A rest range:** `rest 2-3min`, `rest 60-90s` | `check` reports an **error** (`unreadable rest duration`). `wdl fmt` now writes the text back unchanged (fixed 2026-12-01, W1), so nothing is lost. Whether ranges should read is still a separate, open syntax question. | open (syntax); fmt loss fixed |
 | 4 | **A distance or duration range on a step:** `100-150ft Farmers Carry` | Held, reported as a note, and fmt moves it after a comma. Declined for now: distance and duration ranges are a different shape from rep ranges (`docs/context/tasks/completed.md` in the WDL repo, "`100-150ft`"). | declined (for now) |
 | 5 | **Set techniques:** drop sets, rest-pause, cluster sets (`cluster 1.1.1.1.1`), myo-reps | Held as unread text. Nothing models the intra-set structure, so volume and timeline see one plain set. | open |
