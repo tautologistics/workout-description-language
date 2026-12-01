@@ -191,7 +191,7 @@ deleting it. **Decided 2026-11-21: #3, #5, #7, #11. Every remaining item was dec
 15. ~~**The spec's own `- Bike easy` example (§4)**~~ puts `easy` into the movement
     name, so it resolves to nothing in the registry. Either the example should
     change (`- Bike, note: "easy"`), or a trailing intensity word should be
-    read. **Queued 2026-11-29 (Chris) as W2:** fix the example; don't read a trailing intensity word.
+    read. **Queued 2026-11-29 (Chris) as W2:** fix the example; don't read a trailing intensity word. **Landed 2026-12-01:** §4 now reads `- Bike @ easy pace`. The `note: "easy"` spelling suggested here does *not* work on a step with no count (it is misread as a block header), so it was not used.
 16. ~~**`wdl check` doesn't report unregistered movements.**~~ The skill works
     around it with `scripts/check-movements.ts`. **Question:** should this
     become a `note` in `wdl check` itself? Then the helper script could go. **Queued 2026-11-29 (Chris) as W3:** yes, a `note` in `wdl check`; retire `scripts/check-movements.ts` once it lands.

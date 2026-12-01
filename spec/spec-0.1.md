@@ -174,7 +174,7 @@ A rep range (`8-12`) is a step quantity; the same shape with a trailing colon (`
 ```
 - 5+ Back Squat @ 85% TM       // 5/3/1 final set
 - max Pull-Up                   // remainder of enclosing clock
-- Bike easy                     // open — advance when told
+- Bike @ easy pace             // open — advance when told
 ```
 
 **What ends a step and what a step measures are different facts.** Every step in Fight Gone Bad completes on the clock, yet the workout scores reps and calories — `1min Row` ends on duration and *measures* calories. So a step carries an optional **measured output** that scoring reads (§9.3), independent of its completion condition:

@@ -38,7 +38,7 @@ for time:
 | at least N, then as many as possible | `- 5+ Back Squat @ 85% TM` |
 | timed, but count the reps | `- 2min max Push-Up` |
 | timed, but count calories | `- 1min Row, count cal` |
-| open-ended (move on when told) | `- Bike, note: "easy"`. Don't write `- Bike easy`: the `easy` becomes part of the movement name |
+| open-ended (move on when told) | `- Bike @ easy pace`. Don't write `- Bike easy`: the `easy` becomes part of the movement name. (`- Bike, note: "easy"` with no count is misread as a block header and errors.) |
 | end on heart rate / power | `- Bike until HR > 160bpm` · `rest until HR < 130bpm` |
 | pick one of | `- 30cal Bike or Row` · `- 800m Run or 25cal Bike` · or a `choice:` block |
 

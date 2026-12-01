@@ -3,6 +3,19 @@
 Things that are wrong, known to be wrong, and left that way for now. Check here
 when something looks odd before treating it as a discovery.
 
+## Syntax defects found 2026-12-01
+
+- **`- Bike, note: "easy"` (no count) is an error.** *Found while fixing W2.* A
+  step with no quantity followed by `, note: "…"` is read as a block header
+  (`Bike, note:` "opens a block … Only `min`, `work` and `every` carry a body after
+  the colon"); `- 5min Bike, note: "easy"` and spec §10's `- 100 Wall Ball, note:
+  "…"` are fine. `wdl fmt` writes the line back unchanged. Workaround: give the
+  step a count, or use `@ easy pace` / a `//` comment. Unfixed; not queued.
+- **An indented `note: "…"` child line under a step is dropped by `wdl fmt`.**
+  `- Bike` then `note: "easy"` on the next line, indented: `check` is silent and
+  `fmt` removes the note. Text loss of the W1 class; not checked further. Unfixed;
+  not queued.
+
 ## Security-audit findings (2026-09-10, `b76deb8`)
 
 From the hardening sweep — full context, exploitability and recommended fixes

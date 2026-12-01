@@ -65,7 +65,7 @@ A step is a movement plus:
   - **distance** (`400m Run`, `1km SkiErg`) — athlete-paced
   - **calories** (`15cal Row`) — athlete-paced
   - **duration** (`2m Bike`, `90s Plank`) — clock-paced
-  - **open** (`Bike easy`) — advances when told, or when the enclosing container ends
+  - **open** (`Bike @ easy pace`) — advances when told, or when the enclosing container ends
   - **remainder** (`max-rep Pull-Up in time remaining`) — runs until the enclosing container's clock expires *(F2)*
   - **floor-then-open** (`5+ reps`) — a minimum, then as many as possible *(F5, from 5/3/1)*
   - **threshold** (`until HR < 130bpm`) — a sensor reading ends it. Found by exporting to Garmin: both FIT and Connect have carried heart-rate end conditions all along, and recovery intervals are written this way constantly. It is a fourth pacing kind, since neither the clock nor the athlete decides.
