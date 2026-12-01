@@ -2279,6 +2279,32 @@ decision.*
 **ordered** array of movement ids" is superseded by the shape above. The
 collection, its rules and `setId` are unchanged.
 
+### DEC-031 `±N each round` resolves in an interval block only when the cycle count is exact
+*Status: active. Settled 2026-12-01, closing G3 (`c60794f`).*
+
+- **Rule.** A `clock` block expands per cycle (as `repeat` does) when a child
+  step has `perRound` and the cycle count is *exact*: stated (`every 1min x 8`)
+  or a window the cadence divides evenly (`EMOM 8min`, `every 90s for 12min`,
+  both 8). Otherwise the rule stays on the step, in its label, and volume counts
+  it open. `until failure` is never exact.
+- **Why the conservative reading is "exact", not "stated".** `EMOM 8min` and
+  `every 1min for 8min` parse to the same `every` + `duration` with no `count`,
+  so they cannot be told apart. Requiring a stated `x N` would leave EMOM, the
+  commonest interval spelling, open. A remainder (`every 90s for 10min`, 6.67
+  cycles) has a partial last cycle whose round value would be a guess, so only
+  that case stays open. `validate` uses the same rule (`clockCount`), so the
+  zero check and the unbounded-descent warning agree with the timeline.
+- **Shape.** The block becomes a `sequence` wrapper (label unchanged) holding one
+  single-cycle `clock` group per round (`every`, `rounds: 1`, label
+  `round r`). Each cycle keeps its cadence, so `estimate` still reads
+  `every * rounds`; the wrapper stops volume, `run` and the adapters
+  multiplying the cycles a second time. The block's own `window`/`every` live
+  on the cycles, so `run().window` is not hoisted for these blocks. *Known
+  cost:* `roundLabel` shows no `round r/8` on cues of an expanded clock, the
+  same as an expanded `repeat`.
+- Tests: `timeline.test.ts`, "resolves -N each round inside a counted interval
+  block" and "leaves -N each round open when the window leaves a partial cycle".
+
 What was *tried* and turned out wrong is in
 [lessons-learned.md](lessons-learned.md); what is not built on purpose is in
 [deliberately-not-done.md](deliberately-not-done.md).
