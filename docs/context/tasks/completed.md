@@ -4003,3 +4003,22 @@ resolve. `validate` was changed too (the entry said only the timeline was behind
 for `x N`; true, but EMOM got a spurious `per-round-unbounded-descent`
 warning and no `per-round-below-one` check until it used the same rule). Goldens
 and `registry/workouts.canonical.json` did not move. `make test` 2074/2074.
+
+---
+
+**B1. ~~An unread score primary passes `wdl check` silently.~~ DONE 2026-12-01
+(SHA below in recent-changes).** Queued by Chris 2026-11-21, found while writing
+"Gross Tonnage". `score: tonnage`, `score: wibble` and `score: rounds + rep` got
+`wdl check: ok`: `validate` reported a *missing* primary
+(`score-without-primary`) and never an *unread* one, so held-and-inert (spec
+§11.1) was silent. `validate` now reports each unread term at `note` severity,
+code `unrecognized-score`, in the unread-modifier wording ("is not something the
+language reads"). Held, not refused: no error, parse unchanged. **Decision
+(DEC-032):** the §9.1 vocabulary is one list in `packages/core/src/score-vocabulary.ts`.
+**Correction to the queue entry:** it said to "find where the §9 vocabulary lives
+in code and reuse it". There was no such list; the nearest, `result.ts`'s
+`READS`, models *result shapes* and lacks `best`, so it could not be reused as
+is. The list is new, and a test pins every `READS` key inside it so there are not
+two. `make test` 2082/2082; goldens and `registry/workouts.canonical.json` did
+not move; no corpus or repo `.wdl` file trips the note. G1 (`tonnage`) is still
+open and now only needs to add `tonnage` to that list.

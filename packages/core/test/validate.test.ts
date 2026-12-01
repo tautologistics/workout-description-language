@@ -6,6 +6,8 @@ import { describe, it, eq, ok } from './lib.ts';
 import { parse } from '../src/parse.ts';
 import { validate, errorsOnly } from '../src/validate.ts';
 import { Registry } from '../src/fold.ts';
+import { READS } from '../src/result.ts';
+import { SCORE_PRIMARIES } from '../src/score-vocabulary.ts';
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), '../../../examples/corpus');
 const check = (src: string, opts = {}) => validate(parse(src).workout, opts);
@@ -285,5 +287,62 @@ describe('validation: nesting', () => {
   it('still rejects a rounds score with no open-ended block anywhere', () => {
     ok(codes('3 rounds:\n  5 sets:\n    - 10 Burpee\nscore: rounds + reps')
       .includes('rounds-score-on-fixed-work'));
+  });
+});
+
+describe('validation: unread score primary (B1)', () => {
+  const unreadScores = (src: string) => check(src).filter((d) => d.code === 'unrecognized-score');
+  const body = 'for time:\n  - 100 Burpee\n';
+
+  it('notes a primary outside spec 9.1, in the unread-modifier wording', () => {
+    for (const p of ['tonnage', 'wibble']) {
+      const d = unreadScores(`${body}score: ${p}`);
+      eq(d.length, 1, p);
+      eq(d[0].severity, 'note');
+      ok(d[0].message.includes(`\`${p}\` is not something the language reads`), d[0].message);
+    }
+  });
+
+  it('reports each unread term of a multi-term primary', () => {
+    const d = unreadScores('AMRAP 10min:\n  - 10 Burpee\nscore: rounds + rep');
+    eq(d.length, 1);
+    ok(d[0].message.includes('`rep`'));
+    eq(unreadScores('AMRAP 10min:\n  - 10 Burpee\nscore: rnds + rep').length, 2);
+    // every term is fine alone, the combination is not a score the language has
+    eq(unreadScores(`${body}score: reps + calories`).length, 1);
+  });
+
+  it('is held, not refused: a note, and the parse is unchanged', () => {
+    eq(errorsOnly(check(`${body}score: tonnage`)).length, 0);
+    eq(parse(`${body}score: tonnage`).workout.score?.primary, 'tonnage');
+  });
+
+  it('reaches block scores and brace primaries', () => {
+    eq(unreadScores('for time:\n  - 5 Burpee\n  score: tonnage').length, 1);
+    eq(unreadScores(`${body}score: {primary: wibble, on cap: reps}`).length, 1);
+  });
+
+  it('stays silent for every primary the spec names', () => {
+    for (const p of ['time', 'reps', 'rounds', 'rounds + reps', 'load', 'max load',
+      'distance', 'calories', 'complete', 'best', 'time per round', 'load per round',
+      'rounds + reps per round', 'min per round', 'max per round', 'sum of blocks',
+      '{primary: time, on cap: reps}']) {
+      eq(unreadScores(`${body}score: ${p}`).length, 0, p);
+    }
+  });
+
+  it('does not take a plain `blocks` for `sum of blocks`', () => {
+    eq(unreadScores(`${body}score: blocks`).length, 1);
+  });
+
+  it('keeps result.ts READS inside the vocabulary — one list, not two', () => {
+    for (const k of Object.keys(READS)) ok(SCORE_PRIMARIES.has(k), `READS key \`${k}\` not in SCORE_PRIMARIES`);
+  });
+
+  it('is silent across the corpus', () => {
+    for (const f of readdirSync(dir).filter((x) => x.endsWith('.wdl'))) {
+      const d = check(readFileSync(join(dir, f), 'utf8')).filter((x) => x.code === 'unrecognized-score');
+      eq(d.length, 0, f);
+    }
   });
 });

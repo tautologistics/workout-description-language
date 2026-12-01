@@ -11,7 +11,7 @@ task named. When one lands, move it into `completed.md` and update
 
 **~~PENDING REVIEW~~ REVIEWED 2026-11-29: the `wdl-author` agent skill.** Chris went through every remaining guess in [docs/agent-skills.md](../../agent-skills.md) "## Guesses made while building it, and open questions": all of them stand as built (#1, #4, #6, #8–#10, #12, and #11's report-plus-queue-entry split confirmed), #13 is superseded by G2 (reopened), and the three defects found along the way are queued below as W1–W3. *Previously (2026-11-19, partly answered 2026-11-21): pending review, 16 guesses open.*
 
-Three tool defects found while building the skill, queued by Chris 2026-11-29. Each is self-contained and needs no further decision. Do them after B1:
+Three tool defects found while building the skill, queued by Chris 2026-11-29. Each is self-contained and needs no further decision. (B1 landed 2026-12-01.)
 
 - **W1 (bug): `wdl fmt` turns an unreadable `rest 2-3min` into a bare `rest`.** `wdl check` reports `unreadable rest duration`, but `fmt` then writes `rest`, which means *unbounded* rest: text is lost and the meaning flips. Same class as the closed "spelled-out rest duration" debt in [../topics/known-debts.md](../topics/known-debts.md). Fix: `fmt` must round-trip the original text of a rest it can't read (never emit something that means something else). Whether `rest 2-3min` should become readable syntax is a separate syntax question, out of scope here. Add a `fmt` test with the range. (Skill review #14.)
 - **W2 (docs): the spec's `- Bike easy` example (§4) folds `easy` into the movement name.** It resolves to no registry movement. Chris's call: fix the example (`- Bike, note: "easy"` or `- Bike @ easy pace`, whichever §4 is illustrating), don't teach the parser a trailing intensity word. Check the grammar docs and any test fixture that copies the example. (Skill review #15.)
@@ -228,17 +228,6 @@ candidate notations. Taking one up is a syntax session. Settle it in the spec
 and grammar, record it in `settled-decisions.md` (or
 `deliberately-not-done.md` if declined), and set the report's **Status**.
 
-- **B1 (bug, do first): an unread score primary passes `wdl check` silently.**
-  `score: tonnage`, `score: wibble` and `score: rounds + rep` (a typo) all get
-  `wdl check: ok`. Spec §11 says held-and-inert must not also be silent.
-  `validate.ts` reports a *missing* primary (`score-without-primary`) but not
-  an *unread* one. Fix: report a primary outside the §9 vocabulary at `note`
-  severity, worded the same way as the unread-modifier note ("is not something
-  the language reads"). It stays held, not refused. Self-contained, and
-  independent of G1: once G1 lands, `tonnage` simply joins the vocabulary.
-  Queued by Chris, 2026-11-21. Found while writing "Gross Tonnage" →
-  [docs/syntax-gaps/2026-11-21-tonnage-score.md](../../syntax-gaps/2026-11-21-tonnage-score.md)
-  "A defect found on the way".
 - **G1: a tonnage score (reps × load), with unscored steps.** *Raised from a
   real workout:* "Gross Tonnage", Chris's benchmark, 2026-11-21. Queued by Chris
   as future syntax to implement. Inexpressible today: nothing scores reps ×
