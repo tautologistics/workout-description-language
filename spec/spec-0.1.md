@@ -897,6 +897,8 @@ The same rule applies to a block header's modifiers (`3 rounds, wibble:` is thre
 
 Between the two sits the **bare label** — a head whose label (everything before the first `,` or `@`) is all letters, spaces and hyphens, carries no digit, and does not open with a kind-word. It names nothing the language must act on and loses nothing by being read literally, so it is a **section** (§5.1): a sequence with a name, which still takes the comma modifiers any header takes. `Barbell movements:` and `some shape nobody taught the parser:` are sections; `3 rounds of madness:` (a digit) and `RFT:` (opens with a kind-word missing its count) are not, and stay errors. The section still gets a `note`, because a coined word is one typo away from a kind-word — held-and-inert, not silent.
 
+**A line indented under a step is held and reported as an error.** A step is not a container and has no child form, so `- Bike` over an indented `note: "easy"` has no reading: the note belongs after a comma (`- 5min Bike, note: "easy"`). The line is kept verbatim under the step, `wdl fmt` writes it back, and `wdl check` reports each such line, because it used to be dropped without a word.
+
 A **second** kind is the one case that is held rather than reported as an error: `AMRAP 12min, 3 rounds:` is the AMRAP, with `3 rounds` kept verbatim and noted. Nothing is lost — the block executes as its first kind says — so the severity that claims nothing is the right one.
 
 ---

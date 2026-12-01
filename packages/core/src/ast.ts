@@ -135,6 +135,15 @@ export interface Step {
    * `warmup` in it turned into a warmup segment in a Garmin export.
    */
   unknown?: string[];
+  /**
+   * Lines indented under this step, which the language has no reading for
+   * (`- Bike` then an indented `note: "easy"`). Held verbatim, one entry per
+   * source line, each indented two spaces per level *relative to the step*, own-line
+   * comments kept as `// …` entries. `wdl fmt` writes them back under the step,
+   * and each is reported as a parse error: a step takes its note after a comma,
+   * and before this field the whole subtree was dropped without a word (DEC-038).
+   */
+  strayLines?: string[];
   comments: string[];
   line: number;
 }

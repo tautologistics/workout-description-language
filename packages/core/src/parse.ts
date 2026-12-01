@@ -203,7 +203,7 @@ class Parser {
       }
     }
 
-    if (/^-\s+/.test(text)) return this.parseStep(text.replace(/^-\s+/, ''), line);
+    if (/^-\s+/.test(text)) return this.holdStray(this.parseStep(text.replace(/^-\s+/, ''), line), line);
     if (/^rest\b/i.test(text)) return this.parseRest(text, line);
 
     // `every 1min: 5 Burpee` with inline body is an interrupt overlay (spec §5.8);
@@ -301,7 +301,35 @@ class Parser {
     }
 
     // bare step (inline-expanded bodies, and single-step workouts)
-    return this.parseStep(text, line);
+    return this.holdStray(this.parseStep(text, line), line);
+  }
+
+  /**
+   * Lines indented under a step. A step is not a container and has no child
+   * form, so each is text the language cannot read. They used to vanish — `check`
+   * clean, `fmt` deleting them — which for `note: "easy"` lost what the author
+   * wrote (DEC-038). Held verbatim on `Step.strayLines`, written back by `fmt`,
+   * and reported as an error per line, the shape W1 gave an unreadable rest.
+   */
+  holdStray(step: Step, line: Line): Step {
+    const held: string[] = [];
+    const walk = (kids: Line[], depth: number) => {
+      for (const k of kids) {
+        const pad = '  '.repeat(depth);
+        for (const c of k.comments) held.push(`${pad}// ${c}`);
+        held.push(`${pad}${k.text}`);
+        this.errors.push({
+          line: k.line,
+          message: `\`${k.text}\` is indented under a step, and a step takes no child lines — `
+            + 'kept as written, read by nothing. Put a note on the step line: `, note: "…"`.',
+          text: k.text,
+        });
+        walk(k.children, depth + 1);
+      }
+    };
+    walk(line.children, 0);
+    if (held.length) step.strayLines = held;
+    return step;
   }
 }
 

@@ -314,6 +314,8 @@ function emit(n: Node, depth: number, out: string[], scheme?: Scheme) {
         return;
       }
       out.push(pad + stepText(n, scheme));
+      // Held child lines (DEC-038): written back under the step as authored.
+      for (const l of n.strayLines ?? []) out.push(`${pad}${IND}${l}`);
       return;
     }
     case 'rest': out.push(pad + restText(n)); return;

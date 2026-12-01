@@ -38,6 +38,32 @@ describe('errors', () => {
     });
   }
 
+  // DEC-038: a line indented under a step used to be dropped (check clean, fmt
+  // deleting it). It is held verbatim, written back, and reported per line.
+  for (const [name, src, n] of [
+    ['a note child', '- Bike\n  note: "easy"\n- 5 Pull-Ups\n', 1],
+    ['a note child in a block', '3 rounds:\n  - 5 Pull-Ups\n    note: "slow"\n  - 5min Bike\n    note: "easy"\n', 2],
+    ['a nested step child', '- Bike\n  - 3 Squats\n    note: "x"\n', 2],
+    ['a comment among children', '- Bike\n  // keep\n  note: "easy"\n', 1],
+  ] as const) {
+    it(`fmt keeps ${name} indented under a step and reports it`, () => {
+      const r = parse(src);
+      const lines = src.split('\n').filter((l) => l.trim() && !l.includes('//'));
+      eq(r.errors.length, n);
+      ok(r.errors.every((e) => /indented under a step/.test(e.message)), r.errors[0]?.message);
+      const out = format(r.workout);
+      eq(out, src);                       // fmt of the source equals the source
+      for (const l of lines) ok(out.includes(l.trim()), `lost ${l}`);
+      eq(format(parse(out).workout), out); // and it is stable
+    });
+  }
+
+  it('a step with no child lines carries no held lines', () => {
+    const r = parse('- 5min Bike, note: "easy"\n');
+    eq(r.errors.length, 0);
+    ok(!('strayLines' in (r.workout.body[0] as object)));
+  });
+
   it('reports the source line for every error', () => {
     // A digit on the head keeps it an unreadable kind rather than a bare section
     // label — see `grammar.test.ts` "reads a bare-label header as a section".
