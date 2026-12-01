@@ -103,7 +103,6 @@ block. Keep it that way.
 | `references/cheatsheet.md` | "I want to express X → write Y", pointing into spec sections. Every example is machine-checked. |
 | `references/known-gaps.md` | Shortfalls already observed, with today's parser behavior and status (open, declined or deferred). |
 | `references/gap-report-template.md` | The template for `docs/syntax-gaps/` reports. |
-| `scripts/check-movements.ts` | Reports which movements in a `.wdl` the registry resolves. `wdl check` doesn't flag unregistered names. Run it with `WDL_HOME=$(sh scripts/wdl-home.sh)`. |
 | `scripts/wdl-home.sh` | Prints a WDL checkout's path: `$WDL_HOME`, then the working directory, then a cached clone of the GitHub mirror. |
 | `scripts/verify-cheatsheet.sh` | Runs `wdl check` on every ```` ```wdl ```` block in `references/`. Run it after editing them. |
 
@@ -194,4 +193,4 @@ deleting it. **Decided 2026-11-21: #3, #5, #7, #11. Every remaining item was dec
     read. **Queued 2026-11-29 (Chris) as W2:** fix the example; don't read a trailing intensity word. **Landed 2026-12-01:** §4 now reads `- Bike @ easy pace`. The `note: "easy"` spelling suggested here does *not* work on a step with no count (it is misread as a block header), so it was not used.
 16. ~~**`wdl check` doesn't report unregistered movements.**~~ The skill works
     around it with `scripts/check-movements.ts`. **Question:** should this
-    become a `note` in `wdl check` itself? Then the helper script could go. **Queued 2026-11-29 (Chris) as W3:** yes, a `note` in `wdl check`; retire `scripts/check-movements.ts` once it lands.
+    become a `note` in `wdl check` itself? Then the helper script could go. **Queued 2026-11-29 (Chris) as W3:** yes, a `note` in `wdl check`; retire `scripts/check-movements.ts` once it lands. **Landed 2026-12-01:** `wdl check` reports a movement the merged registry does not resolve (`unregistered-movement`) or resolves to several (`ambiguous-corpus-movement`), both at `note`; the helper script is deleted.

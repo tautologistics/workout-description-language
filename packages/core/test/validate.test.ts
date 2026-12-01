@@ -346,3 +346,49 @@ describe('validation: unread score primary (B1)', () => {
     }
   });
 });
+
+describe('validation: unregistered movements (opt-in corpus note)', () => {
+  const corpus = new Registry([
+    { id: 'thruster', title: 'Thruster', aliases: [] },
+    { id: 'row-a', title: 'Row', aliases: ['Rowing'] },
+    { id: 'row-b', title: 'Rower', aliases: ['Rowing'] },
+  ] as never);
+  const notes = (src: string) => check(src, { corpus }).filter((d) => d.code === 'unregistered-movement' || d.code === 'ambiguous-corpus-movement');
+
+  it("is silent unless asked — the browser-safe path never loads the corpus", () => {
+    ok(!codes("for time:\n  - 10 Thrustr").includes("unregistered-movement"));
+  });
+
+  it('notes a typo\'d movement, at note severity', () => {
+    const d = notes('for time:\n  - 10 Thrustr');
+    eq(d.length, 1);
+    eq(d[0].severity, 'note');
+    eq(d[0].code, 'unregistered-movement');
+  });
+
+  it('is silent for a movement that resolves', () => {
+    eq(notes('for time:\n  - 10 Thruster').length, 0);
+  });
+
+  it('checks each `or` alternative, once per name', () => {
+    const d = notes('for time:\n  - 10 Thruster or 10 Frobnicate or 10 Frobnicate');
+    eq(d.length, 1);
+    ok(d[0].message.includes('Frobnicate'));
+  });
+
+  it('notes an ambiguous match, with its candidates', () => {
+    const d = notes('for time:\n  - 10 Rowing');
+    eq(d.length, 1);
+    eq(d[0].code, 'ambiguous-corpus-movement');
+    eq(d[0].severity, 'note');
+    eq(d[0].candidates?.length, 2);
+  });
+
+  it('leaves template holes alone', () => {
+    eq(notes('for time:\n  - 10 ?\n  - 10 ? pull').length, 0);
+  });
+
+  it('never gates: a note is not an error', () => {
+    eq(errorsOnly(check('for time:\n  - 10 Thrustr', { corpus })).length, 0);
+  });
+});

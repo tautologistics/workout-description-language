@@ -22,7 +22,7 @@ structure matter: what a tool, the board, or analysis needs to know.>
 
 ## The closest WDL today
 
-```wdl
+```text
 <the best valid spelling that exists now — run it through `wdl check`>
 ```
 

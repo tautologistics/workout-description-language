@@ -31,6 +31,13 @@ export interface ValidateOptions {
   registry?: Registry;
   /** Athlete-profile keys that are resolvable — 1RM, TM, FTP, BW, named paces. */
   profile?: Set<string>;
+  /**
+   * The merged movement corpus, when the caller wants every step's movement
+   * (and each `or` alternative) reported against it. Off by default so the
+   * browser-safe entry never has to load the three-thousand-record file; the
+   * CLI turns it on (`wdl check`). See `corpusNotes` below.
+   */
+  corpus?: Registry;
 }
 
 const SEX_SPLIT = /^\d+(?:\.\d+)?\/\d+(?:\.\d+)?$/;
@@ -287,6 +294,36 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
 
   // ---- step checks -------------------------------------------------------
 
+  /**
+   * A movement the corpus does not resolve, said out loud as a `note`. Not a
+   * warning: an unregistered name is always legal (registry §7) — a custom
+   * movement, a coined drill — so nothing here claims it is wrong, only that
+   * it will drop out of muscle, volume and goal analysis, which is what a
+   * typo costs. An ambiguous match is a note too, for the same reason: the
+   * author's word is legal and the analysis just cannot pick one. The curated
+   * registry's own `ambiguous-movement` question wins when it fires, so the
+   * same name is not reported twice.
+   */
+  function corpusNotes(s: Step) {
+    const seen = new Set<string>();
+    const names = [s.movement, ...(s.options ?? []).map((o) => o.movement)];
+    for (const name of names) {
+      // `?` / `? pull` is a template hole — deliberately unfilled, not a name.
+      if (!name || name.startsWith('?') || seen.has(name)) continue;
+      seen.add(name);
+      if (name === s.movement && reg.resolve(name).status === 'ambiguous') continue;
+      const r = opts.corpus!.resolve(name);
+      if (r.status === 'unregistered') {
+        add({ severity: 'note', code: 'unregistered-movement', line: s.line,
+              message: `\`${name}\` matches no movement in the registry — it will not count toward muscle, volume or goal analysis` });
+      } else if (r.status === 'ambiguous') {
+        add({ severity: 'note', code: 'ambiguous-corpus-movement', line: s.line,
+              message: `\`${name}\` matches more than one movement in the registry — analysis cannot pick one`,
+              candidates: r.candidates.map((c) => c.title) });
+      }
+    }
+  }
+
   function checkStep(s: Step) {
     const q = s.quantity;
     if ((q.kind === 'reps' || q.kind === 'floor') && q.value < 1) {
@@ -321,6 +358,7 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
     }
 
     if (!s.movement) return;
+    if (opts.corpus) corpusNotes(s);
     const r = reg.resolve(s.movement);
 
     if (r.status === 'ambiguous') {
