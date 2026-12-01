@@ -11,9 +11,7 @@ task named. When one lands, move it into `completed.md` and update
 
 **~~PENDING REVIEW~~ REVIEWED 2026-11-29: the `wdl-author` agent skill.** Chris went through every remaining guess in [docs/agent-skills.md](../../agent-skills.md) "## Guesses made while building it, and open questions": all of them stand as built (#1, #4, #6, #8–#10, #12, and #11's report-plus-queue-entry split confirmed), #13 is superseded by G2 (reopened), and the three defects found along the way are queued below as W1–W3. *Previously (2026-11-19, partly answered 2026-11-21): pending review, 16 guesses open.*
 
-Three tool defects found while building the skill, queued by Chris 2026-11-29. Each is self-contained and needs no further decision. (B1, W1 and W2 landed 2026-12-01.)
-
-- **W3: `wdl check` should report unregistered movements, at `note` severity.** Today only the skill's `scripts/check-movements.ts` resolves names against the registry (`canonicalRegistry().resolve()` from `packages/core/node.ts`), so `wdl check` passes a typo'd movement silently. Add a note for a movement that doesn't resolve (and decide whether an ambiguous match is a note too), keeping `packages/core`'s browser-safe entry free of the Node-only registry loader. Once it lands, retire the helper script and update `.agents/skills/wdl-author/SKILL.md` step 4 and `references/known-gaps.md` to use `wdl check` alone. (Skill review #16.)
+Three tool defects found while building the skill, queued by Chris 2026-11-29. Each is self-contained and needs no further decision. (B1, W1, W2 and W3 landed 2026-12-01.)
 
 The deployment epic (items 18–20) **landed 2026-08-30** and the **builder
 layout redesign** — direction **C (Document + margin)**, the ten-stage chain
