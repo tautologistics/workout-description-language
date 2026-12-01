@@ -1765,6 +1765,27 @@ movement editor offers.*
   the editor reads; the migration ships the schema ahead of its data on purpose,
   the way M1 did.
 
+### DEC-032 A score primary outside spec §9.1 is held and noted, and the vocabulary is one list
+
+- **Settled 2026-12-01 (B1).** `validate` reports each term of a score primary the
+  language does not read as a `note` (`unrecognized-score`), worded like
+  `unrecognized-text`. It stays held: no error, `parse` unchanged. This is
+  DEC-010 applied to the score line. Held-and-inert must not also be silent.
+- **One list.** `packages/core/src/score-vocabulary.ts` holds `SCORE_TERMS`
+  (`time reps rounds load max load distance calories complete best`) and the one
+  compound `rounds + reps`. `result.ts`'s `READS` is tested to be a subset, so a
+  new score is added in one place (G1's `tonnage` will be).
+- **What counts.** A multi-term primary reports each unread term
+  (`rounds + rep` → `rep`); if every term reads alone but the combination is not
+  one the language has (`reps + calories`), the whole primary is reported.
+  Aggregates (`min per round`, `max per round`, `sum of blocks`) and implied
+  scores are skipped: the grammar recognises them by shape. A plain
+  `score: blocks` is *not* `sum of blocks` and is reported. Case-sensitive, like
+  every other reader of the primary (`Time` is not read by timeline either).
+  Block scores and `{primary: …}` braces are checked the same way.
+- **Not covered.** `on cap:` and `tiebreak:` values are free text and are not
+  checked here.
+
 What was *tried* and turned out wrong is in
 [lessons-learned.md](lessons-learned.md); what is not built on purpose is in
 [deliberately-not-done.md](deliberately-not-done.md).

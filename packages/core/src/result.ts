@@ -402,7 +402,7 @@ export function declaredScore(w: Workout): string | undefined {
 }
 
 /** Ways a score can be written down, by what the workout said to rank by. */
-const READS: Record<string, (text: string) => boolean> = {
+export const READS: Record<string, (text: string) => boolean> = {
   time: (t) => parseDuration(t) !== null,
   reps: (t) => /^\d+$/.test(t.trim()),
   rounds: (t) => /^\d+$/.test(t.trim()),

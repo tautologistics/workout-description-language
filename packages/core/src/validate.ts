@@ -13,7 +13,8 @@
  *             language did not read, so held-and-inert is not also silent
  */
 
-import type { Workout, Node, Step, Block, Target } from './ast.ts';
+import type { Workout, Node, Step, Block, Target, Score } from './ast.ts';
+import { unreadScoreTerms } from './score-vocabulary.ts';
 import { defaultRegistry } from './registry.ts';
 import type { Registry } from './fold.ts';
 
@@ -92,6 +93,23 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
     add({ severity: 'note', code: 'unrecognized-text', line,
           message: `\`${text}\` is not something the language reads — it is kept as `
             + 'written, and nothing acts on it' });
+
+  /**
+   * A score primary outside spec §9.1, said out loud (B1). `score: tonnage` was
+   * held and inert and `wdl check: ok` — the same silence §11.1 rules out for an
+   * unread modifier — so it gets the same `note`, the same wording, and the same
+   * treatment: held, not refused. An aggregate (`min per round`, `sum of blocks`)
+   * is recognised by the grammar's shape and never reaches the text check, and an
+   * implied score is the language's own.
+   */
+  const checkScorePrimary = (s: Score | undefined, line?: number) => {
+    if (!s || s.implied || s.aggregate || !s.primary) return;
+    for (const term of unreadScoreTerms(s.primary)) {
+      add({ severity: 'note', code: 'unrecognized-score', ...(line !== undefined ? { line } : {}),
+            message: `score \`${term}\` is not something the language reads — it is kept as `
+              + 'written, and nothing ranks by it' });
+    }
+  };
 
   // ---- structural checks -------------------------------------------------
 
@@ -219,6 +237,8 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
               message: `read \`${n.name}\` as a section label — it groups the blocks under it `
                 + 'and nothing else' });
       }
+
+      checkScorePrimary(n.score, n.line);
 
       // `score: rounds + reps` only means something where rounds are open-ended.
       const s = n.score?.primary ?? '';
@@ -382,6 +402,8 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
           message: 'a `score:` names what to rank by — this one names nothing; '
             + 'add a primary, or drop the line' });
   }
+
+  checkScorePrimary(w.score);
 
   const top = w.score?.primary ?? '';
   if (/rounds/.test(top)) {
