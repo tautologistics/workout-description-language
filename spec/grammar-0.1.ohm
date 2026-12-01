@@ -359,9 +359,20 @@ WDL {
 
   // ---------- comma-separated modifiers ----------
 
+  // The unit after `+N` / `-N` in `+10lb each round` decides which field changes
+  // (spec §8.1, DEC-037): a load unit moves the load, a distance unit the
+  // distance, a duration unit the time. Distance is tried before duration for
+  // the reason `unspacedQuantity` states: `10m` is metres and `10min` minutes.
+  // The load list leaves out `pood`, which `Load.unit` cannot hold. A percent is
+  // not a unit here: `+5% each round` stays unread.
+  perRoundUnit = spaces ((perRoundLoad | distWord) ~wordChar | (durWord | secUnit) ~wordChar)
+  perRoundLoad = caseInsensitive<"lbs"> | caseInsensitive<"lb">
+               | caseInsensitive<"kgs"> | caseInsensitive<"kg"> | "#"
+
   modifier = caseInsensitive<"tempo"> spaces word                        -- tempo
            | caseInsensitive<"count"> spaces countWord                   -- count
            | ("+" | "-") integer spaces caseInsensitive<"each"> spaces caseInsensitive<"round">  -- perRound
+           | ("+" | "-") number perRoundUnit spaces caseInsensitive<"each"> spaces caseInsensitive<"round">  -- perRoundUnit
            | trailingQualifier                                           -- qualifier
            | caseInsensitive<"note:"> spaces quotedOrRest                -- note
            | modFlagWord ~wordChar                                       -- flag

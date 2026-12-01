@@ -663,14 +663,20 @@ Whiteboard idiom preferred over arithmetic:
 - 3 Lateral Burpee over Dumbbell, +3 each round
 - 1 Burpee, +1 each round
 - 8 Jump Squat, -1 each round
-- 5 Back Squat, +10lb each round
+- 5 Back Squat @ 135lb, +10lb each round
+- 200m Run, +100m each round
+- 30s Plank, +10s each round
 ```
+
+**A unit after the number says which field changes.** No unit changes the rep count (the first three lines above). A load unit (`lb`, `kg`) changes the load, a distance unit (`m`, `km`, `mi`, `ft`, `yd`) the distance, a duration unit (`s`, `min`, `h`) the time. The step's own amount is round one's, as with reps, and `wdl fmt` writes the unit unspaced (`+10lb`, `+100m`, `+10s`) in the unit the author wrote. A load change acts on the step's load, or, if it has none, the block header's (`5 sets @ 135lb:` over `5 Back Squat, +10lb each round` climbs from 135). A change in the other unit of the same kind is converted into the base's (`@ 100lb, +10kg each round` adds 22.05lb), to two decimals. On a paired load (`2x24kg`) the change is per implement. `+5% each round` is **not read** and is held as unrecognized text: a percentage of what — the starting load, or the 1RM it names — is a choice nobody has asked the language to make.
+
+**A change needs something to change.** A load change on a step with no load (and none inherited), on a percentage or `heavy` load, or a distance change on a step that counts reps, has no base to move, so it does nothing and `wdl check` says so (`per-round-no-base`, a warning). A step carrying an unresolved rx split counts as having a load; the change is held until the division is chosen. Where the round count is not known (an AMRAP, `until failure`), the rule stays on the step, in its label, and volume counts it open, exactly as for reps.
 
 **A change runs either way.** `+N` climbs and `-N` descends, and the step's own count is round one's. So a counting-down step and a counting-up one can share a fixed-round block without a rep scheme — `8 rounds for time:` with `8 Jump Squat, -1 each round` and `1 Burpee, +1 each round` is eight jump squats and one burpee in round one, one and eight in round eight. It is the same workout a `8..1:` scheme with a `reversed` burpee writes (§5.3); both spellings read, and neither is rewritten into the other.
 
-**Only a descent can run out**, so only a descent is checked. Where the round count is known — a repeat, a rep scheme, or an interval with `x N` — a step that would reach zero or below by the last round is an **error** (`per-round-below-one`): `9 rounds:` over `8 Jump Squat, -1 each round` has a ninth round with nothing in it. Where it is not known — an AMRAP, `until failure` — the descent is legal but its floor is unstated, so it is a **warning** (`per-round-unbounded-descent`) naming the round it runs out after. *`-N` added 2026-10-27; before then the grammar read only `+`, and `-1 each round` was held as unrecognized text and did nothing.*
+**Only a descent can run out**, so only a descent is checked. Where the round count is known — a repeat, a rep scheme, or an interval with `x N` — a step whose count, load, distance or time would reach zero or below by the last round is an **error** (`per-round-below-one`): `9 rounds:` over `8 Jump Squat, -1 each round` has a ninth round with nothing in it. Where it is not known — an AMRAP, `until failure` — the descent is legal but its floor is unstated, so it is a **warning** (`per-round-unbounded-descent`) naming the round it runs out after. *`-N` added 2026-10-27; before then the grammar read only `+`, and `-1 each round` was held as unrecognized text and did nothing.*
 
-*Only a whole number of reps is read today.* `+10lb each round` above is the spec's illustration of a load change, but the grammar reads `+N` / `-N` as reps only, and a unit after the number is not read.
+*Load, distance and duration changes read since 2026-12-01 (G2, DEC-037). Until then `+10lb each round`, this section's own illustration, was held as unrecognized text and did nothing: the grammar read `+N` / `-N` as whole reps only.*
 
 ### 8.2 Athlete-profile references
 

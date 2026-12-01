@@ -1,6 +1,6 @@
 /** Quantity, load, and target parsing (spec §3). */
 
-import type { Unit, Load, Target } from './ast.ts';
+import type { Unit, Load, Target, Step } from './ast.ts';
 
 /**
  * Expand `1..10..1` into every step between the given waypoints.
@@ -293,4 +293,63 @@ export function formatTarget(t: Target): string {
     case 'height': return `${t.value}${t.unit}`;
     default: return (t as any).text;
   }
+}
+
+
+// --- per-round change (spec §8.1, DEC-037) -----------------------------------
+
+type PerRound = NonNullable<Step['perRound']>;
+
+/** `+3 each round`, `-1 each round`, `+10lb each round`: what `fmt` and a cue label write. */
+export function formatPerRound(p: PerRound): string {
+  const unit = p.unit === 'reps' ? '' : p.unit;
+  return `${p.delta < 0 ? '' : '+'}${p.delta}${unit} each round`;
+}
+
+/** Which field a per-round change moves, from its unit. */
+export function perRoundField(p: PerRound): 'reps' | 'load' | 'distance' | 'duration' {
+  return p.unit === 'reps' ? 'reps' : p.unit === 'lb' || p.unit === 'kg' ? 'load'
+    : p.unit === 's' || p.unit === 'min' || p.unit === 'h' ? 'duration' : 'distance';
+}
+
+const METRES: Record<string, number> = { m: 1, km: 1000, mi: 1609.344, ft: 0.3048, yd: 0.9144 };
+const SECONDS: Record<string, number> = { s: 1, min: 60, h: 3600 };
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+/**
+ * The step's first quantity or load after `n` rounds of change, or `undefined`
+ * where the step has nothing of that kind to change (a load change on a step with
+ * no absolute load, a distance change on a step that is reps). A change in a
+ * different unit from the base is converted into the base's unit, to 2dp.
+ */
+export function applyPerRound(
+  p: PerRound, n: number, quantity: Unit, targets: Target[],
+): { quantity: Unit; targets: Target[] } | undefined {
+  const steps = p.delta * n;
+  switch (perRoundField(p)) {
+    case 'reps':
+      return quantity.kind === 'reps' ? { quantity: { kind: 'reps', value: quantity.value + steps }, targets } : undefined;
+    case 'duration':
+      return quantity.kind === 'duration'
+        ? { quantity: { kind: 'duration', seconds: quantity.seconds + steps * SECONDS[p.unit] }, targets } : undefined;
+    case 'distance':
+      return quantity.kind === 'distance'
+        ? { quantity: { ...quantity, value: round2(quantity.value + steps * METRES[p.unit] / METRES[quantity.unit]) }, targets }
+        : undefined;
+    case 'load': {
+      const i = targets.findIndex((t) => t.kind === 'load' && t.load.kind === 'absolute' && !!t.load.unit);
+      if (i < 0) return undefined;
+      const base = (targets[i] as { kind: 'load'; load: Extract<Load, { kind: 'absolute' }> }).load;
+      const shift = steps * KILOGRAMS[p.unit] / KILOGRAMS[base.unit!];
+      const out = targets.slice();
+      out[i] = { kind: 'load', load: { ...base, value: round2(base.value + shift) } };
+      return { quantity, targets: out };
+    }
+  }
+}
+
+/** True when a step has a base for a per-round change of this kind. */
+export function hasPerRoundBase(p: PerRound, quantity: Unit, targets: Target[], hasRx: boolean): boolean {
+  return applyPerRound(p, 0, quantity, targets) !== undefined
+    || (perRoundField(p) === 'load' && hasRx);
 }

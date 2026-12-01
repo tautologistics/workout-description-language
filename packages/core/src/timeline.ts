@@ -23,7 +23,7 @@ import { pluralize } from './fold.ts';
 // The same renderers `fmt` uses. A cue and a canonical line say a target the
 // same way, and until 2026-08-18 they said it in two places that happened to
 // agree — `targetLabel` here was a verbatim copy of `formatTarget`.
-import { formatTarget, formatRx } from './units.ts';
+import { formatTarget, formatRx, formatPerRound, applyPerRound } from './units.ts';
 
 /**
  * A movement reads plural when more than one of it is prescribed — `21
@@ -221,9 +221,15 @@ function compileStep(s: Step, ctx: Ctx, enclosing: { clock?: boolean; capped?: b
       : ctx.schemeReps;
     quantity = schemeQuantity(value, ctx.schemeUnit);
   }
-  // `+N` / `-N each round`, resolved when the round is known.
-  if (s.perRound && ctx.round !== undefined && quantity.kind === 'reps') {
-    quantity = { kind: 'reps', value: quantity.value + s.perRound.delta * (ctx.round - 1) };
+  // `+N` / `-N each round`, resolved when the round is known. A load change
+  // acts on the merged targets (the step's own, else an inherited header's), so
+  // `5 sets @ 135lb:` over `5 Back Squat, +10lb each round` climbs too. Where the
+  // step has nothing of the kind to change it stays unresolved, rule in label.
+  let resolved = false;
+  let targets = mergeTargets(s.targets, ctx.inherited);
+  if (s.perRound && ctx.round !== undefined) {
+    const r = applyPerRound(s.perRound, ctx.round - 1, quantity, targets);
+    if (r) { quantity = r.quantity; targets = r.targets; resolved = true; }
   }
 
   // Pacing and duration follow the resolved quantity: `1..5..1 min:` makes an
@@ -231,7 +237,6 @@ function compileStep(s: Step, ctx: Ctx, enclosing: { clock?: boolean; capped?: b
   const pacing = pacingFor(quantity, enclosing);
   const seconds = quantity.kind === 'duration' ? quantity.seconds : undefined;
 
-  const targets = mergeTargets(s.targets, ctx.inherited);
   // A threshold reads as a condition on the movement, so it trails it.
   const trailing = quantity.kind === 'threshold';
   const q = quantityLabel(quantity);
@@ -264,9 +269,7 @@ function compileStep(s: Step, ctx: Ctx, enclosing: { clock?: boolean; capped?: b
   // see it, so `s.team` is only ever set by an explicit second word. Written
   // together (`each arm each`) both render, matching `format` line for line.
   if (s.team) label += ` ${s.team}`;
-  if (s.perRound && ctx.round === undefined) {
-    label += `, ${s.perRound.delta < 0 ? '' : '+'}${s.perRound.delta} each round`;
-  }
+  if (s.perRound && !resolved) label += `, ${formatPerRound(s.perRound)}`;
 
   return {
     kind: 'step',
@@ -282,7 +285,7 @@ function compileStep(s: Step, ctx: Ctx, enclosing: { clock?: boolean; capped?: b
     limb: s.limb,
     tempo: s.tempo,
     team: s.team,
-    perRound: s.perRound && ctx.round === undefined ? s.perRound : undefined,
+    perRound: s.perRound && !resolved ? s.perRound : undefined,
     flags: s.flags,
     notes: s.notes,
     options: s.options,

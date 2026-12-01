@@ -2,7 +2,7 @@
 
 import { pluralize } from './fold.ts';
 import type { Workout, Node, Step, Rest, Block, Interrupt, Score } from './ast.ts';
-import { formatQuantity, formatDuration, formatTarget, formatRx } from './units.ts';
+import { formatQuantity, formatDuration, formatTarget, formatRx, formatPerRound } from './units.ts';
 import type { Unit } from './ast.ts';
 
 /** Durations may legitimately be absent (`AMRAP:` inside a cap), so never assume. */
@@ -113,7 +113,7 @@ function stepText(s: Step, scheme?: Scheme): string {
   if (s.tempo) quals.push(`tempo ${s.tempo}`);
   if (s.measures === 'calories') quals.push('count cal');
   if (s.measures === 'reps' && !s.flags.includes('max')) quals.push('count reps');
-  if (s.perRound) quals.push(`${s.perRound.delta < 0 ? '' : '+'}${s.perRound.delta} each round`);
+  if (s.perRound) quals.push(formatPerRound(s.perRound));
   for (const f of s.flags) if (f !== 'tiebreak' && f !== 'max') quals.push(f);
   for (const n of s.notes) quals.push(noteQual(n));
   // What the language understood, then what it did not. **Text survives; the

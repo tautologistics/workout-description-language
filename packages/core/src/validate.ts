@@ -17,6 +17,7 @@ import type { Workout, Node, Step, Block, Target, Score } from './ast.ts';
 import { unreadScoreTerms } from './score-vocabulary.ts';
 import { defaultRegistry } from './registry.ts';
 import type { Registry } from './fold.ts';
+import { applyPerRound, hasPerRoundBase, perRoundField, formatPerRound } from './units.ts';
 
 export interface Diagnostic {
   severity: 'error' | 'warning' | 'question' | 'note';
@@ -51,6 +52,40 @@ const HELD_SCHEME = /^\d+(?:(?:\.\.\d+)+|(?:-\d+){2,})[a-z]*$/i;
  * way — a `..` run that does not turn, or evenly spaced tiers. `21-15-9` is
  * not, so it gets the block form alone rather than a hint that changes it.
  */
+/** `8 Jump Squat, -1 each round` — the step's own words, for a message. */
+function stepPerRoundLabel(s: Step): string {
+  const q = s.quantity;
+  const lead = q.kind === 'reps' ? `${q.value} ` : q.kind === 'distance' ? `${q.value}${q.unit} `
+    : q.kind === 'duration' ? `${q.seconds}s ` : '';
+  return `${lead}${s.movement}, ${formatPerRound(s.perRound!)}`;
+}
+
+/** What a per-round change needs on the step before it can act. */
+function perRoundNeeds(p: NonNullable<Step['perRound']>): string {
+  switch (perRoundField(p)) {
+    case 'load': return 'give the step a load (`@ 135lb`) or put one on the block header';
+    case 'distance': return 'give the step a distance (`200m Run`)';
+    case 'duration': return 'give the step a duration (`30s Plank`)';
+    default: return 'give the step a count';
+  }
+}
+
+/** The number a per-round change moves, in the change's own unit, after `applyPerRound`. */
+function perRoundValue(
+  p: NonNullable<Step['perRound']>, r: { quantity: Step['quantity']; targets: Target[] },
+): number {
+  const q = r.quantity;
+  switch (perRoundField(p)) {
+    case 'reps': return q.kind === 'reps' ? q.value : NaN;
+    case 'duration': return q.kind === 'duration' ? q.seconds : NaN;
+    case 'distance': return q.kind === 'distance' ? q.value : NaN;
+    default: {
+      const t = r.targets.find((x) => x.kind === 'load' && x.load.kind === 'absolute');
+      return t && t.kind === 'load' && t.load.kind === 'absolute' ? t.load.value : NaN;
+    }
+  }
+}
+
 function perRoundHint(scheme: string, movement: string): string {
   if (/[a-z]$/i.test(scheme)) return '';
   const run = scheme.includes('..');
@@ -120,7 +155,7 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
 
   // ---- structural checks -------------------------------------------------
 
-  const walkBlocks = (nodes: Node[], inForTime: boolean, inCap = false) => {
+  const walkBlocks = (nodes: Node[], inForTime: boolean, inCap = false, inherited: Target[] = []) => {
     for (const n of nodes) {
       if (n.node === 'step') { checkStep(n); continue; }
       if (n.node === 'interrupt') { for (const b of n.body) if (b.node === 'step') checkStep(b); continue; }
@@ -177,21 +212,35 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
         : undefined;
       const bounded = n.type === 'repeat' || n.type === 'ladder' || clockCount !== undefined;
       for (const c of n.children) {
-        if (c.node !== 'step' || !c.perRound || c.perRound.delta >= 0 || c.quantity.kind !== 'reps') continue;
-        const { delta } = c.perRound;
-        const start = c.quantity.value;
+        if (c.node !== 'step' || !c.perRound) continue;
+        const p = c.perRound;
+        const text = `${stepPerRoundLabel(c)}`;
+        const targets = [...c.targets, ...inherited, ...n.inherited];
+        // A change with nothing of its kind to change does nothing: say so,
+        // because the rule is read (it is not unrecognized text) and then ignored.
+        if (!hasPerRoundBase(p, c.quantity, targets, !!c.rx)) {
+          add({ severity: 'warning', code: 'per-round-no-base', line: c.line,
+                message: `${text} has nothing to change — ${perRoundNeeds(p)}` });
+          continue;
+        }
+        if (p.delta >= 0) continue;
         const total = rounds ?? clockCount;
+        const start = perRoundValue(p, { quantity: c.quantity, targets });
         if (total !== undefined) {
-          const last = start + delta * (total - 1);
-          if (last < 1) {
+          const last = applyPerRound(p, total - 1, c.quantity, targets);
+          const floor = last ? perRoundValue(p, last) : NaN;
+          if (last && floor < (perRoundField(p) === 'reps' ? 1 : Number.EPSILON)) {
             add({ severity: 'error', code: 'per-round-below-one', line: c.line,
-                  message: `${start} ${c.movement}, ${delta} each round reaches ${last} by round ${total} — `
-                    + `start at ${start - last + 1} or above, or run fewer rounds` });
+                  message: perRoundField(p) === 'reps'
+                    ? `${text} reaches ${floor} by round ${total} — `
+                      + `start at ${start - floor + 1} or above, or run fewer rounds`
+                    : `${text} runs out by round ${total} — start higher, or run fewer rounds` });
           }
         } else if (!bounded) {
+          // The step per round in the base's own unit, whatever unit the change is written in.
+          const step = perRoundValue(p, applyPerRound(p, 1, c.quantity, targets)!) - start;
           add({ severity: 'warning', code: 'per-round-unbounded-descent', line: c.line,
-                message: `${start} ${c.movement}, ${delta} each round has no round limit and runs out `
-                  + `after round ${Math.ceil(start / -delta)}` });
+                message: `${text} has no round limit and runs out after round ${Math.ceil(start / -step)}` });
         }
       }
 
@@ -262,7 +311,7 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
       // `3 rounds @ 75%:` escaped the missing-reference warning the same way.
       checkTargets(n.inherited, n.line);
 
-      walkBlocks(n.children, forTime, inCap || n.cap !== undefined);
+      walkBlocks(n.children, forTime, inCap || n.cap !== undefined, [...inherited, ...n.inherited]);
     }
   };
 
