@@ -4060,3 +4060,24 @@ so they were wrong too and are fixed. The spec is example-harvested by
 `grammar.test.ts` (`specHarvest`); the new line reads. No golden or
 `registry/workouts.canonical.json` moved (`make goldens` re-run, clean).
 `make test` 2086/2086.
+
+**W3. ~~`wdl check` passes a typo'd or unregistered movement silently.~~ DONE
+2026-12-01 (`a041456`).** `validate()` takes an opt-in `corpus` registry
+(`ValidateOptions.corpus`); `wdl check` passes `canonicalRegistry()`, and nothing
+else does, so the browser-safe entry (builder, board) never loads the corpus and
+reports nothing new. For each step's movement and each `or` alternative it
+emits, at `note`: `unregistered-movement` (matches nothing) or
+`ambiguous-corpus-movement` (matches several, with candidates). Skipped: `?`
+template holes, and a name the curated registry already raised as a
+`question`. `scripts/check-movements.ts` is deleted; the skill's step 4 and
+`known-gaps.md` use `wdl check` alone (skill review #16). Cost about 50ms per
+`wdl check` invocation (one-off corpus build). Decision:
+[DEC-035](../topics/settled-decisions.md#dec-035-an-unresolved-movement-is-a-note-from-wdl-check-against-the-merged-corpus-ambiguous-too). Two
+traps: the skill's `verify-cheatsheet.sh` requires `: ok$`, and
+`gap-report-template.md` had a placeholder in a ```` ```wdl ```` fence that only
+passed because nothing resolved names — it is now ```` ```text ````.
+Against the repo's 245 `.wdl` files the note fires once, legitimately:
+`examples/workouts/crossfit/chad.wdl` `Box Step-Ups` (the registry has
+`Step-up` only). Left as is; not silenced. Tests: `validate.test.ts`,
+"unregistered movements (opt-in corpus note)". No golden or canonical dump
+moved; `make test` 2093/2093. Not deployed.

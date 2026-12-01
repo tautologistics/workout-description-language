@@ -2353,3 +2353,26 @@ collection, its rules and `setId` are unchanged.
 What was *tried* and turned out wrong is in
 [lessons-learned.md](lessons-learned.md); what is not built on purpose is in
 [deliberately-not-done.md](deliberately-not-done.md).
+
+### DEC-035 An unresolved movement is a `note` from `wdl check`, against the merged corpus; ambiguous too
+*Status: active. Settled 2026-12-01, closing W3 (`a041456`).*
+
+- **Rule.** `wdl check` notes each step movement (and each `or` alternative) the
+  merged canonical registry does not resolve (`unregistered-movement`) or
+  resolves to several entries (`ambiguous-corpus-movement`, candidates listed).
+  Both are `note` (DEC-010): an unregistered name is always legal (registry
+  §7), so nothing claims it is wrong, only that it drops out of muscle, volume
+  and goal analysis, which is what a typo costs.
+- **Ambiguous is a note, not a question.** The author's word is legal and
+  nothing is blocked; the analysis just cannot pick. The curated registry's
+  existing `ambiguous-movement` *question* still wins for the primary movement
+  when it fires, so one name is not reported twice.
+- **Corpus, not curated.** The skill's helper already used the canonical
+  merge; the curated registry is small and would note most real movements.
+- **Browser-safe by option, not by import.** `validate(w, { corpus })`; only
+  `bin/wdl.ts` passes `canonicalRegistry()`. Without it `validate` is unchanged,
+  so builder and board show no new margin notes and never load the file.
+- **Skipped:** `?` / `? pull` template holes. Section and label text never
+  reaches a step's `movement`; rest has its own node and is not checked.
+- **A legitimate trip is reported, not silenced:** `chad.wdl`'s `Box Step-Ups`.
+- Tests: `validate.test.ts`.
