@@ -22,7 +22,7 @@
 import type { Semantics } from './vendor/ohm.js';
 import type { Step, Load, Laterality } from '../ast.ts';
 import { parseTarget } from '../units.ts';
-import { num, origin, type Origin } from './lexical-semantics.ts';
+import { num, origin, distanceUnit, type Origin } from './lexical-semantics.ts';
 
 export const blankStep = (o: Origin): Step => ({
   node: 'step', movement: '', quantity: { kind: 'open' },
@@ -204,6 +204,21 @@ export function installStep(semantics: Semantics): void {
     modifier_perRound(sign, n, _s1, _each, _s2, _round) {
       const delta = num(n) * (sign.sourceString === '-' ? -1 : 1);
       this.args.step.perRound = { delta, unit: 'reps' };
+    },
+    // `+10lb` / `+100m` / `+10s each round`: the unit says which field moves
+    // (spec §8.1, DEC-037). Stored in the unit as written, so `fmt` writes back
+    // what was typed; only the spelling is normalised (`lbs`/`#` -> `lb`,
+    // `meters` -> `m`, `sec`/`seconds` -> `s`, `minutes` -> `min`, `hour` -> `h`).
+    modifier_perRoundUnit(sign, n, unit, _s1, _each, _s2, _round) {
+      const delta = num(n) * (sign.sourceString === '-' ? -1 : 1);
+      const w = unit.sourceString.trim().toLowerCase();
+      const u = /^(lbs?|#)$/.test(w) ? 'lb'
+        : /^kgs?$/.test(w) ? 'kg'
+          : /^h/.test(w) ? 'h'
+            : /^min/.test(w) ? 'min'
+              : /^s/.test(w) ? 's'
+                : distanceUnit(w);
+      this.args.step.perRound = { delta, unit: u };
     },
     modifier_qualifier(q) { q.addTo(this.args.step); },
     modifier_note(_note, _s, body) { this.args.step.notes.push(body.noteText()); },
