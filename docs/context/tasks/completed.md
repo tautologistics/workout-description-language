@@ -4007,7 +4007,7 @@ and `registry/workouts.canonical.json` did not move. `make test` 2074/2074.
 ---
 
 **B1. ~~An unread score primary passes `wdl check` silently.~~ DONE 2026-12-01
-(SHA below in recent-changes).** Queued by Chris 2026-11-21, found while writing
+(`5feb6df`).** Queued by Chris 2026-11-21, found while writing
 "Gross Tonnage". `score: tonnage`, `score: wibble` and `score: rounds + rep` got
 `wdl check: ok`: `validate` reported a *missing* primary
 (`score-without-primary`) and never an *unread* one, so held-and-inert (spec
