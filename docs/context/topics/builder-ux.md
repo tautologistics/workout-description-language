@@ -669,7 +669,7 @@ three things:
   `prompt()`), "Save showing" while composing becomes "Add showing" into the
   composing set, and a "Done" button ends composing. Same section in
   [../tasks/current.md](../tasks/current.md).
-- **A set element carries only an id — no count / weight / modifiers**, so `↧`
+- ~~**A set element carries only an id — no count / weight / modifiers**~~ **Fixed 2026-12-01 (MS1, `8c18504`, DEC-030):** an element is now a WDL cue-line fragment, edited as free text on the card. *The entry as it stood:* **A set element carries only an id — no count / weight / modifiers**, so `↧`
   splices bare default cues, not `10 Back Squat @ 100kg`. **This is the unstruck
   part**: a model extension that reopens DEC-027's "ordered id array" and the
   "file format for palette sets" Non-Goal in

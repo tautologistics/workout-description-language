@@ -4121,3 +4121,41 @@ and made `+1 min` fail on `m`/`mi`; the `~wordChar` guard has to sit inside each
 alternative. (2) Label pluralisation is existing behaviour (`5 Back Squats @
 175lb`). (3) No corpus file or golden moved: `make test` 2123/2123 (2108 + 15
 new). Not deployed.
+
+---
+
+**MS1. ~~A movement set's items are WDL cue-line fragments.~~ DONE 2026-12-01
+(`8c18504`, DEC-030).** Each `movement_sets.movements` entry is the text of one
+cue line without its `- `. New `apps/shared/set-fragments.js` (pure; the parser
+and resolver are injected so core's runner tests it) reads an entry as `ok`,
+`unresolved` (parses, movement not in the registry) or `malformed` (empty,
+multi-line, parse error, not one step) — never dropped. Legacy id strings are
+normalised at read time (`localMovements` in the builder), and a legacy row is
+rewritten as fragments the next time its list is saved, not eagerly.
+`pocketbase.js` `createSet` / `updateSet` and the mock `/api` handler clean the
+list on write (bullet stripped, empties dropped, newlines flattened).
+Builder: the set card edits an entry as **free text** (Enter commits, Esc
+reverts, emptying it removes it) with a ⚠ flag on `unresolved` / `malformed`;
+reorder and ✕ are by **index** (a set may now hold two Back Squat lines); the
+compose toggle, palette drop, `Add showing` and the `set-pick` filter work on the
+resolved movement; `↧` is `outlineLine` (prefix `- `, indent) and skips, with a
+message, any `malformed` entry. The `movement-sets.json` carrier is **version 2**
+(fragments; legacy rows normalised on export); a v1 envelope and a bare
+`{name: [ids]}` still import, ids read as bare cues. Fixtures: two seed rows are
+fragments, the crossfit org-library row stays legacy ids on purpose.
+**No migration written:** the field is still a JSON array of strings and
+`maxSize` 20000 holds ~400+ fragments; revisit only if a set ever nears that.
+**Corrections / traps:** (1) the plan "legacy id → its title" is lossy for ~5% of
+the registry: the core parser strips modifier words from a name (`Alternating
+Deltoid Raise` parses as `Deltoid Raise`, unresolved; `Alternating Hang Clean` as
+`Hang Clean`, a *different* movement; 46 of 972 titles). The normaliser therefore
+rewrites an id to its title **only when the title reads back as the same id**;
+otherwise the id string stays as stored. Set membership (`isMovement` /
+`membership`) also matches an entry whose text is exactly the movement's id,
+title or default cue, so a palette click on such a movement still ticks. (2) Six
+titles (`Adductor`, `Adductor/Groin`, `Thigh Abductor`, `Thigh Adductor`,
+`Kneeling Hip Flexor`, `Oblique Crunches - On The Floor`) are a parse error even
+as a bare cue — a core gap, listed in known-debts. Verified by driving the
+builder against `make serve` (edit, flag, reorder, remove, compose toggle on and
+off, drop, `↧`, export, v1 and bare imports). `make test` 2151/2151 (2123 + 28);
+no golden or registry file moved. Not deployed.

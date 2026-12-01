@@ -2318,11 +2318,41 @@ decision.*
 - **Still open, for MS1 to settle:** whether the set card edits a fragment as
   free text or through count / load fields that write the text; whether
   normalised legacy rows are rewritten on next save; the carrier format's
-  version bump.
+  version bump. *(All three settled by MS1, below.)*
 
 **Correction to DEC-027 (2026-11-29).** DEC-027's "`movements` — json; an
 **ordered** array of movement ids" is superseded by the shape above. The
 collection, its rules and `setId` are unchanged.
+
+**Settled by MS1 (2026-12-01, `8c18504`).** Built, and the forks the entry left
+open were closed on the conservative reading (no human was reachable; Chris to
+overrule):
+
+- **Free text, not count/load fields.** The card edits the stored string as
+  typed; a field editor would be a second, lossy view of WDL the parser already
+  reads. Enter commits, Esc reverts, empty removes. Easy to add fields later
+  over the same string.
+- **Legacy rows are rewritten on next save, not eagerly.** Every write sends the
+  whole list through `localMovements`, which normalises. No bulk rewrite of prod
+  rows; a row nobody edits keeps reading as ids.
+- **Carrier is version 2.** Export writes fragments (legacy rows normalised so a
+  file never mixes the shapes); import accepts v1, v2 and a bare `{name:[…]}`,
+  reading ids as bare cues.
+- **A legacy id becomes its title only if the title reads back as that id.** The
+  core parser strips modifier words from a name, so ~5% of titles (46/972) do not
+  round-trip (`Alternating Deltoid Raise` → `Deltoid Raise`, unresolved; `Alternating
+  Hang Clean` → `Hang Clean`, a different movement). Those stay as the id string.
+  Membership tests (`isMovement`) also match an entry that is exactly a movement's
+  id, title or default cue.
+- **`unresolved` and `malformed` are both kept and flagged ⚠;** only `malformed`
+  (empty, multi-line, parse error, not one step) is skipped by `↧`, with a
+  message, since it would put a parse error in the outline. `unresolved` is
+  legal WDL (a workout may name an unregistered movement) and is spliced.
+- **Entries are positional.** Reorder and ✕ act on the index; a set may hold two
+  lines for one movement. The compose toggle removes every line for the
+  movement it un-ticks.
+- **No migration.** Field type and `maxSize` 20000 are unchanged; revisit if a set
+  nears ~400 entries.
 
 ### DEC-031 `±N each round` resolves in an interval block only when the cycle count is exact
 *Status: active. Settled 2026-12-01, closing G3 (`c60794f`).*

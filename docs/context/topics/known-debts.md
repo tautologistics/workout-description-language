@@ -16,6 +16,19 @@ when something looks odd before treating it as a discovery.
   `fmt` removes the note. Text loss of the W1 class; not checked further. Unfixed;
   not queued.
 
+- **Some registry titles do not survive a round trip through the parser.**
+  *Found while building MS1 (2026-12-01).* The parser strips modifier words from
+  a movement name, so for 46 of 972 titles `- <Title>` reads back as a different
+  movement or none: `Alternating Deltoid Raise` → `Deltoid Raise` (unregistered),
+  `Alternating Hang Clean` → `Hang Clean` (a different movement), `Band Good
+  Morning Pull-Through`, `Bicycling Stationary`, … The same is true in a workout
+  (palette pick inserts the title). Six more are a parse error even as a bare cue
+  (`Adductor`, `Adductor/Groin`, `Thigh Abductor`, `Thigh Adductor`, `Kneeling Hip
+  Flexor`, `Oblique Crunches - On The Floor`). MS1 works around it for sets (a
+  legacy id is rewritten to its title only when the title round-trips; membership
+  also matches exact id/title text); the cause is the parser's name-peeling, not
+  fixed. Unfixed; not queued.
+
 ## Security-audit findings (2026-09-10, `b76deb8`)
 
 From the hardening sweep — full context, exploitability and recommended fixes
