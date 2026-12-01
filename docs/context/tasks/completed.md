@@ -4045,7 +4045,7 @@ moved. `make test` 2086/2086.
 ---
 
 **W2. ~~The spec's `- Bike easy` example (§4) folds `easy` into the movement name.~~
-DONE 2026-12-01 (SHA in the follow-up docs commit).** Skill review #15. The line
+DONE 2026-12-01 (`26be5c3`).** Skill review #15. The line
 illustrates the `open` completion condition, so it is now
 `- Bike @ easy pace` (DEC-034): movement `Bike` (resolves), quantity `open`, a
 pace target, silent under `wdl check`, stable under `wdl fmt`. Copies fixed:
