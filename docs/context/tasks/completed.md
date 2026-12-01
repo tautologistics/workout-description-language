@@ -4081,3 +4081,25 @@ Against the repo's 245 `.wdl` files the note fires once, legitimately:
 `Step-up` only). Left as is; not silenced. Tests: `validate.test.ts`,
 "unregistered movements (opt-in corpus note)". No golden or canonical dump
 moved; `make test` 2093/2093. Not deployed.
+
+---
+
+**G1. ~~A tonnage score (reps × load), with unscored steps.~~ DONE 2026-12-01
+(`6217a28`).** Raised from "Gross Tonnage" (Chris, 2026-11-21). `score: tonnage`
+is on the one score list (`score-vocabulary.ts`, DEC-032), so it is read and no
+longer noted as unrecognized; `unscored` is a step flag (one word added to
+`stepFlagWord` in `spec/grammar-0.1.ohm`), written back after a comma by `fmt`,
+carried in the timeline's `flags`. New `tonnage(timeline, { rounds, reps })` in
+`volume.ts`; `READS.tonnage` in `result.ts`; `validate` notes `unscored` against
+a score that does not add steps up. Spec §9.7, §9.1, §7; `results-0.1.md`.
+**Decision (DEC-036):** notation, "unscored is done-but-adds-nothing", pairs not
+doubled by `(both)`. **Left a quoted comment, per Chris:** tonnage ÷ bodyweight,
+a load dropped at round N. **Corrections / traps:** (1) the B1 tests used
+`tonnage` as their "unread score" example; they now use `wibble` / `tonnge`.
+(2) kg per rep is rounded to 2dp by `loadKilograms`, so `10 × 100lb` is 453.6,
+which is what the test pins. (3) A corpus file was *not* added for Gross
+Tonnage: corpus counts feed the goldens and the registry, and a test fixture
+carries the same proof; add one if Chris wants it as a benchmark file. Verified
+with the real workout: `wdl check` ok, `wdl fmt` of it is itself. `make test`
+2108/2108. Goldens: `vocabulary.json` additions only (two `unscored` forms);
+`registry/workouts.canonical.json` did not move. Not deployed.

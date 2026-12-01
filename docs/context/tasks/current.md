@@ -224,16 +224,7 @@ candidate notations. Taking one up is a syntax session. Settle it in the spec
 and grammar, record it in `settled-decisions.md` (or
 `deliberately-not-done.md` if declined), and set the report's **Status**.
 
-- **G1: a tonnage score (reps × load), with unscored steps.** *Raised from a
-  real workout:* "Gross Tonnage", Chris's benchmark, 2026-11-21. Queued by Chris
-  as future syntax to implement. Inexpressible today: nothing scores reps ×
-  load, and nothing marks a step as excluded from the score. Unscored steps
-  are part of this same item: the pull-ups in Gross Tonnage pace the round but
-  add no tonnage. Until G1 lands, a `//` comment saying so is acceptable
-  (Chris). **Out of scope, by Chris's decision:** tonnage ÷ bodyweight (the
-  comparison score) stays a quoted comment on the workout. It isn't syntax,
-  and results don't need a `bodyweight:` field for it. →
-  [docs/syntax-gaps/2026-11-21-tonnage-score.md](../../syntax-gaps/2026-11-21-tonnage-score.md)
+- ~~**G1: a tonnage score (reps × load), with unscored steps.**~~ **Landed 2026-12-01 (`6217a28`, DEC-036)** — see [completed.md](completed.md).
 - ~~**G2: a per-round change in load, distance or time**~~ — **not queued
   (Chris, 2026-11-21).** It was added from "Gross Tonnage", where a mid-workout
   load drop has to be recorded. Chris ruled that a comment noting the round

@@ -3,10 +3,11 @@
 - **Date:** 2026-11-21
 - **Classification:** inexpressible (the score, the unscored step, the
   per-bodyweight form) / held, and silently (see "A defect found on the way")
-- **Status:** open, queued as **G1** in `docs/context/tasks/current.md`
-  (the tonnage score plus unscored steps). The defect below is queued
-  separately as **B1**. Scope narrowed by Chris on 2026-11-21; see "Scope
-  decisions".
+- **Status:** **closed 2026-12-01 (G1, `6217a28`, DEC-036).** Candidate 1
+  taken: `score: tonnage` plus an `unscored` step flag (spec §9.7). Candidates 2
+  and 3 not built (2 out of scope by Chris's decision; 3, `@ choice`, was
+  optional and the workout reads fine without it). The defect below landed as
+  B1 (`5feb6df`). Scope narrowed by Chris on 2026-11-21; see "Scope decisions".
 - **Related:** spec §9 (Scoring), §8.4 (athlete-determined load), §5.11
   (`synchronized`, a step-level scoring keyword); results-0.1.md `loads:` and
   `measure: load` ("the heaviest, not the total"); results-0.1.md "Deliberately
