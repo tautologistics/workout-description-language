@@ -4026,7 +4026,7 @@ open and now only needs to add `tonnage` to that list.
 ---
 
 **W1. ~~`wdl fmt` turns an unreadable `rest 2-3min` into a bare `rest`.~~ DONE
-2026-12-01.** Skill review #14. `check` reported `unreadable rest duration`, but
+2026-12-01 (`78c979a`).** Skill review #14. `check` reported `unreadable rest duration`, but
 `parseRest` kept nothing of the text, and a `Rest` with no bound means
 *unbounded*, so `fmt` wrote `rest` and the line meant the opposite. Same class as
 the closed "spelled-out rest duration" debt (known-debts.md). **Fix
