@@ -235,7 +235,9 @@ and grammar, record it in `settled-decisions.md` (or
 - ~~**G2 (reopened): a per-round change in load, distance or time**~~ **Landed 2026-12-01 (`1b0c10d`, DEC-037)** — see [completed.md](completed.md). *The "not queued" entry just above stays as written.*
 
 
-## Movement-sets editing — two bug fixes landed; the model question decided 2026-11-29 (DEC-030, task MS1)
+## ~~Movement-sets editing — two bug fixes landed; the model question decided 2026-11-29 (DEC-030, task MS1)~~ MS1 LANDED 2026-12-01 (`8c18504`)
+
+**MS1 landed 2026-12-01 (`8c18504`) — see [completed.md](completed.md).** Everything below is kept as the record of the question and the decision; what was built and the forks MS1 settled are in completed.md and under [DEC-030](../topics/settled-decisions.md#dec-030-a-movement-sets-items-are-wdl-cue-line-fragments).
 
 *Raised by Chris 2026-09-10 while driving the movement-sets feature (S0–S4).
 Two concrete bugs were fixed and landed `4501c6c` (2026-09-10); the third item is
