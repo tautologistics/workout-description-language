@@ -877,17 +877,29 @@ button:hover, .button:hover { border-color: var(--dim); }
 }
 .set-movements li {
   display: grid; align-items: center;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: 1.5rem minmax(0, 1fr) auto auto;
   column-gap: .35rem;
+  counter-increment: setmv;
 }
-.set-movements li > .mv-name { counter-increment: setmv; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.set-movements li > .mv-name::before {
+.set-movements li:not(.empty)::before {
   content: counter(setmv) ".";
-  display: inline-block; width: 1.5rem;
   color: var(--dim); font-variant-numeric: tabular-nums;
 }
-.set-movements li > .mv-tools { display: flex; gap: .1rem; justify-content: flex-end; }
-.set-movements li.empty { grid-template-columns: 1fr; color: var(--dim); font-style: italic; padding: .1rem 0 .1rem 1.5rem; }
+.set-movements li > .mv-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* An editable entry is the cue line itself, as free text (DEC-030): it reads
+   like a line of the outline until focused. */
+.set-movements li > input.mv-fragment {
+  font: inherit; width: 100%; padding: .05rem .25rem;
+  border: 1px solid transparent; border-radius: 3px;
+  background: transparent; color: var(--ink);
+}
+.set-movements li > input.mv-fragment:hover { border-color: var(--rule); }
+.set-movements li > input.mv-fragment:focus { border-color: var(--accent); background: var(--panel); outline: none; }
+/* Kept-but-flagged entry: not in the registry, or not one cue line. */
+.set-movements li > .mv-flag { grid-column: 3; color: var(--warn, #b45309); cursor: help; }
+.set-movements li[data-flag] > .mv-name { text-decoration: underline wavy var(--warn, #b45309); text-underline-offset: 3px; }
+.set-movements li > .mv-tools { grid-column: 4; display: flex; gap: .1rem; justify-content: flex-end; }
+.set-movements li.empty { grid-template-columns: 1fr; counter-increment: none; color: var(--dim); font-style: italic; padding: .1rem 0 .1rem 1.5rem; }
 
 /* --- drag and drop -------------------------------------------------------- */
 

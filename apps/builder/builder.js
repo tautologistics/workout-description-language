@@ -48,6 +48,7 @@ import {
 import { createMovementEditor, movementRecordToEntry, movementEntryToRecord } from '../shared/movement-editor.js';
 import { equipmentVocab, patternVocab } from '../shared/vocab.js';
 import * as sets from '../shared/sets.js';
+import * as fragments from '../shared/set-fragments.js';
 import * as goalsStore from '../shared/goals-store.js';
 
 const GRAMMAR = '../../spec/grammar-0.1.ohm';
@@ -2322,8 +2323,24 @@ const setByKey = (key) => sets.list().find((s) => s.id === key) ?? null;
 const pendingMovements = new Map();   // set id -> movements[] not yet written
 const movementTimers = new Map();     // set id -> trailing-flush timer
 
-/** A set's movement list, pending overlay first, then the last-loaded row. */
-const localMovements = (set) => pendingMovements.get(set.id) ?? set.movements ?? [];
+/**
+ * Reader over the set's cue-line fragments (DEC-030, MS1): the core parser finds
+ * the movement in a fragment, the registry resolves it, and a legacy entry that
+ * is exactly a registry id reads as that movement's bare cue. Rebuilt per call —
+ * the catalogue is a module `let` that is replaced as layers load.
+ */
+const setReader = () => fragments.reader({
+  parse,
+  resolve: (name) => (has('movements') ? defaultRegistry().resolve(name) : { status: 'unregistered' }),
+  catalogue,
+});
+
+/**
+ * A set's cue-fragment list, pending overlay first, then the last-loaded row,
+ * with legacy id entries normalised to their bare cue. Every write goes through
+ * this, so a legacy row is rewritten as fragments the next time it is saved.
+ */
+const localMovements = (set) => setReader().normalizeAll(pendingMovements.get(set.id) ?? set.movements ?? []);
 
 /** Re-render the three views of the repertoire from the model cache. */
 function renderRepertoire() {
@@ -2493,12 +2510,7 @@ function renderMuscleChips() {
 }
 
 /** The line a movement becomes. Distance-measured movements are not counted in reps. */
-const lineFor = (m) => {
-  const measures = m.measures ?? [];
-  if (measures.includes('distance')) return `- 400m ${m.title}`;
-  if (measures.includes('calories')) return `- 20cal ${m.title}`;
-  return `- 10 ${m.title}`;
-};
+const lineFor = (m) => `- ${fragments.defaultCue(m)}`;
 
 /** A movement id as its title, or the raw id if the catalogue has not loaded it. */
 const titleOf = (id) => catalogue.find((m) => m.id === id)?.title ?? id;
@@ -2512,9 +2524,9 @@ const titleOf = (id) => catalogue.find((m) => m.id === id)?.title ?? id;
 function shownMovements() {
   const q = el('search').value.trim();
   const chosen = composing ? null : setByKey(el('set-pick').value);
-  const ids = chosen ? localMovements(chosen) : null;
-  return ids
-    ? catalogue.filter((m) => ids.includes(m.id))
+  const inSet = chosen ? setReader().membership(localMovements(chosen)) : null;
+  return inSet
+    ? catalogue.filter(inSet)
     : catalogue.filter((m) => matches(m, q));
 }
 
@@ -2550,7 +2562,7 @@ function renderPalette() {
   const chosen = composing ? undefined : setByKey(el('set-pick').value);
   const shown = shownMovements();
 
-  const inComposed = composed ? new Set(localMovements(composed)) : null;
+  const inComposed = composed ? setReader().membership(localMovements(composed)) : null;
 
   // X2: which ids are in the curated layer (`registry/movements.json`), so a
   // card with no DB row can say whether it is a curated-static movement (worth
@@ -2574,7 +2586,7 @@ function renderPalette() {
     ].filter(Boolean).join('  ·  ');
 
     if (composed) {
-      const held = inComposed.has(m.id);
+      const held = inComposed(m);
       item.classList.toggle('in-set', held);
       item.setAttribute('aria-pressed', String(held));
       const tick = document.createElement('span');
@@ -2656,8 +2668,13 @@ function renderPalette() {
     // were last working. Dragging still says where explicitly.
     item.onclick = composed
       ? () => {
+          // In the set (any fragment resolves to it) -> drop every such entry;
+          // otherwise append its default cue.
           const cur = localMovements(composed);
-          const next = cur.includes(m.id) ? cur.filter((x) => x !== m.id) : [...cur, m.id];
+          const rd = setReader();
+          const next = rd.indexOfMovement(cur, m) >= 0
+            ? cur.filter((e) => !rd.isMovement(e, m))
+            : [...cur, fragments.defaultCue(m)];
           queueMovements(composed, next);
         }
       : () => pickFromPalette(m);
@@ -2760,6 +2777,7 @@ function renderSetList() {
 
 function renderSetCard(set) {
   const ids = localMovements(set);
+  const rd = setReader();
   const editable = set.mine;
   const card = document.createElement('details');
   card.className = 'set-card';
@@ -2810,7 +2828,7 @@ function renderSetCard(set) {
   const count = document.createElement('span');
   count.className = 'set-n';
   count.textContent = ids.length;
-  count.title = `${ids.length} movement${ids.length === 1 ? '' : 's'}`;
+  count.title = `${ids.length} line${ids.length === 1 ? '' : 's'}`;
   const actions = document.createElement('span');
   actions.className = 'set-actions';
 
@@ -2867,12 +2885,48 @@ function renderSetCard(set) {
       : 'Empty.';
     list.append(li);
   }
-  ids.forEach((id, i) => {
+  ids.forEach((text, i) => {
+    // Each entry is one WDL cue line (DEC-030). Free text on an editable set —
+    // the stored string is exactly what is typed — with a flag when it does not
+    // read as a step of a known movement; it is kept either way, never dropped.
+    const info = rd.read(text);
     const li = document.createElement('li');
-    const nm = document.createElement('span');
-    nm.className = 'mv-name';
-    nm.textContent = titleOf(id);
+    if (info.status !== 'ok') li.dataset.flag = info.status;
+    let nm;
+    if (editable) {
+      nm = document.createElement('input');
+      nm.className = 'mv-name mv-fragment';
+      nm.value = text;
+      nm.spellcheck = false;
+      nm.setAttribute('aria-label', 'Cue line');
+      nm.addEventListener('keydown', (e) => {
+        e.stopPropagation();
+        if (e.key === 'Enter') { e.preventDefault(); nm.blur(); }
+        else if (e.key === 'Escape') { e.preventDefault(); nm.value = text; nm.blur(); }
+      });
+      nm.addEventListener('change', () => {
+        const next = fragments.cleanFragment(nm.value);
+        const a = [...localMovements(set)];
+        if (!next) a.splice(i, 1);
+        else if (next === a[i]) { nm.value = next; return; }
+        else a[i] = next;
+        queueMovements(set, a);
+      });
+    } else {
+      nm = document.createElement('span');
+      nm.className = 'mv-name';
+      nm.textContent = text;
+    }
     li.append(nm);
+    if (info.status !== 'ok') {
+      const flag = document.createElement('span');
+      flag.className = 'mv-flag';
+      flag.textContent = '⚠';
+      flag.title = info.status === 'unresolved'
+        ? `“${info.name}” is not in the movement registry — kept as written`
+        : 'This does not read as a single WDL cue line — kept as written';
+      li.append(flag);
+    }
     if (editable) {
       const tools = document.createElement('span');
       tools.className = 'mv-tools';
@@ -2892,7 +2946,7 @@ function renderSetCard(set) {
       };
       const rm = document.createElement('button');
       rm.type = 'button'; rm.textContent = '✕'; rm.title = 'Remove from this set';
-      rm.onclick = () => queueMovements(set, localMovements(set).filter((x) => x !== id));
+      rm.onclick = () => queueMovements(set, localMovements(set).filter((_, j) => j !== i));
       tools.append(up, down, rm);
       li.append(tools);
     }
@@ -2916,7 +2970,11 @@ function renderSetCard(set) {
       e.preventDefault();
       e.stopPropagation();
       const cur = localMovements(set);
-      if (!cur.includes(id)) { openSets.add(set.id); queueMovements(set, [...cur, id]); }
+      const m = catalogue.find((x) => x.id === id);
+      if (m ? rd.indexOfMovement(cur, m) < 0 : rd.indexOfId(cur, id) < 0) {
+        openSets.add(set.id);
+        queueMovements(set, [...cur, m ? fragments.defaultCue(m) : titleOf(id)]);
+      }
     });
   }
 
@@ -2936,23 +2994,32 @@ function renameSet(set) {
  * where they are, new ones are appended.
  */
 function addShowingToSet(set) {
-  const ids = shownMovements().map((m) => m.id);
-  if (!ids.length) return;
+  const shown = shownMovements();
+  if (!shown.length) return;
   const merged = [...localMovements(set)];
-  for (const id of ids) if (!merged.includes(id)) merged.push(id);
+  const rd = setReader();
+  for (const m of shown) if (rd.indexOfMovement(merged, m) < 0) merged.push(fragments.defaultCue(m));
   openSets.add(set.id);
   queueMovements(set, merged);
 }
 
 /** Drop every movement in a set into the outline as its own line, in order. */
 function addSetToOutline(set) {
-  const movs = localMovements(set).map((id) => catalogue.find((m) => m.id === id)).filter(Boolean);
-  if (!movs.length) return;
+  // DEC-030: the stored text is already WDL, so the splice is "prefix `- `,
+  // indent". An entry that does not read as one cue line (`malformed`) would
+  // put a parse error in the outline, so it is left in the set and skipped here.
+  const rd = setReader();
+  const entries = localMovements(set);
+  const usable = entries.filter((e) => rd.read(e).status !== 'malformed');
+  if (usable.length < entries.length) {
+    alert(`${entries.length - usable.length} entr${entries.length - usable.length === 1 ? 'y' : 'ies'} in “${set.name}” ${entries.length - usable.length === 1 ? 'does' : 'do'} not read as a WDL cue line and ${entries.length - usable.length === 1 ? 'was' : 'were'} not added. They are still in the set (marked ⚠).`);
+  }
+  if (!usable.length) return;
   const after = focused ?? undefined;
   const self = after !== undefined ? spans(lines).get(after) : undefined;
   const at = self ? self.contentEnd : lines.length;
   const indent = after !== undefined ? ' '.repeat(indentOf(after)) : '  ';
-  const block = movs.map((m) => indent + lineFor(m));
+  const block = usable.map((e) => fragments.outlineLine(e, indent));
   apply([...lines.slice(0, at), ...block, ...lines.slice(at)], at + 1);
 }
 
@@ -3006,7 +3073,7 @@ el('set-save').onclick = async () => {
   const q = el('search').value.trim();
   const name = (prompt('Name this set', q || 'My set') ?? '').trim();
   if (!name) return;
-  const movements = catalogue.filter((m) => matches(m, q)).map((m) => m.id);
+  const movements = catalogue.filter((m) => matches(m, q)).map((m) => fragments.defaultCue(m));
   try {
     const created = await sets.create({ name, movements });
     openSets.add(created.id);
@@ -3025,11 +3092,14 @@ el('set-done').onclick = () => {
 };
 
 el('set-export').onclick = () => {
-  // The `movement-sets.json` carrier (DEC-027) — a name-keyed `{ name: [ids] }`
-  // map inside `{ format, version, sets }`, the shape Import round-trips.
+  // The `movement-sets.json` carrier (DEC-027, DEC-030) — a name-keyed
+  // `{ name: [cue fragments] }` map inside `{ format, version, sets }`, the shape
+  // Import round-trips. Version 2 = fragments; legacy id rows are normalised on
+  // the way out so the file never mixes the two.
   const map = {};
-  for (const s of sets.list()) map[s.name] = s.movements ?? [];
-  const payload = JSON.stringify({ format: 'wdl-movement-sets', version: 1, sets: map }, null, 2);
+  const rd = setReader();
+  for (const s of sets.list()) map[s.name] = rd.normalizeAll(s.movements ?? []);
+  const payload = JSON.stringify({ format: 'wdl-movement-sets', version: 2, sets: map }, null, 2);
   const url = URL.createObjectURL(new Blob([payload], { type: 'application/json' }));
   const a = document.createElement('a');
   a.href = url;
@@ -3051,7 +3121,8 @@ el('set-file').addEventListener('change', async () => {
     alert('That file is not valid JSON.');
     return;
   }
-  // Accept either the exported envelope or a bare {name: [ids]} object.
+  // Accept the exported envelope (v1 = registry ids, v2 = cue fragments) or a
+  // bare {name: [ids-or-fragments]} object. Ids read as their bare cue.
   const incoming = data && typeof data === 'object' && !Array.isArray(data)
     ? (data.sets && typeof data.sets === 'object' && !Array.isArray(data.sets) ? data.sets : data)
     : null;
@@ -3062,10 +3133,11 @@ el('set-file').addEventListener('change', async () => {
   // Each entry becomes a *new* set of your own (DEC-027 — the carrier moves a
   // set between accounts; `setId` disambiguates a name clash with `-2`/`-3`).
   let created = 0, skipped = 0, failed = 0;
+  const rd = setReader();
   for (const [name, ids] of Object.entries(incoming)) {
     if (!Array.isArray(ids) || !ids.every((x) => typeof x === 'string')) { skipped++; continue; }
     try {
-      await sets.create({ name, movements: [...new Set(ids)] });
+      await sets.create({ name, movements: [...new Set(rd.normalizeAll(ids).map(fragments.cleanFragment).filter(Boolean))] });
       created++;
     } catch {
       failed++;

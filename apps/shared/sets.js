@@ -8,10 +8,13 @@
  * over the `pocketbase.js` calls that refresh that cache after every write. A
  * "set" is `{ id, name, setId, movements, visibility, description, mine, … }` —
  * the raw PocketBase row plus a `mine` boolean (an `org-library` / another
- * user's `public` set is read-only in the panel). `movements` stays an
- * **ordered array of registry movement ids** end to end — the exact value the
- * palette's `text/wdl-movement-id` drag payload carries — so `addSetToOutline`
- * / `lineFor` in the builder are untouched.
+ * user's `public` set is read-only in the panel). `movements` is an **ordered
+ * array of WDL cue-line fragments** (DEC-030, task MS1): `"10 Back Squat @
+ * 100kg"`, or a bare `"Back Squat"`. Rows written before MS1 hold registry ids
+ * (`"back-squat"`); the cache keeps them as stored and `set-fragments.js`'s
+ * `reader().normalize` reads them as the bare cue at the point of use (it needs
+ * the movement catalogue, which may load after the sets do). The next write of a
+ * set's list persists the normalised text. See `set-fragments.js` for parsing.
  *
  * **No `localStorage` path.** DEC-027 retired `localStorage['wdl.sets']` with no
  * migration and made sets a **signed-in-only** feature. Signed out, the builder
@@ -88,7 +91,7 @@ export async function rename(id, name) {
   return load();
 }
 
-/** Replace a set's ordered movement-id list, then refresh. */
+/** Replace a set's ordered cue-fragment list, then refresh. */
 export async function setMovements(id, movements) {
   await updateSet(id, { movements });
   return load();

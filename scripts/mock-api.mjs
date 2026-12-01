@@ -142,6 +142,7 @@
  */
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { cleanList } from '../apps/shared/set-fragments.js';
 
 const M_JSON = ['aliases', 'muscles', 'pattern', 'laterality', 'measures', 'implements', 'equipment', 'related', 'sameAs'];
 const M_SCALAR = ['force', 'mechanic', 'load', 'lateralityAxis', 'defaultLaterality', 'source', 'deleted'];
@@ -849,7 +850,7 @@ function mkMovementRecord(body) {
 function pickMovementFields(body) {
   const out = {};
   for (const k of ['movementId', 'title', 'scope', 'user', ...M_JSON, ...M_SCALAR]) {
-    if (k in body) out[k] = body[k];
+    if (k in body) out[k] = k === 'movements' ? cleanList(body[k]).movements : body[k];
   }
   return out;
 }
@@ -912,7 +913,8 @@ function vocabId(prefix, key) {
 // --- movement-set shapes (task S3, DEC-027) ------------------------------
 // The migration's `movement_sets` columns: owner (relation -> users), name,
 // setId (the namespaced natural key, unique), movements (json, an ordered array
-// of registry movement ids), visibility (select private|unlisted|public),
+// of WDL cue-line fragments, DEC-030 — legacy rows hold registry ids and are
+// served as stored), visibility (select private|unlisted|public),
 // description, created, updated. No `scope` column — scope is derived from the
 // owner + visibility, exactly as for `workouts` (DEC-027).
 
@@ -925,7 +927,7 @@ function toSetRecord(e) {
     owner: e.owner ?? '',
     name: e.name ?? '',
     setId: e.setId ?? '',
-    movements: Array.isArray(e.movements) ? e.movements : [],
+    movements: cleanList(e.movements).movements,
     visibility: e.visibility ?? 'private',
     description: e.description ?? '',
     deleted: e.deleted ?? '',
@@ -944,7 +946,7 @@ function mkSetRecord(body) {
     owner: body.owner ?? '',
     name: body.name ?? '',
     setId: body.setId ?? '',
-    movements: Array.isArray(body.movements) ? body.movements : [],
+    movements: cleanList(body.movements).movements,
     visibility: body.visibility ?? 'private',
     description: body.description ?? '',
     deleted: body.deleted ?? '',
@@ -957,7 +959,7 @@ function mkSetRecord(body) {
 function pickSetFields(body) {
   const out = {};
   for (const k of ['owner', 'name', 'setId', 'movements', 'visibility', 'description', 'deleted']) {
-    if (k in body) out[k] = body[k];
+    if (k in body) out[k] = k === 'movements' ? cleanList(body[k]).movements : body[k];
   }
   return out;
 }
