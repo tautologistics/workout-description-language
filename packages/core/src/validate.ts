@@ -144,12 +144,18 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
        */
       const rounds = n.type === 'repeat' ? n.count
         : n.type === 'ladder' ? n.scheme?.length : undefined;
-      const bounded = n.type === 'repeat' || n.type === 'ladder' || (n.type === 'clock' && !!n.count);
+      // A clock's count is known when stated or when its window divides evenly by
+      // its cadence — the same rule the timeline uses to resolve `±N each round`.
+      const clockCount = n.type === 'clock' && !n.untilFailure
+        ? n.count ?? (n.duration && n.every && n.duration.seconds % n.every.seconds === 0
+          ? n.duration.seconds / n.every.seconds : undefined)
+        : undefined;
+      const bounded = n.type === 'repeat' || n.type === 'ladder' || clockCount !== undefined;
       for (const c of n.children) {
         if (c.node !== 'step' || !c.perRound || c.perRound.delta >= 0 || c.quantity.kind !== 'reps') continue;
         const { delta } = c.perRound;
         const start = c.quantity.value;
-        const total = rounds ?? (n.type === 'clock' ? n.count : undefined);
+        const total = rounds ?? clockCount;
         if (total !== undefined) {
           const last = start + delta * (total - 1);
           if (last < 1) {
