@@ -4041,3 +4041,22 @@ grammar production for *step* quantities; a rest never reaches the grammar once
 `restLine` fails, so the fix is on the parse fallback, not in the grammar. Tests:
 four cases in `errors.test.ts`. No golden or `registry/workouts.canonical.json`
 moved. `make test` 2086/2086.
+
+---
+
+**W2. ~~The spec's `- Bike easy` example (§4) folds `easy` into the movement name.~~
+DONE 2026-12-01 (SHA in the follow-up docs commit).** Skill review #15. The line
+illustrates the `open` completion condition, so it is now
+`- Bike @ easy pace` (DEC-034): movement `Bike` (resolves), quantity `open`, a
+pace target, silent under `wdl check`, stable under `wdl fmt`. Copies fixed:
+`spec/spec-0.1.md` §4, `docs/product_vision_and_roadmap.md` (the `open` bullet),
+`packages/core/test/units.test.ts` (the `parseQuantity` case), and the skill's
+`cheatsheet.md` / `known-gaps.md` #6; `docs/agent-skills.md` #15 got a landed
+note. The parser was not touched. **Correction to the queue entry:** Chris's first
+suggested spelling, `- Bike, note: "easy"`, does **not** work on a step with no
+count: `Bike, note:` is read as a block header and `check` errors (see
+known-debts.md). The skill's cheatsheet and known-gaps had been recommending it,
+so they were wrong too and are fixed. The spec is example-harvested by
+`grammar.test.ts` (`specHarvest`); the new line reads. No golden or
+`registry/workouts.canonical.json` moved (`make goldens` re-run, clean).
+`make test` 2086/2086.

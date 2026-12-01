@@ -44,7 +44,7 @@ describe('units', () => {
     eq(parseQuantity('90s Plank').quantity, { kind: 'duration', seconds: 90 });
     eq(parseQuantity('max Pull-Up').quantity, { kind: 'max' });
     eq(parseQuantity('5+ Back Squat').quantity, { kind: 'floor', value: 5 });
-    eq(parseQuantity('Bike easy').quantity, { kind: 'open' });
+    eq(parseQuantity('Bike @ easy pace').quantity, { kind: 'open' });
   });
 
   it('keeps the movement name intact', () => {

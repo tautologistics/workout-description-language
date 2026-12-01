@@ -1802,6 +1802,18 @@ What was *tried* and turned out wrong is in
 [lessons-learned.md](lessons-learned.md); what is not built on purpose is in
 [deliberately-not-done.md](deliberately-not-done.md).
 
+### DEC-034 An intensity word on an open step is a pace target, not part of the movement name
+
+- **Settled 2026-12-01 (W2; Chris's call 2026-11-29).** Spec §4's open-step
+  example is `- Bike @ easy pace`. `- Bike easy` still parses (the movement name
+  is `Bike easy`, `quantity: open`), and the parser does **not** learn a trailing
+  intensity word: a free word after a movement is indistinguishable from the rest
+  of the name, which is how every registry title is spelled.
+- `, note: "easy"` is not the alternative on a count-less step: `- Bike, note:
+  "easy"` is read as a block header and errors (known-debts.md). With a count
+  (`5min Bike, note: "easy"`) it is fine.
+- Tests: `units.test.ts` (`parseQuantity`), `grammar.test.ts` (spec harvest).
+
 ### DEC-026 The inline "＋ new term" slugs by lowercase + trim + collapse whitespace, keeping typed hyphens
 *Status: active. Settled 2026-09-02 with queue item N1 / V9 (`2a534b6`) — the
 admin "＋ new term" row in the token-input picker.*
