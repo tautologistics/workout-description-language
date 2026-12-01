@@ -2,7 +2,7 @@
 
 - **Date:** 2026-11-19
 - **Classification:** held (the one-line form) / verbose (the workaround)
-- **Status:** queued as G2 (Chris, 2026-11-29), in `docs/context/tasks/current.md`
+- **Status:** **closed 2026-12-01 (G2, `1b0c10d`, DEC-037).** Candidate 1; the unit picks the field; percent not read. Queued 2026-11-29, in `docs/context/tasks/current.md`
 - **Related:** spec §8.1 ("Only a whole number of reps is read today"); skill
   `known-gaps.md` #1 and #2; the rest-range report isn't written yet (see
   `known-gaps.md` #3)
@@ -111,3 +111,7 @@ sequence:
   get this report queued.** It still counts as evidence for the result side.
 - 2026-11-29: Chris queued it as G2 after `-N each round` landed (`1c8a876`),
   reversing the 2026-11-21 "not queued".
+
+## Outcome (2026-12-01)
+
+Candidate 1 landed ([DEC-037](../context/topics/settled-decisions.md)). Answers: the unit-picks-the-field rule is accepted, with no `@ +10lb` marker; an inherited header load is the base for a step's change; `+5%` is not read (three possible meanings, no real case). Reopen percent with a case.

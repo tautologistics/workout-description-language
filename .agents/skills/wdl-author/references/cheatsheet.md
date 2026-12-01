@@ -91,7 +91,7 @@ side: `, first arm` / `, second arm` / `, right arm`.
 | team | `team of 2:` with `shared` / `each` / `synchronized` on the steps |
 | partners swap two stations | `partner rotation:` (exactly two steps) |
 | max-attempt testing | `3 attempts:` + `score: best` |
-| a load or rep per round | `- 1 Burpee, +1 each round` · `- 8 Jump Squat, -1 each round` (**reps only**, see known gaps) |
+| a load or rep per round | `- 1 Burpee, +1 each round` · `- 8 Jump Squat, -1 each round` · `- 5 Back Squat @ 135lb, +10lb each round` · `- 200m Run, +100m each round` · `- 30s Plank, +10s each round` (the unit picks the field; `+5%` is not read) |
 | shared target for every step | put it on the header: `5 rounds for time @ 155lb:` |
 | wearing gear | `for time, wearing 20lb Vest:` |
 
