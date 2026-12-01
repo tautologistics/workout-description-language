@@ -1786,6 +1786,18 @@ movement editor offers.*
 - **Not covered.** `on cap:` and `tiebreak:` values are free text and are not
   checked here.
 
+### DEC-033 A rest bound the language cannot read is held in `Rest.unknown` and written back
+
+- **Settled 2026-12-01 (W1).** `rest 2-3min` fails `restLine`; `parseRest` still
+  reports the error, and now also keeps the text in `Rest.unknown`. `wdl fmt`
+  emits it verbatim (before `after last`). A rest with no `duration`, `dynamic`
+  or `active` means unbounded, so dropping the text changed the meaning (§11.1:
+  held-and-inert must not also be lossy). DEC-010 / `Step.unknown`, one construct
+  over.
+- Still an error, not a note: a rest bound is read-or-wrong, and `check` already
+  said so. Whether a rest range becomes syntax is not decided here.
+- Tests: `errors.test.ts`, "fmt round-trips an unreadable rest".
+
 What was *tried* and turned out wrong is in
 [lessons-learned.md](lessons-learned.md); what is not built on purpose is in
 [deliberately-not-done.md](deliberately-not-done.md).
