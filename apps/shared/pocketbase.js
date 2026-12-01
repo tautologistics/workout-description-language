@@ -47,6 +47,7 @@
  */
 
 import { validateHandle, randomHandle } from './handle.js';
+import { cleanList } from './set-fragments.js';
 
 const API = '/api';
 const USERS = '/collections/users';
@@ -810,7 +811,9 @@ export async function getSetByAnyId(x) {
  * Create a movement set. Forces `visibility: "private"` when not given (the
  * client contract — S1 set no schema default, exactly as `create` does for
  * `workouts`) and `setId` from `forceSetNamespace(name)` so the key and the
- * name never disagree. `movements` is an ordered array of registry movement ids.
+ * name never disagree. `movements` is an ordered array of WDL cue-line
+ * fragments (DEC-030, `"10 Back Squat @ 100kg"` — see `set-fragments.js`),
+ * cleaned on the way out: bullet-stripped, empties dropped.
  */
 export async function createSet({ name, movements = [], visibility = 'private' }) {
   const uid = currentUser()?.id;
@@ -818,7 +821,7 @@ export async function createSet({ name, movements = [], visibility = 'private' }
   const setId = await forceSetNamespace(name);
   return call(SETS, {
     method: 'POST',
-    body: { owner: uid, name, setId, movements, visibility },
+    body: { owner: uid, name, setId, movements: cleanList(movements).movements, visibility },
   });
 }
 
@@ -831,9 +834,10 @@ export async function createSet({ name, movements = [], visibility = 'private' }
  */
 export async function updateSet(id, patch) {
   let body = patch;
+  if (body && Array.isArray(body.movements)) body = { ...body, movements: cleanList(body.movements).movements };
   if (patch && typeof patch.name === 'string') {
     const setId = await forceSetNamespace(patch.name, id);
-    body = { ...patch, setId };
+    body = { ...body, setId };
   }
   return call(`${SETS}/${encodeURIComponent(id)}`, { method: 'PATCH', body });
 }
