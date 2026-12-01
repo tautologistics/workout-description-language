@@ -433,6 +433,36 @@ function compileBlock(b: Block, parent: Ctx, enclosing: { clock?: boolean; cappe
       if (b.untilFailure) {
         parent.warnings.push('unbounded repeat: the number of rounds is not known until execution');
       }
+      // `+N` / `-N each round` resolves per cycle, as it does in a `repeat`, when
+      // the cycle count is *exact*: stated (`x 8`) or a window the cadence divides
+      // evenly (`EMOM 8min`, `every 90s for 12min` — the parser gives both the
+      // same `every` + `duration`, so they cannot be told apart). A window with a
+      // remainder (`every 90s for 10min`) has a partial last cycle whose round
+      // value is a guess, so it stays open: rule in the label, volume open.
+      const exact = b.count ?? (window && every && window % every === 0 ? window / every : undefined);
+      if (
+        exact && !b.untilFailure
+        && children.some((c) => c.node === 'step' && (c as Step).perRound)
+      ) {
+        // One single-cycle clock per round, so cadence and duration survive the
+        // expansion (`estimate` reads `every * rounds` off each); the wrapper is
+        // a plain sequence so volume and `run` do not multiply the cycles again.
+        group.type = 'sequence';
+        group.rounds = undefined;
+        group.window = undefined;
+        group.every = undefined;
+        group.untilFailure = undefined;
+        group.onOverrun = undefined;
+        for (let r = 1; r <= exact; r++) {
+          group.items.push({
+            kind: 'group', type: 'clock', every, rounds: 1, equipment: [],
+            onOverrun: b.onOverrun ?? 'carry',
+            label: `round ${r}`,
+            items: compileNodes(children, { ...ctx, round: r }, here),
+          });
+        }
+        return group;
+      }
       break;
     case 'tally':
       group.type = 'tally';

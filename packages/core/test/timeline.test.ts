@@ -6,6 +6,7 @@ import { describe, it, eq, ok } from './lib.ts';
 import { parse } from '../src/parse.ts';
 import { compile, outline, type TimelineGroup, type TimelineStep, type TimelineItem } from '../src/timeline.ts';
 import { run } from '../src/run.ts';
+import { volume } from '../src/volume.ts';
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), '../../../examples/corpus');
 const tl = (f: string) => compile(parse(readFileSync(join(dir, f), 'utf8')).workout);
@@ -63,6 +64,34 @@ describe('timeline: desugaring', () => {
       [8, 7, 6, 5, 4, 3, 2, 1]);
     eq(all.filter((x) => x.movement === 'Burpee').map((x) => (x.quantity as { value: number }).value),
       [1, 2, 3, 4, 5, 6, 7, 8]);
+  });
+
+  it('resolves -N each round inside a counted interval block', () => {
+    for (const src of [
+      'every 1min x 8:\n  - 8 Burpee, -1 each round',
+      'EMOM 8min:\n  - 8 Burpee, -1 each round',
+      // a window the cadence divides evenly is an exact count (12min / 90s = 8)
+      'every 90s for 12min:\n  - 8 Burpee, -1 each round',
+    ]) {
+      const t = compile(parse(src).workout);
+      const all = steps(t.root);
+      eq(all.map((x) => (x.quantity as { value: number }).value), [8, 7, 6, 5, 4, 3, 2, 1], src);
+      ok(all.every((x) => x.perRound === undefined && !/each round/.test(x.label)), src);
+      eq(t.estimatedSeconds, /90s/.test(src) ? 720 : 480, src);
+      const v = volume(t);
+      eq(v.unbounded, false, src);
+      eq(v.totals.reps, 36, src);
+    }
+  });
+
+  it('leaves -N each round open when the window leaves a partial cycle', () => {
+    // 10min / 90s = 6.67: the last cycle is cut short, so its round value is a guess
+    const t = compile(parse('every 90s for 10min:\n  - 8 Burpee, -1 each round').workout);
+    const all = steps(t.root);
+    eq(all.length, 1);
+    eq(all[0].perRound, { delta: -1, unit: 'reps' });
+    ok(/, -1 each round$/.test(all[0].label), all[0].label);
+    eq(volume(t).unbounded, true);
   });
 
   it('labels an unresolved countdown with its sign', () => {
