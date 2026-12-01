@@ -146,6 +146,13 @@ export interface Rest {
   /** Active recovery — `rest 400m Jog`. The interval is work, not a clock. */
   active?: { quantity: Unit; movement: string };
   afterLast: boolean;                                  // spec §5.2, N1
+  /**
+   * The bound's text when it was written in a spelling the language does not
+   * read (`rest 2-3min`), held verbatim. No `duration`/`dynamic`/`active` is set
+   * with it, and a rest with none of those means *unbounded*, so `wdl fmt` must
+   * write this back or the line changes meaning. Reported as a parse error.
+   */
+  unknown?: string[];
   comments: string[];
   line: number;
 }

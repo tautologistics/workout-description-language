@@ -74,6 +74,9 @@ class Parser {
     if (/after\s+last$/i.test(t)) { rest.afterLast = true; t = t.replace(/after\s+last$/i, '').trim(); }
     if (t) {
       this.errors.push({ line: line.line, message: `unreadable rest duration "${t}"`, text: line.text });
+      // Held, not dropped: a rest with no bound reads as *unbounded*, so losing
+      // the text would flip the meaning when `wdl fmt` rewrites the line (W1).
+      rest.unknown = [t];
     }
     return rest;
   }

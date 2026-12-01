@@ -6,6 +6,7 @@
  */
 import { describe, it, eq, ok } from './lib.ts';
 import { parse } from '../src/parse.ts';
+import { format } from '../src/format.ts';
 
 const errs = (src: string) => parse(src).errors;
 
@@ -23,6 +24,19 @@ describe('errors', () => {
     ok(/unreadable rest duration/.test(e[0].message), e[0]?.message);
     eq(e[0].line, 3);
   });
+
+  // W1: a rest with no bound means *unbounded*, so dropping the text of one the
+  // language cannot read flipped its meaning. The error stays; the text is held.
+  for (const bound of ['2-3min', '60-90s', 'banana', '2-3min after last']) {
+    it(`fmt round-trips an unreadable rest "${bound}" and stays reported`, () => {
+      const src = `5 sets:\n  - 5 Back Squat\n  rest ${bound}\n`;
+      const first = format(parse(src).workout);
+      ok(first.includes(`rest ${bound}`), first);
+      eq(format(parse(first).workout), first);
+      eq(parse(first).errors.length, 1);
+      ok(/unreadable rest duration/.test(parse(first).errors[0].message));
+    });
+  }
 
   it('reports the source line for every error', () => {
     // A digit on the head keeps it an unreadable kind rather than a bare section

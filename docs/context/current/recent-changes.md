@@ -2,6 +2,8 @@
 
 ## Changes
 
+- **2026-12-01: W1 landed: `wdl fmt` no longer drops an unreadable rest bound.** `rest 2-3min` / `rest 60-90s` were an `unreadable rest duration` error, and `fmt` then wrote a bare `rest` (unbounded), flipping the meaning. `Rest` now has `unknown?: string[]`; `parseRest` holds the text, `restText` writes it back, `after last` kept. [DEC-033](../topics/settled-decisions.md#dec-033-a-rest-bound-the-language-cannot-read-is-held-in-restunknown-and-written-back). Still an error; making a range readable stays out of scope. `make test` 2086/2086; no golden or canonical dump moved.
+
 - **2026-12-01: B1 landed (`5feb6df`): an unread score primary is now noted.** `score: tonnage`, `score: wibble` and `score: rounds + rep` each get a `note` (`unrecognized-score`, "is not something the language reads"), one per unread term; still held, not refused. The §9.1 vocabulary is now one list, `packages/core/src/score-vocabulary.ts` ([DEC-032](../topics/settled-decisions.md#dec-032-a-score-primary-outside-spec-91-is-held-and-noted-and-the-vocabulary-is-one-list)). Goldens and the canonical dump did not move; `make test` 2082/2082. Not deployed.
 
 - **2026-12-01: G3 landed (`c60794f`): `±N each round` resolves inside an interval block.** `every 1min x 8:`, `EMOM 8min:` and `every 90s for 12min:` now expand per cycle (`8 Burpee, -1 each round` → 8, 7 … 1, volume 36, no longer open); a window with a remainder (`every 90s for 10min`) stays open. [DEC-031](../topics/settled-decisions.md#dec-031-n-each-round-resolves-in-an-interval-block-only-when-the-cycle-count-is-exact). `validate` shares the rule. Goldens and the canonical dump did not move; `make test` 2074/2074. Not deployed.

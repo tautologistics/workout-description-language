@@ -150,7 +150,9 @@ function restText(r: Rest): string {
     if (r.dynamic === 'equal-to-work') return '= work';
     if (r.active) return `${formatQuantity(r.active.quantity)} ${r.active.movement}`;
     if (r.duration?.kind === 'threshold') return formatQuantity(r.duration);
-    return r.duration ? formatDuration(r.duration) : '';
+    if (r.duration) return formatDuration(r.duration);
+    // An unread bound goes back verbatim: bare `rest` means unbounded (W1).
+    return (r.unknown ?? []).join(' ');
   };
   // Joined rather than concatenated, so an unbounded `rest after last` does not
   // come out with two spaces in it and a bound is never reformatted on its way

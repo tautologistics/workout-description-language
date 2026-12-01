@@ -4022,3 +4022,22 @@ is. The list is new, and a test pins every `READS` key inside it so there are no
 two. `make test` 2082/2082; goldens and `registry/workouts.canonical.json` did
 not move; no corpus or repo `.wdl` file trips the note. G1 (`tonnage`) is still
 open and now only needs to add `tonnage` to that list.
+
+---
+
+**W1. ~~`wdl fmt` turns an unreadable `rest 2-3min` into a bare `rest`.~~ DONE
+2026-12-01.** Skill review #14. `check` reported `unreadable rest duration`, but
+`parseRest` kept nothing of the text, and a `Rest` with no bound means
+*unbounded*, so `fmt` wrote `rest` and the line meant the opposite. Same class as
+the closed "spelled-out rest duration" debt (known-debts.md). **Fix
+(DEC-033):** `Rest` gains `unknown?: string[]`, the twin of `Step.unknown` /
+`Block.unknown`; `parseRest` holds the unread bound there (the parse error stays),
+and `restText` in `format.ts` writes it back verbatim, `after last` included.
+`rest 2-3min`, `rest 60-90s`, `rest banana` and `rest 2-3min after last` all
+round-trip and are idempotent. Not done, on purpose: making a rest range readable
+syntax (a separate syntax question; see DEC-010). **Correction to the queue
+entry's hint:** it pointed at `unreadableRange` as the model, but that is a
+grammar production for *step* quantities; a rest never reaches the grammar once
+`restLine` fails, so the fix is on the parse fallback, not in the grammar. Tests:
+four cases in `errors.test.ts`. No golden or `registry/workouts.canonical.json`
+moved. `make test` 2086/2086.
