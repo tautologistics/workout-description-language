@@ -270,19 +270,7 @@ and grammar, record it in `settled-decisions.md` (or
   the `per-round-below-one` / `per-round-unbounded-descent` checks to the new
   kinds. Candidate notations and open questions are in the report →
   [docs/syntax-gaps/2026-11-19-per-round-change-beyond-reps.md](../../syntax-gaps/2026-11-19-per-round-change-beyond-reps.md)
-- **G3: `±N each round` does not resolve inside an interval block.** Queued by
-  Chris, 2026-11-29. The timeline fills in a per-round change only where it
-  sets `ctx.round`: a `rounds`/`sets` repeat with a count, and a rep scheme
-  (`packages/core/src/timeline.ts`, the `repeat` and `ladder` cases). An
-  interval with a fixed count — `every 1min x 8:` or `EMOM 8min:` — never sets
-  it, so `- 8 Burpee, -1 each round` inside one stays `8 Burpees, -1 each
-  round` with the rule in the label rather than 8, 7 … 1, and volume counts it
-  as open. `validate` already treats `x N` as a known count (the zero check
-  fires there), so only the timeline is behind. The job is to expand the
-  `clock` case per cycle the way `repeat` does when a child step has
-  `perRound` and the count is known, and to decide what a window-bounded
-  `every 90s for 12min:` counts as. Add a timeline test beside
-  `resolves -N each round, counting down`.
+
 
 ## Movement-sets editing — two bug fixes landed; the model question decided 2026-11-29 (DEC-030, task MS1)
 

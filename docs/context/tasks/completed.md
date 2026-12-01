@@ -3984,3 +3984,22 @@ file. **X1 first**, then X2 and X3 (independent of each other).
 any movement gives a full form, so "duplicate" is mostly "open, change the id,
 save" — but duplicating a movement that *already has* a DB row into a *second*
 row is still its own small affordance. That bullet stays open on the queue.
+
+---
+
+**G3. ~~`±N each round` does not resolve inside an interval block.~~ DONE
+2026-12-01 (`c60794f`).** Queued by Chris 2026-11-29 from a real workout. The
+timeline set `ctx.round` only in a `repeat` with a count and in a rep scheme, so
+`- 8 Burpee, -1 each round` under `every 1min x 8:` kept the rule in its label
+and volume counted it open. `compileBlock`'s `clock` case now expands per cycle
+when a child step has `perRound` and the cycle count is exact. **Decision
+(DEC-031):** exact means *stated* (`x 8`) or a window the cadence divides evenly
+(`EMOM 8min`, `every 90s for 12min`); a window with a remainder
+(`every 90s for 10min`) stays open. **Correction to the queue entry:** it listed
+`EMOM 8min:` as a "fixed count", but the parser gives `EMOM 8min` and
+`every 1min for 8min` the same `every` + `duration` and no `count`, so "stated
+only" would have left EMOM open; the evenly-divides rule is what makes it
+resolve. `validate` was changed too (the entry said only the timeline was behind
+for `x N`; true, but EMOM got a spurious `per-round-unbounded-descent`
+warning and no `per-round-below-one` check until it used the same rule). Goldens
+and `registry/workouts.canonical.json` did not move. `make test` 2074/2074.
