@@ -12,13 +12,14 @@
  * resulting `Score` with `aggregate`, so they are recognised by shape, not by
  * text. A plain `score: blocks` is *not* `sum of blocks` and is reported.
  *
- * When a new score lands (G1's `tonnage`), add it here and it is read.
+ * When a new score lands, add it here and it is read. `tonnage` (G1, DEC-036)
+ * was the first added after B1.
  */
 
 /** Single terms a primary may be made of. `rounds + reps` is the one compound. */
 export const SCORE_TERMS: ReadonlySet<string> = new Set([
   'time', 'reps', 'rounds', 'load', 'max load', 'distance', 'calories',
-  'complete', 'best',
+  'complete', 'best', 'tonnage',
 ]);
 
 /** Compound primaries — spelled with `+`, and read only as the whole. */

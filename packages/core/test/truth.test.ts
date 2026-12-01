@@ -131,3 +131,81 @@ describe('external truth: what has no fixed total', () => {
     ok(!vol('39-hyrox-open.wdl').unbounded);
   });
 });
+
+// --- tonnage (G1, DEC-036): sums worked by hand ----------------------------------
+import { tonnage } from '../src/volume.ts';
+import { format } from '../src/format.ts';
+import { validate } from '../src/validate.ts';
+const check = (src: string) => validate(parse(src).workout);
+
+const tn = (src: string, amrap?: { rounds: number; reps?: number }) =>
+  tonnage(compile(parse(src).workout), amrap);
+
+describe('external truth: tonnage', () => {
+  it('is reps × load, summed: 5 sets of 5 at 100kg is 2500kg', () => {
+    eq(tn('5 rounds:\n  - 5 Back Squat @ 100kg\nscore: tonnage').kg, 2500);
+  });
+
+  it('converts once, through loadKilograms (2dp per rep): 10 × 100lb is 453.6kg', () => {
+    eq(tn('for time:\n  - 10 Deadlift @ 100lb\nscore: tonnage').kg, 453.6);
+  });
+
+  it('a paired load is the pair: 8 × 2x24kg is 384kg; a bare load is not doubled by (both)', () => {
+    eq(tn('for time:\n  - 8 DB Bench Press @ 2x24kg\nscore: tonnage').kg, 384);
+    eq(tn('for time:\n  - 8 DB Bench Press (both) @ 24kg\nscore: tonnage').kg, 192);
+  });
+
+  it('`unscored` adds nothing: the pull-ups pace the round and score zero', () => {
+    const src = '2 rounds:\n  - 10 Deadlift @ 100kg\n  - 10 Pull-Up unscored\nscore: tonnage';
+    eq(tn(src).kg, 2000);
+    eq(tn(src).unloaded, []);
+  });
+
+  it('a scored step with no kilogram load is listed, not invented', () => {
+    const t = tn('for time:\n  - 10 Deadlift @ 100kg\n  - 10 Pull-Up\nscore: tonnage');
+    eq(t.kg, 1000);
+    eq(t.unloaded, ['Pull-Up']);
+  });
+
+  const GT = 'AMRAP 10min:\n  - 8 Deadlift @ 100kg\n  - 8 Row @ 50kg\n  - 8 Pull-Up unscored\nscore: tonnage';
+  it('an AMRAP reads its rounds + reps: 2 + 12 is 2 rounds and 12 rep-units into the third', () => {
+    // a round is 8*100 + 8*50 = 1200kg. 2 rounds = 2400; 12 into the third =
+    // 8 deadlifts (800) + 4 rows (200) = 1000.
+    eq(tn(GT, { rounds: 2, reps: 12 }).kg, 3400);
+    eq(tn(GT, { rounds: 2 }).kg, 2400);
+  });
+
+  it('an unscored step still takes its reps off the count: 2 + 20 reaches pull-ups for free of tonnage', () => {
+    // 8 + 8 + 4 pull-ups: the extra 4 reps add no tonnage, so it equals a full round.
+    eq(tn(GT, { rounds: 2, reps: 20 }).kg, 3600);
+  });
+
+  it('an AMRAP with no reported progress contributes nothing', () => {
+    eq(tn(GT).kg, 0);
+  });
+});
+
+describe('`unscored` is a step flag that round-trips', () => {
+  const src = 'for time:\n  - 8 Deadlifts @ 100kg\n  - 8 Pull-Ups unscored\nscore: tonnage';
+  it('parses as a flag, formats to the comma form, and is stable', () => {
+    const w = parse(src).workout;
+    const out = format(w);
+    eq(out, 'for time:\n  - 8 Deadlifts @ 100kg\n  - 8 Pull-Ups, unscored\n\nscore: tonnage\n');
+    eq(format(parse(out).workout), out);
+    const steps = (w.body[0] as any).children;
+    eq(steps[1].flags, ['unscored']);
+    eq(steps[0].flags, []);
+  });
+  it('is not a note and is not unknown text', () => {
+    eq((parse(src).workout.body[0] as any).children[1].unknown ?? [], []);
+    eq(check(src).filter((d) => d.severity !== 'note' || d.code === 'unrecognized-text'), []);
+  });
+  it('says so out loud when the score does not add steps up', () => {
+    const d = check('for time:\n  - 8 Deadlifts\n  - 8 Pull-Ups unscored\nscore: time')
+      .filter((x) => x.code === 'unscored-no-effect');
+    eq(d.length, 1);
+    eq(d[0].severity, 'note');
+    eq(check(src).filter((x) => x.code === 'unscored-no-effect').length, 0);
+    eq(check('AMRAP 10min:\n  - 8 Pull-Ups unscored').filter((x) => x.code === 'unscored-no-effect').length, 0);
+  });
+});

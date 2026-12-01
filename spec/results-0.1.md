@@ -153,7 +153,7 @@ Per record:
 A score is checked against the primary the workout declares, and against its
 `on cap:` where it has one — a capped for-time may honestly be recorded either
 way (§9.5). A primary this project has not modelled is not checked at all: an
-unmodelled score is a gap here, not a fault in somebody's log.
+unmodelled score is a gap here, not a fault in somebody's log. A `tonnage` score reads as a weight: a number, with an optional mass unit (`lb`, `kg`) and thousands commas (spec §9.7).
 
 Across the series, `progress` is the rule that needs results. Records are read
 in **date order**, grouped by `slot:` — an ISO date sorts as text, so nothing

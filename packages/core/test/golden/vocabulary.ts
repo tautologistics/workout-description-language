@@ -188,6 +188,8 @@ export const STEP_FORMS: { group: string; lines: string[] }[] = [
     // that will move when the parser is swapped over.
     '10 Deadlift unbroken building',
     '10 Deadlift building @tiebreak',
+    '10 Pull-Up unscored',
+    '10 Pull-Up, unscored',
   ] },
   { group: 'right-to-left', lines: [
     // The same artefact as the two flag lines above, in the two other places it
