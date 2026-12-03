@@ -152,7 +152,12 @@ result:
   than one movement"):** rename the movement to a form the registry resolves (search `$WDL/registry/movements.canonical.json` by
   title). If the movement really isn't in the registry, keep the name, flag it
   under Assumptions, and suggest adding it. A missing movement is a registry
-  gap, not a syntax gap.
+  gap, not a syntax gap. Print a suggested entry for each (name as written,
+  *new* or *alias of `<id>`*, a one-line description, the workout it came
+  from) in the shape of `$WDL/docs/context/tasks/movements.md`, and leave
+  adding it to the user. Don't write it yourself. The check reads the
+  committed registry files, not the live database, so a movement added only in
+  the web app can show as unregistered here (`movements.md` explains).
 - **`fmt` output differs from your draft:** show the user the `fmt` output.
   That's the canonical form. If `fmt` *loses* information (drops text, changes
   meaning), report it as a defect in the gap report or the reply.

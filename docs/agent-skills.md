@@ -107,7 +107,9 @@ block. Keep it that way.
 | `scripts/verify-cheatsheet.sh` | Runs `wdl check` on every ```` ```wdl ```` block in `references/`. Run it after editing them. |
 
 Gap reports land in [syntax-gaps/](syntax-gaps/README.md), an inbox for
-future syntax sessions.
+future syntax sessions. Unregistered movements go to
+[context/tasks/movements.md](context/tasks/movements.md) instead, as suggested
+entries the user adds.
 
 ## Guesses made while building it, and open questions
 

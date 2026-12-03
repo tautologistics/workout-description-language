@@ -26,6 +26,15 @@ already tried.
 
 -> [tasks/completed.md](tasks/completed.md)
 
+## Movements backlog
+
+Names real workouts used that the registry did not resolve, and the add or
+alias each needs. Curator work at a different cadence from the queue above, and
+it says where "unregistered" is checked against (committed files, not the live
+DB).
+
+-> [tasks/movements.md](tasks/movements.md)
+
 Separately, defects and gaps caught by *driving the builder* rather than by
 planned work — unordered, each dispatchable on its own — are in
 [topics/builder-ux.md](topics/builder-ux.md).

@@ -57,6 +57,8 @@ its own session.
 -> [tasks.md](tasks.md)
 
 Load only the linked `tasks/` disposition files that are relevant to the task.
+Unrecognized movements and aliases to add live apart, in
+[tasks/movements.md](tasks/movements.md).
 
 ## Subject Context
 
