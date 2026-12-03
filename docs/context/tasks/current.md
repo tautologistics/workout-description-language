@@ -252,6 +252,28 @@ and grammar, record it in `settled-decisions.md` (or
   `check` test pinning the bare multi-block file. Decide whether a file with
   two top-level workouts-in-spirit (a warmup, a lift, a metcon) is still one
   workout; sections (§5.1) suggest yes.
+- **RD1: keep `registry/movements.json` in step with the live database
+  without a manual `make movements:dump`.** Queued by Chris, 2026-12-03, with
+  RD2; he wants both. By DEC-020 the curated movement layer is edited in
+  PocketBase and `registry/movements.json` is only its committed dump, refreshed
+  by hand with no hook, so a movement added in the web app is missing from
+  `movements.canonical.json`, and therefore from `wdl-author`'s
+  `check-movements` and every offline tool, until someone dumps, rebuilds
+  (`scripts/build-canonical.ts`) and commits. This is the offline half: a
+  tooled refresh, such as a scheduled dump that opens a PR with the diff, or a
+  pre-commit/CI `--check`. DEC-020 left the cadence open, so this closes that.
+  Decide where the job runs, since a session never reaches prod without
+  Chris's say-so (`running-it.md` "Hosting / deployment"); the dump is
+  read-only and needs no auth, so it is the safe direction. Record the choice
+  in `settled-decisions.md` and update `tasks/movements.md`.
+- **RD2: let `check-movements` ask the live database.** Queued with RD1. The
+  online half: when `WDL_PB_URL` (or `--api`) is set, resolve names against the
+  `movements` collection over `/api` (`scope = "global" && deleted = null`, the
+  filter the dump uses) instead of the committed file, and fall back to the file
+  when it is unset or unreachable, saying which one answered. The skill's
+  "unregistered" list stops including names that exist only in the app. Mind the
+  cached-clone case, which has no reach to prod, and `name-normalization.md`: the
+  API path must resolve through core's `fold`, not a second matcher.
 
 
 ## ~~Movement-sets editing — two bug fixes landed; the model question decided 2026-11-29 (DEC-030, task MS1)~~ MS1 LANDED 2026-12-01 (`8c18504`)

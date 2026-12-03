@@ -35,6 +35,10 @@ Entry shape: **Name as written** — action — what it is — raised from — s
 
 ## Open
 
+Tooling to keep this list honest (offline refresh and a live check) is queued
+as RD1 and RD2 in [current.md](current.md) under "Syntax gaps raised from real
+workouts".
+
 - **Banded Walk** — new. Lateral or forward walk with a resistance band round
   the legs. Possibly an alias of an existing band-walk record; search the
   registry for `monster walk` / `lateral band walk` first. Raised from Janine
@@ -49,8 +53,13 @@ Entry shape: **Name as written** — action — what it is — raised from — s
   description. Raised from the same workout (first typed "table tops", a
   mistype). Open.
 - **DB Curtis P** — new. Dumbbell clean, front squat and push press as one rep.
-  Decide whether it is one movement or a complex of three (`complex:` in WDL,
-  spec §5). Raised from the same workout. Open.
+  **Decided (Chris, 2026-12-03): its own movement.** It is built from simpler
+  movements, but it is one named thing, so it is a registry record and not a
+  `complex:` written out at each use. Open question for whoever adds it: whether
+  the record can say what it is made of (a `related` / `sameAs`-style field, or
+  nothing) so analysis can credit the clean, squat and press. Check what the
+  schema already allows before adding a field. Raised from the same workout.
+  Open.
 
 ## Closed
 
