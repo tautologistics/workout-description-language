@@ -3988,7 +3988,7 @@ row is still its own small affordance. That bullet stays open on the queue.
 ---
 
 **G3. ~~`±N each round` does not resolve inside an interval block.~~ DONE
-2026-12-01 (`c60794f`).** Queued by Chris 2026-11-29 from a real workout. The
+2026-12-01 (`8438fff`).** Queued by Chris 2026-11-29 from a real workout. The
 timeline set `ctx.round` only in a `repeat` with a count and in a rep scheme, so
 `- 8 Burpee, -1 each round` under `every 1min x 8:` kept the rule in its label
 and volume counted it open. `compileBlock`'s `clock` case now expands per cycle
@@ -4007,7 +4007,7 @@ and `registry/workouts.canonical.json` did not move. `make test` 2074/2074.
 ---
 
 **B1. ~~An unread score primary passes `wdl check` silently.~~ DONE 2026-12-01
-(`5feb6df`).** Queued by Chris 2026-11-21, found while writing
+(`30b6e08`).** Queued by Chris 2026-11-21, found while writing
 "Gross Tonnage". `score: tonnage`, `score: wibble` and `score: rounds + rep` got
 `wdl check: ok`: `validate` reported a *missing* primary
 (`score-without-primary`) and never an *unread* one, so held-and-inert (spec
@@ -4026,7 +4026,7 @@ open and now only needs to add `tonnage` to that list.
 ---
 
 **W1. ~~`wdl fmt` turns an unreadable `rest 2-3min` into a bare `rest`.~~ DONE
-2026-12-01 (`78c979a`).** Skill review #14. `check` reported `unreadable rest duration`, but
+2026-12-01 (`a702829`).** Skill review #14. `check` reported `unreadable rest duration`, but
 `parseRest` kept nothing of the text, and a `Rest` with no bound means
 *unbounded*, so `fmt` wrote `rest` and the line meant the opposite. Same class as
 the closed "spelled-out rest duration" debt (known-debts.md). **Fix
@@ -4045,7 +4045,7 @@ moved. `make test` 2086/2086.
 ---
 
 **W2. ~~The spec's `- Bike easy` example (§4) folds `easy` into the movement name.~~
-DONE 2026-12-01 (`26be5c3`).** Skill review #15. The line
+DONE 2026-12-01 (`a7e59be`).** Skill review #15. The line
 illustrates the `open` completion condition, so it is now
 `- Bike @ easy pace` (DEC-034): movement `Bike` (resolves), quantity `open`, a
 pace target, silent under `wdl check`, stable under `wdl fmt`. Copies fixed:
@@ -4062,7 +4062,7 @@ so they were wrong too and are fixed. The spec is example-harvested by
 `make test` 2086/2086.
 
 **W3. ~~`wdl check` passes a typo'd or unregistered movement silently.~~ DONE
-2026-12-01 (`a041456`).** `validate()` takes an opt-in `corpus` registry
+2026-12-01 (`559ae7e`).** `validate()` takes an opt-in `corpus` registry
 (`ValidateOptions.corpus`); `wdl check` passes `canonicalRegistry()`, and nothing
 else does, so the browser-safe entry (builder, board) never loads the corpus and
 reports nothing new. For each step's movement and each `or` alternative it
@@ -4085,7 +4085,7 @@ moved; `make test` 2093/2093. Not deployed.
 ---
 
 **G1. ~~A tonnage score (reps × load), with unscored steps.~~ DONE 2026-12-01
-(`6217a28`).** Raised from "Gross Tonnage" (Chris, 2026-11-21). `score: tonnage`
+(`69e5268`).** Raised from "Gross Tonnage" (Chris, 2026-11-21). `score: tonnage`
 is on the one score list (`score-vocabulary.ts`, DEC-032), so it is read and no
 longer noted as unrecognized; `unscored` is a step flag (one word added to
 `stepFlagWord` in `spec/grammar-0.1.ohm`), written back after a comma by `fmt`,
@@ -4107,7 +4107,7 @@ with the real workout: `wdl check` ok, `wdl fmt` of it is itself. `make test`
 ---
 
 **G2. ~~A per-round change in load, distance or time.~~ DONE 2026-12-01
-(`1b0c10d`).** *Reopened 2026-11-29 after the 2026-11-21 "not queued"; both entries
+(`f06bde1`).** *Reopened 2026-11-29 after the 2026-11-21 "not queued"; both entries
 stand.* `modifier_perRoundUnit` in `spec/grammar-0.1.ohm` reads `±N` plus a load,
 distance or duration unit; `perRound` keeps `{ delta, unit }` in the unit
 written. `applyPerRound` (`units.ts`) is applied beside the reps case in
@@ -4125,7 +4125,7 @@ new). Not deployed.
 ---
 
 **MS1. ~~A movement set's items are WDL cue-line fragments.~~ DONE 2026-12-01
-(`8c18504`, DEC-030).** Each `movement_sets.movements` entry is the text of one
+(`9c32051`, DEC-030).** Each `movement_sets.movements` entry is the text of one
 cue line without its `- `. New `apps/shared/set-fragments.js` (pure; the parser
 and resolver are injected so core's runner tests it) reads an entry as `ok`,
 `unresolved` (parses, movement not in the registry) or `malformed` (empty,

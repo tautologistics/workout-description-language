@@ -2324,7 +2324,7 @@ decision.*
 **ordered** array of movement ids" is superseded by the shape above. The
 collection, its rules and `setId` are unchanged.
 
-**Settled by MS1 (2026-12-01, `8c18504`).** Built, and the forks the entry left
+**Settled by MS1 (2026-12-01, `9c32051`).** Built, and the forks the entry left
 open were closed on the conservative reading (no human was reachable; Chris to
 overrule):
 
@@ -2354,8 +2354,14 @@ overrule):
 - **No migration.** Field type and `maxSize` 20000 are unchanged; revisit if a set
   nears ~400 entries.
 
+**Addendum 2026-12-04 (Chris, reviewing MS1).** Free-text editing, lazy rewrite
+of legacy rows and no migration stand (prod holds no movement sets). Two fixes:
+import keeps repeated lines (it ran the list through a `Set`), and un-ticking a
+movement while composing removes only untouched lines (its id, title or default
+cue), never one with the author's own count, load or note.
+
 ### DEC-031 `±N each round` resolves in an interval block only when the cycle count is exact
-*Status: active. Settled 2026-12-01, closing G3 (`c60794f`).*
+*Status: active. Settled 2026-12-01, closing G3 (`8438fff`).*
 
 - **Rule.** A `clock` block expands per cycle (as `repeat` does) when a child
   step has `perRound` and the cycle count is *exact*: stated (`every 1min x 8`)
@@ -2384,8 +2390,16 @@ What was *tried* and turned out wrong is in
 [lessons-learned.md](lessons-learned.md); what is not built on purpose is in
 [deliberately-not-done.md](deliberately-not-done.md).
 
+**Correction 2026-12-04.** The *known cost* above was wider than stated and is
+fixed. Writing the rounds out lost the `round r/8` label, dropped every rest
+between rounds inside an interval, and dropped the block's window; a `rounds:`
+block with a per-round change (older than this decision) kept a rest after its
+last round. The wrapper now carries `TimelineGroup.unrolled` and keeps `window`;
+`run` and `estimate` read them, so only the changed numbers differ from the plain
+block. Chris did not accept losing the labels.
+
 ### DEC-035 An unresolved movement is a `note` from `wdl check`, against the merged corpus; ambiguous too
-*Status: active. Settled 2026-12-01, closing W3 (`a041456`).*
+*Status: active. Settled 2026-12-01, closing W3 (`559ae7e`).*
 
 - **Rule.** `wdl check` notes each step movement (and each `or` alternative) the
   merged canonical registry does not resolve (`unregistered-movement`) or
@@ -2407,8 +2421,11 @@ What was *tried* and turned out wrong is in
 - **A legitimate trip is reported, not silenced:** `chad.wdl`'s `Box Step-Ups`.
 - Tests: `validate.test.ts`.
 
+*Chris, 2026-12-04:* `Box Step-Up` becomes an alias of `step-up`
+(tasks/movements.md); `chad.wdl` is not edited.
+
 ### DEC-036 `score: tonnage` and an `unscored` step flag
-*Status: active. Settled 2026-12-01, closing G1 (`6217a28`).*
+*Status: active. Settled 2026-12-01, closing G1 (`69e5268`).*
 
 - **Notation (candidate 1 of the report).** `score: tonnage`, and `unscored` as
   a step flag beside `unbroken` / `building` / `reversed`, canonical
@@ -2445,7 +2462,7 @@ What was *tried* and turned out wrong is in
   golden `vocabulary.json` gained the two `unscored` forms (additions only).
 
 ### DEC-037 A per-round change with a unit: the unit picks the field that changes
-*Status: active. Settled 2026-12-01, closing G2 (`1b0c10d`).*
+*Status: active. Settled 2026-12-01, closing G2 (`f06bde1`).*
 
 - **Notation (candidate 1 of the report).** `±N` followed by a unit: `+10lb`,
   `+2.5kg` (load); `+100m`, `-50ft` (distance); `+10s`, `-1min` (time). No unit
@@ -2493,6 +2510,9 @@ What was *tried* and turned out wrong is in
 - **Result side unchanged.** A load dropped mid-workout is still a quoted
   comment (Chris, 2026-11-21).
 
+*Confirmed by Chris, 2026-12-04:* leave percent unread; it is not a notation they
+use or have seen.
+
 ### DEC-038 Lines indented under a step are held, written back, and reported as an error
 *Status: active. Settled 2026-12-01 (originally landed as `0913e0a`, which a later force-reset of `main` dropped; re-applied on `claude/fmt-note-child`). The number is kept as first recorded, so DEC-031 to DEC-037 are absent here: they belong to other lost work.*
 
@@ -2520,3 +2540,7 @@ What was *tried* and turned out wrong is in
   and may be dropped the same way (found here, not fixed).
 - Tests: `errors.test.ts`, "fmt keeps … indented under a step and reports it"
   (fmt of the source equals the source). Spec §11.1.
+
+*Confirmed by Chris, 2026-12-04:* no indentation-significant child lines for
+notes; a stray line is not normal and stays an error. Where `fmt` puts comments
+is queued as C1 (tasks/current.md).

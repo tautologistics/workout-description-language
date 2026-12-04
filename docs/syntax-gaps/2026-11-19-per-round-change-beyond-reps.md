@@ -2,7 +2,7 @@
 
 - **Date:** 2026-11-19
 - **Classification:** held (the one-line form) / verbose (the workaround)
-- **Status:** **closed 2026-12-01 (G2, `1b0c10d`, DEC-037).** Candidate 1; the unit picks the field; percent not read. Queued 2026-11-29, in `docs/context/tasks/current.md`
+- **Status:** **closed 2026-12-01 (G2, `f06bde1`, DEC-037).** Candidate 1; the unit picks the field; percent not read. Queued 2026-11-29, in `docs/context/tasks/current.md`
 - **Related:** spec §8.1 ("Only a whole number of reps is read today"); skill
   `known-gaps.md` #1 and #2; the rest-range report isn't written yet (see
   `known-gaps.md` #3)

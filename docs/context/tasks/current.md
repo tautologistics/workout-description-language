@@ -224,7 +224,7 @@ candidate notations. Taking one up is a syntax session. Settle it in the spec
 and grammar, record it in `settled-decisions.md` (or
 `deliberately-not-done.md` if declined), and set the report's **Status**.
 
-- ~~**G1: a tonnage score (reps × load), with unscored steps.**~~ **Landed 2026-12-01 (`6217a28`, DEC-036)** — see [completed.md](completed.md).
+- ~~**G1: a tonnage score (reps × load), with unscored steps.**~~ **Landed 2026-12-01 (`69e5268`, DEC-036)** — see [completed.md](completed.md).
 - ~~**G2: a per-round change in load, distance or time**~~ — **not queued
   (Chris, 2026-11-21).** It was added from "Gross Tonnage", where a mid-workout
   load drop has to be recorded. Chris ruled that a comment noting the round
@@ -232,8 +232,10 @@ and grammar, record it in `settled-decisions.md` (or
   it, which on its own wouldn't queue it. The report stays open in the inbox,
   waiting for a real case →
   [docs/syntax-gaps/2026-11-19-per-round-change-beyond-reps.md](../../syntax-gaps/2026-11-19-per-round-change-beyond-reps.md)
-- ~~**G2 (reopened): a per-round change in load, distance or time**~~ **Landed 2026-12-01 (`1b0c10d`, DEC-037)** — see [completed.md](completed.md). *The "not queued" entry just above stays as written.*
-- **G4: state, unmistakably, that one `.wdl` file is one complete workout.**
+- ~~**G2 (reopened): a per-round change in load, distance or time**~~ **Landed 2026-12-01 (`f06bde1`, DEC-037)** — see [completed.md](completed.md). *The "not queued" entry just above stays as written.*
+- **G5: state, unmistakably, that one `.wdl` file is one complete workout.**
+  *(Queued as "G4" on 2026-12-03; renamed 2026-12-04 because the goals work
+  already uses G4.)*
   *Raised from a real workout* (Janine Buxton's Friday: a 300m row/run/ski,
   `3 rounds:` of seven movements, then `3 rounds:` of three), queued by Chris,
   2026-12-03. Chris's rule: a single file always represents one whole workout,
@@ -252,33 +254,34 @@ and grammar, record it in `settled-decisions.md` (or
   `check` test pinning the bare multi-block file. Decide whether a file with
   two top-level workouts-in-spirit (a warmup, a lift, a metcon) is still one
   workout; sections (§5.1) suggest yes.
-- **RD1: keep `registry/movements.json` in step with the live database
-  without a manual `make movements:dump`.** Queued by Chris, 2026-12-03, with
-  RD2; he wants both. By DEC-020 the curated movement layer is edited in
-  PocketBase and `registry/movements.json` is only its committed dump, refreshed
-  by hand with no hook, so a movement added in the web app is missing from
-  `movements.canonical.json`, and therefore from `wdl-author`'s
-  `check-movements` and every offline tool, until someone dumps, rebuilds
-  (`scripts/build-canonical.ts`) and commits. This is the offline half: a
-  tooled refresh, such as a scheduled dump that opens a PR with the diff, or a
-  pre-commit/CI `--check`. DEC-020 left the cadence open, so this closes that.
-  Decide where the job runs, since a session never reaches prod without
-  Chris's say-so (`running-it.md` "Hosting / deployment"); the dump is
-  read-only and needs no auth, so it is the safe direction. Record the choice
-  in `settled-decisions.md` and update `tasks/movements.md`.
-- **RD2: let `check-movements` ask the live database.** Queued with RD1. The
-  online half: when `WDL_PB_URL` (or `--api`) is set, resolve names against the
-  `movements` collection over `/api` (`scope = "global" && deleted = null`, the
-  filter the dump uses) instead of the committed file, and fall back to the file
-  when it is unset or unreachable, saying which one answered. The skill's
-  "unregistered" list stops including names that exist only in the app. Mind the
-  cached-clone case, which has no reach to prod, and `name-normalization.md`: the
-  API path must resolve through core's `fold`, not a second matcher.
+- **RD1: regenerate the static movement files from the database by script.**
+  Queued by Chris, 2026-12-03; restated 2026-12-04. The static files are what
+  `wdl check` reads by default, so there must be a scripted or automatic way to
+  fetch all movements from the live database and regenerate them. Today it is two
+  manual steps (`make movements:dump`, then `make registry`) and nothing prompts
+  either, so a movement added in the web app is missing offline. DEC-020 left the
+  cadence open; this closes it. Decide where the job runs: a session never reaches
+  prod without Chris's say-so (`running-it.md` "Hosting / deployment"); the dump
+  is read-only and needs no auth. Record the choice in `settled-decisions.md` and
+  update `tasks/movements.md`.
+- **RD2: let `wdl check` optionally resolve movements against the live API.**
+  Queued 2026-12-03 for `check-movements`, which W3 retired; retargeted by Chris,
+  2026-12-04. **The default stays the local static file.** Querying the live,
+  database-backed API is opt-in per run (an explicit flag such as `--api <url>`;
+  a `WDL_PB_URL` left in `.env` for the load targets must not switch it on). Use
+  the dump's filter (`scope = "global" && deleted = null`) over `/api`, resolve
+  through core's `fold` (`name-normalization.md`), fall back to the file when the
+  API is unreachable, and say which one answered.
+- **C1: `fmt` should leave a comment where it found it.** Queued from Chris,
+  2026-12-04 ("a note should be a comment, and a comment should be left where it
+  was found"). Today no comment is lost, but `fmt` moves a trailing `// …` onto
+  its own line above, and re-indents an own-line comment to the depth of the line
+  that follows it (so one indented under a step moves out). Not yet decided: what
+  this means for the `, note: "…"` step form (spec §11), which is unchanged.
 
+## ~~Movement-sets editing — two bug fixes landed; the model question decided 2026-11-29 (DEC-030, task MS1)~~ MS1 LANDED 2026-12-01 (`9c32051`)
 
-## ~~Movement-sets editing — two bug fixes landed; the model question decided 2026-11-29 (DEC-030, task MS1)~~ MS1 LANDED 2026-12-01 (`8c18504`)
-
-**MS1 landed 2026-12-01 (`8c18504`) — see [completed.md](completed.md).** Everything below is kept as the record of the question and the decision; what was built and the forks MS1 settled are in completed.md and under [DEC-030](../topics/settled-decisions.md#dec-030-a-movement-sets-items-are-wdl-cue-line-fragments).
+**MS1 landed 2026-12-01 (`9c32051`) — see [completed.md](completed.md).** Everything below is kept as the record of the question and the decision; what was built and the forks MS1 settled are in completed.md and under [DEC-030](../topics/settled-decisions.md#dec-030-a-movement-sets-items-are-wdl-cue-line-fragments).
 
 *Raised by Chris 2026-09-10 while driving the movement-sets feature (S0–S4).
 Two concrete bugs were fixed and landed `4501c6c` (2026-09-10); the third item is

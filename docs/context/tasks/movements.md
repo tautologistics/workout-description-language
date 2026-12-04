@@ -7,7 +7,7 @@ not bugs or features, and they do not need a session each.
 
 ## Where "unregistered" comes from
 
-`scripts/check-movements.ts` (the `wdl-author` skill) and the builder's
+`wdl check` (the `wdl-author` skill uses it) and the builder's
 `unregistered` state resolve names against **committed files**, not the live
 database: `registry/movements.canonical.json`, which
 `scripts/build-canonical.ts` merges from `registry/movements.json` (the curated
@@ -22,8 +22,8 @@ against prod.** An entry that is already in the DB closes as "dump needed", not
 
 ## How to use it
 
-- The `wdl-author` skill **suggests** entries here when `check-movements`
-  reports `UNREGISTERED`. It does not write them. A curator adds the ones they
+- The `wdl-author` skill **suggests** entries here when `wdl check`
+  reports `unregistered-movement`. It does not write them. A curator adds the ones they
   want.
 - One entry per name. Action is **new** (a movement that does not exist) or
   **alias of `<id>`** (an existing record answering to another name).
@@ -34,6 +34,11 @@ against prod.** An entry that is already in the DB closes as "dump needed", not
 Entry shape: **Name as written** — action — what it is — raised from — status.
 
 ## Open
+
+- **Box Step-Ups** — alias `Box Step-up` of `step-up`. Raised by
+  `crossfit:chad` once `wdl check` began noting unregistered names; the file stays
+  as written. **Decided (Chris, 2026-12-04).** Add the alias in the web app
+  (DEC-020), then dump and rebuild. Open.
 
 Tooling to keep this list honest (offline refresh and a live check) is queued
 as RD1 and RD2 in [current.md](current.md) under "Syntax gaps raised from real
