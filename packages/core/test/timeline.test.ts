@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, it, eq, ok } from './lib.ts';
 import { parse } from '../src/parse.ts';
 import { compile, outline, type TimelineGroup, type TimelineStep, type TimelineItem } from '../src/timeline.ts';
-import { run } from '../src/run.ts';
+import { run, roundLabel } from '../src/run.ts';
 import { volume } from '../src/volume.ts';
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), '../../../examples/corpus');
@@ -83,6 +83,22 @@ describe('timeline: desugaring', () => {
       eq(v.totals.reps, 36, src);
     }
   });
+
+  // Writing the rounds out one by one must not change anything but the numbers
+  // that were asked to change.
+  for (const head of ['3 rounds:', 'every 1min x 3:', 'EMOM 3min:', 'every 90s for 270s:']) {
+    it(`a per-round change keeps "${head}" laid out as the plain block is`, () => {
+      const lay = (step: string) => {
+        const t = compile(parse(`${head}\n  - ${step}\n  rest 10s\n`).workout);
+        const r = run(t);
+        return {
+          cues: r.cues.map((c) => `${c.kind} ${c.seconds ?? '-'} ${roundLabel(c.rounds)}`),
+          window: r.window, total: r.totalSeconds, estimated: t.estimatedSeconds,
+        };
+      };
+      eq(lay('8 Burpee, -1 each round'), lay('8 Burpee'));
+    });
+  }
 
   it('leaves -N each round open when the window leaves a partial cycle', () => {
     // 10min / 90s = 6.67: the last cycle is cut short, so its round value is a guess

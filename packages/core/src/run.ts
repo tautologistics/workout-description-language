@@ -148,6 +148,18 @@ export function run(t: Timeline, opts: RunOptions = {}): Run {
 
     if (spine && item.window !== undefined) window ??= item.window;
 
+    // A block written out round by round: each item is a round of the original,
+    // so it carries that block's round context and not one of its own.
+    if (item.unrolled) {
+      const of = item.items.length;
+      item.items.forEach((one, i) => {
+        if (one.kind !== 'group') return;
+        const inner = [...rounds, { label: item.label, type: item.unrolled!, round: i + 1, of }];
+        for (const child of one.items) walk(child, inner, false);
+      });
+      return;
+    }
+
     const repeats = REPEATS.includes(item.type);
     const bounded = repeats && item.rounds !== undefined && !item.untilFailure;
     // An unordered block still has to be shown in some order; the file's order is

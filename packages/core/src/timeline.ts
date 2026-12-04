@@ -110,6 +110,13 @@ export interface TimelineGroup {
   every?: number;
   onOverrun?: 'carry' | 'cut' | 'fail';
   cap?: number;
+  /**
+   * Set where a repeating block was written out one group per round, because a
+   * per-round change makes the rounds differ. It names what the block was, and
+   * each item is one round of it, so rounds, between-round rests and duration
+   * read as they would unexpanded.
+   */
+  unrolled?: 'repeat' | 'clock';
   /** True for tally blocks: the items have no prescribed order (§2.5). */
   freeOrder?: boolean;
   /** Team size, for shared/each arithmetic. */
@@ -406,6 +413,7 @@ function compileBlock(b: Block, parent: Ctx, enclosing: { clock?: boolean; cappe
       const ascending = children.some((c) => c.node === 'step' && (c as Step).perRound);
       if (ascending && b.count) {
         group.type = 'sequence';
+        group.unrolled = 'repeat';
         group.rounds = undefined;
         for (let r = 1; r <= b.count; r++) {
           group.items.push({
@@ -450,9 +458,10 @@ function compileBlock(b: Block, parent: Ctx, enclosing: { clock?: boolean; cappe
         // One single-cycle clock per round, so cadence and duration survive the
         // expansion (`estimate` reads `every * rounds` off each); the wrapper is
         // a plain sequence so volume and `run` do not multiply the cycles again.
+        // The window stays: it still bounds the whole block, and `run` reads it.
         group.type = 'sequence';
+        group.unrolled = 'clock';
         group.rounds = undefined;
-        group.window = undefined;
         group.every = undefined;
         group.untilFailure = undefined;
         group.onOverrun = undefined;
@@ -612,6 +621,12 @@ function estimate(item: TimelineItem): number | undefined {
     if (!interval && last?.kind === 'rest' && !last.afterLast && last.seconds !== undefined) {
       total -= last.seconds;
     }
+  }
+  // The same between-rounds rule where the rounds were written out.
+  if (item.unrolled === 'repeat') {
+    const final = item.items[item.items.length - 1];
+    const last = final?.kind === 'group' ? final.items[final.items.length - 1] : undefined;
+    if (last?.kind === 'rest' && !last.afterLast && last.seconds !== undefined) total -= last.seconds;
   }
   return item.cap !== undefined ? Math.min(total, item.cap) : total;
 }
