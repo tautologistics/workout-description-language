@@ -245,3 +245,21 @@ describe('set fragments — mock /api movement_sets handler', () => {
     eq(mock.read.body.movements, ['10 Row', '2 Run']);
   });
 });
+
+describe('set fragments — un-ticking keeps typed lines', () => {
+  const squat = catalogue.find((m) => m.id === 'back-squat');
+  it('removes only lines nobody has added anything to', () => {
+    const list = ['10 Back Squat', 'Back Squat', 'back-squat', '10 Back Squat @ 100kg', '400m Run', '5 Back Squat'];
+    eq(rd.untick(list, squat), { next: ['10 Back Squat @ 100kg', '400m Run', '5 Back Squat'], kept: 2 });
+  });
+  it('removes nothing when every line for the movement is typed', () => {
+    eq(rd.untick(['10 Back Squat @ 100kg'], squat), { next: ['10 Back Squat @ 100kg'], kept: 1 });
+  });
+});
+
+describe('set fragments — import keeps repeated lines', () => {
+  it('two identical entries stay two, in order', () => {
+    eq(rd.importList(['10 Back Squat', '400m Run', '- 10 Back Squat', '']),
+      ['10 Back Squat', '400m Run', '10 Back Squat']);
+  });
+});

@@ -120,7 +120,22 @@ export function reader({ parse, resolve, catalogue = [] }) {
     };
   }
 
-  return { normalize, normalizeAll, read, idsOf, indexOfId, isMovement, indexOfMovement, membership };
+  /**
+   * Un-ticking movement `m`: drop only the lines nobody has added anything to
+   * (its id, title or default cue). A line with a count, load or note of the
+   * author's own stays; `kept` says how many did.
+   */
+  function untick(list, m) {
+    const plain = new Set([m.id, m.title, defaultCue(m)].map((t) => String(t).toLowerCase()));
+    const next = (list ?? []).filter((e) =>
+      !(typeof e === 'string' && plain.has(e.trim().toLowerCase())));
+    return { next, kept: next.filter((e) => isMovement(e, m)).length };
+  }
+
+  /** An imported list as it is stored: normalised and cleaned, repeats and order kept. */
+  const importList = (list) => cleanList(normalizeAll(list)).movements;
+
+  return { normalize, normalizeAll, read, idsOf, indexOfId, isMovement, indexOfMovement, membership, untick, importList };
 }
 
 /**

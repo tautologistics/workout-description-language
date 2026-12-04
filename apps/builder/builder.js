@@ -2668,14 +2668,19 @@ function renderPalette() {
     // were last working. Dragging still says where explicitly.
     item.onclick = composed
       ? () => {
-          // In the set (any fragment resolves to it) -> drop every such entry;
-          // otherwise append its default cue.
+          // In the set -> drop its untouched entries, never one the author has
+          // added a count, load or note to; otherwise append its default cue.
           const cur = localMovements(composed);
           const rd = setReader();
-          const next = rd.indexOfMovement(cur, m) >= 0
-            ? cur.filter((e) => !rd.isMovement(e, m))
-            : [...cur, fragments.defaultCue(m)];
-          queueMovements(composed, next);
+          if (rd.indexOfMovement(cur, m) < 0) {
+            queueMovements(composed, [...cur, fragments.defaultCue(m)]);
+            return;
+          }
+          const { next, kept } = rd.untick(cur, m);
+          if (next.length < cur.length) queueMovements(composed, next);
+          if (kept) {
+            alert(`${kept} line${kept === 1 ? '' : 's'} for ${m.title} in “${composed.name}” ${kept === 1 ? 'has' : 'have'} your own details and ${kept === 1 ? 'was' : 'were'} kept. Remove ${kept === 1 ? 'it' : 'them'} with ✕ on the set card.`);
+          }
         }
       : () => pickFromPalette(m);
     item.addEventListener('dragstart', (e) => {
@@ -3137,7 +3142,7 @@ el('set-file').addEventListener('change', async () => {
   for (const [name, ids] of Object.entries(incoming)) {
     if (!Array.isArray(ids) || !ids.every((x) => typeof x === 'string')) { skipped++; continue; }
     try {
-      await sets.create({ name, movements: [...new Set(rd.normalizeAll(ids).map(fragments.cleanFragment).filter(Boolean))] });
+      await sets.create({ name, movements: rd.importList(ids) });
       created++;
     } catch {
       failed++;
