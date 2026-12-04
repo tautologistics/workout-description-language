@@ -41,6 +41,17 @@ score: time
 - **Directives** (`@key value`) carry metadata and identity. All optional. `@id` is any unique string with an optional `namespace:` prefix; it must be unique within the repository holding the file, and is never derived from the file's contents (roadmap §3.2.1). *Hosting convention, not a language rule:* when a file is saved to a hosted account the namespace is by convention that account's editable handle (`crossfit:fran`, `chris:fran`), and the host rewrites `@id` to match on every save — a local file on disk still uses any namespace or none.
 - **Title** is a single `#` heading. Optional.
 - **Body** is one or more blocks, or a bare list of steps — a single-step workout (`- 1mi Run`) is a valid file.
+- **One file is one workout**, however many blocks its body holds. Top-level steps and blocks are parts of that workout and run in the order written (§5.1), with no wrapper around them: two consecutive `3 rounds:` blocks are two parts, never two workouts. The same holds when the parts are a warm-up, a lift and a metcon. A top-level `score:` is the whole workout's; a part that is scored on its own carries its `score:` on its block (§9).
+
+```wdl
+- 300m Row
+3 rounds:
+  - 10 Burpee
+  - 15 Air Squat
+3 rounds:
+  - 5 Pull-Up
+  - 10 Push-Up
+```
 - **Sections** (optional) group blocks: `warmup:`, `strength:`, `conditioning:`, `accessory:`, `cooldown:`, or any custom label (§5.1) — a bare heading with no digit and no kind-word, read literally and noted.
 
 Nesting is by indentation (two spaces canonical). A line ending in `:` opens a block. A line beginning with `- ` is a step. `//` begins a comment, which survives round-tripping.
@@ -257,6 +268,10 @@ Canonical output **preserves inheritance as authored** — it neither hoists a r
 ### 5.1 Sequence
 
 The default. A block with no header runs its steps in order.
+
+The body of a file is such a sequence (§2): its top-level steps and blocks run in
+order as one workout. `sequence:` never needs writing there; write it only to
+hang a modifier or a `score:` on part of the file.
 
 **A section is a sequence with a name and no other effect.** The eight fixed
 section words (`warmup:`, `strength:`, `skill:`, `conditioning:`, `accessory:`,

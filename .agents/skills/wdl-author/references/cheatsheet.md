@@ -22,6 +22,18 @@ for time:
 - A line ending in `:` opens a block. A line starting with `- ` is a step.
   Nesting is two-space indentation (§2).
 - One step on its own is a valid workout: `- 1mi Run`.
+- One file is one workout. Write its parts one after another at the top level;
+  they run in order, and no `sequence:` wrapper is needed (§2, §5.1):
+
+```wdl
+- 300m Row
+3 rounds:
+  - 10 Burpee
+  - 15 Air Squat
+3 rounds:
+  - 5 Pull-Up
+  - 10 Push-Up
+```
 - `//` is a comment, and comments round-trip.
 - Sections group blocks and do nothing else: `warmup:`, `strength:`, `skill:`,
   `conditioning:`, `accessory:`, `cooldown:`, or any plain-words label (§5.1).

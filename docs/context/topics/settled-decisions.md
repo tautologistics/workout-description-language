@@ -2544,3 +2544,15 @@ use or have seen.
 *Confirmed by Chris, 2026-12-04:* no indentation-significant child lines for
 notes; a stray line is not normal and stays an error. Where `fmt` puts comments
 is queued as C1 (tasks/current.md).
+
+### DEC-039 One `.wdl` file is one complete workout
+*Status: active. Rule set by Chris, 2026-12-03; written down 2026-12-04 (G5).*
+
+- **Rule.** Top-level steps and blocks are parts of one workout and run in the
+  order written. No wrapper is needed; `sequence:` is written only to carry a
+  modifier or a score on part of the file. Spec §2, §5.1.
+- **Warm-up, lift and metcon in one file are still one workout.** Sections (§5.1)
+  group them and change nothing else. This closes the question the queue entry
+  left open.
+- **Scores.** A top-level `score:` is the workout's; a part scored on its own
+  carries `score:` on its block (§9). Nothing new in the language.

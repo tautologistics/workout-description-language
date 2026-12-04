@@ -4168,3 +4168,13 @@ holds them verbatim, `format.ts` writes them back under the step, `parse.ts`
 `holdStray` reports each as an error. A child `note:` was not made a language
 form. Spec §11.1. Tests in `errors.test.ts`. No golden or registry file moved.
 Not deployed.
+
+---
+
+**G5. ~~State that one `.wdl` file is one complete workout.~~ DONE 2026-12-04
+(DEC-039).** Queued 2026-12-03 (as "G4") from a real workout where the
+`wdl-author` skill wrapped two `3 rounds:` blocks in `sequence:` out of caution.
+Documentation only: spec §2 and §5.1, the skill's `SKILL.md` and cheatsheet,
+`docs/agent-skills.md`. The grammar already behaved this way; a test in
+`validate.test.ts` now pins that a bare step plus two `3 rounds:` blocks checks
+clean and formats to itself. `make test` 2164/2164. Not deployed.

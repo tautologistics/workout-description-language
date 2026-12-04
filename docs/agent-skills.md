@@ -106,6 +106,9 @@ block. Keep it that way.
 | `scripts/wdl-home.sh` | Prints a WDL checkout's path: `$WDL_HOME`, then the working directory, then a cached clone of the GitHub mirror. |
 | `scripts/verify-cheatsheet.sh` | Runs `wdl check` on every ```` ```wdl ```` block in `references/`. Run it after editing them. |
 
+The skill drafts one session as one file, with its parts as sibling top-level
+blocks and no `sequence:` wrapper (spec §2).
+
 Gap reports land in [syntax-gaps/](syntax-gaps/README.md), an inbox for
 future syntax sessions. Unregistered movements go to
 [context/tasks/movements.md](context/tasks/movements.md) instead, as suggested

@@ -117,6 +117,9 @@ the workout under "I want to express…". Reach for the spec section it points t
 when a shape is unfamiliar. Conventions:
 
 - Two-space indentation. Steps start with `- `. Block headers end with `:`.
+- One file is one workout. Put its parts one after another at the top level.
+  Don't wrap them in `sequence:` unless the wrapper carries a score or a
+  modifier, and don't split one session into several files (spec §2).
 - Movement names in Title Case, as they'd appear in the registry (`Pull-Up`,
   `KB Swing`, `Wall Ball`). `wdl fmt` pluralizes them, and that's expected.
 - Use `@ <target>` for load, pace, power, height and HR. Put qualifiers after a

@@ -4,6 +4,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it, eq, ok } from './lib.ts';
 import { parse } from '../src/parse.ts';
+import { format } from '../src/format.ts';
 import { validate, errorsOnly } from '../src/validate.ts';
 import { Registry } from '../src/fold.ts';
 import { READS } from '../src/result.ts';
@@ -390,5 +391,18 @@ describe('validation: unregistered movements (opt-in corpus note)', () => {
 
   it('never gates: a note is not an error', () => {
     eq(errorsOnly(check('for time:\n  - 10 Thrustr', { corpus })).length, 0);
+  });
+});
+
+describe('validation: one file is one workout (spec §2)', () => {
+  // Sibling top-level blocks are parts of one workout, run in file order. No
+  // wrapper is needed to say so.
+  const src = '- 300m Row\n3 rounds:\n  - 10 Burpees\n3 rounds:\n  - 5 Pull-Ups\n';
+  it('a step and two sibling blocks check clean and format to themselves', () => {
+    const r = parse(src);
+    eq(r.errors.length, 0);
+    eq(validate(r.workout), []);
+    eq(r.workout.body.length, 3);
+    eq(format(r.workout), src);
   });
 });

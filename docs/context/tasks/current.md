@@ -233,27 +233,7 @@ and grammar, record it in `settled-decisions.md` (or
   waiting for a real case →
   [docs/syntax-gaps/2026-11-19-per-round-change-beyond-reps.md](../../syntax-gaps/2026-11-19-per-round-change-beyond-reps.md)
 - ~~**G2 (reopened): a per-round change in load, distance or time**~~ **Landed 2026-12-01 (`f06bde1`, DEC-037)** — see [completed.md](completed.md). *The "not queued" entry just above stays as written.*
-- **G5: state, unmistakably, that one `.wdl` file is one complete workout.**
-  *(Queued as "G4" on 2026-12-03; renamed 2026-12-04 because the goals work
-  already uses G4.)*
-  *Raised from a real workout* (Janine Buxton's Friday: a 300m row/run/ski,
-  `3 rounds:` of seven movements, then `3 rounds:` of three), queued by Chris,
-  2026-12-03. Chris's rule: a single file always represents one whole workout,
-  however many blocks it holds; two consecutive `3 rounds:` blocks are parts of
-  that workout, never two workouts, and no wrapper should be needed to say so.
-  Today §2 says only that the body is "one or more blocks, or a bare list of
-  steps". Nothing says a file is one workout, that sibling top-level blocks run
-  in order as one workout, or that `sequence:` (§5.1, the default no-header
-  block) is optional there. A bare file with a step then two `3 rounds:` blocks
-  already passes `wdl check` and round-trips through `fmt`, so the behaviour
-  exists and the prose doesn't. An author (the `wdl-author` skill did this on
-  2026-12-03) wraps the lot in `sequence:` out of caution. The job is
-  documentation, not grammar. Put the rule in spec §2 and §5.1, in the
-  cheatsheet and `docs/agent-skills.md`, and in `wdl-author/SKILL.md` (draft
-  with no `sequence:` wrapper unless it carries a score or modifier). Add a
-  `check` test pinning the bare multi-block file. Decide whether a file with
-  two top-level workouts-in-spirit (a warmup, a lift, a metcon) is still one
-  workout; sections (§5.1) suggest yes.
+- ~~**G5: one `.wdl` file is one complete workout.**~~ **Landed 2026-12-04 (DEC-039)** — see [completed.md](completed.md).
 - **RD1: regenerate the static movement files from the database by script.**
   Queued by Chris, 2026-12-03; restated 2026-12-04. The static files are what
   `wdl check` reads by default, so there must be a scripted or automatic way to

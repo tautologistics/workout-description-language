@@ -2,6 +2,8 @@
 
 ## Changes
 
+- **2026-12-04: the spec says one `.wdl` file is one workout (G5, [DEC-039](../topics/settled-decisions.md#dec-039-one-wdl-file-is-one-complete-workout)).** Documentation and one pinning test; no grammar change. `make test` 2164/2164. Not deployed.
+
 - **2026-12-04: the work lost to the mirror resets is re-applied (G3, B1, W1–W3, G1, G2, MS1, DEC-038, the movements backlog).** Cloud sessions had pushed to a GitHub mirror of the Gitea repo, and mirror syncs overwrote it. Commit SHAs in these docs are the re-applied ones; `0913e0a` is the lost original of DEC-038's code, now `7697bb0`. Fixed on review: per-round blocks keep rounds, rests and window; set import keeps repeated lines; un-tick keeps typed lines. Queued: G5, RD1, RD2, C1. Pushing to `main` stays the rule (Chris). Not deployed.
 
 - **2026-12-01: MS1 landed (`9c32051`): a movement set's items are WDL cue-line fragments.** `"10 Back Squat @ 100kg"`, or a bare `"Back Squat"`; read with the core parser, legacy id rows normalised at read time (only when the title round-trips, ~5% don't), a malformed or unregistered entry kept and flagged ⚠, `↧` is now "prefix `- `, indent". The set card edits a line as free text; the carrier is version 2 (v1 and bare `{name:[ids]}` still import). No migration needed. [DEC-030](../topics/settled-decisions.md#dec-030-a-movement-sets-items-are-wdl-cue-line-fragments) addendum. `make test` 2151/2151; no golden moved. Not deployed.
