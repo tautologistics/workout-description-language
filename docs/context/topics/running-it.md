@@ -20,6 +20,7 @@ make curation:sheet          # export-movement-curation.mjs curation-sheet.csv �
 make curation:check CSV=x.csv  # import-movement-curation.mjs x.csv — dry-run report, nothing written
 make curation:apply CSV=x.csv  # import-movement-curation.mjs x.csv --apply — land it into registry/movements.json
 make movements:load  # movements-to-db.mjs — idempotent upsert of registry/movements.json into the movements collection over /api
+make movements:load:dry  # the same, --dry-run: counts created / updated / unchanged, writes nothing. Reads .env through make, so no export step
 make movements:dump  # movements-from-db.mjs — dump the movements collection back to registry/movements.json (ARGS=--dry-run / --check)
 make workouts:load   # workouts-to-db.mjs — idempotent upsert of examples/workouts/**/*.wdl into the workouts collection over /api + regenerate fixtures (ARGS=--dry-run)
 make vocab:load      # vocab-to-db.mjs — idempotent upsert of registry/{equipment,patterns}.json into the equipment + patterns collections over /api (ARGS=--dry-run)

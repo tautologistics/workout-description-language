@@ -44,7 +44,7 @@ WDL_BACKUP_DIR ?= db-backups
 
 .PHONY: help install test build serve registry goldens aliases corpora \
         curation\:sheet curation\:check curation\:apply movements\:load movements\:dump \
-        workouts\:load vocab\:load goals\:load deploy deploy\:dry deploy\:db deploy\:unit backups\:pull clean
+        movements\:load\:dry workouts\:load vocab\:load goals\:load deploy deploy\:dry deploy\:db deploy\:unit backups\:pull clean
 
 help: ## List the targets
 	@grep -hE '^[a-z][a-z:\\-]*:.*## ' $(MAKEFILE_LIST) \
@@ -90,6 +90,9 @@ corpora: ## Check SOURCES.json/.md still count the corpora right
 
 movements\:load: ## Ingest registry/movements.json -> the movements collection over /api  (idempotent; WDL_PB_URL / admin creds for prod)
 	node scripts/movements-to-db.mjs
+
+movements\:load\:dry: ## Same as movements:load, but reports what would change and writes nothing  (still needs admin creds, read from .env)
+	node scripts/movements-to-db.mjs --dry-run
 
 movements\:dump: ## Dump the movements collection -> registry/movements.json over /api  (reviewable diff; --dry-run / --check via ARGS=)
 	node scripts/movements-from-db.mjs $(ARGS)
