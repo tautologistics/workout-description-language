@@ -399,8 +399,8 @@ export function createMovementEditor({ container, record = null, api, vocab = {}
       field('Mechanic', controls.mechanic),
       field('Load', controls.load)),
     h('div', { class: 'me-row' },
-      field('Default laterality', controls.defaultLaterality),
-      field('Laterality axis', controls.lateralityAxis),
+      field('Default laterality', controls.defaultLaterality, 'one of the counting modes ticked below'),
+      field('Laterality axis', controls.lateralityAxis, 'only for per-side counts: the “each ___” word (each arm)'),
       field('Implements', controls.implements, 'per-implement count')),
     h('div', { class: 'me-row' },
       group('Counting modes', controls.laterality),
@@ -419,6 +419,32 @@ export function createMovementEditor({ container, record = null, api, vocab = {}
   );
   form.addEventListener('submit', (e) => { e.preventDefault(); save(); });
   container.append(form);
+
+  // --- the counting-mode checkboxes gate the two selects (ME1) --------------
+  // The default must be one of the ticked modes, and an axis only labels a
+  // per-side count (the rules in `collect()` below, which stay as the backstop).
+  // Offering a value the form will then refuse is what made `both` + axis `arm`
+  // look valid on a floor press, so the selects only offer what the ticks allow.
+  // `clear` is false on the first pass: a record that already breaks a rule is
+  // shown as it is and flagged on Save, rather than edited behind the curator's
+  // back. It is true when the curator unticks a mode, which drops the choice
+  // that depended on it.
+  const ticked = () => multiGroups.laterality.filter((b) => b.cb.checked).map((b) => b.v);
+  function syncLaterality(clear) {
+    const modes = ticked();
+    const def = controls.defaultLaterality;
+    for (const opt of def.options) if (opt.value) opt.disabled = !modes.includes(opt.value);
+    if (clear && def.value && !modes.includes(def.value)) def.value = '';
+    const axis = controls.lateralityAxis;
+    const perSide = modes.includes('per-side');
+    if (clear && !perSide) axis.value = '';
+    // A record that already carries a stray axis stays editable so it can be
+    // cleared; an empty axis is locked until `per-side` is ticked.
+    axis.disabled = !perSide && !axis.value;
+    axis.title = axis.disabled ? 'Tick “per-side” first: an axis only labels a per-side count.' : '';
+  }
+  for (const b of multiGroups.laterality) b.cb.addEventListener('change', () => syncLaterality(true));
+  syncLaterality(false);
 
   // --- collect + validate --------------------------------------------
   function collect() {
