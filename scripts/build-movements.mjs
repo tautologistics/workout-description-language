@@ -54,6 +54,20 @@ const NOT_WHAT_THE_NAME_MEANS = {
   'free-exercise-db:Air_Bike': 'Bicycle Crunch',
   'everkinetic:0284': 'Bicycle Crunch',
 };
+/**
+ * Source entries that are not a movement worth keeping: dropped, not rehoused.
+ *
+ * `NOT_WHAT_THE_NAME_MEANS` moves an entry into another record. This is for the
+ * entry that has no record to move into, because it is a one-off. wger's
+ * `DB Floor Press (5kg Single Arm)` carries a load and a laterality in its name,
+ * so it was a record of its own beside `Dumbbell Floor Press`, and nothing
+ * resolved to it. Keyed like the list above (`source:upstream-id`) and for the
+ * same reason: the name is the thing that is wrong. Each key says why.
+ */
+const NOT_A_MOVEMENT = {
+  'wger:2dd388dd-e7fa-44f1-9973-6f9c1185e0a4': 'DB Floor Press (5kg Single Arm): the load and side are in the name; Dumbbell Floor Press is the movement (Chris, 2026-12-06)',
+};
+const dropped = new Set();
 /** Which of the directives above matched an entry, and which records a source
  *  named under their own title. Both are checked once every source is read. */
 const split = new Set();
@@ -62,6 +76,10 @@ const namedBySomeSource = new Set();
 const records = new Map();
 function add(key, title, source, f = {}) {
   if (!key || !title) return;
+  if (f.__upstream != null && NOT_A_MOVEMENT[`${source}:${f.__upstream}`]) {
+    dropped.add(`${source}:${f.__upstream}`);
+    return;
+  }
   // A split, if one is written for this entry: the record it belongs to
   // replaces the one its name folds to. `origin` still records the name the
   // source used, so the correction stays visible rather than tidied away.
@@ -203,6 +221,12 @@ for (const [key, kept] of handKept) {
 // worse than nothing: it invents a record out of the entry it was meant to
 // rehouse, which is the original defect with a new name on it. Loud, for the
 // same reason an unresolved `sameAs` is.
+const staleDrops = Object.keys(NOT_A_MOVEMENT).filter((entry) => !dropped.has(entry));
+if (staleDrops.length) {
+  console.error('scripts/build-movements.mjs drops entries the sources do not hold:');
+  for (const entry of staleDrops) console.error(`  ${entry}: no source produced that entry`);
+  process.exit(1);
+}
 const dead = Object.entries(NOT_WHAT_THE_NAME_MEANS).filter(([entry]) => !split.has(entry));
 const invented = Object.entries(NOT_WHAT_THE_NAME_MEANS).filter(([, into]) => !namedBySomeSource.has(fold(into)));
 if (dead.length || invented.length) {
