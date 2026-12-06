@@ -61,12 +61,14 @@ const NOT_WHAT_THE_NAME_MEANS = {
  * entry that has no record to move into, because it is a one-off. wger's
  * `DB Floor Press (5kg Single Arm)` carries a load and a laterality in its name,
  * so it was a record of its own beside `Dumbbell Floor Press`, and nothing
- * resolved to it. Keyed like the list above (`source:upstream-id`) and for the
- * same reason: the name is the thing that is wrong. Each key says why.
+ * resolved to it. Data, not code: `registry/not-movements.json`, one line per
+ * entry, keyed `source:upstream-id` like the list above and for the same reason
+ * (the name is the thing that is wrong).
  */
-const NOT_A_MOVEMENT = {
-  'wger:2dd388dd-e7fa-44f1-9973-6f9c1185e0a4': 'DB Floor Press (5kg Single Arm): the load and side are in the name; Dumbbell Floor Press is the movement (Chris, 2026-12-06)',
-};
+const NOT_A_MOVEMENT = Object.fromEntries(
+  JSON.parse(readFileSync('registry/not-movements.json', 'utf8')).entries
+    .map((e) => [`${e.source}:${e.id}`, e.why]),
+);
 const dropped = new Set();
 /** Which of the directives above matched an entry, and which records a source
  *  named under their own title. Both are checked once every source is read. */

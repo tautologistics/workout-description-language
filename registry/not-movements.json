@@ -1,0 +1,6 @@
+{
+  "$comment": "Source entries that are not a movement worth keeping: dropped by scripts/build-movements.mjs, not rehoused. One line per entry, keyed like NOT_WHAT_THE_NAME_MEANS (source:upstream-id) because the name is the thing that is wrong. Add an entry here; no code change. A key that no source produces fails the build, so a stale line cannot linger.",
+  "entries": [
+    { "source": "wger", "id": "2dd388dd-e7fa-44f1-9973-6f9c1185e0a4", "name": "DB Floor Press (5kg Single Arm)", "why": "the load and side are in the name; Dumbbell Floor Press is the movement", "by": "Chris", "on": "2026-12-06" }
+  ]
+}

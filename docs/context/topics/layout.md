@@ -20,7 +20,7 @@ apps/display/          the board: a workout as written, with a marker for where 
 apps/shared/           ES modules both apps import by relative path (no bundler): body-map.js
                        (the SVG figure), pocketbase.js (hand-rolled ~8-call fetch client for
                        Google sign-in + the workouts collection — item 20).
-registry/              movements, muscles, workouts. Rebuilt by scripts/build-canonical.ts,
+registry/              movements, muscles, workouts; not-movements.json lists source entries the build drops. Rebuilt by scripts/build-canonical.ts,
                        which is the whole pipeline. movements.json is the curated layer and the
                        only file edited by hand; everything else there is generated.
 scripts/               the registry pipeline (build-canonical.ts runs all of it, in order),
