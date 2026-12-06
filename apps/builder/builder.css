@@ -1188,6 +1188,17 @@ button:hover, .button:hover { border-color: var(--dim); }
 .me-field { display: flex; flex-direction: column; gap: .2rem; }
 .me-label { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); }
 .me-hint { font-size: .75rem; color: var(--dim); }
+.me-caption { display: flex; align-items: center; gap: .35rem; }
+.me-help {
+  flex: none; width: 1.05rem; height: 1.05rem; padding: 0; border-radius: 50%;
+  border: 1px solid var(--dim); background: none; color: var(--dim);
+  font: inherit; font-size: .68rem; line-height: 1; cursor: pointer;
+}
+.me-help:hover, .me-help[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+.me-help-text {
+  margin: 0; padding: .35rem .55rem; font-size: .78rem; line-height: 1.4; color: var(--ink);
+  border-left: 2px solid var(--accent); background: var(--panel);
+}
 .me-input, .me-select {
   font: inherit; font-size: .88rem; padding: .3rem .4rem;
   border: 1px solid var(--rule); border-radius: .3rem;

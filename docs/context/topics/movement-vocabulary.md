@@ -6,6 +6,11 @@ and the data disagreeing. Owns the *meaning* of these fields; the format
 itself is [spec §4](../../../spec/spec-0.1.md) and the design reasoning is
 [movement_registry_design.md](../../movement_registry_design.md) §6.
 
+**The editor's tooltips are a copy of this page.** The "?" text beside each
+field in the movement editor lives in
+[apps/shared/movement-help.js](../../../apps/shared/movement-help.js), keyed by
+field. This page is the source: change it here first, then update that file.
+
 ## Movement patterns (`pattern`, a list)
 
 The vocabulary is [registry/patterns.json](../../../registry/patterns.json):

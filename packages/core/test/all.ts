@@ -36,5 +36,6 @@ import './generate.test.ts';
 import './program.test.ts';
 import './result.test.ts';
 import './set-fragments.test.ts';
+import './movement-help.test.ts';
 import { report } from './lib.ts';
 process.exit(report());

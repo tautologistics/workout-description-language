@@ -52,6 +52,7 @@
  */
 
 import { createTokenInput } from './token-input.js';
+import { MOVEMENT_HELP } from './movement-help.js';
 import { equipmentVocab, patternVocab, muscleIds } from './vocab.js';
 
 /** json (array/object) columns — order matches the M1 migration + M3 script. */
@@ -248,40 +249,101 @@ export function createMovementEditor({ container, record = null, api, vocab = {}
   const errorBox = h('ul', { class: 'me-errors', hidden: true });
   const status = h('p', { class: 'me-status', hidden: true });
 
+  // --- help buttons (ME2) -------------------------------------------------
+  // A circled "?" beside a label opens a short explanation from `MOVEMENT_HELP`
+  // (apps/shared/movement-help.js, the editor's copy of movement-vocabulary.md).
+  // A real `<button type="button">` (never submits the form) with `aria-expanded`
+  // and `aria-controls`; the text is a plain element toggled with `hidden`, so a
+  // screen reader reads it in place. Only one is open at a time; Escape and a
+  // click elsewhere close it. The button lives *outside* any `<label>`: a button
+  // is labelable, so inside one it would steal the caption's click-through.
+  let helpSeq = 0;
+  let openHelp = null;
+  const closeHelp = (refocus) => {
+    if (!openHelp) return;
+    const { btn, panel } = openHelp;
+    openHelp = null;
+    panel.hidden = true;
+    btn.setAttribute('aria-expanded', 'false');
+    if (refocus) btn.focus();
+  };
+  const onDocKey = (e) => {
+    if (e.key !== 'Escape' || !openHelp) return;
+    // Keep Escape from also closing the surrounding dialog.
+    e.preventDefault();
+    e.stopPropagation();
+    closeHelp(true);
+  };
+  const onDocPointer = (e) => {
+    if (openHelp && !openHelp.btn.contains(e.target) && !openHelp.panel.contains(e.target)) closeHelp(false);
+  };
+  document.addEventListener('keydown', onDocKey, true);
+  document.addEventListener('pointerdown', onDocPointer, true);
+  const help = (key, label) => {
+    const text = MOVEMENT_HELP[key];
+    if (!text) return {};
+    const id = `me-help${++helpSeq}`;
+    const panel = h('p', { class: 'me-help-text', id, hidden: true, text });
+    const btn = h('button', {
+      type: 'button', class: 'me-help', text: '?',
+      'aria-label': `About ${label}`, 'aria-expanded': 'false', 'aria-controls': id,
+    });
+    btn.addEventListener('click', () => {
+      const was = openHelp?.btn === btn;
+      closeHelp(false);
+      if (!was) {
+        panel.hidden = false;
+        btn.setAttribute('aria-expanded', 'true');
+        openHelp = { btn, panel };
+      }
+    });
+    return { btn, panel };
+  };
+
   /**
    * A field whose control is a single `<input>` / `<select>`. The `<label>`
-   * wrapper is what makes the caption click through to it.
+   * (the caption alone, tied to the control by `for`) is what makes the caption
+   * click through to it.
    */
-  const field = (label, control, hint) => h(
-    'label', { class: 'me-field' },
-    h('span', { class: 'me-label', text: label }),
-    control,
-    hint ? h('span', { class: 'me-hint', text: hint }) : null,
-  );
+  let fieldSeq = 0;
+  const field = (label, control, hint, helpKey) => {
+    const { btn, panel } = help(helpKey, label);
+    if (!control.id) control.id = `me-f${++fieldSeq}`;
+    return h(
+      'div', { class: 'me-field' },
+      h('div', { class: 'me-caption' },
+        h('label', { class: 'me-label', htmlFor: control.id, text: label }), btn),
+      panel,
+      control,
+      hint ? h('span', { class: 'me-hint', text: hint }) : null,
+    );
+  };
 
   /**
    * A field whose control holds a *group* of inputs — the checkbox groups, and
    * every token input.
    *
    * **Any control containing more than one input must use this, not `field()`.**
-   * A `<label>` labels only its first labelable descendant, so a `<label>`
-   * wrapper turns the caption into a control for whichever input happens to be
-   * first: clicking the words "COUNTING MODES" ticked `both`, and "MEASURED
-   * OUTPUT" ticked `distance` (found 2026-09-02, fixed here in V5). Stated as
-   * the rule rather than as the two fields that broke, because the next grouped
-   * field added to this form inherits the bug otherwise — same shape of mistake
-   * as *A CSS rule with a `display` silently overrules `hidden`* in
-   * `docs/context/topics/lessons-learned.md`.
+   * `field()` ties the caption to one control by `for`, so the caption of a
+   * group would click through to a single member (clicking the words "COUNTING
+   * MODES" ticked `both`, and "MEASURED OUTPUT" ticked `distance`: found
+   * 2026-09-02, fixed in V5). Stated as the rule rather than as the two fields
+   * that broke, because the next grouped field added to this form inherits the
+   * bug otherwise — same shape of mistake as *A CSS rule with a `display`
+   * silently overrules `hidden`* in `docs/context/topics/lessons-learned.md`.
    *
    * A `<div role="group" aria-labelledby>` names the set for assistive tech
    * without binding the caption to any one member of it.
    */
   let groupSeq = 0;
-  const group = (label, control, hint) => {
+  const group = (label, control, hint, helpKey) => {
     const capId = `me-g${++groupSeq}`;
+    const { btn, panel } = help(helpKey, label);
     return h(
       'div', { class: 'me-field', role: 'group', 'aria-labelledby': capId },
-      h('span', { class: 'me-label', id: capId, text: label }),
+      h('div', { class: 'me-caption' },
+        h('span', { class: 'me-label', id: capId, text: label }), btn),
+      panel,
       control,
       hint ? h('span', { class: 'me-hint', text: hint }) : null,
     );
@@ -395,24 +457,24 @@ export function createMovementEditor({ container, record = null, api, vocab = {}
       state.mode === 'create' ? 'filled in from the title until you type your own — lowercase, words joined by hyphens (dumbbell-snatch)' : 'the registry id — fixed once created'),
     field('Title', controls.title, 'how the movement reads on a line'),
     h('div', { class: 'me-row' },
-      field('Force', controls.force),
-      field('Mechanic', controls.mechanic),
-      field('Load', controls.load)),
+      field('Force', controls.force, null, 'force'),
+      field('Mechanic', controls.mechanic, null, 'mechanic'),
+      field('Load', controls.load, null, 'load')),
     h('div', { class: 'me-row' },
-      field('Default laterality', controls.defaultLaterality, 'used when a line gives no mode; picking one ticks it below'),
-      field('Laterality axis', controls.lateralityAxis, 'only for per-side counts: the “each ___” word (each arm)'),
-      field('Implements', controls.implements, 'per-implement count')),
+      field('Default laterality', controls.defaultLaterality, 'used when a line gives no mode; picking one ticks it below', 'defaultLaterality'),
+      field('Laterality axis', controls.lateralityAxis, 'only for per-side counts: the “each ___” word (each arm)', 'lateralityAxis'),
+      field('Implements', controls.implements, 'per-implement count', 'implements')),
     h('div', { class: 'me-row' },
-      group('Counting modes', controls.laterality),
-      group('Measured output', controls.measures, 'the units this movement can be measured in — both is normal for an erg')),
-    group('Aliases', controls.aliases, 'other names this movement answers to'),
-    group('Equipment', controls.equipment),
-    group('Movement patterns', controls.pattern, 'balance analysis only'),
-    group('Related', controls.related, 'movement ids'),
-    group('Same as', controls.sameAs, 'ids in the merged corpus'),
+      group('Counting modes', controls.laterality, null, 'laterality'),
+      group('Measured output', controls.measures, 'the units this movement can be measured in — both is normal for an erg', 'measures')),
+    group('Aliases', controls.aliases, 'other names this movement answers to', 'aliases'),
+    group('Equipment', controls.equipment, null, 'equipment'),
+    group('Movement patterns', controls.pattern, 'balance analysis only', 'pattern'),
+    group('Related', controls.related, 'movement ids', 'related'),
+    group('Same as', controls.sameAs, 'ids in the merged corpus', 'sameAs'),
     h('div', { class: 'me-row' },
-      group('Muscles — primary', controls.musclesPrimary),
-      group('Muscles — secondary', controls.musclesSecondary)),
+      group('Muscles — primary', controls.musclesPrimary, null, 'musclesPrimary'),
+      group('Muscles — secondary', controls.musclesSecondary, null, 'musclesSecondary')),
     errorBox,
     status,
     h('div', { class: 'me-actions' }, saveBtn, cancelBtn, duplicateBtn, deleteBtn),
@@ -615,6 +677,8 @@ export function createMovementEditor({ container, record = null, api, vocab = {}
 
   return {
     destroy() {
+      document.removeEventListener('keydown', onDocKey, true);
+      document.removeEventListener('pointerdown', onDocPointer, true);
       for (const t of Object.values(tokens)) t.destroy();
       container.innerHTML = '';
     },

@@ -322,7 +322,7 @@ and grammar, record it in `settled-decisions.md` (or
   cleared) and is flagged on Save. `collect()`'s rules are unchanged as the
   backstop. Driven in a browser with a throwaway harness (the editor has no DOM
   tests); no automated test was added. 
-- **ME2: help tooltips in the movement editor.** Queued from Chris, 2026-12-06. A
+- ~~**ME2: help tooltips in the movement editor.**~~ **Landed 2026-12-06.** A circled "?" `<button type="button">` beside each field and section label (aria-expanded / aria-controls, closes on Escape and outside click, keyboard- and touch-reachable) opens a short explanation from [apps/shared/movement-help.js](../../apps/shared/movement-help.js), keyed by field; the doc is the source. `field()` now ties its caption to the control by `for` instead of wrapping it in a `<label>`, since a button inside a label would steal the label. Driven in a browser; `movement-help.test.ts` checks every key the editor uses has an entry. Original brief: Queued from Chris, 2026-12-06. A
   small circled "?" beside each field and section label that opens a short
   explanation, extracted from the documentation: the pattern frame of reference
   (the torso), the three counting modes, default laterality against the admitted
