@@ -267,6 +267,47 @@ and grammar, record it in `settled-decisions.md` (or
   its own line above, and re-indents an own-line comment to the depth of the line
   that follows it (so one indented under a step moves out). Not yet decided: what
   this means for the `, note: "…"` step form (spec §11), which is unchanged.
+- **LX1: `fmt` and the builder should always write the counting mode out.**
+  Queued from Chris, 2026-12-06. `10 Walking Lunge` formats back with no `(split)`,
+  because `defaultLaterality` only silences the validator's "say which" question
+  (`packages/core/src/validate.ts`); `format.ts` prints a mode only when the step
+  carries one. A reader of the workout cannot know a movement's registry default,
+  so the text must state it (the design doc, §6, already says canonical output
+  does). Resolve the default at format time for any movement that admits more than
+  one mode, or has a `defaultLaterality`. Decide first: what to write for an
+  unregistered movement or one with no `laterality` (nothing to resolve, and
+  `10 Renegade Rows` passes `check` silently today), and the corpus cost (every
+  file is its own `fmt` fixpoint, DEC-019's corpus note, so this reformats
+  affected files; measure it the way DEC-019 did). Reference:
+  [../topics/movement-vocabulary.md](../topics/movement-vocabulary.md).
+- **LX2: build effective reps (per-side doubles the count).** Queued from Chris,
+  2026-12-06. [movement_registry_design.md](../../movement_registry_design.md) §6
+  "Effective reps" says analysis reads `both` and `split` as the prescribed count
+  and `per-side` as twice that, shown as `14 (each arm)` rather than `28`. Nothing
+  in `packages/core` computes it; the timeline just prints `each arm`. Needs a
+  home in the volume and balance analysis, a rule for a step with no mode (use the
+  registry default, else leave the count as written and say so), and tests.
+  Depends on LX1 only for the no-mode case.
+- **ME1: the movement editor rejects counting-mode combinations that look valid.**
+  Raised by Chris, 2026-12-06; the exact combinations are not yet known. The
+  editor (`apps/shared/movement-editor.js`, `collect()`) has two cross-field rules,
+  matching `import-movement-curation.mjs`: a `lateralityAxis` needs `per-side`
+  among the ticked modes, and a `defaultLaterality` must be one of the ticked
+  modes. The default and axis selects offer every value whatever is ticked, and
+  the check runs only on Save, so picking a default or axis before ticking its
+  mode fails. Ask Chris which combinations were refused; reproduce in the builder
+  against `make serve`. Fix options: restrict the selects to the ticked modes,
+  auto-tick the mode a chosen default or axis needs, or both. Check whether the
+  rules themselves are wrong (should an axis require `per-side`, should a default
+  require a ticked list) before changing the code.
+- **ME2: help tooltips in the movement editor.** Queued from Chris, 2026-12-06. A
+  small circled "?" beside each field and section label that opens a short
+  explanation, extracted from the documentation: the pattern frame of reference
+  (the torso), the three counting modes, default laterality against the admitted
+  list, the axis, implements against load, measures, force and mechanic.
+  Source text: [../topics/movement-vocabulary.md](../topics/movement-vocabulary.md).
+  Keep the text in one data file keyed by field so the doc and the tooltips cannot
+  drift, and make it keyboard- and touch-reachable (not hover only).
 
 ## ~~Movement-sets editing — two bug fixes landed; the model question decided 2026-11-29 (DEC-030, task MS1)~~ MS1 LANDED 2026-12-01 (`9c32051`)
 
