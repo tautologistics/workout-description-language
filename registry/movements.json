@@ -882,7 +882,7 @@
    ],
    "pattern": [
     "vertical-pull",
-    "horizontal-push"
+    "vertical-push"
    ],
    "muscles": {
     "primary": [
@@ -2412,6 +2412,7 @@
     "per-side"
    ],
    "defaultLaterality": "per-side",
+   "lateralityAxis": "leg",
    "pattern": [
     "squat"
    ],
@@ -4767,6 +4768,7 @@
     "split",
     "per-side"
    ],
+   "lateralityAxis": "arm",
    "pattern": [
     "elbow-flexion"
    ],
@@ -4865,7 +4867,8 @@
     "hinge",
     "vertical-push"
    ],
-   "defaultLaterality": "split"
+   "defaultLaterality": "split",
+   "lateralityAxis": "arm"
   },
   {
    "id": "dumbbell-incline-row",
@@ -5114,6 +5117,7 @@
     "per-side"
    ],
    "defaultLaterality": "per-side",
+   "lateralityAxis": "arm",
    "pattern": [
     "horizontal-pull"
    ],
@@ -5269,7 +5273,8 @@
    "related": [
     "snatch"
    ],
-   "defaultLaterality": "split"
+   "defaultLaterality": "split",
+   "lateralityAxis": "arm"
   },
   {
    "id": "dumbbell-split-squat",
@@ -7934,6 +7939,7 @@
     "both"
    ],
    "defaultLaterality": "split",
+   "lateralityAxis": "arm",
    "pattern": [
     "hinge"
    ],
@@ -8111,6 +8117,7 @@
     "both"
    ],
    "defaultLaterality": "split",
+   "lateralityAxis": "arm",
    "pattern": [
     "vertical-push"
    ]
@@ -8177,6 +8184,7 @@
     "per-side"
    ],
    "defaultLaterality": "split",
+   "lateralityAxis": "arm",
    "pattern": [
     "hinge",
     "vertical-push"
@@ -9906,7 +9914,7 @@
    },
    "pattern": [
     "vertical-pull",
-    "horizontal-push"
+    "vertical-push"
    ],
    "related": [
     "bar-muscle-up"
@@ -10902,6 +10910,7 @@
     "per-side"
    ],
    "defaultLaterality": "split",
+   "lateralityAxis": "leg",
    "pattern": [
     "squat",
     "carry"
@@ -11239,7 +11248,8 @@
      "glutes"
     ]
    },
-   "defaultLaterality": "split"
+   "defaultLaterality": "split",
+   "lateralityAxis": "leg"
   },
   {
    "id": "plank",
@@ -13772,6 +13782,7 @@
     "per-side"
    ],
    "defaultLaterality": "per-side",
+   "lateralityAxis": "side",
    "pattern": [
     "core"
    ],
@@ -14374,6 +14385,7 @@
     "per-side"
    ],
    "defaultLaterality": "per-side",
+   "lateralityAxis": "side",
    "pattern": [
     "core"
    ]
@@ -16213,6 +16225,7 @@
     "per-side"
    ],
    "defaultLaterality": "per-side",
+   "lateralityAxis": "leg",
    "aliases": [
     "Box Step-up"
    ]
@@ -17159,6 +17172,7 @@
     "per-side"
    ],
    "defaultLaterality": "per-side",
+   "lateralityAxis": "side",
    "pattern": [
     "core",
     "vertical-push"
@@ -17456,6 +17470,7 @@
     ]
    },
    "defaultLaterality": "split",
+   "lateralityAxis": "leg",
    "aliases": [
     "walking lunges"
    ]
