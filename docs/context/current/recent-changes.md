@@ -2,6 +2,8 @@
 
 ## Changes
 
+- **2026-12-06: the builder header shows an Admin link to an admin user.** `renderIdentity` in `apps/builder/builder.js` adds an `Admin` button, beside the name and Sign out, that opens the same-origin PocketBase admin UI (`/_/`) in a new tab. It shows only when the signed-in user's `admin` flag is set; it still needs its own superuser sign-in. Driven against the mock: absent signed out and as a non-admin, present as an admin. Not deployed.
+
 - **2026-12-06: the movement registry is re-dumped from the live database.** Seven movements created in the app (one with its id and title fixed there first), 51 alias additions, and the `Box Step-up` alias of `step-up`, so `examples/workouts/crossfit/chad.wdl` now checks clean. The pool test's pin is 136 (six new core movements, then a seventh). `make test` 2164/2164. Queued E1: the editor drops a typed-but-uncommitted alias on Save. Not deployed.
 
 - **2026-12-04: the spec says one `.wdl` file is one workout (G5, [DEC-039](../topics/settled-decisions.md#dec-039-one-wdl-file-is-one-complete-workout)).** Documentation and one pinning test; no grammar change. `make test` 2164/2164. Not deployed.

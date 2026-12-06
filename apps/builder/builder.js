@@ -3796,6 +3796,20 @@ function renderIdentity() {
     renderRepertoire();
     renderGoalPicker();
   };
+  // An admin gets a link to the PocketBase admin UI, served same-origin at `/_/`
+  // (deploy/nginx/wdl.conf). It opens in its own tab and asks for a superuser
+  // sign-in of its own: this app's `admin` flag is not a PocketBase superuser.
+  if (user.admin) {
+    const adminLink = document.createElement('a');
+    adminLink.id = 'admin-link';
+    adminLink.className = 'button';
+    adminLink.href = `${location.origin}/_/`;
+    adminLink.target = '_blank';
+    adminLink.rel = 'noopener';
+    adminLink.textContent = 'Admin';
+    adminLink.title = 'Open the PocketBase admin';
+    box.append(adminLink);
+  }
   box.append(who, renderHandle(user), out);
 }
 
