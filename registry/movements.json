@@ -4792,23 +4792,22 @@
    "id": "dumbbell-floor-press",
    "title": "Dumbbell Floor Press",
    "equipment": [
-    "dumbbell"
+    "Dumbbell"
    ],
    "muscles": {
     "primary": [
-     "triceps"
+     "chest"
     ],
     "secondary": [
-     "chest",
+     "obliques",
      "shoulders"
     ]
    },
    "force": "push",
-   "mechanic": "compound",
-   "source": "free-exercise-db",
-   "aliases": [
-    "db floor press"
-   ]
+   "pattern": [
+    "horizontal-push"
+   ],
+   "load": "per-implement"
   },
   {
    "id": "dumbbell-fly",
@@ -5832,25 +5831,6 @@
    },
    "force": "pull",
    "mechanic": "isolation",
-   "source": "free-exercise-db"
-  },
-  {
-   "id": "floor-press",
-   "title": "Floor Press",
-   "equipment": [
-    "barbell"
-   ],
-   "muscles": {
-    "primary": [
-     "triceps"
-    ],
-    "secondary": [
-     "chest",
-     "shoulders"
-    ]
-   },
-   "force": "push",
-   "mechanic": "compound",
    "source": "free-exercise-db"
   },
   {

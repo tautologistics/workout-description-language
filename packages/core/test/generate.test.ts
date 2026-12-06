@@ -295,7 +295,7 @@ describe('generate: the pool', () => {
     }
   });
 
-  it('is 136 movements', () => {
+  it('is 137 movements', () => {
     // Pinned so it cannot drift in either direction unnoticed: silently growing
     // is how `Quad Stretch` arrived, and silently shrinking is how a rebuild
     // that forgot `mark-core` would read.
@@ -322,7 +322,12 @@ describe('generate: the pool', () => {
     // 136 the same day: the seventh new movement, Reverse Lunge With Twist
     // (canonical `reverse-lunge-twist`), once its id and title had been fixed in
     // the app (it came in with a typo'd id).
-    eq(pool().length, 136);
+    //
+    // 137 on 2026-12-06: `dumbbell-floor-press` was curated in the app (pattern
+    // `horizontal-push`, load per implement, a muscle claim) and read as core. It
+    // absorbed the `DB Floor Press` row Chris created and the duplicate he merged
+    // into it. wger's `DB Floor Press (5kg Single Arm)` was dropped separately.
+    eq(pool().length, 137);
   });
 
   it('is nothing a reader would have to warm up before', () => {
