@@ -1194,6 +1194,11 @@ button:hover, .button:hover { border-color: var(--dim); }
   background: var(--page); color: var(--ink);
 }
 .me-input:read-only { color: var(--dim); background: var(--panel); }
+/* A disabled control has to look disabled (ME1: the axis select is locked until
+   `per-side` is ticked, and was indistinguishable from an active one). */
+.me-select:disabled { color: var(--dim); background: var(--panel); border-style: dashed; cursor: not-allowed; opacity: .6; }
+.me-field:has(.me-select:disabled) .me-label,
+.me-field:has(.me-select:disabled) .me-hint { opacity: .55; }
 .me-num { width: 6rem; }
 
 .me-checks { display: flex; flex-wrap: wrap; gap: .1rem .9rem; padding-top: .15rem; }
