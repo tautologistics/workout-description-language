@@ -288,18 +288,21 @@ and grammar, record it in `settled-decisions.md` (or
   home in the volume and balance analysis, a rule for a step with no mode (use the
   registry default, else leave the count as written and say so), and tests.
   Depends on LX1 only for the no-mode case.
-- **ME1: the movement editor rejects counting-mode combinations that look valid.**
-  Raised by Chris, 2026-12-06; the exact combinations are not yet known. The
-  editor (`apps/shared/movement-editor.js`, `collect()`) has two cross-field rules,
-  matching `import-movement-curation.mjs`: a `lateralityAxis` needs `per-side`
-  among the ticked modes, and a `defaultLaterality` must be one of the ticked
-  modes. The default and axis selects offer every value whatever is ticked, and
-  the check runs only on Save, so picking a default or axis before ticking its
-  mode fails. Ask Chris which combinations were refused; reproduce in the builder
-  against `make serve`. Fix options: restrict the selects to the ticked modes,
-  auto-tick the mode a chosen default or axis needs, or both. Check whether the
-  rules themselves are wrong (should an axis require `per-side`, should a default
-  require a ticked list) before changing the code.
+- **ME1: the movement editor's laterality axis reads as "which limbs", and the
+  rules are not explained.** Raised by Chris, 2026-12-06, with screenshots from a
+  new Dumbbell Floor Press (a canonical-only movement, so nothing was prefilled).
+  He set Default laterality `both` and Laterality axis `arm`, ticked nothing, then
+  ticked `both` and still got "Laterality axis is set but \"per-side\" is not a
+  counting mode". **The rules did what they say; the form misled.** `both` already
+  means both arms together, and the axis only words a per-side count (`each arm`),
+  so a `both`-only movement should have the axis unset. Two things made that
+  invisible: the axis select is always enabled and offers `arm` first, and nothing
+  on the form says an axis belongs to per-side. Fix: disable the axis select unless
+  `per-side` is ticked (clearing it when unticked), restrict the default select to
+  the ticked modes, and let ME2's tooltips say what each means. Also decide
+  whether ticking a mode should be required before a default can be picked.
+  Rules in `collect()` (`apps/shared/movement-editor.js`) match
+  `import-movement-curation.mjs`; they stay unless Chris wants them loosened.
 - **ME2: help tooltips in the movement editor.** Queued from Chris, 2026-12-06. A
   small circled "?" beside each field and section label that opens a short
   explanation, extracted from the documentation: the pattern frame of reference
