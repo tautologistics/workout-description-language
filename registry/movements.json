@@ -4807,7 +4807,11 @@
    "pattern": [
     "horizontal-push"
    ],
-   "load": "per-implement"
+   "load": "per-implement",
+   "laterality": [
+    "both"
+   ],
+   "defaultLaterality": "both"
   },
   {
    "id": "dumbbell-fly",
