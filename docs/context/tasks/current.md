@@ -252,6 +252,15 @@ and grammar, record it in `settled-decisions.md` (or
   the dump's filter (`scope = "global" && deleted = null`) over `/api`, resolve
   through core's `fold` (`name-normalization.md`), fall back to the file when the
   API is unreachable, and say which one answered.
+- **E1: the movement editor drops a typed-but-uncommitted list entry on Save.**
+  Found 2026-12-06 while adding the `Box Step-up` alias. A list field's token
+  input (`apps/shared/token-input.js`) returns only committed chips from
+  `value()`, and the editor's `collect()` reads nothing else, so text typed into
+  Aliases (or equipment, pattern, related, sameAs, muscles) and not committed with
+  Enter or a comma is discarded while the editor says "Saved.". Chris saw the
+  alias go missing once; this is the leading suspect, not proven. Fix: Save
+  commits pending text first (and reports a closed-vocabulary refusal instead of
+  dropping it). Drive it in the builder against `make serve`.
 - **C1: `fmt` should leave a comment where it found it.** Queued from Chris,
   2026-12-04 ("a note should be a comment, and a comment should be left where it
   was found"). Today no comment is lost, but `fmt` moves a trailing `// …` onto

@@ -295,7 +295,7 @@ describe('generate: the pool', () => {
     }
   });
 
-  it('is 129 movements', () => {
+  it('is 136 movements', () => {
     // Pinned so it cannot drift in either direction unnoticed: silently growing
     // is how `Quad Stretch` arrived, and silently shrinking is how a rebuild
     // that forgot `mark-core` would read.
@@ -314,7 +314,15 @@ describe('generate: the pool', () => {
     // `Butterfly Machine` and `Machine chest fly` into one curated record with
     // a real claim about the movement (chest, machine, horizontal-push), so the
     // net of three records absorbed and one curated record added is +1 here.
-    eq(pool().length, 129);
+    //
+    // 135 on 2026-12-06: seven movements created in the web app came in with the
+    // dump, six of them judged core (`dumbbell-goblet-squat`, `goblet-sit-up`,
+    // `half-kneeling-press`, `plank-pull-through`, `sandbag-bear-hug-squat`,
+    // `side-kb-swing`). Each is a full curated record, not an alias-only one.
+    // 136 the same day: the seventh new movement, Reverse Lunge With Twist
+    // (canonical `reverse-lunge-twist`), once its id and title had been fixed in
+    // the app (it came in with a typo'd id).
+    eq(pool().length, 136);
   });
 
   it('is nothing a reader would have to warm up before', () => {

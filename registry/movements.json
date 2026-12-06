@@ -360,7 +360,10 @@
    },
    "force": "pull",
    "mechanic": "isolation",
-   "source": "free-exercise-db"
+   "source": "free-exercise-db",
+   "aliases": [
+    "ankle circle"
+   ]
   },
   {
    "id": "ankle-on-knee",
@@ -444,24 +447,51 @@
    "id": "around-worlds",
    "title": "Around The Worlds",
    "equipment": [
-    "dumbbell"
+    "kettlebell"
    ],
    "muscles": {
     "primary": [
-     "chest"
+     "shoulders",
+     "forearms",
+     "abs",
+     "obliques",
+     "erectors",
+     "traps"
     ],
     "secondary": [
-     "shoulders"
-    ]
+     "chest",
+     "biceps",
+     "triceps",
+     "lats",
+     "mid-back"
+    ],
+    "sources": 1,
+    "support": {
+     "chest": [
+      1,
+      0
+     ],
+     "shoulders": [
+      0,
+      1
+     ]
+    }
    },
-   "force": "push",
+   "force": "pull",
    "mechanic": "compound",
    "source": "free-exercise-db",
    "laterality": [
     "per-side"
    ],
    "defaultLaterality": "per-side",
-   "lateralityAxis": "direction"
+   "lateralityAxis": "direction",
+   "aliases": [
+    "atw"
+   ],
+   "pattern": [
+    "core",
+    "carry"
+   ]
   },
   {
    "id": "atlas-stone-to-shoulder",
@@ -880,7 +910,10 @@
    },
    "force": "pull",
    "mechanic": "compound",
-   "source": "free-exercise-db"
+   "source": "free-exercise-db",
+   "aliases": [
+    "bb ab rollout"
+   ]
   },
   {
    "id": "barbell-ab-rollout-on-knees",
@@ -1088,7 +1121,10 @@
    },
    "force": "push",
    "mechanic": "compound",
-   "source": "free-exercise-db"
+   "source": "free-exercise-db",
+   "aliases": [
+    "bb hack squat"
+   ]
   },
   {
    "id": "barbell-hip-thrust",
@@ -1164,7 +1200,10 @@
    },
    "force": "push",
    "mechanic": "compound",
-   "source": "free-exercise-db"
+   "source": "free-exercise-db",
+   "aliases": [
+    "bb lunge"
+   ]
   },
   {
    "id": "barbell-overhead-press",
@@ -1262,7 +1301,8 @@
    "laterality": [
     "both"
    ],
-   "defaultLaterality": "both"
+   "defaultLaterality": "both",
+   "force": "pull"
   },
   {
    "id": "barbell-seated-calf-raise",
@@ -1311,7 +1351,10 @@
    },
    "force": "pull",
    "mechanic": "isolation",
-   "source": "free-exercise-db"
+   "source": "free-exercise-db",
+   "aliases": [
+    "bb shrug"
+   ]
   },
   {
    "id": "barbell-shrug-behind-back",
@@ -1431,7 +1474,10 @@
    },
    "force": "push",
    "mechanic": "compound",
-   "source": "free-exercise-db"
+   "source": "free-exercise-db",
+   "aliases": [
+    "bb step up"
+   ]
   },
   {
    "id": "barbell-walking-lunge",
@@ -1451,7 +1497,10 @@
    },
    "force": "push",
    "mechanic": "compound",
-   "source": "free-exercise-db"
+   "source": "free-exercise-db",
+   "aliases": [
+    "bb walking lunge"
+   ]
   },
   {
    "id": "battling-ropes",
@@ -1496,6 +1545,9 @@
    "pattern": [
     "locomotion",
     "core"
+   ],
+   "aliases": [
+    "bear crawls"
    ]
   },
   {
@@ -1942,6 +1994,7 @@
     "airdyne",
     "assault bike",
     "bike erg",
+    "bikeerg",
     "echo bike",
     "fan bike"
    ],
@@ -2195,7 +2248,10 @@
   },
   {
    "id": "box-jump-overs",
-   "title": "Box Jump Overs"
+   "title": "Box Jump Overs",
+   "aliases": [
+    "box jump over"
+   ]
   },
   {
    "id": "box-skip",
@@ -2615,7 +2671,10 @@
   },
   {
    "id": "cable-front-raise",
-   "title": "Cable Front Raise"
+   "title": "Cable Front Raise",
+   "aliases": [
+    "cable front raises"
+   ]
   },
   {
    "id": "cable-hammer-curls-rope-attachment",
@@ -3415,6 +3474,7 @@
    "id": "chin-up",
    "title": "Chin-Up",
    "aliases": [
+    "chinup",
     "supinated pull-up"
    ],
    "equipment": [
@@ -3497,6 +3557,7 @@
    "id": "clean-and-jerk",
    "title": "Clean and Jerk",
    "aliases": [
+    "clean & jerk",
     "c&j"
    ],
    "muscles": {
@@ -4526,6 +4587,7 @@
    "id": "double-under",
    "title": "Double-Under",
    "aliases": [
+    "double unders",
     "du",
     "dubs"
    ],
@@ -4636,7 +4698,10 @@
    },
    "force": "push",
    "mechanic": "compound",
-   "source": "free-exercise-db"
+   "source": "free-exercise-db",
+   "aliases": [
+    "db bench press"
+   ]
   },
   {
    "id": "dumbbell-bench-press-neutral-grip",
@@ -4687,6 +4752,8 @@
    "aliases": [
     "bicep curl",
     "biceps curl",
+    "db bicep curl",
+    "db curl",
     "dumbbell bicep curl",
     "dumbbell biceps curl"
    ],
@@ -4714,7 +4781,10 @@
   },
   {
    "id": "dumbbell-deadlift",
-   "title": "Dumbbell Deadlift"
+   "title": "Dumbbell Deadlift",
+   "aliases": [
+    "db deadlift"
+   ]
   },
   {
    "id": "dumbbell-floor-press",
@@ -4733,12 +4803,16 @@
    },
    "force": "push",
    "mechanic": "compound",
-   "source": "free-exercise-db"
+   "source": "free-exercise-db",
+   "aliases": [
+    "db floor press"
+   ]
   },
   {
    "id": "dumbbell-fly",
    "title": "Dumbbell Fly",
    "aliases": [
+    "db fly",
     "dumbbell flye"
    ]
   },
@@ -4761,6 +4835,7 @@
    "id": "dumbbell-hang-clean-to-overhead",
    "title": "Dumbbell Hang Clean to Overhead",
    "aliases": [
+    "db hang clean to overhead",
     "dumbbell hang clean and jerk"
    ],
    "muscles": {
@@ -4849,7 +4924,10 @@
    },
    "force": "push",
    "mechanic": "compound",
-   "source": "free-exercise-db"
+   "source": "free-exercise-db",
+   "aliases": [
+    "db lunge"
+   ]
   },
   {
    "id": "dumbbell-lying-one-arm-rear-lateral-raise",
@@ -5023,6 +5101,7 @@
    "id": "dumbbell-row",
    "title": "Dumbbell Row",
    "aliases": [
+    "db row",
     "one arm db row"
    ],
    "implements": 1,
@@ -5115,7 +5194,10 @@
    },
    "force": "push",
    "mechanic": "compound",
-   "source": "free-exercise-db"
+   "source": "free-exercise-db",
+   "aliases": [
+    "db shoulder press"
+   ]
   },
   {
    "id": "dumbbell-shrug",
@@ -5130,7 +5212,10 @@
    },
    "force": "pull",
    "mechanic": "isolation",
-   "source": "free-exercise-db"
+   "source": "free-exercise-db",
+   "aliases": [
+    "db shrug"
+   ]
   },
   {
    "id": "dumbbell-side-bend",
@@ -5145,12 +5230,16 @@
    },
    "force": "pull",
    "mechanic": "isolation",
-   "source": "free-exercise-db"
+   "source": "free-exercise-db",
+   "aliases": [
+    "db side bend"
+   ]
   },
   {
    "id": "dumbbell-snatch",
    "title": "Dumbbell Snatch",
    "aliases": [
+    "db snatch",
     "one arm dumbbell snatch"
    ],
    "muscles": {
@@ -5184,7 +5273,10 @@
   },
   {
    "id": "dumbbell-split-squat",
-   "title": "Dumbbell Split Squat"
+   "title": "Dumbbell Split Squat",
+   "aliases": [
+    "db split squat"
+   ]
   },
   {
    "id": "dumbbell-squat",
@@ -5205,7 +5297,10 @@
    },
    "force": "push",
    "mechanic": "compound",
-   "source": "free-exercise-db"
+   "source": "free-exercise-db",
+   "aliases": [
+    "db squat"
+   ]
   },
   {
    "id": "dumbbell-squat-bench",
@@ -5252,6 +5347,10 @@
    "pattern": [
     "hinge",
     "squat"
+   ],
+   "aliases": [
+    "db squat clean",
+    "db squat cleans"
    ]
   },
   {
@@ -5272,7 +5371,10 @@
    },
    "force": "push",
    "mechanic": "compound",
-   "source": "free-exercise-db"
+   "source": "free-exercise-db",
+   "aliases": [
+    "db step up"
+   ]
   },
   {
    "id": "dumbbell-thruster",
@@ -5300,6 +5402,10 @@
    ],
    "related": [
     "thruster"
+   ],
+   "aliases": [
+    "db thruster",
+    "db thrusters"
    ]
   },
   {
@@ -5774,7 +5880,10 @@
    },
    "force": "pull",
    "mechanic": "compound",
-   "source": "free-exercise-db"
+   "source": "free-exercise-db",
+   "aliases": [
+    "flutter kick"
+   ]
   },
   {
    "id": "foot-smr",
@@ -6549,7 +6658,8 @@
    "id": "handstand-push-up",
    "title": "Handstand Push-Up",
    "aliases": [
-    "hspu"
+    "hspu",
+    "Handstand Push-Ups"
    ],
    "pattern": [
     "vertical-push"
@@ -7150,7 +7260,10 @@
   },
   {
    "id": "incline-dumbbell-fly",
-   "title": "Incline Dumbbell Fly"
+   "title": "Incline Dumbbell Fly",
+   "aliases": [
+    "incline db fly"
+   ]
   },
   {
    "id": "incline-dumbbell-flyes",
@@ -7823,6 +7936,9 @@
    "defaultLaterality": "split",
    "pattern": [
     "hinge"
+   ],
+   "aliases": [
+    "kb clean"
    ]
   },
   {
@@ -7969,6 +8085,8 @@
    "id": "kettlebell-press",
    "title": "Kettlebell Press",
    "aliases": [
+    "kb press",
+    "kb strict press",
     "kettlebell strict press"
    ],
    "muscles": {
@@ -8062,6 +8180,9 @@
    "pattern": [
     "hinge",
     "vertical-push"
+   ],
+   "aliases": [
+    "kb snatch"
    ]
   },
   {
@@ -8090,6 +8211,7 @@
    "id": "kettlebell-swing",
    "title": "Kettlebell Swing",
    "aliases": [
+    "kb swing",
     "kbs",
     "russian swing"
    ],
@@ -8434,7 +8556,8 @@
    "id": "knees-to-elbow",
    "title": "Knees-to-Elbow",
    "aliases": [
-    "k2e"
+    "k2e",
+    "knees to elbows"
    ],
    "equipment": [
     "pull-up bar"
@@ -8615,6 +8738,9 @@
    ],
    "related": [
     "burpee"
+   ],
+   "aliases": [
+    "lateral burpee over db"
    ]
   },
   {
@@ -11542,7 +11668,11 @@
    "laterality": [
     "both"
    ],
-   "defaultLaterality": "both"
+   "defaultLaterality": "both",
+   "aliases": [
+    "pullup",
+    "pull ups"
+   ]
   },
   {
    "id": "push-jerk",
@@ -11622,7 +11752,9 @@
    "id": "push-up",
    "title": "Push-Up",
    "aliases": [
-    "press-up"
+    "pushup",
+    "press-up",
+    "Pushups"
    ],
    "pattern": [
     "horizontal-push"
@@ -12096,7 +12228,10 @@
    },
    "force": "pull",
    "mechanic": "isolation",
-   "source": "free-exercise-db"
+   "source": "free-exercise-db",
+   "aliases": [
+    "reverse crunches"
+   ]
   },
   {
    "id": "reverse-flyes",
@@ -12306,7 +12441,10 @@
      "triceps",
      "chest"
     ]
-   }
+   },
+   "aliases": [
+    "Ring Dips"
+   ]
   },
   {
    "id": "ring-row",
@@ -12449,7 +12587,10 @@
      "biceps",
      "grip"
     ]
-   }
+   },
+   "aliases": [
+    "rope climbs"
+   ]
   },
   {
    "id": "rope-crunch",
@@ -13969,6 +14110,7 @@
    "id": "sit-up",
    "title": "Sit-Up",
    "aliases": [
+    "situp",
     "abmat sit-up"
    ],
    "equipment": [
@@ -14012,7 +14154,8 @@
    "id": "skierg",
    "title": "SkiErg",
    "aliases": [
-    "ski"
+    "ski",
+    "ski erg"
    ],
    "muscles": {
     "primary": [
@@ -16069,7 +16212,10 @@
     "split",
     "per-side"
    ],
-   "defaultLaterality": "per-side"
+   "defaultLaterality": "per-side",
+   "aliases": [
+    "Box Step-up"
+   ]
   },
   {
    "id": "step-up-knee-raise",
@@ -17309,7 +17455,10 @@
      "glutes"
     ]
    },
-   "defaultLaterality": "split"
+   "defaultLaterality": "split",
+   "aliases": [
+    "walking lunges"
+   ]
   },
   {
    "id": "walking-treadmill",
@@ -17335,6 +17484,8 @@
    "aliases": [
     "medicine ball thruster",
     "wall ball shot",
+    "wall ball shots",
+    "wallball",
     "wb"
    ],
    "implements": 1,
@@ -17396,7 +17547,10 @@
      "shoulders",
      "core"
     ]
-   }
+   },
+   "aliases": [
+    "wall walks"
+   ]
   },
   {
    "id": "weighted-ball-hyperextension",
@@ -17934,6 +18088,200 @@
    "force": "pull",
    "mechanic": "isolation",
    "source": "free-exercise-db"
+  },
+  {
+   "id": "dumbbell-goblet-squat",
+   "title": "Dumbbell Goblet Squat",
+   "muscles": {
+    "primary": [
+     "quads"
+    ],
+    "secondary": [
+     "calves",
+     "glutes",
+     "hamstrings",
+     "shoulders"
+    ]
+   },
+   "equipment": [
+    "Dumbbell"
+   ],
+   "force": "push",
+   "mechanic": "compound"
+  },
+  {
+   "id": "goblet-sit-up",
+   "title": "Goblet Sit-Up",
+   "muscles": {
+    "primary": [
+     "adductors",
+     "abs"
+    ],
+    "secondary": [
+     "shoulders",
+     "triceps",
+     "chest"
+    ]
+   },
+   "equipment": [
+    "kettlebell"
+   ],
+   "mechanic": "compound"
+  },
+  {
+   "id": "half-kneeling-press",
+   "title": "Half-Kneeling Press",
+   "muscles": {
+    "primary": [
+     "triceps",
+     "shoulders"
+    ],
+    "secondary": [
+     "obliques"
+    ]
+   },
+   "pattern": [
+    "vertical-push"
+   ],
+   "laterality": [
+    "both",
+    "split",
+    "per-side"
+   ],
+   "equipment": [
+    "kettlebell",
+    "dumbbell"
+   ],
+   "force": "push",
+   "lateralityAxis": "side",
+   "defaultLaterality": "per-side"
+  },
+  {
+   "id": "plank-pull-through",
+   "title": "Plank Pull-through",
+   "muscles": {
+    "primary": [
+     "abs"
+    ],
+    "secondary": [
+     "erectors",
+     "hip-flexors",
+     "lats",
+     "obliques",
+     "shoulders"
+    ]
+   },
+   "laterality": [
+    "both",
+    "split",
+    "per-side"
+   ],
+   "equipment": [
+    "kettlebell"
+   ],
+   "mechanic": "compound",
+   "load": "total",
+   "lateralityAxis": "arm",
+   "defaultLaterality": "per-side"
+  },
+  {
+   "id": "sandbag-bear-hug-squat",
+   "title": "Sandbag Bear Hug Squat",
+   "muscles": {
+    "primary": [
+     "glutes",
+     "quads",
+     "shoulders"
+    ],
+    "secondary": [
+     "forearms"
+    ]
+   },
+   "pattern": [
+    "squat"
+   ],
+   "equipment": [
+    "sandbag"
+   ],
+   "force": "push",
+   "mechanic": "compound",
+   "load": "total"
+  },
+  {
+   "id": "side-kb-swing",
+   "title": "Side KB Swing",
+   "muscles": {
+    "primary": [
+     "shoulders",
+     "mid-back",
+     "erectors",
+     "abs",
+     "obliques"
+    ],
+    "secondary": [
+     "triceps",
+     "forearms",
+     "traps",
+     "glutes",
+     "hamstrings",
+     "calves",
+     "lats"
+    ]
+   },
+   "pattern": [
+    "carry",
+    "core"
+   ],
+   "laterality": [
+    "both",
+    "split",
+    "per-side"
+   ],
+   "equipment": [
+    "kettlebell"
+   ],
+   "related": [
+    "one-arm-kettlebell-swings",
+    "kettlebell-swing"
+   ],
+   "force": "pull",
+   "mechanic": "compound",
+   "load": "total",
+   "lateralityAxis": "side",
+   "defaultLaterality": "per-side"
+  },
+  {
+   "id": "reverse-lunge-with-twist",
+   "title": "Reverse Lunge With Twist",
+   "muscles": {
+    "primary": [
+     "glutes",
+     "quads",
+     "hamstrings"
+    ],
+    "secondary": [
+     "shoulders",
+     "abs",
+     "obliques",
+     "erectors"
+    ]
+   },
+   "pattern": [
+    "core",
+    "squat"
+   ],
+   "laterality": [
+    "both",
+    "split",
+    "per-side"
+   ],
+   "equipment": [
+    "kettlebell"
+   ],
+   "mechanic": "compound",
+   "load": "total",
+   "lateralityAxis": "side",
+   "defaultLaterality": "per-side"
   }
  ],
  "$sources": {

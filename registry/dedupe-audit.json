@@ -1,6 +1,6 @@
 {
  "$comment": "Every merge this pass made, and every variant-of link. Each cluster lists the records absorbed, so a merge can be inspected or unpicked. `asserted` is the subset a curator merged by hand with `sameAs` in registry/movements.json, where no rule over the titles could have reached it.",
- "generated": "2026-08-29",
+ "generated": "2026-12-06",
  "clusters": [
   {
    "key": "abs barbell rollout",
@@ -9585,6 +9585,13 @@
    ]
   },
   {
+   "variant": "side-kb-swing",
+   "of": "kettlebell-swing",
+   "adds": [
+    "side"
+   ]
+  },
+  {
    "variant": "weighted-knee-raises",
    "of": "knee-raises",
    "adds": [
@@ -11284,6 +11291,13 @@
    "of": "sit-up",
    "adds": [
     "butterfly"
+   ]
+  },
+  {
+   "variant": "goblet-sit-up",
+   "of": "sit-up",
+   "adds": [
+    "goblet"
    ]
   },
   {
@@ -14186,6 +14200,13 @@
    "of": "plank-pike-jumps",
    "adds": [
     "weighted"
+   ]
+  },
+  {
+   "variant": "sandbag-plank-pull-through",
+   "of": "plank-pull-through",
+   "adds": [
+    "sandbag"
    ]
   },
   {

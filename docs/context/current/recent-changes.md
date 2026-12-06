@@ -2,6 +2,8 @@
 
 ## Changes
 
+- **2026-12-06: the movement registry is re-dumped from the live database.** Seven movements created in the app (one with its id and title fixed there first), 51 alias additions, and the `Box Step-up` alias of `step-up`, so `examples/workouts/crossfit/chad.wdl` now checks clean. The pool test's pin is 136 (six new core movements, then a seventh). `make test` 2164/2164. Queued E1: the editor drops a typed-but-uncommitted alias on Save. Not deployed.
+
 - **2026-12-04: the spec says one `.wdl` file is one workout (G5, [DEC-039](../topics/settled-decisions.md#dec-039-one-wdl-file-is-one-complete-workout)).** Documentation and one pinning test; no grammar change. `make test` 2164/2164. Not deployed.
 
 - **2026-12-04: the work lost to the mirror resets is re-applied (G3, B1, W1–W3, G1, G2, MS1, DEC-038, the movements backlog).** Cloud sessions had pushed to a GitHub mirror of the Gitea repo, and mirror syncs overwrote it. Commit SHAs in these docs are the re-applied ones; `0913e0a` is the lost original of DEC-038's code, now `7697bb0`. Fixed on review: per-round blocks keep rounds, rests and window; set import keeps repeated lines; un-tick keeps typed lines. Queued: G5, RD1, RD2, C1. Pushing to `main` stays the rule (Chris). Not deployed.

@@ -35,11 +35,6 @@ Entry shape: **Name as written** — action — what it is — raised from — s
 
 ## Open
 
-- **Box Step-Ups** — alias `Box Step-up` of `step-up`. Raised by
-  `crossfit:chad` once `wdl check` began noting unregistered names; the file stays
-  as written. **Decided (Chris, 2026-12-04).** Add the alias in the web app
-  (DEC-020), then dump and rebuild. Open.
-
 Tooling to keep this list honest (offline refresh and a live check) is queued
 as RD1 and RD2 in [current.md](current.md) under "Syntax gaps raised from real
 workouts".
@@ -68,4 +63,7 @@ workouts".
 
 ## Closed
 
-*(none yet)*
+- **Box Step-Ups** — alias `Box Step-up` of `step-up`. Raised by
+  `crossfit:chad` once `wdl check` began noting unregistered names; the file stays
+  as written. **Decided (Chris, 2026-12-04).** Add the alias in the web app
+  (DEC-020), then dump and rebuild. **Closed 2026-12-06:** alias added in the app, dumped and rebuilt; `chad.wdl` now checks clean.
