@@ -87,13 +87,17 @@ WDL {
 
   movement = movChar+
 
-  // A separator `or` is a word of its own, so an `or` that ends a word is part
-  // of the name: `Floor Press`, `Adductor`, `Door Pull`. Ohm has no lookbehind,
-  // so the word-ending `or` is consumed here, one character earlier, as a unit
-  // (the letter before it, `or`, and the end of the word), before `orSep` below
-  // gets to see it. Found 2026-12-06: `Floor Press` read as `Flo` or `Press`.
-  movChar = wordChar caseInsensitive<"or"> ~wordChar  -- inWordOr
-          | ~stepPartStart ~"," ~orSep any            -- plain
+  // The separators (`or`, `|`, `/`) and the qualifier words (`each arm`, `first
+  // arm`, `shared`, `alt`, `x 5` …) are words of their own, so they only count
+  // where a word *starts*. A name is read as runs of word characters plus
+  // whatever sits between them: the checks run at the first character of a run,
+  // and the rest of the run is the name. Ohm has no lookbehind, which is why it
+  // is a run and not a per-character test. Until 2026-12-06 every character was
+  // tested, so `Floor Press` read as `Flo` or `Press`, `Standing Reach` as
+  // `Standing R` + `each`, `Upper Arm` as `Up` + `per arm` and `Basalt` as `Bas`
+  // + `alt` (OR1, and the same shape in the qualifier words).
+  movChar = ~stepPartStart ~"," ~orSep wordChar+  -- word
+          | ~stepPartStart ~"," ~orSep any         -- other
 
   // A qualifier is only a qualifier if the part *ends* there. The `x10` in
   // `3x10 Curl` is followed by more of the movement name, so it belongs to the

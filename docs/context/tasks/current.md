@@ -279,9 +279,13 @@ and grammar, record it in `settled-decisions.md` (or
   alternative that consumes a word-ending `or` as a unit before `orSep` sees it
   (`spec/grammar-0.1.ohm`). Two tests in `semantics.test.ts`; 2166 passing; the
   goldens did not move, so no stored workout changed meaning. Spec §"Pick one
-  of" says so in one sentence. **Left alone:** `stepPartStart` is still tested at
-  every character, so the same mid-word shape could exist for the qualifier words;
-  not looked for.
+  of" says so. **Widened the same day** after Chris asked whether the qualifier
+  words had the same problem: they did (`Standing Reach` read as `Standing R` +
+  team `each`, `Upper Arm` as `Up` + `per arm`, `Copper Hand`, `Super Side`,
+  `Basalt` as `Bas` + `alt`). `movChar` now reads a name as runs of word
+  characters and runs the separator and qualifier checks only at the first
+  character of a run, which replaces the narrower `inWordOr` alternative.
+  Tests: 2168 passing, goldens unchanged.
 - **LX1: `fmt` and the builder should always write the counting mode out.**
   Queued from Chris, 2026-12-06. `10 Walking Lunge` formats back with no `(split)`,
   because `defaultLaterality` only silences the validator's "say which" question

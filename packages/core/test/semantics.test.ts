@@ -250,6 +250,26 @@ describe('pick one of', () => {
     }
   });
 
+  it('does not read a qualifier word out of the middle of a name', () => {
+    // The same shape as the `or` bug: `each`, `per` and `alt` were tested at every
+    // character, so a word that merely *ends* in one lost its tail to a qualifier.
+    for (const name of ['Standing Reach', 'Sit and Reach', 'Upper Arm', 'Super Side', 'Copper Hand', 'Basalt']) {
+      const st = step(`  - 10 ${name}`);
+      eq(st.movement, name, name);
+      eq(st.laterality, undefined, name);
+      eq(st.team, undefined, name);
+    }
+  });
+
+  it('still reads a qualifier that starts a word', () => {
+    const arm = step('  - 10 Burpee each arm');
+    eq([arm.movement, arm.laterality, arm.limb], ['Burpee', 'per-side', 'arm']);
+    eq(step('  - 10 DB Curl (each arm)').movement, 'DB Curl');
+    eq(step('  - 10 DB Curl right arm').side, 'right');
+    eq(step('  - 10 Curl alt').laterality, 'split');
+    eq(step('  - 10 Thruster@95lb').movement, 'Thruster');
+  });
+
   it('still cuts at a real `or` after a word that ends in `or`', () => {
     const st = step('  - 10 Floor Press or Bench Press');
     eq(st.options.map((o: any) => o.movement), ['Floor Press', 'Bench Press']);
