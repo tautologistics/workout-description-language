@@ -399,7 +399,7 @@ export function createMovementEditor({ container, record = null, api, vocab = {}
       field('Mechanic', controls.mechanic),
       field('Load', controls.load)),
     h('div', { class: 'me-row' },
-      field('Default laterality', controls.defaultLaterality, 'one of the counting modes ticked below'),
+      field('Default laterality', controls.defaultLaterality, 'used when a line gives no mode; picking one ticks it below'),
       field('Laterality axis', controls.lateralityAxis, 'only for per-side counts: the “each ___” word (each arm)'),
       field('Implements', controls.implements, 'per-implement count')),
     h('div', { class: 'me-row' },
@@ -420,20 +420,18 @@ export function createMovementEditor({ container, record = null, api, vocab = {}
   form.addEventListener('submit', (e) => { e.preventDefault(); save(); });
   container.append(form);
 
-  // --- the counting-mode checkboxes gate the two selects (ME1) --------------
-  // The default must be one of the ticked modes, and an axis only labels a
-  // per-side count (the rules in `collect()` below, which stay as the backstop).
-  // Offering a value the form will then refuse is what made `both` + axis `arm`
-  // look valid on a floor press, so the selects only offer what the ticks allow.
-  // `clear` is false on the first pass: a record that already breaks a rule is
-  // shown as it is and flagged on Save, rather than edited behind the curator's
-  // back. It is true when the curator unticks a mode, which drops the choice
-  // that depended on it.
+  // --- the counting modes, the default and the axis stay consistent (ME1) --------
+  // "Counting modes" is the set of ways the movement may be counted; the default
+  // is one of them; an axis only labels a per-side count (the rules in
+  // `collect()` below, kept as the backstop). Saying a mode twice is what made a
+  // `both`-only floor press look broken, so choosing a default ticks its mode, and
+  // the axis is locked until `per-side` is ticked. Unticking a mode drops the
+  // choice that depended on it. The first pass changes nothing, so a stored record
+  // that already breaks a rule is shown as it is and flagged on Save.
   const ticked = () => multiGroups.laterality.filter((b) => b.cb.checked).map((b) => b.v);
   function syncLaterality(clear) {
     const modes = ticked();
     const def = controls.defaultLaterality;
-    for (const opt of def.options) if (opt.value) opt.disabled = !modes.includes(opt.value);
     if (clear && def.value && !modes.includes(def.value)) def.value = '';
     const axis = controls.lateralityAxis;
     const perSide = modes.includes('per-side');
@@ -444,6 +442,12 @@ export function createMovementEditor({ container, record = null, api, vocab = {}
     axis.title = axis.disabled ? 'Tick “per-side” first: an axis only labels a per-side count.' : '';
   }
   for (const b of multiGroups.laterality) b.cb.addEventListener('change', () => syncLaterality(true));
+  controls.defaultLaterality.addEventListener('change', () => {
+    const v = controls.defaultLaterality.value;
+    const box = multiGroups.laterality.find((b) => b.v === v);
+    if (box && !box.cb.checked) box.cb.checked = true;
+    syncLaterality(false);
+  });
   syncLaterality(false);
 
   // --- collect + validate --------------------------------------------

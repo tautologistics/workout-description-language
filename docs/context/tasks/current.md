@@ -294,14 +294,15 @@ and grammar, record it in `settled-decisions.md` (or
   `arm` was refused with "axis is set but per-side is not a counting mode". The
   rules were right (the axis only words a per-side count, `each arm`); the form
   offered a combination it then refused. `syncLaterality()` in
-  `apps/shared/movement-editor.js` now gates the selects on the ticked modes: the
-  default offers only ticked modes, the axis is locked until `per-side` is ticked,
-  and unticking a mode clears the choice that depended on it. A stored record that
+  `apps/shared/movement-editor.js` now keeps the three consistent: choosing a
+  default ticks its mode (a first version made the default offer only ticked
+  modes, which made a `both`-only movement say `both` twice, and Chris objected),
+  the axis is locked until `per-side` is ticked, and unticking a mode clears the
+  choice that depended on it. A stored record that
   already breaks a rule loads as it is (its axis stays editable so it can be
   cleared) and is flagged on Save. `collect()`'s rules are unchanged as the
   backstop. Driven in a browser with a throwaway harness (the editor has no DOM
-  tests); no automated test was added. Still open: whether a default should
-  require a ticked mode before it can be picked (it now does).
+  tests); no automated test was added. 
 - **ME2: help tooltips in the movement editor.** Queued from Chris, 2026-12-06. A
   small circled "?" beside each field and section label that opens a short
   explanation, extracted from the documentation: the pattern frame of reference
