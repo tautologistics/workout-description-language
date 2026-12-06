@@ -86,7 +86,14 @@ WDL {
   // whole trick, and what peelTrailingQualifiers hand-rolls in reverse.
 
   movement = movChar+
-  movChar = ~stepPartStart ~"," ~orSep any
+
+  // A separator `or` is a word of its own, so an `or` that ends a word is part
+  // of the name: `Floor Press`, `Adductor`, `Door Pull`. Ohm has no lookbehind,
+  // so the word-ending `or` is consumed here, one character earlier, as a unit
+  // (the letter before it, `or`, and the end of the word), before `orSep` below
+  // gets to see it. Found 2026-12-06: `Floor Press` read as `Flo` or `Press`.
+  movChar = wordChar caseInsensitive<"or"> ~wordChar  -- inWordOr
+          | ~stepPartStart ~"," ~orSep any            -- plain
 
   // A qualifier is only a qualifier if the part *ends* there. The `x10` in
   // `3x10 Curl` is followed by more of the movement name, so it belongs to the

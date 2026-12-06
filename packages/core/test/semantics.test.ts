@@ -240,6 +240,22 @@ describe('pick one of', () => {
     eq(step('  - 10 3/4 Sit-Up').movement, '3/4 Sit-Up');
   });
 
+  it('does not cut a movement whose name has a word ending in `or` (OR1)', () => {
+    // `Floor Press` was read as `Flo` or `Press`: the separator was tested at
+    // every character, so the `or` at the end of `Floor` matched.
+    for (const name of ['Floor Press', 'Dumbbell Floor Press', 'Adductor', 'Door Pull', 'Mirror Climber']) {
+      const st = step(`  - 10 ${name}`);
+      eq(st.options, undefined, name);
+      eq(st.movement, name);
+    }
+  });
+
+  it('still cuts at a real `or` after a word that ends in `or`', () => {
+    const st = step('  - 10 Floor Press or Bench Press');
+    eq(st.options.map((o: any) => o.movement), ['Floor Press', 'Bench Press']);
+    eq(canon('  - 10 Door Pull OR Row'), 'sequence:\n  - 10 Door Pulls or Rows');
+  });
+
   it('reads the block form, and writes it back as a block', () => {
     const src = '  choice:\n    - 800m Run\n    - 25cal Bike\n    - 20cal Row';
     eq(step(src).options.map((o: any) => o.movement), ['Run', 'Bike', 'Row']);

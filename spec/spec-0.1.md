@@ -1461,6 +1461,10 @@ one line was too long; rewriting it inline would undo the reason for it.
 `/` separates only when it is not between two digits, so `10 3/4 Sit-Up` is one
 movement and `30cal Bike/Row` is two.
 
+`or` separates only as a word of its own, so it is the same rule for the letters
+before it: `Floor Press`, `Adductor` and `Door Pull` are each one movement, and
+`Floor Press or Bench Press` is two.
+
 **The first is the prescription.** It is what `movement` and `quantity` hold, so
 everything that does not care about the choice is unaffected, and muscle
 analysis reads the thing you would do by default rather than a union of

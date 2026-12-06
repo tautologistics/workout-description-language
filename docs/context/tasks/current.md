@@ -267,21 +267,21 @@ and grammar, record it in `settled-decisions.md` (or
   its own line above, and re-indents an own-line comment to the depth of the line
   that follows it (so one indented under a step moves out). Not yet decided: what
   this means for the `, note: "…"` step form (spec §11), which is unchanged.
-- **OR1: a movement name containing `or` inside a word is split as a choice
-  (`Floor Press` reads as `Flo` or `Press`).** Found 2026-12-06 while checking how
-  `DB Floor Press` formats. `10 Floor Press` formats back as `10 Flos or Presses`,
-  `wdl check` reports `Flo` as an unregistered movement, and the timeline shows
-  the same, so Floor Press never counts toward muscle, volume or goal analysis.
-  Cause: `movChar = ~stepPartStart ~"," ~orSep any` in
-  `spec/grammar-0.1.ohm` (line 89) tests `orSep` at every character, and `orSep`'s
-  word form (`caseInsensitive<"or"> ~wordChar`) has no check on what comes
-  *before* the `or`, so the `or` at the end of `Flo-or` followed by a space
-  matches. Any word ending in `or` followed by a space is hit: 63 canonical-corpus
-  titles by a loose count (Floor Press, Floor Climb, Adductor, Flexor …, Elevator
-  Abs). Fix: the choice separator must be preceded by whitespace, which it
-  already is in `orTail`; the problem is only the lookahead inside `movChar`. Add
-  a test for `Floor Press`, `Adductor` and a real `Burpee or Row`, and re-run the
-  goldens (`make goldens`) to see whether any stored workout changes meaning.
+- ~~**OR1: a movement name containing `or` inside a word is split as a choice
+  (`Floor Press` reads as `Flo` or `Press`).**~~ **Fixed 2026-12-06.** Found while
+  checking how `DB Floor Press` formats: `10 Floor Press` formatted back as
+  `10 Flos or Presses` and `Flo` was reported as an unregistered movement, so any
+  name with a word ending in `or` (63 canonical titles by a loose count: Floor
+  Press, Floor Climb, Adductor, Flexor …) never counted toward analysis. Cause:
+  `movChar` tested `orSep` at every character, and the word form of `orSep` has
+  no check on what precedes the `or`. Fix (Chris's rule: an `or` only counts at
+  the start of a word): Ohm has no lookbehind, so `movChar` gained an `inWordOr`
+  alternative that consumes a word-ending `or` as a unit before `orSep` sees it
+  (`spec/grammar-0.1.ohm`). Two tests in `semantics.test.ts`; 2166 passing; the
+  goldens did not move, so no stored workout changed meaning. Spec §"Pick one
+  of" says so in one sentence. **Left alone:** `stepPartStart` is still tested at
+  every character, so the same mid-word shape could exist for the qualifier words;
+  not looked for.
 - **LX1: `fmt` and the builder should always write the counting mode out.**
   Queued from Chris, 2026-12-06. `10 Walking Lunge` formats back with no `(split)`,
   because `defaultLaterality` only silences the validator's "say which" question
