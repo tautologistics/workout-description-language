@@ -250,15 +250,18 @@ export function createMovementEditor({ container, record = null, api, vocab = {}
   const status = h('p', { class: 'me-status', hidden: true });
 
   // --- help buttons (ME2) -------------------------------------------------
-  // A circled "?" beside a label opens a short explanation from `MOVEMENT_HELP`
-  // (apps/shared/movement-help.js, the editor's copy of movement-vocabulary.md).
+  // A circled "?" beside a label shows a short explanation from `MOVEMENT_HELP`
+  // (apps/shared/movement-help.js, the editor's copy of movement-vocabulary.md)
+  // in a floating box: it appears on hover or keyboard focus, and a click (or
+  // Enter / Space) pins it open for touch. It is `position: fixed`, placed under
+  // the button and clamped to the viewport, so it never moves the form's layout.
   // A real `<button type="button">` (never submits the form) with `aria-expanded`
-  // and `aria-controls`; the text is a plain element toggled with `hidden`, so a
-  // screen reader reads it in place. Only one is open at a time; Escape and a
-  // click elsewhere close it. The button lives *outside* any `<label>`: a button
-  // is labelable, so inside one it would steal the caption's click-through.
+  // and `aria-controls`; the text stays in the DOM so a screen reader reads it.
+  // Escape and a click elsewhere close it. The button lives *outside* any
+  // `<label>`: a button is labelable, so inside one it would steal the caption's
+  // click-through.
   let helpSeq = 0;
-  let openHelp = null;
+  let openHelp = null; // { btn, panel, pinned }
   const closeHelp = (refocus) => {
     if (!openHelp) return;
     const { btn, panel } = openHelp;
@@ -266,6 +269,18 @@ export function createMovementEditor({ container, record = null, api, vocab = {}
     panel.hidden = true;
     btn.setAttribute('aria-expanded', 'false');
     if (refocus) btn.focus();
+  };
+  const showHelp = (btn, panel, pinned) => {
+    if (openHelp && openHelp.btn !== btn) closeHelp(false);
+    panel.hidden = false;
+    const r = btn.getBoundingClientRect();
+    const w = Math.min(panel.offsetWidth, window.innerWidth - 16);
+    panel.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - w - 8))}px`;
+    const below = r.bottom + 6;
+    panel.style.top = below + panel.offsetHeight > window.innerHeight - 8
+      ? `${Math.max(8, r.top - 6 - panel.offsetHeight)}px` : `${below}px`;
+    btn.setAttribute('aria-expanded', 'true');
+    openHelp = { btn, panel, pinned };
   };
   const onDocKey = (e) => {
     if (e.key !== 'Escape' || !openHelp) return;
@@ -279,23 +294,26 @@ export function createMovementEditor({ container, record = null, api, vocab = {}
   };
   document.addEventListener('keydown', onDocKey, true);
   document.addEventListener('pointerdown', onDocPointer, true);
+  const onScroll = () => closeHelp(false); // a fixed box would be left behind
+  document.addEventListener('scroll', onScroll, true);
   const help = (key, label) => {
     const text = MOVEMENT_HELP[key];
     if (!text) return {};
     const id = `me-help${++helpSeq}`;
-    const panel = h('p', { class: 'me-help-text', id, hidden: true, text });
+    const panel = h('p', { class: 'me-help-text', id, role: 'tooltip', hidden: true, text });
     const btn = h('button', {
       type: 'button', class: 'me-help', text: '?',
       'aria-label': `About ${label}`, 'aria-expanded': 'false', 'aria-controls': id,
     });
+    const hoverOpen = () => { if (!openHelp) showHelp(btn, panel, false); };
+    const softClose = () => { if (openHelp?.btn === btn && !openHelp.pinned) closeHelp(false); };
+    btn.addEventListener('mouseenter', hoverOpen);
+    btn.addEventListener('focus', hoverOpen);
+    btn.addEventListener('mouseleave', softClose);
+    btn.addEventListener('blur', softClose);
     btn.addEventListener('click', () => {
-      const was = openHelp?.btn === btn;
-      closeHelp(false);
-      if (!was) {
-        panel.hidden = false;
-        btn.setAttribute('aria-expanded', 'true');
-        openHelp = { btn, panel };
-      }
+      if (openHelp?.btn === btn && openHelp.pinned) closeHelp(false);
+      else showHelp(btn, panel, true);
     });
     return { btn, panel };
   };
@@ -679,6 +697,7 @@ export function createMovementEditor({ container, record = null, api, vocab = {}
     destroy() {
       document.removeEventListener('keydown', onDocKey, true);
       document.removeEventListener('pointerdown', onDocPointer, true);
+      document.removeEventListener('scroll', onScroll, true);
       for (const t of Object.values(tokens)) t.destroy();
       container.innerHTML = '';
     },
