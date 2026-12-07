@@ -23,6 +23,9 @@ export const TOKEN_EXPANSIONS: Record<string, string> = {
   ohs: 'overheadsquat', sdhp: 'sumodeadlifthighpull', du: 'doubleunder',
   bmu: 'barmuscleup', rmu: 'ringmuscleup', wb: 'wallball', hpc: 'hangpowerclean',
   s2o: 'shoulderoverhead', gtoh: 'groundoverhead',
+  // Medicine ball: `mb` and the one-word `medball`. Deliberately no `med`: it
+  // could as well mean "medium".
+  mb: 'medicineball', medball: 'medicineball',
 };
 
 export interface Folded { key: string; tokens: string[] }

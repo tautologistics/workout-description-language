@@ -1636,6 +1636,18 @@ what catches the resolver direction.*
 
 ## Loose bullets
 
+- **TM1: a proper token mapping.** Queued by Chris, 2026-12-07. Abbreviations
+  and word variants (`db`, `bb`, `mb`, `medball`, `c2b`, …) live in the
+  hard-coded `TOKEN_EXPANSIONS` object in `packages/core/src/fold.ts`, with no way
+  to edit it short of changing code. Move it to a data file under `registry/`
+  (with a build step and a test, like `patterns.json`), editable from the
+  builder if worthwhile, one entry per token. Decide: whether multi-word
+  variants (`med ball`) get supported; Chris's rule is that ambiguous tokens are
+  not expanded (`med` could mean "medium", so it is deliberately absent). Also
+  reconcile the app-side `searchKey()` and see
+  [../topics/name-normalization.md](../topics/name-normalization.md). `mb` and
+  `medball` were added to the table on 2026-12-07 as a stopgap.
+
 - **A count of 1 prints a plural name (`1 Jump Squats`, `1 Burpees`).**
   Queued by Chris, 2026-11-29. Cosmetic: the reading is right, only the cue
   text is wrong. Two places do it:

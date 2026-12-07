@@ -150,6 +150,13 @@ describe('registry', () => {
     }
   });
 
+  it('MB and medball expand to medicine ball', () => {
+    for (const input of ['MB Chest Pass', 'Medball Chest Pass', 'medball chest passes', 'Medicine Ball Chest Pass']) {
+      const r = reg.resolve(input);
+      ok(r.status === 'ok' && r.entry.id === 'medicine-ball-chest-pass', `${input} -> ${JSON.stringify(r)}`);
+    }
+  });
+
   it('resolves plurals and concatenations', () => {
     for (const input of ['Pull-Ups', 'pullups', 'Pull Up', 'PULLUP']) {
       const r = reg.resolve(input);
