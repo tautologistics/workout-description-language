@@ -735,7 +735,11 @@ button:hover, .button:hover { border-color: var(--dim); }
 
 .hint { margin: 0 0 .4rem; font-size: .75rem; color: var(--dim); }
 
-.palette { flex: 1; min-height: 0; overflow-y: auto; display: grid; gap: 2px; align-content: start; padding: 0 1rem 1rem; }
+/* `minmax(0, 1fr)`, not the implicit `auto` column: an auto track is as wide as
+   its widest card's min-content, so one long name + muscle list pushed the whole
+   list wider than the modal, scrolled it sideways and cut the edit / copy
+   buttons off the right edge. */
+.palette { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; align-content: start; padding: 0 1rem 1rem; }
 
 /* The name hugs the left; the muscle meta and any trailing glyphs are pushed to
    the right by `.meta { margin-left: auto }` — NOT by `justify-content:
@@ -743,6 +747,7 @@ button:hover, .button:hover { border-color: var(--dim); }
    floating mid-row (dead-centre in compose mode, where the row is tick · name ·
    meta). See `.meta` / `.db-mark` below. */
 .movement {
+  min-width: 0;
   display: flex; align-items: baseline; gap: .5rem;
   text-align: left; font: inherit; padding: .25rem .45rem;
   border: 1px solid transparent; border-radius: 3px; background: none; cursor: grab;
@@ -750,7 +755,7 @@ button:hover, .button:hover { border-color: var(--dim); }
 .movement:hover { border-color: currentColor; }
 .movement:active { cursor: grabbing; }
 .movement .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.movement .meta { margin-left: auto; padding-left: .5rem; font-size: .75rem; color: var(--dim); white-space: nowrap; }
+.movement .meta { margin-left: auto; padding-left: .5rem; font-size: .75rem; color: var(--dim); white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* `.tick` is a state glyph (＋ / ✓), not text — opacity is its off/on. */
 .movement .tick { flex: none; width: 1em; text-align: center; opacity: .4; font-size: .8em; }
 .movement.in-set { border-color: currentColor; }

@@ -1552,3 +1552,5 @@ items (12 / 15 / 16 / 17), lives as one section in
 [../tasks/completed.md](../tasks/completed.md). What remains open is genuinely
 independent of the layout — items **11**, **13**, **15b**, and the
 "post-redesign rethinks" in "## Accounts, IDs and layout" above.
+
+- ~~**Palette list wider than the modal; edit/copy buttons cut off.**~~ **Fixed 2026-12-07.** The `.palette` grid had an implicit `auto` column, sized to the widest card's min-content, so a long name plus muscle list scrolled the list sideways. Now `grid-template-columns: minmax(0, 1fr)`, `overflow-x: hidden`, and `.movement` / `.meta` can shrink (the muscle list ellipsizes before the buttons are pushed out). Driven in the browser: no horizontal overflow, actions visible on every row.
