@@ -5,6 +5,11 @@ numbered queue item (0-series–21, deployment 18–20, redesign R1–R10) is cl
 the one active epic is *Movements in the database — Phase 1 (M0–M7)* — see
 [current/next-steps.md](current/next-steps.md).*
 
+
+*Update 2026-12-26: the summary above and the figures below are as of
+2026-08-25 and are stale (the movements epic is done; 2172 tests pass). The
+open work is listed in "Open at a glance" at the top of
+[tasks/current.md](tasks/current.md).*
 ## Working State
 
 Parser, canonical formatter, validator, and timeline compiler all round-trip a

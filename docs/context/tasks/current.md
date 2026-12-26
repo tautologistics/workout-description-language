@@ -9,6 +9,42 @@ task named. When one lands, move it into `completed.md` and update
 
 ## Open
 
+### Open at a glance (inventory, 2026-12-26)
+
+Everything built so far is on `origin/main` and deployed (`35f1eed`); the
+committed registry matched the live database that day. No branch holds unmerged
+work. What follows is the whole open list; the detail for each stays where it is
+further down. **Where older paragraphs below say the queue is empty, this list
+supersedes them.** Keep it current: strike an item here when it closes.
+
+No order has been set by Chris. Dispatchable as they stand:
+
+1. **E1** — the movement editor drops typed, uncommitted list text on Save.
+2. **LX1** — `fmt` and the builder always write the counting mode out.
+3. **LX2** — effective reps (needs LX1 only for the no-mode case).
+4. **A count of 1 prints a plural name** (loose bullets).
+5. **RD1** — regenerate the static movement files from the database by script.
+6. **RD2** — `wdl check` can optionally resolve against the live API.
+7. **CLAUDE.md names a tool that has been renamed** (loose bullets).
+
+Need a design pass or a decision first:
+
+- **C1** — `fmt` leaves a comment where it found it.
+- **F1** — formatting levels for `fmt` and Canonicalise (would settle C1 too).
+- **TM1** — a proper token mapping.
+
+Chris's own, not session work:
+
+- **SEC-5** — the DreamHost ticket for port 8090.
+- **The laterality curation sweep.**
+- **Near-duplicate barbell-row records** — a curation call.
+- **Movements backlog** — five names in [movements.md](movements.md).
+
+Separate and unordered, not re-triaged here:
+[../topics/known-debts.md](../topics/known-debts.md),
+[../topics/builder-ux.md](../topics/builder-ux.md), and
+[deferred.md](deferred.md).
+
 **~~PENDING REVIEW~~ REVIEWED 2026-11-29: the `wdl-author` agent skill.** Chris went through every remaining guess in [docs/agent-skills.md](../../agent-skills.md) "## Guesses made while building it, and open questions": all of them stand as built (#1, #4, #6, #8–#10, #12, and #11's report-plus-queue-entry split confirmed), #13 is superseded by G2 (reopened), and the three defects found along the way are queued below as W1–W3. *Previously (2026-11-19, partly answered 2026-11-21): pending review, 16 guesses open.*
 
 Three tool defects found while building the skill, queued by Chris 2026-11-29. Each is self-contained and needs no further decision. (B1, W1, W2 and W3 landed 2026-12-01.)
@@ -472,6 +508,9 @@ DEC each one touches are in
 starting any of these. Each ticket is dispatchable on its own; **SEC-1+SEC-4**
 and **SEC-2+SEC-3** touch the same collections and are natural one-migration
 bundles (noted inline), but nothing requires bundling them.
+
+**Status (summed up 2026-12-26):** SEC-1, 2, 3, 4, 6 and 7 are fixed and
+deployed; only **SEC-5** is open. The tickets below are kept as written.
 
 ### SEC-1 (Critical, do first) — `users` collection: version-control its rules and lock the `admin`/`org` fields
 
@@ -1635,6 +1674,10 @@ what catches the resolver direction.*
 ---
 
 ## Loose bullets
+
+- **CLAUDE.md names a tool that has been renamed.** Noted 2026-12-26. The
+  "launch next task" steps say to call `mcp__ccd_session__spawn_task`; the
+  desktop app now offers `mcp__ccd_session__start_session`. Update the line.
 
 - **TM1: a proper token mapping.** Queued by Chris, 2026-12-07. Abbreviations
   and word variants (`db`, `bb`, `mb`, `medball`, `c2b`, …) live in the

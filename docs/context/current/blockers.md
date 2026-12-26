@@ -2,8 +2,10 @@
 
 ## Active Blockers
 
-- None. The queue in [../tasks/current.md](../tasks/current.md) is empty —
-  every numbered item raised so far is closed.
+- None.
+- *Correction 2026-12-26:* this said the queue in
+  [../tasks/current.md](../tasks/current.md) was empty. It is not; see "Open at
+  a glance" at the top of that file.
 
 ## Accepted Risks
 
