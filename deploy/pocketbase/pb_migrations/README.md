@@ -321,7 +321,7 @@ Binary and data discarded.
 
 - `1798300000_list_public_only.js` — `workouts` and `movement_sets` list your own
   and `public` rows only; the view rule is unchanged, so an `unlisted` row still
-  opens by its record id (DEC-045). Checked on a throwaway v0.40.1
+  opens by its record id (DEC-045). Applied on the box 2026-12-26. Checked on a throwaway v0.40.1
   instance: list, lookup by name and fetch by id, for each visibility and a
   soft-deleted row, as the owner, another user and a guest, on both
   collections; `down 1` brings the old rules back and `up` reapplies. (`serve`

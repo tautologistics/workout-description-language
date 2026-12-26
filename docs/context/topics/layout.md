@@ -54,6 +54,7 @@ deploy/                hosting the public instance: the PocketBase process unit 
                        (its "## 10. Static apps" covers item 19's pb_public/ deploy).
                        dreamhost/deploy.sh publishes origin/main on the VPS, called by
                        .github/workflows/deploy.yaml on a push to main (README §11).
+                       pocketbase/backup-to-s3.mjs copies the nightly snapshot to S3 (README §9).
                        No secrets: *.env / pb_data / the binary are gitignored.
 ```
 

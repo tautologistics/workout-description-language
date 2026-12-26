@@ -43,8 +43,8 @@ jobs:
       - name: Build and stage the site, and check that every page and module loads
         run: node scripts/deploy-web.mjs --stage-only --skip-tests
 
-      - name: Deploy script, against a pretend VPS
-        run: node --test deploy/dreamhost/deploy.test.mjs
+      - name: Deploy and backup scripts, against a pretend VPS
+        run: node --test deploy/dreamhost/deploy.test.mjs deploy/pocketbase/backup-to-s3.test.mjs
 
   # A job's `if` cannot read secrets, so this job reads whether one is there.
   configured:

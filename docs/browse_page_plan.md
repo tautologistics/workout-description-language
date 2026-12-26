@@ -1,6 +1,6 @@
 # Browse page: build plan
 
-*Written 2026-12-26 at `07a9cd8`. Chris approved it the same day, with all four choices as recommended. Stage 1 is built; stage 0 is a pull request of its own. Serves the second goal in [context/goals.md](context/goals.md): "a place where people can create, share, and discover new workouts (web and mobile)".*
+*Written 2026-12-26 at `07a9cd8`. Chris approved it the same day, with all four choices as recommended. Stages 0 and 1 are live since that day. Serves the second goal in [context/goals.md](context/goals.md): "a place where people can create, share, and discover new workouts (web and mobile)".*
 
 **Build a read-only page first, at `/apps/browse/`, over the 43 public library workouts.** It needs no database column, no sign-in and no moderation, because nobody outside can add to it. Filters come second and need stored facts about each workout. Letting other people publish into it comes last.
 
@@ -29,9 +29,9 @@ The layout is in [browse_page_mockup.html](browse_page_mockup.html). Open it in 
 
 Each stage is one pull request and is useful by itself. Merging publishes the apps. Where the apps depend on a stage's migration, Chris runs `make deploy:db` from the branch before the merge, as [AGENTS.md](../AGENTS.md) asks.
 
-### 0. Match the access rules to the labels
+### 0. Match the access rules to the labels (live)
 
-*A pull request of its own. The apps work under the old rules and the new, so its migration can run before or after the merge.*
+*Live since 2026-12-26: pull request 6, and Chris ran `make deploy:db`. The apps work under the old rules and the new, so the migration could run before or after the merge.*
 
 `public` means listed and `unlisted` means it opens by its link.
 
@@ -43,7 +43,7 @@ Each stage is one pull request and is useful by itself. Merging publishes the ap
 
 **Tests:** on a throwaway PocketBase v0.40.1, the method in `deploy/pocketbase/pb_migrations/README.md`: list and view, for each visibility, as owner, as another user and signed out, on both collections. Then `migrate down` and up again.
 
-### 1. The read-only page (built)
+### 1. The read-only page (live)
 
 - `apps/browse/index.html`, `browse.css`, `browse.js`. No core import. `deploy-web.mjs` ships `apps/` whole, so nothing there changes.
 - `apps/shared/libraries.js`: the three library accounts (handle, label, owner id), moved out of `builder.js` and `workouts-to-db.mjs`, which import it.

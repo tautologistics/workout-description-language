@@ -2632,7 +2632,7 @@ is queued as C1 (tasks/current.md).
   `git remote -v` before the first push.
 
 ### DEC-044 A push to `main` publishes the static apps
-*Status: active. Chris's ask, 2026-12-26: "the same exact pattern" as Talespinner. Off until he sets the `DEPLOY_HOST` secret; not yet run on the real VPS or on GitHub.*
+*Status: active. Chris's ask, 2026-12-26: "the same exact pattern" as Talespinner. Running since that day: the first healthy run from GitHub was `07a9cd8`.*
 
 - **What it replaces.** `make deploy` from Chris's machine, which is still there
   for a bad day. The rule that a session never deploys now covers everything but
@@ -2660,7 +2660,7 @@ is queued as C1 (tasks/current.md).
   hooks with the box's files and warns until they match.
 
 ### DEC-045 `public` is listed, `unlisted` opens by its link
-*Status: active. Chris agreed 2026-12-26, before the browse page.*
+*Status: active. Chris agreed 2026-12-26, before the browse page, and ran `make deploy:db` that day. The deploy of `3a669e7` found no migration waiting.*
 
 - **The rule.** `workouts` and `movement_sets` have separate list and view rules
   (`1798300000_list_public_only.js`). A list or search holds your own rows and
@@ -2673,3 +2673,33 @@ is queued as C1 (tasks/current.md).
   link typed by hand to an unlisted workout stops working for other people.
 - **Where it is tested.** `listing.test.ts` runs the apps' client against the mock
   `/api`, which applies the same two rules.
+
+### DEC-046 The VPS pushes each night's snapshot to S3, with a key that can only add
+*Status: built 2026-12-26, not switched on. Chris asked for automated backups to S3; how it works is a session's proposal, and the bucket, region, account, retention, cost and monitor are his to choose (`deploy/README.md` §9).*
+
+- **What changed since "a pull, not a push" (M6).** Its reasons were a keypair minted
+  on the VPS and a laptop that must be awake to receive. S3 is always up, and the key
+  can be limited until it is not worth stealing. `make backups:pull` stays as the copy
+  that does not depend on AWS.
+- **The key can add and nothing else.** Anyone who can push to `main` runs code as the
+  VPS user (DEC-044), so assume the key can leak. With `s3:PutObject` alone, plus
+  versioning, it cannot read, list or erase. That is why the script never lists,
+  prunes or reads back: S3's checksum on the upload is the confirmation, and a
+  lifecycle rule does the expiring.
+- **Silence is the alarm.** The script calls a URL only after a confirmed upload. An
+  error mail from the VPS cannot report a lost crontab or a dead VPS, and a scheduled
+  GitHub Action would need a key that can read the bucket.
+- **What is uploaded is what was checked.** The same bytes are opened, put through
+  SQLite's integrity check and counted. An empty `users`, `workouts` or `movements`
+  is a failure, because a wiped database is a perfectly valid file.
+- **Node and no package.** Whether the VPS has an S3 tool is unknown, and it has no
+  root. Node 22 is there for the deploy, and its own crypto, `fetch` and SQLite are
+  enough. The signature is tested against the example in the AWS documentation.
+- **Not PocketBase's own backups to S3.** They would keep the key inside the database,
+  and so inside every snapshot, need a key that can delete to prune old copies, and
+  tell nobody when they stop.
+- **A trap found by running the crontab line itself in the tests.** The script asked
+  "am I the program?" by comparing paths. Behind a symlink the answer was no, and the
+  nightly run did nothing and exited 0. It compares real paths now.
+- **Not covered:** a failed night is not sent later (the VPS keeps it for 30 days), and
+  no copy from S3 has been started under a real PocketBase yet.

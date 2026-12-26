@@ -2,7 +2,9 @@
 
 ## Changes
 
-- **2026-12-26: `public` is listed, `unlisted` opens by its link ([DEC-045](../topics/settled-decisions.md#dec-045-public-is-listed-unlisted-opens-by-its-link)).** New migration `1798300000_list_public_only.js` for `workouts` and `movement_sets`; `linkKey()` picks the key the board and builder link with; the mock `/api` applies both rules. `listing.test.ts`. Checked on a throwaway PocketBase v0.40.1 as well. **Needs `make deploy:db`**; the apps work under the old rules and the new, so either can go first.
+- **2026-12-26: a nightly copy of the database to S3 is built, not switched on ([DEC-046](../topics/settled-decisions.md#dec-046-the-vps-pushes-each-nights-snapshot-to-s3-with-a-key-that-can-only-add), task BK1).** `deploy/pocketbase/backup-to-s3.mjs` with its tests, now part of `make test:deploy` and the Action; a second line in `crontab.fragment`; `make backups:check`; choices and setup steps in `deploy/README.md` §9. Nothing on the VPS changes until Chris does those steps. The same pull request brings the notes on DEC-044, DEC-045 and the browse page up to date: all three are live.
+
+- **2026-12-26: `public` is listed, `unlisted` opens by its link ([DEC-045](../topics/settled-decisions.md#dec-045-public-is-listed-unlisted-opens-by-its-link)).** New migration `1798300000_list_public_only.js` for `workouts` and `movement_sets`; `linkKey()` picks the key the board and builder link with; the mock `/api` applies both rules. `listing.test.ts`. Checked on a throwaway PocketBase v0.40.1 as well. **Applied the same day:** Chris ran `make deploy:db`. *Earlier: needs `make deploy:db`; the apps work under the old rules and the new, so either can go first.*
 
 - **2026-12-26: `deploy.sh` refuses a Node that cannot strip TypeScript.** The first runs on the VPS, by hand and from GitHub, stopped in the build with `ERR_NO_TYPESCRIPT` and left the site alone: the VPS's own Node 22.22.1 has `stripTypeScriptTypes` but is compiled without TypeScript support, and the script only checked that the function exists. It now calls it. `deploy/README.md` §11 step 1 checks the same thing and gives the install. `make test:deploy` 17/17.
 

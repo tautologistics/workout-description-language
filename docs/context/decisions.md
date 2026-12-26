@@ -392,8 +392,8 @@ is gone, so a push to GitHub stays.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-043-github-is-the-primary-repository)
 
 ## DEC-044 — A push to `main` publishes the static apps
-Status: active. Chris's ask, 2026-12-26 (the pattern Talespinner uses). Off until
-he sets the `DEPLOY_HOST` secret.
+Status: active, and running since 2026-12-26. Chris's ask (the pattern Talespinner
+uses).
 Tests on GitHub, then one SSH call: the VPS builds the tested commit, swaps it in
 with one rename, checks it, and rolls back on failure. Landing on `main` is
 therefore publishing. Migrations and hooks stay manual (`make deploy:db`), and a
@@ -401,7 +401,15 @@ run names the ones that are waiting.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-044-a-push-to-main-publishes-the-static-apps)
 
 ## DEC-045 — `public` is listed, `unlisted` opens by its link
-Status: active. Chris agreed, 2026-12-26. Needs `make deploy:db`.
+Status: active. Chris agreed, 2026-12-26, and applied it with `make deploy:db` the same day.
 A list or search holds your own rows and `public` ones; a record id also opens an
 `unlisted` one. `linkKey()` picks the key a link carries. Same for movement sets.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-045-public-is-listed-unlisted-opens-by-its-link)
+
+## DEC-046 — The VPS pushes each night's snapshot to S3, with a key that can only add
+Status: built 2026-12-26 on Chris's ask for automated backups to S3, not switched on.
+The choices in `deploy/README.md` §9 are his.
+A second cron line checks tonight's snapshot and uploads it with Node alone. The key
+can add files and nothing else, S3 does the expiring, and a monitor that hears
+nothing by morning sends the alert.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-046-the-vps-pushes-each-nights-snapshot-to-s3-with-a-key-that-can-only-add)

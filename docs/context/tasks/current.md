@@ -11,10 +11,11 @@ task named. When one lands, move it into `completed.md` and update
 
 ### Open at a glance (inventory, 2026-12-26)
 
-Everything built so far is on `origin/main` and deployed (`35f1eed`); the
-committed registry matched the live database that day. No branch holds unmerged
-work. What follows is the whole open list; the detail for each stays where it is
-further down. **Where older paragraphs below say the queue is empty, this list
+Everything built so far is on `origin/main` and deployed (`3a669e7`), including
+the browse page and its access rules; the committed registry matched the live
+database that day. No branch holds unmerged work. What follows is the whole open
+list; the detail for each stays where it is further down. **Where older paragraphs
+below say the queue is empty, this list
 supersedes them.** Keep it current: strike an item here when it closes.
 
 No order has been set by Chris. Dispatchable as they stand:
@@ -27,9 +28,8 @@ No order has been set by Chris. Dispatchable as they stand:
 6. **RD2** — `wdl check` can optionally resolve against the live API.
 7. **AGENTS.md names a tool that has been renamed** (loose bullets).
 8. **BP2: facts and filters on the browse page**, stage 2 of
-   [../../browse_page_plan.md](../../browse_page_plan.md). Stage 1 is built, stage 0
-   is a pull request of its own, and Chris settled the plan's four choices
-   2026-12-26. Stages 3 and 4 follow it.
+   [../../browse_page_plan.md](../../browse_page_plan.md). Stages 0 and 1 are live,
+   and Chris settled the plan's four choices 2026-12-26. Stages 3 and 4 follow it.
 
 Need a design pass or a decision first:
 
@@ -39,6 +39,8 @@ Need a design pass or a decision first:
 
 Chris's own, not session work:
 
+- **BK1: automated backups to S3.** The script, its tests and the setup steps are
+  ready. Switching it on is Chris's: see "BK1" below.
 - **SEC-5** — the DreamHost ticket for port 8090.
 - **The laterality curation sweep.**
 - **Near-duplicate barbell-row records** — a curation call.
@@ -252,6 +254,24 @@ Today there is one formatter and it is all-or-nothing: `wdl fmt` and the builder
 - **Or named classes of rule** that can be switched on and off individually (whitespace, blank lines, comment placement, spelling/pluralisation, units such as DEC-022's `@ 95` → `@ 95lb`, punctuation), with basic and strict as presets.
 
 Design questions to settle first: levels vs. individual classes vs. both (presets over classes); the CLI shape (`--level basic|strict`, or `--only` / `--skip <class>`); where the builder exposes the choice (a split button or menu on Canonicalise, remembered per viewer); whether a light pass can be a text-level pass over source lines rather than a regenerate from the AST, which is what lets comments and blank lines survive (DEC-005: "the text is the document … canonicalising is a button, never a side effect"); and making sure no level ever changes what a workout *means* (W1 is the cautionary case).
+
+## BK1: automated backups to S3
+
+Asked for by Chris, 2026-12-26. Each night's database snapshot should reach S3 with
+nobody running a command. Until this is on, a copy leaves the VPS only when someone
+runs `make backups:pull`.
+
+- **Ready:** `deploy/pocketbase/backup-to-s3.mjs`, its tests in `make test:deploy`,
+  `make backups:check`, the cron line in `crontab.fragment`
+  ([DEC-046](../topics/settled-decisions.md#dec-046-the-vps-pushes-each-nights-snapshot-to-s3-with-a-key-that-can-only-add)).
+- **Chris's, in order:** the choices, then the seven setup steps, in
+  [../../../deploy/README.md](../../../deploy/README.md) §9 "Copy to S3". They touch
+  his AWS account, the VPS and its crontab, so a session does none of them.
+- **Done when** a night's upload arrived by itself, the monitor shows it, and
+  `make backups:check` passed on a copy downloaded from S3. Then move this to
+  `completed.md`, correct the "not switched on" lines (`deploy/README.md` §9,
+  DEC-046, `what-exists.md`, `running-it.md`), and record which choices he made, but
+  not the bucket's name.
 
 ## Syntax gaps raised from real workouts
 
