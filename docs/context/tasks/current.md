@@ -29,6 +29,10 @@ No order has been set by Chris. Dispatchable as they stand:
 
 Need a design pass or a decision first:
 
+- **BP: a public browse page.** Planned 2026-12-26 in
+  [../../browse_page_plan.md](../../browse_page_plan.md), with a mockup beside
+  it. Five stages (0 to 4), nothing built; it waits on the four choices at the
+  end of the plan.
 - **C1** — `fmt` leaves a comment where it found it.
 - **F1** — formatting levels for `fmt` and Canonicalise (would settle C1 too).
 - **TM1** — a proper token mapping.

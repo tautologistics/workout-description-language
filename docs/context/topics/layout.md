@@ -44,6 +44,7 @@ spec/                  spec-0.1.md (the format), goals-0.1.md (the rules),
 docs/syntax-gaps/      inbox of syntax-gap reports: workouts WDL cannot yet say cleanly.
 docs/context/          this directory: the project's memory. Start at README.md.
 docs/                  product_vision_and_roadmap.md, prior art, design notes.
+                       browse_page_plan.md and browse_page_mockup.html: the browse page, not built.
 deploy/                hosting the public instance: the PocketBase process unit (user
                        systemd — pocketbase.user.service — plus a system unit and a
                        cron keepalive as alternatives), the workouts collection as a
