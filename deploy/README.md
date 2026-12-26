@@ -226,12 +226,15 @@ API rules:
 
 | rule       | value                                                     |
 |------------|-----------------------------------------------------------|
-| List/View  | `owner = @request.auth.id \|\| visibility != "private"`  |
+| List       | `(owner = @request.auth.id \|\| visibility = "public") && deleted = null` |
+| View       | `(owner = @request.auth.id \|\| visibility != "private") && deleted = null` |
 | Create     | `@request.auth.id != "" && owner = @request.auth.id`     |
 | Update     | `owner = @request.auth.id`                               |
 | Delete     | `owner = @request.auth.id`                               |
 
-The client always sends `visibility: "private"` on create.
+The client always sends `visibility: "private"` on create. `public` is listed;
+`unlisted` opens by its record id only (DEC-045,
+`1798300000_list_public_only.js`). `movement_sets` has the same two rules.
 
 If a future PocketBase version rejects the migration, set the collection up by
 hand to match the tables above, then snapshot it —

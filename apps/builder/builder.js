@@ -41,7 +41,7 @@ import { mountBody, paintBody, aggregateStates, highlightStates, heatStates, hea
 import {
   currentUser, beginGoogleSignIn, refreshAuth, signOut, updateHandle,
   listMine, getById as pbGetById, getByAnyId, create as pbCreate, update as pbUpdate,
-  remove as pbRemove, shareUrl, searchWorkouts, getHandle,
+  remove as pbRemove, shareUrl, linkKey, searchWorkouts, getHandle,
   listMovements, createMovement, updateMovement, getMovementByMovementId, removeMovement,
   createEquipmentTerm, createPatternTerm,
 } from '../shared/pocketbase.js';
@@ -3573,15 +3573,14 @@ function openFoundWorkout(hit) {
 }
 
 /**
- * Open a public workout on the board in a new tab, addressed by its `wdlId`
- * (`<handle>:<slug>`) — `getByAnyId` resolves that there — falling back to the
- * record id for a row without one. The builder header's *Open on the board ↗*
+ * Open a search hit on the board in a new tab, addressed by `linkKey` — a
+ * public one by its `wdlId` (`<handle>:<slug>`, which `getByAnyId` resolves
+ * there), any other by record id. The builder header's *Open on the board ↗*
  * covers the *current buffer* (via the `#<source>` hash); this is the per-row
  * shortcut for a workout you have not opened.
  */
 function openHitOnBoard(rec) {
-  const key = rec.wdlId || rec.id;
-  window.open(`../display/?w=${encodeURIComponent(key)}`, '_blank', 'noopener');
+  window.open(`../display/?w=${encodeURIComponent(linkKey(rec))}`, '_blank', 'noopener');
 }
 
 /**

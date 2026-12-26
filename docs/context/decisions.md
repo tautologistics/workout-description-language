@@ -399,3 +399,9 @@ with one rename, checks it, and rolls back on failure. Landing on `main` is
 therefore publishing. Migrations and hooks stay manual (`make deploy:db`), and a
 run names the ones that are waiting.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-044-a-push-to-main-publishes-the-static-apps)
+
+## DEC-045 — `public` is listed, `unlisted` opens by its link
+Status: active. Chris agreed, 2026-12-26. Needs `make deploy:db`.
+A list or search holds your own rows and `public` ones; a record id also opens an
+`unlisted` one. `linkKey()` picks the key a link carries. Same for movement sets.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-045-public-is-listed-unlisted-opens-by-its-link)

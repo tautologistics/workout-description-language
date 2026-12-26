@@ -2658,3 +2658,18 @@ is queued as C1 (tasks/current.md).
 - **The database stays manual, and that is not settled by Chris yet.** Old code
   put back does not undo a migration. The run compares the repo's migrations and
   hooks with the box's files and warns until they match.
+
+### DEC-045 `public` is listed, `unlisted` opens by its link
+*Status: active. Chris agreed 2026-12-26, before the browse page.*
+
+- **The rule.** `workouts` and `movement_sets` have separate list and view rules
+  (`1798300000_list_public_only.js`). A list or search holds your own rows and
+  `public` ones. A fetch by record id also opens an `unlisted` one. `private` is
+  its owner's alone, as before.
+- **What a link carries.** A lookup by `<handle>:<slug>` is a list request in
+  PocketBase, so a readable name finds someone else's row only when it is
+  `public`. `linkKey()` in `apps/shared/pocketbase.js` picks the key, and both apps
+  use it. **Copy link** always used the record id and is unchanged. A readable
+  link typed by hand to an unlisted workout stops working for other people.
+- **Where it is tested.** `listing.test.ts` runs the apps' client against the mock
+  `/api`, which applies the same two rules.

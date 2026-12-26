@@ -40,8 +40,8 @@
  *   POST   /api/collections/patterns/records         — create, same Authorization gate
  *   PATCH  /api/collections/patterns/records/:id     — update, same Authorization gate
  *   DELETE /api/collections/patterns/records/:id     — delete, same Authorization gate; 204 with
- *   GET    /api/collections/movement_sets/records     — list, from fixtures/movement-sets.json + local writes; read-gated (owner or non-private) (task S3, DEC-027)
- *   GET    /api/collections/movement_sets/records/:id — one set (by synthetic id or setId); 404 if the read gate fails
+ *   GET    /api/collections/movement_sets/records     — list, from fixtures/movement-sets.json + local writes; read-gated (owner or public) (task S3, DEC-027, DEC-045)
+ *   GET    /api/collections/movement_sets/records/:id — one set by record id (owner or non-private); 404 otherwise
  *   POST   /api/collections/movement_sets/records     — create, needs an Authorization header (else 403); 400 validation_not_unique on a duplicate setId
  *   PATCH  /api/collections/movement_sets/records/:id — update, owner-only (403 otherwise); 400 validation_not_unique if it changes setId onto an existing one
  *   DELETE /api/collections/movement_sets/records/:id — delete, owner-only; 403 without an Authorization header, 204 with
@@ -55,7 +55,7 @@
  * them: `filter` (a pattern-matcher for the exact strings the client emits —
  * `field="value"` / `field!="value"` / `field~"value"` comparisons joined by
  * `&&`, plus the one parenthesised `(A || B) && (C || D)` shape `searchWorkouts`
- * sends, L4, the `visibility!="private"` shape `listPublicSets` sends, S3, and
+ * sends, L4, the `visibility="public"` shape `listPublicSets` sends, S3, and
  * the `&& deleted = null` soft-delete clause every record read carries since D2;
  * see `matchesFilter` below), `sort` (`-updated` etc.), `page`, `perPage`. Not a
  * query engine.
@@ -99,8 +99,10 @@
  * `org-library` set owned by `crossfit` at `visibility: "public"`. Runtime
  * writes overlay from `fixtures/movement-sets.local.json` (`records` + `deleted`
  * tombstones, keyed by the record `id`), merged over the seed on read. Reads are
- * gated by the collection's list/view rule (`owner = @request.auth.id ||
- * visibility != "private"`); writes need an `Authorization` header and are
+ * gated by `canList` / `canView`, which stand in for the list and view rules of
+ * `workouts` and `movement_sets` (DEC-045): a list holds your own rows and
+ * `public` ones, a fetch by record id also opens an `unlisted` one. Writes need an
+ * `Authorization` header and are
  * owner-only, standing in for the `@request.auth.id = owner` rule. The unique
  * `setId` index is enforced — a create or a rename onto an existing `setId` is a
  * 400 `validation_not_unique`, the way the `users` handler rejects a duplicate
@@ -176,6 +178,14 @@ export function createMockApi(root) {
   }
   // The mock always signs everyone in as users[0] — see the module doc.
   const fixtureUser = users[0];
+
+  // The list and view rules `workouts` and `movement_sets` share (DEC-045).
+  const reader = (allowed) => (req) => {
+    const caller = req.headers.authorization ? fixtureUser.id : null;
+    return (r) => !isDeleted(r) && (r.owner === caller || allowed(r.visibility));
+  };
+  const canList = reader((v) => v === 'public');
+  const canView = reader((v) => v !== 'private');
 
   const persistUsers = () => {
     try {
@@ -503,7 +513,7 @@ export function createMockApi(root) {
 
       // -- workouts ---------------------------------------------------------
       if (pathname === '/api/collections/workouts/records') {
-        if (method === 'GET') return json(res, 200, listEnvelope(applyQuery(workouts, url), url));
+        if (method === 'GET') return json(res, 200, listEnvelope(applyQuery(workouts, url).filter(canList(req)), url));
         if (method === 'POST') {
           const body = await readBody(req);
           const now = pbNow();
@@ -527,8 +537,7 @@ export function createMockApi(root) {
         const id = decodeURIComponent(pathname.slice('/api/collections/workouts/records/'.length));
         const idx = workouts.findIndex((w) => w.id === id);
         if (method === 'GET') {
-          // A soft-deleted row fails the tightened view rule → 404 (DEC-029).
-          return idx < 0 || isDeleted(workouts[idx])
+          return idx < 0 || !canView(req)(workouts[idx])
             ? json(res, 404, err(404, "The requested resource wasn't found."))
             : json(res, 200, workouts[idx]);
         }
@@ -644,19 +653,18 @@ export function createMockApi(root) {
       }
 
       // -- movement sets (task S3, DEC-027) -----------------------------
-      // The `workouts` twin: owner-scoped, `visibility` list rule. Reads honour
-      // `owner = @request.auth.id || visibility != "private"`; writes need an
+      // The `workouts` twin: owner-scoped, the same list and view rules
+      // (`canList` / `canView`, DEC-045); writes need an
       // Authorization header and are owner-only (the mock signs everyone in as
       // the one fixture user, so "wrong owner" means the org-library rows).
       // Overlay -> fixtures/movement-sets.local.json.
       {
         const caller = req.headers.authorization ? fixtureUser.id : null;
-        const canReadSet = (r) => r.visibility !== 'private' || r.owner === caller;
         const setWriteDenied = () => json(res, 403, err(403, 'Only the set owner may write it.'));
         const base = '/api/collections/movement_sets/records';
         if (pathname === base) {
           if (method === 'GET') {
-            const rows = applyQuery(currentSets(), url).filter(canReadSet);
+            const rows = applyQuery(currentSets(), url).filter(canList(req));
             return json(res, 200, listEnvelope(rows, url));
           }
           if (method === 'POST') {
@@ -674,7 +682,7 @@ export function createMockApi(root) {
           const key = decodeURIComponent(pathname.slice((base + '/').length));
           const rec = currentSets().find((s) => s.id === key || s.setId === key);
           if (method === 'GET') {
-            return rec && canReadSet(rec) && !isDeleted(rec)
+            return rec && rec.id === key && canView(req)(rec)
               ? json(res, 200, rec)
               : json(res, 404, err(404, "The requested resource wasn't found."));
           }
@@ -1051,8 +1059,8 @@ function applyQuery(items, url) {
 // strings `apps/shared/pocketbase.js` emits:
 //   • one or more `field="value"` / `field!="value"` / `field~"value"`
 //     comparisons joined by `&&` (`owner="…"`, `wdlId="…"`, `handle="…"`,
-//     `id="…"`, `scope="global"`, `visibility!="private"`, …) — `=` is exact,
-//     `!=` is exact-negated (task S3, `listPublicSets`), `~` is a
+//     `id="…"`, `scope="global"`, `visibility="public"`, …) — `=` is exact,
+//     `!=` is exact-negated, `~` is a
 //     case-insensitive substring (task L4);
 //   • the single parenthesised search shape from `searchWorkouts` (L4):
 //       (visibility="public" || owner="<uid>") && (title~"<q>" || wdlId~"<q>")
