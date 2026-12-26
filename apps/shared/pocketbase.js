@@ -619,7 +619,7 @@ export async function listMine() {
 
 /**
  * One workout by id. Sends the auth header only when signed in — an anonymous
- * board reading a shared link relies on the collection's list/view rule
+ * board reading a shared link relies on the collection's **view** rule
  * (`visibility != "private"`), and a `private` record then 404s, which the
  * caller renders as "not found" rather than a crash.
  */
@@ -634,6 +634,10 @@ export function getById(id) {
  * to `filter=wdlId="…"`; a plain value is fetched by record id, then retried as
  * a `wdlId` on a 404. Not-found surfaces the same `Error` + `.status` shape as
  * `getById`, so the board's existing `catch` is unchanged.
+ *
+ * A `wdlId` lookup is a list request, so the **list** rule bounds it: your own
+ * rows and `public` ones (DEC-045). Someone else's `unlisted` workout resolves
+ * by record id only — see `linkKey`.
  */
 export async function getByAnyId(x) {
   const key = filterValue(x);
@@ -760,6 +764,15 @@ export function remove(id) {
   return update(id, { deleted: deletedNow() });
 }
 
+/**
+ * The `?w=` key to link a fetched workout by: the readable `<handle>:<slug>`
+ * when anyone could look it up, else the record id, which is the only key that
+ * opens an `unlisted` workout for someone who doesn't own it (DEC-045).
+ */
+export function linkKey(rec) {
+  return (rec.visibility === 'public' && rec.wdlId) || rec.id;
+}
+
 /** The stable share URL for a workout id — a real file path, so no rewrite. */
 export function shareUrl(id) {
   return `${location.origin}/apps/display/?w=${encodeURIComponent(id)}`;
@@ -788,16 +801,15 @@ export async function listMineSets() {
 }
 
 /**
- * Every non-`private` movement set — the `org-library` sets (owned by the
- * `crossfit` / `hyrox` / `tabata` rows at `visibility: "public"`, DEC-027) plus
- * any other person's `unlisted` / `public` set. The collection's list rule
- * (`visibility != "private"`) is the gate; the caller (`sets.js`) drops its own
+ * Every `public` movement set — the `org-library` sets (owned by the
+ * `crossfit` / `hyrox` / `tabata` rows, DEC-027) plus any other person's
+ * `public` set. An `unlisted` one is never listed (DEC-045). The caller (`sets.js`) drops its own
  * rows and treats the rest as read-only. Sends the auth header only when signed
  * in, like `getById`.
  */
 export async function listPublicSets() {
   const q = new URLSearchParams({
-    filter: liveOnly('visibility!="private"'),
+    filter: liveOnly('visibility="public"'),
     sort: '-updated',
     perPage: '200',
   });

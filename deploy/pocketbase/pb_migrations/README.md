@@ -318,3 +318,12 @@ Binary and data discarded.
   `@request.context = "oauth2"`. `_superusers` is unaffected. Checked on a
   throwaway v0.40.1 instance with a fake OAuth2 provider, including `down 1` /
   `up`. Real Google sign-up is checked by hand after deploy.
+
+- `1798300000_list_public_only.js` — `workouts` and `movement_sets` list your own
+  and `public` rows only; the view rule is unchanged, so an `unlisted` row still
+  opens by its record id (DEC-045). Checked on a throwaway v0.40.1
+  instance: list, lookup by name and fetch by id, for each visibility and a
+  soft-deleted row, as the owner, another user and a guest, on both
+  collections; `down 1` brings the old rules back and `up` reapplies. (`serve`
+  applies pending migrations on start, so take the file away before looking at
+  the state after a `down`.)

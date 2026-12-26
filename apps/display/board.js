@@ -34,7 +34,7 @@ import { declaredScore } from '../../build/web/core/result.js';
 import { provide, has } from '../../build/web/core/env.js';
 import { exposures, musclesFor } from '../../build/web/core/muscles.js';
 import { mountBody, paintBody, aggregateStates, highlightStates, attachZoom } from '../shared/body-map.js';
-import { getByAnyId as pbGetByAnyId } from '../shared/pocketbase.js';
+import { getByAnyId as pbGetByAnyId, linkKey } from '../shared/pocketbase.js';
 
 // The core is handed its data; it reads no files itself. On Node that is
 // packages/core/node.ts, here it is a fetch.
@@ -795,8 +795,8 @@ const sharedId = () => new URLSearchParams(location.search).get('w') || '';
 
 /**
  * The key the footer's **Edit in builder** button round-trips with — the
- * workout's `wdlId` (`<handle>:<slug>`) when it has one, else its record id:
- * the same choice the builder's `openHitOnBoard` makes going the other way.
+ * workout's `linkKey`: its `wdlId` (`<handle>:<slug>`) when it is public, else
+ * its record id. The builder's `openHitOnBoard` uses the same key.
  * Empty unless the board is showing a workout resolved from `?w=` — a
  * `#<source>` paste/drop board has no saved record to open, so the button
  * stays hidden. Cleared by every `load()`, re-set only by a `loadShared`
@@ -818,8 +818,8 @@ async function loadShared(id) {
     if (!rec?.source) throw new Error('empty');
     load(rec.source, '', false);
     // A resolved record is one the builder can open — light up Edit in builder,
-    // keyed the way the builder's board link is (wdlId if present, else id).
-    editKey = rec.wdlId || rec.id;
+    // keyed the way the builder's board link is.
+    editKey = linkKey(rec);
     showEditLink();
   } catch (e) {
     // A `private` record 404s for a stranger; a bad id 404s too. Either way the
