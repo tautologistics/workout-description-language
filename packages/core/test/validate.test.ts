@@ -143,6 +143,31 @@ describe('validation: warnings', () => {
     ok(!codes('5 rounds:\n  - 100-150ft Farmers Carry').includes('step-rep-scheme'), 'a unit range stays a note');
   });
 
+  /**
+   * An amount after the movement reads when it says what it is (DEC-041). A bare
+   * number does not, because it is as often part of the name, so that one is
+   * reported with the line that reads.
+   */
+  it('names the spelling that reads when the amount is after the movement', () => {
+    const says = (line: string) => validate(parse(`- ${line}`).workout)
+      .find((d) => d.code === 'amount-after-movement')?.message.match(/Write `(.*)`$/)?.[1];
+    eq(says('Thruster 20'), '20 Thruster');
+    eq(says('Bike @ easy 30min'), '30min Bike @ easy', 'a target gives way to a set count only');
+    for (const read of ['Back Squat 5x5 @ 225lb', 'Back Squat 3 x 10', 'Bench Press @ 135lb 3x8', 'Run 5k']) {
+      eq(says(read), undefined, read);
+    }
+    for (const fine of ['5x5 Back Squat', 'Bear Walk 2', 'Wibble 7', 'Run @ 5k pace', 'Bike @ easy pace', 'Pull-Up']) {
+      eq(says(fine), undefined, fine);
+    }
+  });
+
+  it('says where a rest goes when it is on the step line', () => {
+    const says = (line: string) => validate(parse(`- ${line}`).workout).find((d) => d.code === 'step-rest')?.message ?? '';
+    eq(says('5x5 Back Squat, rest 3min'), '', 'between sets it reads (DEC-042)');
+    ok(says('5x5 Back Squat, rest 2-3min').includes('`5 sets:`'), 'a rest range is still unread');
+    ok(says('10 Curl, rest 60s').includes('on the next line'), says('10 Curl, rest 60s'));
+  });
+
   it('warns that a countdown with no round limit runs out', () => {
     ok(codes('AMRAP 12min:\n  - 10 Burpee, -2 each round').includes('per-round-unbounded-descent'));
     ok(!codes('AMRAP 12min:\n  - 10 Burpee, +2 each round').includes('per-round-unbounded-descent'));

@@ -45,7 +45,9 @@ for time:
 | reps | `- 10 Thruster @ 95lb` |
 | distance / calories / time | `- 400m Run` · `- 15cal Row` · `- 1min30s Plank` |
 | sets × reps, one line | `- 5x5 Back Squat @ 225lb` (fmt writes it as `- 5 Back Squats @ 225lb x5`) |
-| a rep range | `- 8-12 DB Row (each arm)` |
+| sets of anything else | `- 3x8-12 DB Row` · `- 3x30s Plank` · `- 4x500m Row` · `- 3xmax Pull-Up` · `- 3 sets of 10 Goblet Squat`. `Back Squat 5x5` also reads, and fmt writes the amount first |
+| rest between sets | `- 5x5 Back Squat @ 225lb, rest 3min`, or `5 sets:` with the step and `rest 3min` under it |
+| a rep range | `- 8-12 DB Row (each arm)` (`8-12/arm DB Row` also reads) |
 | as many as possible | `- max Pull-Up` (inside a clock it means "the rest of the interval") |
 | at least N, then as many as possible | `- 5+ Back Squat @ 85% TM` |
 | timed, but count the reps | `- 2min max Push-Up` |

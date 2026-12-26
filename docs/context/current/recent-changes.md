@@ -2,6 +2,13 @@
 
 ## Changes
 
+- **2026-12-26: everyday workout lines read (DEC-040, DEC-041, DEC-042).** Of 88 lines from 14 published plans (`everyday.test.ts`), 74 read as meant, from 11. Not deployed.
+  - *Amounts (DEC-040).* A set count goes in front of any amount (`3x8-12`, `3x30s`, `4 x 500m`, `3 sets of 10`, `3xmax`), units have one vocabulary (`5k`, `30-second`, `1 hr`, `15 cals`), durations read the same on steps, headers, rests and caps (`AMRAP 20 min:`), and a per-side count or `of` may sit before the movement (`12/leg Lunge`).
+  - *Movement first (DEC-041).* `Back Squat 5x5`, `Plank 3x30s`, `Run 5k`; `fmt` writes the amount in front. A bare number at the end (`Push-Up 20`) is named by `wdl check` (`amount-after-movement`), not read.
+  - *Rest between sets (DEC-042).* `5x5 Back Squat, rest 3min` runs, totals and exports as `5 sets:` with a `rest` line. `Step.rest` is new. Without sets it is held and reported (`step-rest`).
+  - *Two defects fixed on the way.* `every 1:30 x 5:` read as an overlay every *minute* with the body `30 x 5:`, and `wdl fmt` dropped `, count distance`.
+  - One pinned form moved, that last one (`1min Row, count distance`); no workout in the repo changed. `make test` 2407/2407 (2172 before; the rest are new).
+
 - **2026-12-26: everything is on `origin/main` and deployed (`35f1eed`).** `make deploy` ran from that commit with 2172 tests passing, and a read-only dry dump showed the committed registry matching the live database (978 rows). Open work was inventoried into "Open at a glance" in [../tasks/current.md](../tasks/current.md).
 
 - **2026-12-06: the builder header shows an Admin link to an admin user.** `renderIdentity` in `apps/builder/builder.js` adds an `Admin` button, beside the name and Sign out, that opens the same-origin PocketBase admin UI (`/_/`) in a new tab. It shows only when the signed-in user's `admin` flag is set; it still needs its own superuser sign-in. Driven against the mock: absent signed out and as a non-admin, present as an admin. Not deployed.

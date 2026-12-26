@@ -91,11 +91,11 @@ Four rules, and each is separately justified:
 
 | Kind | Canonical | Also accepted |
 |---|---|---|
-| Reps | `10` | `10 reps`, `10x` |
-| Rep range | `8-12` | — |
-| Distance | `400m` `1km` `1mi` `50ft` `25yd` | `400 meters`, `1 mile` |
-| Duration | `12min` `1h` `1min30s` `45s` | `12m`, `90s`, `1:30`, `1:04:19`, `90 sec`, `10` (in a duration position) |
-| Calories | `15cal` | `15 calories`, `15c` |
+| Reps | `10` | `10 reps`, `10x`, `10 x` |
+| Rep range | `8-12` | `8-12 reps`, `8–12`, `8 to 12` |
+| Distance | `400m` `1km` `1mi` `50ft` `25yd` | `400 meters`, `1 mile`, `5k`, `100 yards` |
+| Duration | `12min` `1h` `1min30s` `45s` | `12m`, `90s`, `1:30`, `1:04:19`, `90 sec`, `1 min 30 s`, `1 hr`, `10` (in a duration position) |
+| Calories | `15cal` | `15 calories`, `15 cals`, `15c` |
 | Load | `95lb` `60kg` `2pood` | `95#`, `95 lbs`, `95` (no unit → pounds, §7) |
 | Paired load | `2x24kg` | `2 x 24kg`, `24kg each hand` |
 | Relative load | `75%` `80% 1RM` `85% 3RM` `85% TM` `1.5x BW` | `75 percent` |
@@ -106,6 +106,10 @@ Four rules, and each is separately justified:
 | Heart rate | `150-160bpm` `Z2` | |
 | Height | `24in` `50cm` | `24"` |
 | Tempo | `31X1` | |
+
+**A unit is one word however it is attached.** `30s`, `30 s`, `30sec`, `30 seconds` and `30-second` are the same amount, and so are `400m`, `400 meters` and `400-meter`. That holds for every unit in the table and in every position an amount can stand: on a step, in a header (`AMRAP 20 min:`, `every 90 seconds x 5:`), on a rest, in a cap. `k` is kilometres. *Stated 2026-12-26. Before that, steps, headers and rests each had a list of spellings of their own and the lists had drifted: `20 min` was a step's duration and `AMRAP 20 min:` an unrecognized block, `rest 1 min 30 s` read and `1 min 30 s Plank` did not, and `5k Run` was a movement called `5k Run`.*
+
+A number that says *which* movement is part of its name, not an amount: `45 degree Back Extension`, `2 Handed Kettlebell Swing`, `3 Way Calf Raise`.
 
 **The clock form takes two fields or three.** `1:30` is a minute and a half and
 `1:04:19` is an hour and change — the way anybody writes down a session that ran
@@ -146,7 +150,37 @@ strength:
 
 **`SxR` before the movement says the same thing, sets first.** `3x10 Curl` is `10 Curl x3` — three sets of ten — and `5x5 Back Squat @ 225lb` is design rule 4's own one-liner. Both spellings produce the same reading, so a tool never has to know which was written. Written both ways at once (`5x5 Back Squat x3`), the trailing count wins, on the general rule that a step's later part overrides an earlier one. *Read as of 2026-08-15; before that a leading `5x5` fell into the movement name, so the step matched no registry entry and dropped out of muscle and volume analysis. Canonical output still writes the trailing spelling — which of the two should be canonical is open, see `docs/context/topics/known-debts.md`.*
 
-A bare `Nx` before the movement — `10x Curl`, which §3's unit table lists as a rep spelling — reads as the plain rep count: `10x Curl` is `10 Curl`, with no `sets` (that is `NxM`, matched first). Only in the leading position; a trailing `x3` is a set count. Canonical output writes the plain form (`10 Curls`). *Read as of 2026-09-03; before that it fell into the movement name.*
+**A set count goes in front of any amount.** Sets are how many times and the amount is how much, and neither cares what the other is, so everything a step can be completed by may follow a set count: `3x8-12` (a range), `3x30s` (a time), `4x500m` (a distance), `3x15cal`, `1x5+`, `3xmax`. The count may be written `3x`, `3 x`, `3×`, `3 sets of`, `3 sets x` or `3 sets`, and `rounds` is the same word as `sets` here as it is on a header (§5.2). After the movement it is `x3`, `×3`, `x 3 sets`, `for 3 sets` or `, 3 sets`. All of them are the trailing `x3`, which is what canonical output writes.
+
+```wdl
+- 3x8-12 DB Row
+- 3 x 30 sec Plank
+- 4 x 500m Row
+- 3 sets of 10 Goblet Squat
+- 3xmax Pull-Up
+```
+
+*Read as of 2026-12-26. Until then only a bare rep count could follow: `3x8-12 DB Row` was three sets of eight of a movement called `-12 DB Row`, with nothing said.* A load is never mistaken for a set count, because a load is not an amount: `2x35lb` is still two thirty-five-pound dumbbells. An amount the language holds rather than reads (`3x20-30s Plank`, below) still gives up its sets.
+
+One reading is given up for this. A movement whose own name opens with a number needs a plain count in front of it: `10 1 Leg Box Squat` is ten of them, and `10x 1 Leg Box Squat` is ten sets of one.
+
+**Which side, and `of`, may stand between the amount and the movement**, which is where people put them: `12/leg Lunge`, `3x10 per side Lunge` and `10 (each arm) Row` are the per-side counts below, and `30 seconds of Plank` is `30s Plank`.
+
+**An amount may also be written after the movement**, which is how most training logs and lifting plans are kept: `Back Squat 5x5 @ 225lb`, `Plank 3x30s`, `Run 5k`, `Deadlift, 5 sets x 10 reps`, `Bench Press @ 135lb 3x8`. It is the same amount and makes the same tree, and canonical output writes it in front, so a file at rest still has one order. *Read as of 2026-12-26.*
+
+It has to say what it is, with a set count or a unit. A bare number at the end stays in the name, because it is as often part of one (`Bear Walk 2`, `Kettlebell Figure 8`); where the rest of the line is a registered movement, as in `Push-Up 20`, `wdl check` warns with the spelling that reads (`amount-after-movement`). A step has one amount: in `20 Walking Lunge 50ft` the second is held and reported and never replaces the first. After a load only a set count is taken, since `@ 95% 5k` ends in a pace.
+
+**A rest after a comma is the rest between the sets.** `5x5 Back Squat @ 225lb, rest 3min` is exactly the block below: four rests, not five (§5.2), the same cues, the same total and the same export. It is bounded any way a `rest` line is, `after last` included, and `3 min rest` reads as well. *Read as of 2026-12-26.*
+
+```wdl
+5 sets:
+  - 5 Back Squat @ 225lb
+  rest 3min
+```
+
+Without a set count there is nothing for it to be between, so `10 Curl, rest 60s` is held and reported (`step-rest`): put the rest on the next line.
+
+A bare `Nx` before the movement — `10x Curl`, which §3's unit table lists as a rep spelling — reads as the plain rep count: `10x Curl` is `10 Curl`, with no `sets` (that is `NxM`, matched first). Only in the leading position; a trailing `x3` is a set count. Canonical output writes the plain form (`10 Curls`). *Read as of 2026-09-03; before that it fell into the movement name.* The sign may be spaced off (`10 x Push-Up`), and then it must be `×` or a lower-case `x`: `10 X Abs` is ten of a movement called X Abs.
 
 **Laterality and side attach to the movement and precede the target**; team words trail it, because they qualify the whole prescription:
 
@@ -174,9 +208,11 @@ Accepted spellings: `<` / `>` or `below` / `above` / `under` / `over`, and `bpm`
 
 **A duration and a max can combine.** `2min max Push-Up` ends on the clock and *measures* reps — the completion-versus-measurement distinction of N6, in its most common form. Military and benchmark tests are full of it.
 
+**`max` may name what it counts.** `max reps Pull-Up` and `max effort Pull-Up` are `max Pull-Up`; `max cal Row` and `1min max cal Row` measure calories, and canonical output writes them `max Row, count cal`. `AMRAP` where an amount goes is `max` said long — `3xAMRAP Push-Up` is `max Push-Up x3` — and is a block only where a window or a colon follows it.
+
 A rep range (`8-12`) is a step quantity; the same shape with a trailing colon (`21-15-9:`) is a block-level rep scheme. A range must ascend, which is what keeps `15-9` from being read as one.
 
-**A range does not carry a unit.** `8-12` is a rep range; `100-150ft` — a carry, or a rest, written as a band rather than a single figure — is not read at all. This is deliberate rather than an omission: reading it would mean every consumer of a rep range learning to handle a distance or duration range too, and that is a larger question than this line's parsing, left open in the roadmap. What is not deliberate is silence — `100-150ft Farmers Carry` is *reported*, at the `note` severity unrecognized text already carries (§12), rather than swallowed into the movement name the way it was before this was stated. `wdl check` names it; `wdl fmt` keeps it verbatim, after a comma, rather than folding it into a pluralized movement name.
+**A range does not carry a unit.** `8-12` is a rep range; `100-150ft` — a carry, or a rest, written as a band rather than a single figure — is not read at all. This is deliberate rather than an omission: reading it would mean every consumer of a rep range learning to handle a distance or duration range too, and that is a larger question than this line's parsing, left open in the roadmap. Reps are the one unit it may wear, since that is what it already counts: `8-12 reps`. What is not deliberate is silence — `100-150ft Farmers Carry` is *reported*, at the `note` severity unrecognized text already carries (§12), rather than swallowed into the movement name the way it was before this was stated. `wdl check` names it; `wdl fmt` keeps it verbatim, after a comma, rather than folding it into a pluralized movement name.
 
 **A rep scheme is not a step count either.** `- 8..1 Jump Squats` or `- 21-15-9 Thruster` puts a block's scheme (§5.3) where a step's count goes, and a step has no reading for it: one step is one count. It is held the way a range with a unit is — the run kept in the step's unrecognized text, the step `open`, the movement name left clean so it still resolves — but reported as a **warning** (`step-rep-scheme`) rather than a note, because what is lost is the step's whole count and a step with none runs open in every round. The warning names the spellings that do read: the scheme on a block (`8..1:`, with `reversed` on a step running the other way), and, where the scheme moves by one step size in reps, the step's first count with a per-round change (`8 Jump Squats, -1 each round`, §8.1). `wdl fmt` writes the held run back after a comma. Two tiers stay a rep range (`8-12`), so a `-` scheme is caught at three. *Stated 2026-10-28; until then the run fell into the movement name and `wdl check` said ok.*
 

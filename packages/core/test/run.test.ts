@@ -13,6 +13,8 @@ import { describe, it, eq, ok } from './lib.ts';
 import { parse } from '../src/parse.ts';
 import { compile } from '../src/timeline.ts';
 import { run, roundLabel } from '../src/run.ts';
+import { volume } from '../src/volume.ts';
+import { exportGarminConnect } from '../src/adapters/garmin-connect.ts';
 
 const r = (src: string, opts = {}) => run(compile(parse(src).workout), opts);
 const corpus = join(dirname(fileURLToPath(import.meta.url)), '../../../examples/corpus');
@@ -33,6 +35,25 @@ describe('run: order', () => {
   it('keeps a rest between rounds out of the last one', () => {
     const { cues } = r('3 sets:\n  - 5 Back Squat @ 225lb\n  rest 3min');
     eq(cues.filter((c) => c.kind === 'rest').length, 2, 'no rest after the final set');
+  });
+
+  it('runs `3x5 Squat, rest 3min` as the block it stands for', () => {
+    // Everything but the line a cue points at, since one form is written on one.
+    const strip = (x: unknown) => JSON.parse(JSON.stringify(x, (k, v) => (k === 'line' ? undefined : v)));
+    for (const [step, rest] of [
+      ['3x5 Back Squat @ 225lb', 'rest 3min'], ['3x30s Plank', 'rest 1min'], ['4x500m Row', 'rest 200m Jog'],
+      ['3x5 Back Squat', 'rest 2min after last'], ['3x5 Back Squat', 'rest as needed'],
+    ]) {
+      const [, n, one] = step.match(/^(\d)x(.*)$/)!;
+      const block = `${n} sets:\n  - ${one}\n  ${rest}`;
+      eq(strip(r(`- ${step}, ${rest}`)), strip(r(block)), `${step}, ${rest}`);
+      eq(strip(volume(compile(parse(`- ${step}, ${rest}`).workout))), strip(volume(compile(parse(block).workout))), step);
+      eq(strip(exportGarminConnect(compile(parse(`- ${step}, ${rest}`).workout))),
+        strip(exportGarminConnect(compile(parse(block).workout))), `${step} exported`);
+    }
+    // The rest belongs to the step's own sets, so an outer block's last round keeps it.
+    eq(r('2 rounds:\n  - 3x5 Back Squat, rest 1min\n  - 10 Push-Up').cues.map((c) => c.kind).join(' '),
+      Array(2).fill('step rest step rest step step').join(' '));
   });
 
   it('does not invent a round count for an AMRAP', () => {

@@ -22,7 +22,11 @@
 import type { Semantics } from './vendor/ohm.js';
 import type { Step, Load, Laterality } from '../ast.ts';
 import { parseTarget } from '../units.ts';
+import { blankRest } from './rest-semantics.ts';
 import { num, origin, distanceUnit, type Origin } from './lexical-semantics.ts';
+
+/** `Back Squat 5x5`, split: the text before the amount, and the amount. */
+export interface AmountLast { name: string; amount: string }
 
 export const blankStep = (o: Origin): Step => ({
   node: 'step', movement: '', quantity: { kind: 'open' },
@@ -43,6 +47,8 @@ function rxSide(text: string): { who?: string; value: number; unit?: string } {
   return { who, value: Number(g[2]), unit };
 }
 
+const holdAmount = (step: Step, text: string) => { (step.unknown ??= []).push(text.trim()); };
+
 export function installStep(semantics: Semantics): void {
   // `addTo` mutates rather than returning, because a step line's parts are not
   // independent: `@ 20lb shared` puts a load in one place and a team mode in
@@ -58,65 +64,84 @@ export function installStep(semantics: Semantics): void {
     },
 
     // --- the leading amount ---
+    //
+    // Sets and amount are independent facts, so each production below sets its own
+    // field and none of them knows about the others: `3x30s Plank` is `sets: 3`
+    // from one and a duration from the other, the tree `30s Plank x3` makes. A
+    // trailing `x3` as well wins, because it is read later — the reading already
+    // settled for every part of a step stated twice.
     leadQuantity_threshold(t) { this.args.step.quantity = t.unit(); },
-    leadQuantity_clockMax(d, _s1, _max, _s2) {
-      // `2min max Push-Up` — the clock ends the step, the reps are what it
-      // measures. Completion and measurement are different facts (spec §4, N6).
+    leadQuantity_sets(sets, amount, tail) {
+      sets.addTo(this.args.step); amount.addTo(this.args.step); tail.addTo(this.args.step);
+    },
+    leadQuantity_setsOnly(sets, tail) { sets.addTo(this.args.step); tail.addTo(this.args.step); },
+    leadQuantity_xReps(reps, tail) { reps.addTo(this.args.step); tail.addTo(this.args.step); },
+    leadQuantity_amount(amount, tail) { amount.addTo(this.args.step); tail.addTo(this.args.step); },
+
+    setsLead_times(n, _s1, _x, _s2) { this.args.step.sets = num(n); },
+    setsLead_word(n, _gap, _word, _s1, _join, _s2) { this.args.step.sets = num(n); },
+    setsOnly(n, _gap, _word) { this.args.step.sets = num(n); },
+    /**
+     * `10x Curl` — a bare leading `Nx` says exactly what the plain `10` says and
+     * carries no `sets`. An amount after the `x` is matched ahead of this
+     * (`setsLead`). Chris, 2026-09-03.
+     */
+    xReps_tight(n, _x) { this.args.step.quantity = { kind: 'reps', value: num(n) }; },
+    xReps_spaced(n, _s, _x) { this.args.step.quantity = { kind: 'reps', value: num(n) }; },
+
+    amountTail(side, _of, _space, _s) { if (side.numChildren) side.child(0).addTo(this.args.step); },
+    amountSide_slash(_slash, limb) {
       const step = this.args.step;
-      step.quantity = d.unit();
+      step.laterality = 'per-side';
+      step.limb = limb.sourceString.toLowerCase();
+    },
+    amountSide_paren(_s, laterality) { laterality.addTo(this.args.step); },
+    amountSide_limb(_s1, _each, _s2, limb) {
+      const step = this.args.step;
+      step.laterality = 'per-side';
+      step.limb = limb.sourceString.toLowerCase();
+    },
+
+    statedAmount(_q) { this.args.step.quantity = this.unit(); },
+    bareCount(_n, _end) { this.args.step.quantity = this.unit(); },
+    quantityBody(_q) { this.args.step.quantity = this.unit(); },
+    // `2min max Push-Up` — the clock ends the step, the reps are what it
+    // measures. Completion and measurement are different facts (spec §4, N6).
+    // `1min max cal Row` says which measurement, so `maxOf` runs after the default.
+    timedMax(d, _s, max) {
+      const step = this.args.step;
       step.measures = 'reps';
+      max.addTo(step);
+      step.quantity = d.unit();
       step.flags.push('max');
     },
-    leadQuantity_max(_max, _s) { this.args.step.quantity = { kind: 'max' }; },
+    maxAmount(_max, _gap, of) {
+      this.args.step.quantity = { kind: 'max' };
+      if (of.numChildren) of.child(0).addTo(this.args.step);
+    },
+    // Reps are what a bare `max` already counts, so naming them adds nothing.
+    maxOf_reps(_w) {},
+    maxOf_effort(_w) {},
+    maxOf_cal(_w) { this.args.step.measures = 'calories'; },
+    maxOf_distance(_w) { this.args.step.measures = 'distance'; },
 
-    /**
-     * `5x5 Back Squat` — sets, then reps.
-     *
-     * It contributes exactly what the trailing `x5` contributes, which is the
-     * whole argument for reading it: `3x10 Curl` and `10 Curl x3` are the same
-     * prescription, so they produce the same tree and nothing downstream learns a
-     * new concept. `sets` is already expanded by `timeline.ts` into that many
-     * identical repetitions, so the rep total comes out right for free.
-     *
-     * Written with a trailing `x3` as well, the trailing one wins — it is read
-     * later, and "the later qualifier wins" is the reading already settled for
-     * every other part of a step line that is stated twice.
-     */
-    leadQuantity_setsByReps(sets, _s) { sets.addTo(this.args.step); },
-    // Three children, not four: the trailing `~wordChar` is an inline lookahead
-    // and contributes none, where a *rule application* like `headEnd` would have
-    // contributed one even though it matches nothing.
-    setsByReps(n, _x, reps) {
-      this.args.step.sets = num(n);
-      this.args.step.quantity = { kind: 'reps', value: num(reps) };
-    },
-    /**
-     * `10x Curl` — a bare leading `Nx`. Spec §3's unit table lists `10x` as a
-     * rep spelling; it says exactly what the plain `10` says and carries no
-     * `sets`, so the tree is the same one `10 Curl` produces. `NxM` is matched
-     * ahead of this (`setsByReps`). Chris, 2026-09-03.
-     */
-    leadQuantity_xReps(n, _x, _s) {
-      this.args.step.quantity = { kind: 'reps', value: num(n) };
-    },
-    leadQuantity_plain(q, _s) { this.args.step.quantity = q.unit(); },
     // `100-150ft` — a range wearing a unit the language does not read (spec §3
     // gives a range to reps and nothing else). Held the way an unrecognized
     // comma modifier is: quantity stays `open` rather than a guess, the raw
     // text goes in `unknown` so `validate.ts`'s existing `unread()` reports it,
     // and the movement name is left correctly *without* the digits, so the step
     // still resolves against the registry. See `unreadableRange` in the grammar.
-    leadQuantity_unreadableRange(r, _s) {
+    unreadableRange(_a, _to, _b, _unit) {
       const step = this.args.step;
       step.quantity = { kind: 'open' };
-      (step.unknown ??= []).push(r.sourceString.trim());
+      (step.unknown ??= []).push(this.sourceString.trim());
     },
     // `- 8..1 Jump Squats`: a block's rep scheme on a step, held the same way.
     // See `heldScheme` in the grammar.
-    leadQuantity_heldScheme(r, _s) {
+    heldScheme(_scheme) {
       const step = this.args.step;
       step.quantity = { kind: 'open' };
-      (step.unknown ??= []).push(r.sourceString.trim());
+      (step.unknown ??= []).push(this.sourceString.trim());
     },
 
     // --- what may trail a movement ---
@@ -173,6 +198,29 @@ export function installStep(semantics: Semantics): void {
       (step.unknown ??= []).push(this.sourceString.trim());
     },
 
+    // An amount after the name fills whatever is still empty, so `3 sets Plank 30s`
+    // is three sets of thirty seconds. Where the front of the line already said how
+    // much, this is a second answer to the same question: held and reported, never
+    // allowed to replace the first (`20 Walking Lunge 50ft`).
+    setsAfter(sets, amount, side) {
+      const step = this.args.step;
+      if (step.quantity.kind !== 'open' || step.sets) { holdAmount(step, this.sourceString); return; }
+      sets.addTo(step); amount.addTo(step);
+      if (side.numChildren) side.child(0).addTo(step);
+    },
+    oneAfter_perSide(amount, side) {
+      const step = this.args.step;
+      if (step.quantity.kind !== 'open') { holdAmount(step, this.sourceString); return; }
+      amount.addTo(step); side.addTo(step);
+    },
+    oneAfter_stated(_join, amount, side) {
+      const step = this.args.step;
+      if (step.quantity.kind !== 'open') { holdAmount(step, this.sourceString); return; }
+      amount.addTo(step);
+      if (side.numChildren) side.child(0).addTo(step);
+    },
+    modifier_amount(a) { a.addTo(this.args.step); },
+
     trailingQualifier_limb(_each, _s, limb) {
       const step = this.args.step;
       step.laterality = 'per-side';
@@ -192,7 +240,8 @@ export function installStep(semantics: Semantics): void {
       step.notes.push('alternating');
     },
     trailingQualifier_flag(word) { this.args.step.flags.push(word.sourceString.toLowerCase()); },
-    trailingQualifier_sets(_x, _s, n) { this.args.step.sets = num(n); },
+    trailingSets_times(_x, _s, n, _gap, _word) { this.args.step.sets = num(n); },
+    trailingSets_word(_for, _s, n, _gap, _word) { this.args.step.sets = num(n); },
 
     // --- comma-separated modifiers ---
     modifier_tempo(_t, _s, word) { this.args.step.tempo = word.sourceString; },
@@ -224,6 +273,18 @@ export function installStep(semantics: Semantics): void {
     modifier_note(_note, _s, body) { this.args.step.notes.push(body.noteText()); },
     modifier_flag(word) { this.args.step.flags.push(word.sourceString.toLowerCase()); },
     modifier_prose(_word, _rest) { this.args.step.notes.push(this.sourceString.trim()); },
+    modifier_rest(r) { r.addTo(this.args.step); },
+    stepRest_first(_rest, _s, spec, afterLast) {
+      const rest = blankRest({ line: this.args.step.line, comments: [] });
+      spec.addToRest(rest);
+      rest.afterLast = afterLast.numChildren > 0;
+      this.args.step.rest = rest;
+    },
+    stepRest_last(d, _s, _rest) {
+      const rest = blankRest({ line: this.args.step.line, comments: [] });
+      rest.duration = d.unit();
+      this.args.step.rest = rest;
+    },
     modifier_target(g) { g.addTo(this.args.step); },
     // Unrecognized input, held verbatim in a field of its own — a production,
     // not a failure and not a guess. It used to land in `notes`, the same array
@@ -233,6 +294,13 @@ export function installStep(semantics: Semantics): void {
     modifier_unknown(_rest) {
       const step = this.args.step;
       (step.unknown ??= []).push(this.sourceString.trim());
+    },
+  });
+
+  // The two halves of a line written name first, each as the author wrote it.
+  semantics.addOperation<AmountLast>('amountLast()', {
+    amountLast(name, _s, amount, _end) {
+      return { name: name.sourceString.trim(), amount: amount.child(1).sourceString };
     },
   });
 
@@ -271,6 +339,15 @@ export function installStep(semantics: Semantics): void {
       for (const m of mods.children) {
         const mod = m.child(3);
         if (mod.numChildren) mod.child(0).addTo(step);
+      }
+      // A rest is between sets or it is not on this line. The set count may come
+      // before it or after it, so the question waits until the step is whole.
+      if (step.rest && !(step.sets && step.sets > 1)) {
+        delete step.rest;
+        for (const m of mods.children) {
+          const mod = m.child(3).numChildren ? m.child(3).child(0) : undefined;
+          if (mod?.child(0).ctorName === 'modifier_rest') (step.unknown ??= []).push(mod.sourceString.trim());
+        }
       }
       return step;
     },

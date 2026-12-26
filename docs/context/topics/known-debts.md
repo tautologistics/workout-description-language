@@ -1241,6 +1241,22 @@ audit doc only, not filed here.)
   undecided; the `-N each round` change the same day gives an author a working
   spelling meanwhile.
 
+- **Everyday lines that still do not read (found 2026-12-26, from the 88 lines in
+  `everyday.test.ts`).** Each is a different rule from DEC-040's and none is
+  reported as well as it should be:
+  - *A load before the movement*: `10 95lb Thruster`, `5x5 225lb Back Squat`,
+    `2x35lb Farmers Carry`. The load is in the name.
+  - *`at` for `@`*: `5 Squat at 65%`.
+  - *`Push-Up x 20`*: a trailing `x20` is twenty sets (Chris, 2026-09-03), and with
+    no other amount on the line the author nearly always meant reps. Silent.
+  - *Swim shorthand*: `16×50 freestyle` is sixteen sets of fifty **reps**. The pool's
+    unit is on the wall, not on the line. Silent.
+  - *`ea`*: `4x12ea arm`, `3x6ea`. `12 ea arm` reads; stapled to the number it does not.
+  - *Two schemes on a line*: `Bench Press 4x5, 1x5+`. The first is read, the second held.
+  - *`w/`*: `Lunge w/ Towel` reads as `Lunge w` or `Towel`, because a slash is `or`.
+  - *Numbers*: `1/2 mile Run`, `1,000m Row`.
+  - *Window first*: `20 min AMRAP:`. Reported as an unrecognized header.
+
 The ones with a plan attached are queued in
 [tasks.md](../tasks.md); the ones found by driving the
 builder are in [builder-ux.md](builder-ux.md).

@@ -73,7 +73,7 @@ export function installBlock(semantics: Semantics): void {
       return expandRuns(this.sourceString.split('..').map(Number));
     },
     schemeNumbers_tiers(_first, _tails) {
-      return this.sourceString.split('-').map(Number);
+      return this.sourceString.split(/[-–]/).map(Number);
     },
   });
 

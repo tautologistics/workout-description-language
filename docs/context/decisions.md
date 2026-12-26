@@ -361,3 +361,25 @@ indexes become **partial** (`WHERE deleted IS NULL`) so a deleted row frees its
 natural key; `workouts.wdlId` is already non-unique. `equipment` / `patterns`
 deferred. D1–D6 implement it.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-029-soft-delete-is-a-nullable-deleted-timestamp-hidden-by-server-rules-hard-delete-is-retired)
+
+## DEC-040 — A set count goes in front of any amount, and a unit is one word however it is attached
+Status: active. Settled 2026-12-26.
+`3x8-12`, `3x30s`, `4 x 500m`, `3 sets of 10` and `3xmax` are one rule: a set
+count, then an amount. Units have one vocabulary and one duration rule across
+steps, headers, rests and caps, so `5k Run`, `30-second Plank` and
+`AMRAP 20 min:` read. The tree is unchanged, and canonical output still writes the
+trailing `x3`.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-040-a-set-count-goes-in-front-of-any-amount-and-a-unit-is-one-word-however-it-is-attached)
+
+## DEC-041 — An amount after the movement is read, and written back in front of it
+Status: active. Chris's call, 2026-12-26.
+`Back Squat 5x5`, `Plank 3x30s` and `Run 5k` read as `5x5 Back Squat` and the rest
+do, and `fmt` writes the amount first. It takes a set count or a unit; a bare
+number at the end stays in the name.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-041-an-amount-after-the-movement-is-read-and-written-back-in-front-of-it)
+
+## DEC-042 — A rest on a sets line is the rest between the sets
+Status: active. Chris's call, 2026-12-26.
+`5x5 Back Squat, rest 3min` is the block `5 sets:` over the step and the rest:
+same cues, total and export. Without a set count it is held and reported.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-042-a-rest-on-a-sets-line-is-the-rest-between-the-sets)

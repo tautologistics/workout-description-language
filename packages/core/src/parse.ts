@@ -9,6 +9,19 @@ import { blankStep } from './grammar/step-semantics.ts';
 
 export interface ParseError { line: number; message: string; text: string; }
 
+/**
+ * A duration as it may appear before the colon of a one-line form: one token
+ * (`20s`, `1:30`), or several where the units are spaced off (`20 sec`, `1 min 30
+ * s`). This only finds where the head ends; the grammar's `durationQty` reads it.
+ * The colon inside `1:30` is not that end, so a number may not stop at one.
+ */
+const HEAD_DURATION = String.raw`(?:\d+(?::[0-5]\d)+(?!:[0-5]\d\b)|[^\s:]*[^\s:\d]|[^\s:]+(?!:[0-5]\d\b))`
+  + String.raw`(?:\s+(?:\d+|h|hrs?|hours?|m|mins?|minutes?|s|secs?|seconds?)\b)*`;
+const EVERY_BODY = new RegExp(
+  String.raw`^(every\s+${HEAD_DURATION}(?:\s+(?:until\s+failure|for\s+${HEAD_DURATION}|[x×]\s*\d+))?):\s*(\S.*)$`, 'i');
+const CHILD_BODY = new RegExp(
+  String.raw`^(min(?:ute)?\s+\d+|work\s+${HEAD_DURATION}):\s*(\S.*)$`, 'i');
+
 class Parser {
   errors: ParseError[] = [];
 
@@ -157,7 +170,7 @@ class Parser {
     // stripping it here is also what stops `wdl fmt` settling on the loss.
     const undashed = raw.replace(/^-\s+/, '');
     const opensBlock = undashed.endsWith(':')
-      || /^(?:min(?:ute)?\s+\d+|work\s+\S+|every\s+\S+(?:\s+(?:until\s+failure|for\s+\S+|x\s+\d+|×\s+\d+))?):\s*\S/i.test(undashed);
+      || EVERY_BODY.test(undashed) || CHILD_BODY.test(undashed);
     const text = opensBlock ? undashed : raw;
 
     // A *general* `<block header>: <inline body>` on one line — `AMRAP 3min: 10
@@ -242,28 +255,25 @@ class Parser {
     // carries those same field names. A colon with nothing after it
     // (`every 90s x 5:` with indented children) is the *block* form and falls
     // through to the header branch below.
-    if (/^every\s/i.test(text)) {
-      const colon = text.indexOf(':');
-      const inlineBody = colon > 0 ? text.slice(colon + 1).trim() : '';
-      if (inlineBody) {
-        const hdr = wdl().tryHeader(text.slice(0, colon), line);
-        if (hdr.ok && hdr.value.type === 'clock') {
-          const b = hdr.value;
-          return {
-            node: 'interrupt',
-            every: b.every ?? { kind: 'duration', seconds: 60 },
-            ...(b.count !== undefined ? { count: b.count } : {}),
-            ...(b.duration ? { duration: b.duration } : {}),
-            ...(b.untilFailure ? { untilFailure: true } : {}),
-            body: [this.parseStep(inlineBody.replace(/^-\s+/, ''), line)],
-            comments: line.comments, line: line.line,
-          } as Interrupt;
-        }
+    const every = text.match(EVERY_BODY);
+    if (every) {
+      const hdr = wdl().tryHeader(every[1], line);
+      if (hdr.ok && hdr.value.type === 'clock') {
+        const b = hdr.value;
+        return {
+          node: 'interrupt',
+          every: b.every ?? { kind: 'duration', seconds: 60 },
+          ...(b.count !== undefined ? { count: b.count } : {}),
+          ...(b.duration ? { duration: b.duration } : {}),
+          ...(b.untilFailure ? { untilFailure: true } : {}),
+          body: [this.parseStep(every[2].replace(/^-\s+/, ''), line)],
+          comments: line.comments, line: line.line,
+        } as Interrupt;
       }
     }
 
     // `min 1: 12cal Row` / `work 20s: Burpee` — header with inline single child
-    const m = text.match(/^((?:min(?:ute)?\s+\d+|work\s+\S+)):\s*(.+)$/i);
+    const m = text.match(CHILD_BODY);
     if (m) {
       const block = this.parseHeader(m[1], line);
       const child = /^rest\b/i.test(m[2])

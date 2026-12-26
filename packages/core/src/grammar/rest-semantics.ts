@@ -32,7 +32,15 @@ export function installRest(semantics: Semantics): void {
     restSpec_threshold(t) { this.args.rest.duration = t.unit(); },
     restSpec_asNeeded(_a) { this.args.rest.dynamic = 'as-needed'; },
     restSpec_equalToWork(_e) { this.args.rest.dynamic = 'equal-to-work'; },
-    restSpec_duration(d) { this.args.rest.duration = d.unit(); },
+    restSpec_duration(d, _s) { this.args.rest.duration = d.unit(); },
+
+    stepRestSpec_threshold(t) { this.args.rest.duration = t.unit(); },
+    stepRestSpec_asNeeded(_a) { this.args.rest.dynamic = 'as-needed'; },
+    stepRestSpec_equalToWork(_e) { this.args.rest.dynamic = 'equal-to-work'; },
+    stepRestSpec_duration(d) { this.args.rest.duration = d.unit(); },
+    stepRestSpec_active(quantity, _s, movement) {
+      this.args.rest.active = { quantity: quantity.unit(), movement: movement.sourceString.trim() };
+    },
 
     activeRecovery(quantity, _s, movement) {
       this.args.rest.active = {

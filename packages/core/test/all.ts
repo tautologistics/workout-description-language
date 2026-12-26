@@ -14,6 +14,7 @@ import './semantics.test.ts';
 import './per-round-units.test.ts';
 import './corpus.test.ts';
 import './corpus2.test.ts';
+import './everyday.test.ts';
 import './timeline.test.ts';
 import './run.test.ts';
 import './edit.test.ts';
