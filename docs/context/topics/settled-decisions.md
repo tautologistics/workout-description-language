@@ -2556,3 +2556,77 @@ is queued as C1 (tasks/current.md).
   left open.
 - **Scores.** A top-level `score:` is the workout's; a part scored on its own
   carries `score:` on its block (§9). Nothing new in the language.
+
+### DEC-040 A set count goes in front of any amount, and a unit is one word however it is attached
+*Status: active. Settled 2026-12-26, from Chris's ask to start on the everyday syntax. Extends the 2026-09-03 confirmation that `NxM` before the movement is sets × reps.*
+
+- **The defect was one shape, not a list.** `setsByReps` fused a set count to a
+  bare integer, so `3x8-12`, `3x30s`, `4x500m`, `3 x 10` and `3 sets of 10` all
+  fell into the movement name, most of them with no more than an
+  unregistered-movement note. The grammar now has `setsLead` (how many times)
+  and `amount` (how much), and the step line is one followed by the other.
+  Nothing downstream changes: the tree is the one the trailing `x3` always made.
+- **Units had four lists that had drifted**: tight, spaced, rest and header.
+  `distWord` / `durWord` / `calWord` / `repWord` are the only lists now, and
+  `unitGap` (nothing, spaces, or a hyphen) is the only statement of how one is
+  attached. `durationQty` is the one duration for steps, headers, rests and caps,
+  so `AMRAP 20 min:` reads. `looseDuration` is gone.
+- **An amount ends at a token end, inside each alternative** (`amountEnd`). A PEG
+  does not come back to an alternative that succeeded, so a check placed after
+  the choice made `10 c&j` ten calories of `&j`.
+- **Decisions already made stand.** `10x Curl` is ten reps; a trailing `x3` is
+  three sets; a range in anything but reps is held, not read; canonical output
+  still writes the trailing `x3` (which spelling is canonical is open in
+  known-debts).
+- **Cost, stated:** a movement whose name opens with a number needs a plain
+  count. `10x 1 Leg Box Squat` was ten reps of it and is now ten sets of one.
+  Measured over the 3,528 registry names with four different leads, two readings
+  got worse (`10x 1 Leg Box Squat`, `10x 3008 Abdominal Crunch`) and six got
+  better.
+- **Checked against** 88 lines from 14 published plans outside the CrossFit and
+  Hyrox canon, kept as `packages/core/test/everyday.test.ts`. No workout in the
+  repo changed its tree, its diagnostics or its timeline.
+
+### DEC-041 An amount after the movement is read, and written back in front of it
+*Status: active. Chris's call, 2026-12-26 (offered with DEC-040; the other way was a warning naming the count-first line).*
+
+- **Why read it.** Of the 88 everyday lines in `everyday.test.ts`, 41 put the
+  amount last. A warning on every line of a pasted training log is a language that
+  does not read training logs.
+- **Why not keep it.** Two orders at rest is two languages. Input is forgiving and
+  output is strict (spec §1 rule 2), so `fmt` writes `5 Back Squats x5`.
+- **What bounds it.** It needs a set count or a unit, one amount per step, and a
+  space in front. Over the 3,528 registry names no name lost its number to this.
+- **A target gives way to a set count only.** `Bench Press @ 135lb 3x8` is a load
+  and three sets of eight; `400m Run @ 95% 5k` is still a pace.
+- **Not covered:** `Push-Up x 20` is twenty sets (Chris, 2026-09-03).
+
+### DEC-042 A rest on a sets line is the rest between the sets
+*Status: active. Chris's call, 2026-12-26 (offered with DEC-040; the other way was to hold it and report it).*
+
+- **It is the block, not a second rest.** `5x5 Back Squat, rest 3min` compiles to
+  the group `5 sets:` makes, so four rests (§5.2), round context, totals and
+  exports follow with no rule of their own. `run.test.ts` holds the two equal.
+- **Why the reading is safe.** Between sets is what §5.2 already makes of a rest
+  under `5 sets:`, and it is what the rest on a sets line means in all five of the
+  everyday lines that carry one.
+- **Only with sets.** `10 Curl, rest 60s` could be a rest after the step or between
+  sets nobody wrote, so it is held and reported.
+- **Cost.** `Step` gains one optional field, `rest`, and a rest can now be written
+  two ways. `fmt` keeps whichever was written.
+
+### DEC-043 GitHub is the primary repository
+*Status: active. Chris's call, 2026-12-26.*
+
+- **What changed.** The primary was a private Gitea, with GitHub a one-way mirror
+  of it. Chris archived the Gitea repo and removed the mirror. GitHub's `main` is
+  now the only `main`, and `origin/main` in these docs means that one.
+- **What it buys.** A mirror sync overwrote work that cloud sessions had pushed to
+  GitHub, and it had to be re-applied on 2026-12-04
+  ([../current/recent-changes.md](../current/recent-changes.md)). With one
+  repository there is nothing to overwrite it. Pull requests also work, since a
+  merge on GitHub now stays merged.
+- **What did not change.** `git push origin <branch>:main` still lands directly on
+  `main`, as [AGENTS.md](../../../AGENTS.md) says; `main` has no branch protection.
+- **An older checkout** may still have `origin` pointing at Gitea. Check
+  `git remote -v` before the first push.

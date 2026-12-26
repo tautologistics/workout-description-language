@@ -40,21 +40,23 @@ export function parseDuration(s: string, bareMIsMinutes = false): Unit | null {
   // rest with no bound at all: a rest is a duration position and never went
   // through the caller that knew. Global rather than anchored, so a compound
   // (`1 hour 30 minutes`) folds every part and not just the last.
-  const t = s.trim().toLowerCase().replace(/\s+/g, '')
+  // The hyphen of `20-second` is the same noise as the space of `20 second`.
+  const t = s.trim().toLowerCase().replace(/\s+/g, '').replace(/(\d)-(?=[a-z])/g, '$1')
     // Longest spelling first in each: an ordered choice ordered by anything but
     // prefix leaves `mins` reading as `min` with an `s` of seconds behind it.
-    .replace(/hours|hour/g, 'h')
+    .replace(/hours|hour|hrs|hr/g, 'h')
     .replace(/minutes|minute|mins|min/g, 'min')
     .replace(/seconds|second|secs|sec/g, 's');
 
-  // 1min30s, 12min, 90s, 1h, 1h30min
-  const compound = /^(?:(\d+)h)?(?:(\d+)(?:min|m(?![a-z])))?(?:(\d+)s)?$/;
+  // 1min30s, 12min, 90s, 1h, 1h30min, 2.5min
+  const compound = /^(?:(\d+(?:\.\d+)?)h)?(?:(\d+(?:\.\d+)?)(?:min|m(?![a-z])))?(?:(\d+(?:\.\d+)?)s)?$/;
   const m = t.match(compound);
   if (m && (m[1] || m[2] || m[3])) {
     if (m[2] && !bareMIsMinutes && /\d+m$/.test(t) && !/min$/.test(t)) {
       // bare `m` in an unknown position — caller must disambiguate
     }
-    const seconds = (+(m[1] ?? 0)) * 3600 + (+(m[2] ?? 0)) * 60 + (+(m[3] ?? 0));
+    // Rounded to the millisecond, or `1.1min` is 66.00000000000001 seconds.
+    const seconds = Math.round(((+(m[1] ?? 0)) * 3600 + (+(m[2] ?? 0)) * 60 + (+(m[3] ?? 0))) * 1000) / 1000;
     return { kind: 'duration', seconds };
   }
   // mm:ss, and h:mm:ss — which is not decoration. A HYROX finishes in `1:04:19`

@@ -112,9 +112,11 @@ function stepText(s: Step, scheme?: Scheme): string {
   const quals: string[] = [];
   if (s.tempo) quals.push(`tempo ${s.tempo}`);
   if (s.measures === 'calories') quals.push('count cal');
+  if (s.measures === 'distance') quals.push('count distance');
   if (s.measures === 'reps' && !s.flags.includes('max')) quals.push('count reps');
   if (s.perRound) quals.push(formatPerRound(s.perRound));
   for (const f of s.flags) if (f !== 'tiebreak' && f !== 'max') quals.push(f);
+  if (s.rest) quals.push(restText(s.rest));
   for (const n of s.notes) quals.push(noteQual(n));
   // What the language understood, then what it did not. **Text survives; the
   // position does not** — an unknown written between two modifiers comes back

@@ -335,6 +335,10 @@ and grammar, record it in `settled-decisions.md` (or
   file is its own `fmt` fixpoint, DEC-019's corpus note, so this reformats
   affected files; measure it the way DEC-019 did). Reference:
   [../topics/movement-vocabulary.md](../topics/movement-vocabulary.md).
+- ~~**LX3: read an amount written after the movement (`Back Squat 5x5`).**~~ **Landed
+  2026-12-26 (DEC-041)**, on Chris's call.
+- ~~**LX4: `, rest 3min` on a sets line is the rest between the sets.**~~ **Landed
+  2026-12-26 (DEC-042)**, on Chris's call.
 - **LX2: build effective reps (per-side doubles the count).** Queued from Chris,
   2026-12-06. [movement_registry_design.md](../../movement_registry_design.md) §6
   "Effective reps" says analysis reads `both` and `split` as the prescribed count

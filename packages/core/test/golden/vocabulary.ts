@@ -496,6 +496,65 @@ export const STEP_FORMS: { group: string; lines: string[] }[] = [
     // `xReps` alternative; canonical output writes the plain `10 Curls`.
     '10x Curl',
   ] },
+  // **Everyday spellings, 2026-12-26.** Each group is one rule crossed with enough
+  // of its neighbours to show that it is a rule: a unit word attached three ways, a
+  // set count in front of every kind of amount, and what may sit between an amount
+  // and its movement. All of these fell into the movement name before that day.
+  { group: 'everyday/units', lines: [
+    '5k Run', '10K Row', '2.5k Bike', '5 kilometers Run', '100 yards Swim', '50 yds Swim',
+    '30-second Plank', '30-sec Plank', '2-min Plank', '45 s Plank', '1hr Bike', '1 hr Bike', '90 mins Bike',
+    '1 min 30 sec Plank', '1min 30s Plank', '1m 30s Plank', '1 hour 10 minutes Bike', '1:04:19 Run',
+    '400-meter Run', '1-mile Run',
+    '15c Row', '15 cals Row', '15-calorie Row', '10-rep Curl',
+    '8-12 reps Curl', '8–12 Curl', '8 - 12 Curl', '8 to 12 reps Curl', '5+ reps Back Squat',
+    // An angle belongs to the name, with or without a count in front of it.
+    '45 degree Back Extension', '10x 45 degree Back Extension',
+    // A range in anything but reps is still held (spec §4), however the unit is attached.
+    '20-30 sec Plank', '100-150 ft Farmers Carry', '250-500-750 m Row',
+  ] },
+  { group: 'everyday/sets-of-anything', lines: [
+    '3x8-12 DB Row', '3×8–12 DB Row', '1x5+ Deadlift', '3x30s Plank', '3 x 30 sec Plank',
+    '3x1:30 Plank', '3x400m Run', '4 x 500m Row', '3x15cal Row', '3xmax Pull-Up', '3 x max Pull-Up',
+    '3x1min max Push-Up',
+    '3 x 10 Goblet Squat', '3 X 10 Goblet Squat', '3x 10 Goblet Squat', '3 × 10 Goblet Squat',
+    '3 sets of 10 Goblet Squat', '3 sets of 8-12 reps Goblet Squat', '3 sets x 10 Goblet Squat',
+    '3 sets 10 Goblet Squat', '3 rounds of 10 Burpee', '3 sets of 30 seconds Plank',
+    '3 sets of Plank', '3 sets Plank',
+    // Held amounts compose too: the sets are read and the range is reported.
+    '3x20-30s Plank', '3x21-15-9 Thruster',
+    // Not sets. A load is never one, and a name may start with an X.
+    '2x35lb Farmers Carry', '10 X Abs', '10 x Push-Up', '10 × Push-Up',
+    // The same count after the movement.
+    '10 Push-Up ×3', '10 Push-Up x 3 sets', '10 Push-Up, 3 sets', '10 Push-Up for 3 sets',
+    '10 Curl @ 20lb x 3 sets', '10 Curl @ 20lb, 3 sets',
+  ] },
+  { group: 'everyday/side-and-of', lines: [
+    '10/side Lunge', '3x12/leg Lunge', '10 per side Lunge', '3x10 each leg Lunge', '10 ea leg Lunge',
+    '10 reps per side Lunge', '3x10 (each side) Lunge', '30s/side Plank', '10 (split) DB Snatch',
+    '10 reps of Goblet Squat', '30 seconds of Plank', '3 sets of 10 reps of Goblet Squat',
+    // A slash that is not a side is still what it was.
+    '3/4 Sit-Up', '10 Push-Up / Dip',
+  ] },
+  { group: 'everyday/max', lines: [
+    'max reps Push-Up', 'max effort Push-Up', 'max cal Row', 'max calories Row', 'max distance Row',
+    '1min max reps Push-Up', '1min max cal Row', 'AMRAP Push-Up', '3xAMRAP Push-Up', '3 sets of AMRAP Push-Up',
+  ] },
+  // The amount after the movement (DEC-041), and the neighbours that must not move:
+  // a name ending in a number, a second amount, a pace that ends in a distance.
+  { group: 'everyday/amount-last', lines: [
+    'Back Squat 5x5', 'Back Squat 5x5 @ 225lb', 'Back Squat @ 225lb 5x5', 'Back Squat 4×5', 'Plank 3x30s',
+    'Run 5k', 'Plank for 30 seconds', 'Deadlift, 5 sets x 10 reps', '5x5 Back Squat, rest 3min',
+    'Lunge 3x12/leg', 'Supermans x 10 reps', 'Back Squat 5x5, tempo 31X1', 'Run 5k or Row 5k',
+    'Bear Walk 2', 'Push-Up 20', '20 Walking Lunge 50ft', 'Bench Press 4x5, 1x5+', '400m Run @ 95% 5k',
+  ] },
+  // The rest between the sets of one line (DEC-042), every way a rest is bounded.
+  { group: 'everyday/rest-between-sets', lines: [
+    '5x5 Back Squat @ 225lb, rest 3min', '4x500m Row, 2 min rest', '3x10 Curl, rest 90 sec, tempo 31X1',
+    '10 Curl, rest 60s, 3 sets', '6x400m Run, rest 200m Jog', '3x10 Curl, rest as needed', '3x10 Curl, rest = work',
+    '3x10 Curl, rest 2min after last', '3xmax Bike, rest until HR < 130bpm',
+    // No sets for it to be between, or a bound nothing reads.
+    '10 Curl, rest 60s', '1x5 Curl, rest 60s', '3x10 Curl, rest 2-3min',
+  ] },
   { group: 'whitespace-and-case', lines: [
     '10   Thruster   @   95lb',
     '10 THRUSTER @ 95LB',
@@ -532,6 +591,23 @@ export const SOURCES: { group: string; name: string; src: string }[] = [
   { group: 'block/sequence', name: 'bare sequence', src: 'sequence:\n  - 10 Push-Up' },
   { group: 'block/amrap', name: 'amrap', src: 'AMRAP 12min:\n  - 10 Push-Up' },
   { group: 'block/amrap', name: 'amrap bare minutes', src: 'AMRAP 12:\n  - 10 Push-Up' },
+  // One duration, read the same on a header as on a step and a rest (2026-12-26).
+  { group: 'block/amrap', name: 'amrap spaced min', src: 'AMRAP 20 min:\n  - 10 Push-Up' },
+  { group: 'block/amrap', name: 'amrap minutes', src: 'AMRAP 12 minutes:\n  - 10 Push-Up' },
+  { group: 'block/amrap', name: 'amrap compound', src: 'AMRAP 1 min 30 sec, cap 12 minutes:\n  - 10 Push-Up' },
+  { group: 'block/clock', name: 'emom spaced min', src: 'EMOM 10 min:\n  - 10 Push-Up' },
+  { group: 'block/clock', name: 'every seconds spelled out', src: 'every 90 seconds x 5:\n  - 10 Push-Up' },
+  { group: 'block/clock', name: 'every minutes for minutes', src: 'every 2 minutes for 20 minutes:\n  - 10 Push-Up' },
+  { group: 'block/ladder', name: 'en dashes', src: '21–15–9:\n  - Thruster @ 95lb' },
+  { group: 'block/work', name: 'inline body, spaced unit', src: '8 rounds:\n  work 20 sec: Pull-Up\n  rest 10 sec' },
+  { group: 'interrupt', name: 'spaced unit', src: 'for time:\n  - 100 Burpee\n  every 1 minute: 5 Pull-Up' },
+  { group: 'rest', name: 'hyphenated active recovery', src: '3 rounds:\n  - 400m Run\n  rest 90-second Jog' },
+  // The colon inside `1:30` is not the one that opens a body. Until 2026-12-26
+  // `every 1:30 x 5:` was an overlay every *minute* with the body `30 x 5:`.
+  { group: 'block/clock', name: 'every, clock form', src: 'every 1:30 x 5:\n  - 10 Push-Up' },
+  { group: 'interrupt', name: 'clock form', src: 'for time:\n  - 100 Burpee\n  every 1:30: 5 Pull-Up' },
+  { group: 'block/work', name: 'inline body, clock form', src: '8 rounds:\n  work 1:30: Row\n  rest 0:30' },
+  { group: 'rest', name: 'hr', src: '3 rounds:\n  - 400m Run\n  rest 1 hr' },
   { group: 'block/amrap', name: 'amrap unbounded', src: 'AMRAP:\n  - 10 Push-Up' },
   { group: 'block/amrap', name: 'for duration', src: 'for 12min:\n  - Run' },
   { group: 'block/clock', name: 'emom', src: 'EMOM 10min:\n  - 5 Power Clean @ 155lb' },

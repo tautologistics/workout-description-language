@@ -335,6 +335,16 @@ function compileNodes(nodes: Node[], ctx: Ctx, enclosing: { clock?: boolean; cap
   for (const n of nodes) {
     if (n.node === 'step') {
       const compiled = compileStep(n, ctx, enclosing);
+      // With a rest between them the sets are the block `5 sets:` makes, so that
+      // group is what is built: the rest after the last one, the totals, the round
+      // a cue is on and every export then follow without a rule of their own.
+      if (n.rest && n.sets) {
+        out.push({
+          kind: 'group', type: 'repeat', line: n.line, rounds: n.sets, equipment: [],
+          label: `${n.sets} sets`, items: [compiled, compileRest(n.rest)],
+        });
+        continue;
+      }
       // `x5` is five identical sets, expanded so totals and timelines are right.
       for (let i = 0; i < (n.sets ?? 1); i++) out.push(compiled);
     } else if (n.node === 'rest') {

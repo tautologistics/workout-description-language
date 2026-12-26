@@ -113,6 +113,12 @@ export interface Step {
    *  Percentage waves are written this way everywhere strength work is
    *  programmed, and spelling out five identical lines is how errors get in. */
   sets?: number;
+  /**
+   * The rest between those sets, `5x5 Back Squat, rest 3min`. Only ever present
+   * beside `sets` of two or more, and it means what `5 sets:` over the step and a
+   * `rest` line means (spec §5.2): not after the last one unless it says so.
+   */
+  rest?: Rest;
   /** Per-round delta, e.g. `+3 each round` or `-1 each round` (spec §8.1). */
   perRound?: { delta: number; unit: string };
   team?: 'shared' | 'each' | 'synchronized';

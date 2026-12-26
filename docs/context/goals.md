@@ -20,6 +20,9 @@ would make the format popular. Two things are the point:
 
 Universal coverage and interoperability are means to those, not ends.
 
+*Widened 2026-12-26: the audience is no longer only the author and a few
+training partners, and broad coverage is now a goal. See "## Pivots".*
+
 **"Not competing for adoption" is not an argument for informality.** It rules
 out decisions justified by *popularity* — not decisions justified by rigour.
 The syntax must be a clearly and formally defined specification, because that
@@ -35,6 +38,31 @@ because nobody outside was asking for better. That inference was wrong.*
 
 ## Pivots
 
+- **2026-12-26 — the exchange, everyday coverage and progress over time are now
+  goals.** Chris's three goals, in his words:
+  1. *"a complete and fully expressive syntax that can parse most existing
+     workout formats and provide a clear and concise way to express all various
+     forms of workouts"*
+  2. *"a place where people can create, share, and discover new workouts (web
+     and mobile)"*
+  3. *"an app/dashboard that can guide a person or group through a workout and
+     log results/progress over time"*
+
+  This reverses what was left of the *"Sharing, accounts, a platform"*
+  Non-Goal: public browse, discovery and open sign-in are in scope. It also
+  narrows the *"Universal coverage"* Non-Goal: reading the common ways people
+  already write workouts is a goal in its own right. The history view over
+  results in [tasks/deferred.md](tasks/deferred.md) now serves a stated goal.
+
+  **Unchanged:** the text reads on a whiteboard; workouts can be checked and
+  generated against a stated intent; the spec stays formal. *"Not competing for
+  adoption"* now applies to the language only: a spelling is added because
+  people write real workouts that way and it reads clearly, never because it
+  would make the format popular.
+
+  This entry sets direction, not order. No task is queued by it. Moderation
+  basics (rate limits, reporting, hiding) come before sign-in is promoted
+  beyond the current users.
 - **2026-08-30 — a hosted instance with lightweight accounts is now in scope.**
   Chris asked to deploy the apps to a public URL on his DreamHost VPS, backed by
   PocketBase for Google sign-in and saved/shared workouts, "as soon as possible"
@@ -57,8 +85,10 @@ because nobody outside was asking for better. That inference was wrong.*
 
 ## Non-Goals
 
-- **Universal coverage and interoperability**, beyond what serves the two
-  goals above — see the framing above.
+- **Universal interoperability**, beyond what serves the goals above.
+  *Narrowed 2026-12-26: this read "Universal coverage and interoperability".
+  Reading most existing workout formats is now a goal; see "## Pivots". A
+  round trip to every other app's file format is still not one.*
 - **Conformance suites, third-party implementations.** These matter for a
   format seeking adoption. This one is not.
 - **A field per property in the builder.** It would always lag the grammar.
@@ -76,7 +106,8 @@ because nobody outside was asking for better. That inference was wrong.*
   with Google sign-in and saved/shared workouts is now queue items 18–20. What
   stays declined is a *platform* — public signup at scale, discovery, anything
   justified by adoption; the hosted instance is for the author and a few
-  training partners.*
+  training partners.* **The rest was reversed 2026-12-26:** public browse,
+  discovery and open sign-in are in scope. See "## Pivots".
 
 Full reasoning for each, including the measurements taken before declining
 Strength Level, is in [topics/deliberately-not-done.md](topics/deliberately-not-done.md).

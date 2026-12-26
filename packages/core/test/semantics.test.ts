@@ -250,6 +250,79 @@ describe('pick one of', () => {
     }
   });
 
+  it('reads a set count in front of any amount, as the tree the trailing spelling makes', () => {
+    // Field order is not meaning, and the two spellings set fields in different orders.
+    const bare = (line: string) => Object.entries({ ...step(`  - ${line}`), line: 0 }).sort();
+    for (const amount of ['10', '8-12', '5+', '30s', '1min30s', '400m', '5km', '15cal', 'max', '1min max']) {
+      const want = bare(`${amount} Row x3`);
+      for (const lead of ['3x', '3 x ', '3X', '3×', '3 × ', '3 sets of ', '3 sets x ', '3 sets ', '3 rounds of ']) {
+        eq(bare(`${lead}${amount} Row`), want, `${lead}${amount} Row`);
+      }
+      for (const tail of [' x 3', ' ×3', ' x3 sets', ' for 3 sets', ', 3 sets', ', x3']) {
+        eq(bare(`${amount} Row${tail}`), want, `${amount} Row${tail}`);
+      }
+    }
+  });
+
+  it('reads an amount after the movement as the tree the amount in front makes', () => {
+    const bare = (line: string) => Object.entries({ ...step(`  - ${line}`), line: 0 }).sort();
+    for (const amount of ['5x5', '3x8-12', '3 x 10', '3×10', '1x5+', '3x30s', '4 x 500m', '3xmax', '3 sets of 10',
+      '5k', '400m', '30 seconds', '15cal', '8-12', '10 reps', '3x12/leg']) {
+      const want = bare(`${amount} Row @ RPE 8`);
+      eq(bare(`Row ${amount} @ RPE 8`), want, `Row ${amount} @ RPE 8`);
+      eq(bare(`Row, ${amount}, @ RPE 8`), want, `Row, ${amount}, @ RPE 8`);
+    }
+    eq(bare('Row @ 95lb 5x5'), bare('5x5 Row @ 95lb'));
+    eq(step('  - Run 800m or Row 1k').options!.map((o) => o.quantity),
+      [{ kind: 'distance', value: 800, unit: 'm' }, { kind: 'distance', value: 1, unit: 'km' }]);
+  });
+
+  it('does not let a second amount replace the first, or a name lose its number', () => {
+    const lunge = step('  - 20 Walking Lunge 50ft');
+    eq([lunge.movement, lunge.quantity, lunge.unknown], ['Walking Lunge', { kind: 'reps', value: 20 }, ['50ft']]);
+    const press = step('  - Bench Press 4x5, 1x5+');
+    eq([press.sets, press.quantity, press.unknown], [4, { kind: 'reps', value: 5 }, ['1x5+']]);
+    for (const name of ['Bear Walk 2', 'Kettlebell Figure 8', 'Limber 11', 'Run Until 5']) {
+      eq(step(`  - ${name}`).movement, name);
+    }
+    eq(step('  - 400m Run @ 95% 5k').targets, [{ kind: 'load', load: { kind: 'percent', value: 95, of: '5k' } }]);
+  });
+
+  it('leaves a name alone when it only looks like the end of an amount', () => {
+    // A unit that stops mid-word is not a unit, and a number that says *which*
+    // movement is not a count.
+    for (const name of ['c&j', 'Foot-SMR', 'X Abs', 'Round The World Shoulder Stretch', 'K-Tape Walk',
+      '45 degree Back Extension', '2 Handed Kettlebell Swing', '3 Way Calf Raise']) {
+      const st = step(`  - 10 ${name}`);
+      eq(st.movement, name, name);
+      eq(st.quantity, { kind: 'reps', value: 10 }, name);
+      eq(st.sets, undefined, name);
+    }
+    eq(step('  - 45 degree Back Extension').movement, '45 degree Back Extension');
+    eq(step('  - 2x35lb Farmers Carry').sets, undefined, 'a load is not a set count');
+  });
+
+  it('reads one duration the same way on a step, a header, a rest and an interval', () => {
+    // Three rules read a duration until 2026-12-26 and they had drifted: `20 min`
+    // was a step and not an AMRAP, `1 min 30 s` a rest and not a step.
+    const spellings: [string, number][] = [
+      ['90s', 90], ['90 s', 90], ['90sec', 90], ['90 seconds', 90], ['90-second', 90], ['1:30', 90],
+      ['1min30s', 90], ['1 min 30 sec', 90], ['1 minute 30 seconds', 90], ['1.5 min', 90],
+      ['20 min', 1200], ['20 mins', 1200], ['20-minute', 1200], ['1 hr', 3600], ['1h30min', 5400],
+      ['1 hour 30 minutes', 5400], ['1:04:19', 3859],
+    ];
+    const body = (src: string) => parse(src).workout.body[0] as any;
+    for (const [text, seconds] of spellings) {
+      const want = { kind: 'duration', seconds };
+      eq(body(`- ${text} Row`).quantity, want, `step ${text}`);
+      eq(body(`AMRAP ${text}:\n  - 5 Burpee`).duration, want, `AMRAP ${text}`);
+      eq(body(`every ${text} x 5:\n  - 5 Burpee`).every, want, `every ${text}`);
+      eq(body(`3 rounds, cap ${text}:\n  - 5 Burpee`).cap, want, `cap ${text}`);
+      eq(body(`3 rounds:\n  work ${text}: Burpee\n  rest ${text}`).children[0].duration, want, `work ${text}`);
+      eq(body(`3 rounds:\n  - 5 Burpee\n  rest ${text}`).children[1].duration, want, `rest ${text}`);
+    }
+  });
+
   it('does not read a qualifier word out of the middle of a name', () => {
     // The same shape as the `or` bug: `each`, `per` and `alt` were tested at every
     // character, so a word that merely *ends* in one lost its tail to a qualifier.

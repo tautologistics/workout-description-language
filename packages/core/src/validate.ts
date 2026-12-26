@@ -18,6 +18,7 @@ import { unreadScoreTerms } from './score-vocabulary.ts';
 import { defaultRegistry } from './registry.ts';
 import type { Registry } from './fold.ts';
 import { applyPerRound, hasPerRoundBase, perRoundField, formatPerRound } from './units.ts';
+import { wdl } from './grammar/parser.ts';
 
 export interface Diagnostic {
   severity: 'error' | 'warning' | 'question' | 'note';
@@ -44,7 +45,10 @@ export interface ValidateOptions {
 const SEX_SPLIT = /^\d+(?:\.\d+)?\/\d+(?:\.\d+)?$/;
 
 /** The text `heldScheme` keeps: a `..` run, or three or more `-` tiers. */
-const HELD_SCHEME = /^\d+(?:(?:\.\.\d+)+|(?:-\d+){2,})[a-z]*$/i;
+const HELD_SCHEME = /^\d+(?:(?:\.\.\d+)+|(?:[-–]\d+){2,})[- ]?[a-z]*$/i;
+
+/** `rest 3min`, or `3 min rest`, after a step's comma, where nothing reads it. */
+const STEP_REST = /^rest\b\s*(.*)$|^(\S.*?)\s+rest$/i;
 
 /**
  * The `±N each round` spelling of a held scheme, when there is one: reps only
@@ -86,7 +90,8 @@ function perRoundValue(
   }
 }
 
-function perRoundHint(scheme: string, movement: string): string {
+function perRoundHint(written: string, movement: string): string {
+  const scheme = written.replace(/–/g, '-');
   if (/[a-z]$/i.test(scheme)) return '';
   const run = scheme.includes('..');
   const ends = scheme.split(run ? '..' : '-').map(Number);
@@ -373,6 +378,45 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
     }
   }
 
+  /**
+   * `Back Squat 5x5`, `Run 5k`, `Bench Press @ 135lb 3x8` — an amount after the
+   * name, on a step that has none in front of it. The amount is in the movement
+   * name (or in the load's text), so the step counts nothing and resolves to
+   * nothing. The grammar recognizes the shape (`amountLast`) out of the same
+   * productions that read it in the right place, so the two cannot drift.
+   *
+   * A name the registry holds is a name, whatever it ends in (`Bear Walk 2`), and
+   * a bare number at the end is only an amount where what is left is a movement.
+   */
+  function amountAfterMovement(s: Step): { written: string; instead: string } | undefined {
+    if (s.quantity.kind !== 'open') return undefined;
+    const known = (name: string) => [reg, opts.corpus].some((r) => r && r.resolve(name).status !== 'unregistered');
+
+    const load = s.targets.find((t) => t.kind === 'raw');
+    if (load?.kind === 'raw') {
+      const got = wdl().tryAmountLast(load.text);
+      if (!got.ok || !/[a-z×]/i.test(got.value.amount)) return undefined;
+      const { name, amount } = got.value;
+      return { written: `${s.movement} @ ${load.text}`, instead: `${amount} ${s.movement} @ ${name}` };
+    }
+    if (known(s.movement)) return undefined;
+    const got = wdl().tryAmountLast(s.movement);
+    if (!got.ok) return undefined;
+    const { name, amount } = got.value;
+    // `Back Squat 3 x 10`: the `x 10` has already been read as a trailing set
+    // count, so what is left on the name is the 3. The author wrote 3 sets of 10.
+    if (/^\d+$/.test(amount) && s.sets) {
+      return { written: `${s.movement} x ${s.sets}`, instead: `${amount}x${s.sets} ${name}` };
+    }
+    if (/^\d+$/.test(amount) && !known(name)) return undefined;
+    return { written: s.movement, instead: `${amount} ${name}` };
+  }
+
+  // A warning, as for a held rep scheme: the step's whole amount is lost.
+  const amountLast = (written: string, instead: string, line: number) =>
+    add({ severity: 'warning', code: 'amount-after-movement', line,
+          message: `\`${written}\` puts the amount after the movement, where it is not read. Write \`${instead}\`` });
+
   function checkStep(s: Step) {
     const q = s.quantity;
     if ((q.kind === 'reps' || q.kind === 'floor') && q.value < 1) {
@@ -403,10 +447,38 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
                 + perRoundHint(u, s.movement) });
         continue;
       }
+      /**
+       * `5x5 Back Squat, rest 3min`. Held like any unread modifier, but the
+       * generic note leaves the author with a rest that silently never happens
+       * and no idea where one goes, so this one says.
+       */
+      const rested = u.match(STEP_REST);
+      if (rested) {
+        const line = `rest ${rested[1] ?? rested[2]}`.trim();
+        const sets = s.sets && s.sets > 1;
+        add({ severity: 'warning', code: 'step-rest', line: s.line,
+              message: `\`${u}\` is on the step line, where nothing acts on it. `
+                + (sets ? `To rest between sets, write \`${s.sets} sets:\` with the step and \`${line}\` on lines of their own under it`
+                  : `Put \`${line}\` on the next line`) });
+        continue;
+      }
+      // `Deadlift, 5 sets x 10 reps`: the amount after the name with a comma between.
+      if (q.kind === 'open' && !s.sets && !wdl().tryAmountLast(s.movement).ok) {
+        const got = wdl().tryAmountLast(`${s.movement} ${u}`);
+        if (got.ok && got.value.amount === u) {
+          amountLast(`${s.movement}, ${u}`, `${u} ${s.movement}`, s.line);
+          continue;
+        }
+      }
       unread(u, s.line);
     }
 
     if (!s.movement) return;
+    const misplaced = amountAfterMovement(s);
+    if (misplaced) {
+      amountLast(misplaced.written, misplaced.instead, s.line);
+      return;
+    }
     if (opts.corpus) corpusNotes(s);
     const r = reg.resolve(s.movement);
 

@@ -74,6 +74,8 @@ export interface WdlParser {
   tryTitle(text: string, o?: Origin): Attempt<string>;
   tryVariant(text: string, o?: Origin): Attempt<Variant>;
   tryField(text: string, o?: Origin): Attempt<VariantField>;
+  /** Is this text a name with an amount after it? Asked by `validate`, not by `parse`. */
+  tryAmountLast(text: string): Attempt<AmountLast>;
 }
 
 export function makeParser(grammarSource: string): WdlParser {
@@ -120,6 +122,8 @@ export function makeParser(grammarSource: string): WdlParser {
   const tryTitle = at<string>('titleLine', (n) => (n as { title(): string }).title());
   const tryVariant = at<Variant>('variantLine', (n) => (n as { variant(): Variant }).variant());
   const tryField = at<VariantField>('fieldLine', (n) => (n as { field(): VariantField }).field());
+  const tryAmountLast = at<AmountLast>('amountLast',
+    (n) => (n as { amountLast(): AmountLast }).amountLast());
 
   return {
     grammar,
@@ -132,6 +136,7 @@ export function makeParser(grammarSource: string): WdlParser {
     tryTitle,
     tryVariant,
     tryField,
+    tryAmountLast,
     parseStep: orThrow('step', tryStep),
     parseHeader: orThrow('block header', tryHeader),
     parseRest: orThrow('rest', tryRest),
