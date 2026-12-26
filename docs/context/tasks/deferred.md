@@ -34,6 +34,8 @@ ready to start, with what it touches, is in [current.md](current.md).
   goal itself changes"; it did — see [../goals.md](../goals.md) "## Pivots" and
   [DEC-016](../topics/settled-decisions.md#dec-016-a-hosted-instance-with-pocketbase-for-auth-and-storage).
   What stays off the roadmap is a *platform* — public signup, discovery, scale.
+  *Superseded 2026-12-26: public browse, discovery and open sign-in are in
+  scope; see [../goals.md](../goals.md) "## Pivots". Nothing is queued yet.*
 - **Whiteboard photo → WDL.** Interesting, separate project.
 - **User-scoped movements (Movements-in-DB Phase 2).** Movements a user creates
   under their own account — viewable by anyone when published, editable only by
@@ -158,7 +160,8 @@ ready to start, with what it touches, is in [current.md](current.md).
 - **Sharing, accounts, a platform** — the goal changed 2026-08-30 and the
   hosted-instance slice (items 18–20) is now active; a *platform* beyond that
   (public signup, discovery, scale) is still not on the roadmap and would need
-  another goal change.
+  another goal change. *That change was made 2026-12-26; see
+  [../goals.md](../goals.md) "## Pivots".*
 - **User-scoped movements** become worth building once Phase 1 (global movements
   in the DB, edited in-app) has landed and Chris is regularly creating movements
   while building workouts — at which point "this one is just mine" is the

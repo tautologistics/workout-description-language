@@ -527,4 +527,6 @@ Phase 2 of the movements epic (user-scoped movements) is in
 - The remaining gaps in [../tasks/deferred.md](../tasks/deferred.md): a history
   view over `.wdlr` results; whiteboard photo → WDL (a separate project). A
   *platform* beyond the small hosted instance (public signup, discovery,
-  scale) stays off the roadmap.
+  scale) stays off the roadmap. *Superseded 2026-12-26: public browse,
+  discovery and open sign-in are in scope; see [../goals.md](../goals.md)
+  "## Pivots".*
