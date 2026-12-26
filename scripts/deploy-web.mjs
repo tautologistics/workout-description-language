@@ -18,7 +18,7 @@
  *   2. `node scripts/build-web.mjs`         — emit build/web/core/ as browser modules
  *   3. assemble build/deploy/pb_public/     — apps/, build/web/, the spec /
  *      registry / examples files the apps actually fetch, and a generated
- *      index.html that lands `/` on the builder
+ *      index.html that lands `/` on the browse page
  *   4. `scripts/check-site.mjs`             — every page and module in it loads
  *   5. `rsync -az --delete build/deploy/pb_public/ <ssh>:<remote-dir>/`
  *
@@ -64,17 +64,17 @@ const COPY = [
   ['registry/muscles.json', 'registry/muscles.json'],
 ];
 
-// `/` lands on the builder. Generated here so `rsync --delete` cannot wipe a
+// `/` lands on the browse page. Generated here so `rsync --delete` cannot wipe a
 // hand-placed file — anything in pb_public/ that this script does not write is
 // removed on the next deploy.
 const INDEX_HTML = `<!doctype html>
 <meta charset="utf-8">
-<title>WDL</title>
-<meta http-equiv="refresh" content="0; url=/apps/builder/">
-<link rel="canonical" href="/apps/builder/">
+<title>WEX</title>
+<meta http-equiv="refresh" content="0; url=/apps/browse/">
+<link rel="canonical" href="/apps/browse/">
 <style>body{font:15px/1.6 ui-monospace,monospace;margin:2rem auto;max-width:40rem;padding:0 1rem}a{color:inherit}</style>
-<p><a href="/apps/builder/">WDL builder &rarr;</a></p>
-<script>location.replace('/apps/builder/');</script>
+<p><a href="/apps/browse/">WEX: find a workout &rarr;</a></p>
+<script>location.replace('/apps/browse/');</script>
 `;
 
 const run = (cmd, args) => {

@@ -67,13 +67,10 @@
  */
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { LIBRARIES } from '../apps/shared/libraries.js';
 
 /** Directory name under examples/workouts/ -> the org `users` row's fixed id. */
-const ORG_IDS = {
-  crossfit: 'org0crossfit001',
-  hyrox: 'org0hyrox000001',
-  tabata: 'org0tabata00001',
-};
+const ORG_IDS = Object.fromEntries(LIBRARIES.map((l) => [l.handle, l.id]));
 
 const LIB_DIR = 'examples/workouts';
 const CMP_FIELDS = ['title', 'source', 'visibility', 'owner'];

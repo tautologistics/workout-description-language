@@ -14,6 +14,7 @@ packages/core/src/grammar/vendor/  ohm-js 17.5.0, checked in. Imported by path, 
 packages/core/node.ts  the Node host: reads the data files and hands them to src/.
 packages/core/node/    the parts that genuinely need a filesystem.
 packages/core/bin/     the `wdl` CLI.
+apps/browse/           find a workout: the public library, no account needed. `/` lands here.
 apps/builder/          write a workout: palette, outline, text, live goal feedback.
 apps/display/          the board: a workout as written, with a marker for where you are,
                        and the result it writes down when the session ends.
@@ -44,6 +45,7 @@ spec/                  spec-0.1.md (the format), goals-0.1.md (the rules),
 docs/syntax-gaps/      inbox of syntax-gap reports: workouts WDL cannot yet say cleanly.
 docs/context/          this directory: the project's memory. Start at README.md.
 docs/                  product_vision_and_roadmap.md, prior art, design notes.
+                       browse_page_plan.md and browse_page_mockup.html: the browse page, stage by stage.
 deploy/                hosting the public instance: the PocketBase process unit (user
                        systemd — pocketbase.user.service — plus a system unit and a
                        cron keepalive as alternatives), the workouts collection as a

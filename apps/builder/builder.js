@@ -47,6 +47,7 @@ import {
 } from '../shared/pocketbase.js';
 import { createMovementEditor, movementRecordToEntry, movementEntryToRecord } from '../shared/movement-editor.js';
 import { equipmentVocab, patternVocab } from '../shared/vocab.js';
+import { LIBRARIES } from '../shared/libraries.js';
 import * as sets from '../shared/sets.js';
 import * as fragments from '../shared/set-fragments.js';
 import * as goalsStore from '../shared/goals-store.js';
@@ -3630,15 +3631,7 @@ function renderSearchResults() {
 // pure sugar over the search box above: it types `<handle>:` into the field and
 // lets the normal debounced `searchWorkouts` path run (the filter matches a
 // `wdlId~` substring, so `crossfit:` returns exactly that namespace). No
-// separate `listOrgWorkouts` fetch. The accounts ship as a constant rather than
-// being discovered — the real PocketBase `users` list rule
-// (`id = @request.auth.id`) resolves an org row for nobody, and the handles
-// never change.
-const ORG_ACCOUNTS = [
-  { handle: 'crossfit', label: 'CrossFit' },
-  { handle: 'hyrox', label: 'Hyrox' },
-  { handle: 'tabata', label: 'Tabata' },
-];
+// separate `listOrgWorkouts` fetch.
 
 /** True when the live query is exactly `<handle>:` — the chip's lit state. */
 const libraryChipActive = (handle) =>
@@ -3655,7 +3648,7 @@ function renderLibrariesRow() {
   label.className = 'examples-label';
   label.textContent = 'Libraries';
   row.append(label);
-  for (const org of ORG_ACCOUNTS) {
+  for (const org of LIBRARIES) {
     const chip = document.createElement('button');
     chip.type = 'button';
     chip.className = 'mine-chip';

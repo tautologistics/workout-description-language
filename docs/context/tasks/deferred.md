@@ -86,6 +86,9 @@ ready to start, with what it touches, is in [current.md](current.md).
   below). PocketBase can filter on indexed columns, so some of this wants
   derived columns on the `workouts` collection (score kind, duration, a movement
   id list, an equipment id list) written at save time.
+  *Taken up 2026-12-26 by stages 2 and 3 of
+  [../../browse_page_plan.md](../../browse_page_plan.md), which measured what
+  today's library can and can't be filtered by. Duration isn't in it.*
 
 - **The movement-palette browse UX — a full review, not a grouping patch.**
   *Captured 2026-09-02 (Chris).* The palette's core list is one flat

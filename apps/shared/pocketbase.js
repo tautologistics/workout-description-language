@@ -48,6 +48,7 @@
 
 import { validateHandle, randomHandle } from './handle.js';
 import { cleanList } from './set-fragments.js';
+import { LIBRARIES } from './libraries.js';
 
 const API = '/api';
 const USERS = '/collections/users';
@@ -696,6 +697,33 @@ export async function searchWorkouts(q, { page = 1 } = {}) {
   });
   const data = await call(`${RECORDS}?${search}`, { auth: !!authToken() });
   return data.items ?? [];
+}
+
+/** Rows a page of the library holds. Past one page, `listLibrary` asks again. */
+const LIBRARY_PER_PAGE = 200;
+
+/**
+ * Every public workout the curated library accounts own: what the browse page
+ * shows. Asked for as a guest whoever is signed in, since it is the same list for
+ * everyone and a stale token shouldn't come between a visitor and it. Filtering
+ * on the owner is what keeps other people's public workouts off that page until
+ * there is a way to approve them (docs/browse_page_plan.md, stage 4).
+ */
+export async function listLibrary() {
+  const owners = LIBRARIES.map((l) => `owner="${l.id}"`).join(' || ');
+  const rows = [];
+  for (let page = 1; ; page++) {
+    const search = new URLSearchParams({
+      filter: liveOnly(`visibility="public" && (${owners})`),
+      fields: 'id,owner,wdlId,title,source',
+      sort: 'title,id',
+      page: String(page),
+      perPage: String(LIBRARY_PER_PAGE),
+    });
+    const { items = [] } = await call(`${RECORDS}?${search}`, { auth: false });
+    rows.push(...items);
+    if (items.length < LIBRARY_PER_PAGE) return rows;
+  }
 }
 
 /**
