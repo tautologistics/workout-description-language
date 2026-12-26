@@ -483,8 +483,8 @@ detail — the MIME finding (`.ohm`/`.wdlg` land as `text/plain`, and are
   the fallback and aligned restore steps. **Installed, running, and pulled
   off-box as of 2026-09-02** — cron wrote `~/pb/pb_backups/data-2026-09-02.db`
   at 03:17 UTC (`backup.log` clean) and `make backups:pull` copied both
-  snapshots into `db-backups/`, verified. *Since 2026-12-26* a nightly copy to S3 is
-  built but not switched on: task BK1, `deploy/README.md` §9 "Copy to S3".
+  snapshots into `db-backups/`, verified. *Since 2026-12-26* a nightly copy to
+  Wasabi and Backblaze B2 is built but not switched on: task BK1, `deploy/README.md` §9.
 - **Config templates** committed under `deploy/`; secrets are gitignored.
 - No new local commands. The apps' test/build/serve commands above are
   unchanged; a production static deploy is item 19's `deploy/` script.

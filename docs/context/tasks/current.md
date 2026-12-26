@@ -39,8 +39,8 @@ Need a design pass or a decision first:
 
 Chris's own, not session work:
 
-- **BK1: automated backups to S3.** The script, its tests and the setup steps are
-  ready. Switching it on is Chris's: see "BK1" below.
+- **BK1: automated backups to Wasabi and Backblaze B2.** The script, its tests and the
+  setup steps are ready. Switching it on is Chris's: see "BK1" below.
 - **SEC-5** — the DreamHost ticket for port 8090.
 - **The laterality curation sweep.**
 - **Near-duplicate barbell-row records** — a curation call.
@@ -255,23 +255,24 @@ Today there is one formatter and it is all-or-nothing: `wdl fmt` and the builder
 
 Design questions to settle first: levels vs. individual classes vs. both (presets over classes); the CLI shape (`--level basic|strict`, or `--only` / `--skip <class>`); where the builder exposes the choice (a split button or menu on Canonicalise, remembered per viewer); whether a light pass can be a text-level pass over source lines rather than a regenerate from the AST, which is what lets comments and blank lines survive (DEC-005: "the text is the document … canonicalising is a button, never a side effect"); and making sure no level ever changes what a workout *means* (W1 is the cautionary case).
 
-## BK1: automated backups to S3
+## BK1: automated backups to S3 storage, at Wasabi and Backblaze B2
 
-Asked for by Chris, 2026-12-26. Each night's database snapshot should reach S3 with
-nobody running a command. Until this is on, a copy leaves the VPS only when someone
-runs `make backups:pull`.
+Asked for by Chris, 2026-12-26, who then chose the two services. Each night's database
+snapshot should reach both with nobody running a command. Until this is on, a copy
+leaves the VPS only when someone runs `make backups:pull`.
 
 - **Ready:** `deploy/pocketbase/backup-to-s3.mjs`, its tests in `make test:deploy`,
-  `make backups:check`, the cron line in `crontab.fragment`
-  ([DEC-046](../topics/settled-decisions.md#dec-046-the-vps-pushes-each-nights-snapshot-to-s3-with-a-key-that-can-only-add)).
-- **Chris's, in order:** the choices, then the seven setup steps, in
-  [../../../deploy/README.md](../../../deploy/README.md) §9 "Copy to S3". They touch
-  his AWS account, the VPS and its crontab, so a session does none of them.
-- **Done when** a night's upload arrived by itself, the monitor shows it, and
-  `make backups:check` passed on a copy downloaded from S3. Then move this to
+  `make backups:check`, the two cron lines in `crontab.fragment`
+  ([DEC-046](../topics/settled-decisions.md#dec-046-the-vps-pushes-each-nights-snapshot-to-wasabi-and-backblaze-b2-with-keys-that-can-only-add)).
+- **Chris's, in order:** the choices still open, then the eight setup steps, in
+  [../../../deploy/README.md](../../../deploy/README.md) §9 "Copy to Wasabi and Backblaze
+  B2". They touch his storage accounts, the VPS and its crontab, so a session does none
+  of them.
+- **Done when** a night's upload arrived at both by itself, both monitors show it, and
+  `make backups:check` passed on a copy downloaded from each. Then move this to
   `completed.md`, correct the "not switched on" lines (`deploy/README.md` §9,
   DEC-046, `what-exists.md`, `running-it.md`), and record which choices he made, but
-  not the bucket's name.
+  not the buckets' names.
 
 ## Syntax gaps raised from real workouts
 

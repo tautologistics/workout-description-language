@@ -2674,32 +2674,49 @@ is queued as C1 (tasks/current.md).
 - **Where it is tested.** `listing.test.ts` runs the apps' client against the mock
   `/api`, which applies the same two rules.
 
-### DEC-046 The VPS pushes each night's snapshot to S3, with a key that can only add
-*Status: built 2026-12-26, not switched on. Chris asked for automated backups to S3; how it works is a session's proposal, and the bucket, region, account, retention, cost and monitor are his to choose (`deploy/README.md` §9).*
+### DEC-046 The VPS pushes each night's snapshot to Wasabi and Backblaze B2, with keys that can only add
+*Status: built 2026-12-26, not switched on. Chris asked for automated backups to S3 and then chose Wasabi and Backblaze B2 as the targets, which is read as both, every night. How it works is a session's proposal, and the choices still open are his (`deploy/README.md` §9).*
 
 - **What changed since "a pull, not a push" (M6).** Its reasons were a keypair minted
-  on the VPS and a laptop that must be awake to receive. S3 is always up, and the key
-  can be limited until it is not worth stealing. `make backups:pull` stays as the copy
-  that does not depend on AWS.
-- **The key can add and nothing else.** Anyone who can push to `main` runs code as the
-  VPS user (DEC-044), so assume the key can leak. With `s3:PutObject` alone, plus
-  versioning, it cannot read, list or erase. That is why the script never lists,
-  prunes or reads back: S3's checksum on the upload is the confirmation, and a
-  lifecycle rule does the expiring.
-- **Silence is the alarm.** The script calls a URL only after a confirmed upload. An
-  error mail from the VPS cannot report a lost crontab or a dead VPS, and a scheduled
-  GitHub Action would need a key that can read the bucket.
+  on the VPS and a laptop that must be awake to receive. These services are always up,
+  and their keys can be limited until they are not worth stealing. `make backups:pull`
+  stays as the copy that depends on neither.
+- **One run, one service.** A target is a settings file, and each has its own cron line
+  and monitor. One script that looped over both would need rules for a half success; two
+  runs cannot have one. A third service is a third file and line.
+- **The keys can add, not read, list or permanently delete.** Anyone who can push to
+  `main` runs code as the VPS user (DEC-044), so assume a key can leak. On Wasabi that
+  is a policy with `s3:PutObject` alone. On B2 it is `writeFiles` alone, which also
+  covers hiding a file by name. An overwritten or hidden snapshot stays for 90 days as
+  an old version.
+- **The proof is the ETag, compared here.** The first draft relied on
+  `x-amz-checksum-sha256`, which AWS verifies. Backblaze's documentation does not mention
+  that header, and Wasabi's describes a check only in its console. So the script compares
+  the ETag in the answer with its own MD5: for an upload in one piece it is the MD5 of
+  what was stored. Wasabi documents that. Backblaze's documentation shows such values
+  without saying so, and one outside project
+  [measured it](https://github.com/axpdev-lab/aeroftp/pull/722), encryption included. If
+  it were wrong, the first run by hand would fail loudly.
+- **Silence is the alarm.** A run calls its URL only after a confirmed upload. An error
+  mail from the VPS cannot report a lost crontab or a dead VPS, and a scheduled GitHub
+  Action would need keys that can read the buckets.
 - **What is uploaded is what was checked.** The same bytes are opened, put through
   SQLite's integrity check and counted. An empty `users`, `workouts` or `movements`
   is a failure, because a wiped database is a perfectly valid file.
+- **Tonight's file, by name and by age.** It must carry today's UTC date and be less than
+  an hour old. The name alone is not enough, since one taken by hand in the evening can
+  carry the same date. What is left: one taken by hand in the half hour before 03:17 UTC
+  hides a failure of that night's line until the next night.
 - **Node and no package.** Whether the VPS has an S3 tool is unknown, and it has no
   root. Node 22 is there for the deploy, and its own crypto, `fetch` and SQLite are
   enough. The signature is tested against the example in the AWS documentation.
-- **Not PocketBase's own backups to S3.** They would keep the key inside the database,
-  and so inside every snapshot, need a key that can delete to prune old copies, and
-  tell nobody when they stop.
+- **Not PocketBase's own backups to S3.** They take one target, would keep its key inside
+  the database and so inside every snapshot, need a key that can delete to prune old
+  copies, and tell nobody when they stop.
+- **Cost.** Wasabi bills at least 1 TB, $7.99 a month, for 0.25 GB. B2 is free up to
+  10 GB. Prices of 2026-12-26.
 - **A trap found by running the crontab line itself in the tests.** The script asked
   "am I the program?" by comparing paths. Behind a symlink the answer was no, and the
   nightly run did nothing and exited 0. It compares real paths now.
-- **Not covered:** a failed night is not sent later (the VPS keeps it for 30 days), and
-  no copy from S3 has been started under a real PocketBase yet.
+- **Not covered:** a failed night is not sent later (the VPS keeps it for 30 days). Not
+  tried: the real services, and starting a real PocketBase on a copy that came back.

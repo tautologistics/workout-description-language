@@ -52,7 +52,7 @@ convenience backup, mode `600`) in `deploy/pocketbase/pocketbase.env` on the box
 | `pocketbase/run-pocketbase.sh` + `crontab.fragment` | cron keepalive (fallback for a host with neither root nor user-linger) **+ the nightly SQLite backup line (task M6) — wanted on every box, systemd or not**|
 | `pocketbase/pb_migrations/` | collection schema migrations (`workouts`, `users.admin`, `movements`), auto-applied on start ([README](pocketbase/pb_migrations/README.md)) |
 | `pocketbase/env.example` | secret-file template |
-| `pocketbase/backup-to-s3.mjs` | copies the nightly snapshot to S3, and checks a copy before a restore (§9); its tests run with `make test:deploy` |
+| `pocketbase/backup-to-s3.mjs` | copies the nightly snapshot to Wasabi or Backblaze B2, and checks a copy before a restore (§9); its tests run with `make test:deploy` |
 | `nginx/wdl.conf` | a hand-managed nginx vhost — **not used on DreamHost** (panel does it); kept for a self-managed host |
 | `../scripts/deploy-web.mjs` | builds + stages the static builder/board, checks it loads, and rsyncs it into `pb_public/` (item 19) |
 | `dreamhost/deploy.sh` | publishes `origin/main` on the VPS; run by the GitHub Action (§11) |
@@ -533,9 +533,9 @@ No `--delete`: the local copy accumulates history past the VPS's 30-day prune.
 A **pull** is chosen over a VPS **push cron** deliberately — a push would need an
 outbound keypair minted on the managed box and Chris's laptop reachable at backup
 time; a pull reuses the credential direction that already works for `make deploy`.
-*Since 2026-12-26 there is also a push, to S3 (below).* Neither reason holds there:
-S3 is always up, and the key it needs can only add files. The pull stays, as a
-second copy that does not depend on AWS.
+*Since 2026-12-26 there is also a push, to Wasabi and Backblaze B2 (below).* Neither
+reason holds there: they are always up, and the keys they need can only add files. The
+pull stays, as a copy that depends on neither.
 For a hands-off copy, add a line to Chris's *own* crontab (not the fragment,
 which is the VPS's):
 
@@ -571,126 +571,177 @@ ls -la ~/pb/pb_backups/            # the dated .db is there
 — and run the off-box `rsync` from Chris's machine once, confirming the file
 lands. Same "still to do on deploy" caveat M1/M2/M3 carry.
 
-### Copy to S3 (task BK1, [DEC-046](../docs/context/topics/settled-decisions.md#dec-046-the-vps-pushes-each-nights-snapshot-to-s3-with-a-key-that-can-only-add))
+### Copy to Wasabi and Backblaze B2 (task BK1, [DEC-046](../docs/context/topics/settled-decisions.md#dec-046-the-vps-pushes-each-nights-snapshot-to-wasabi-and-backblaze-b2-with-keys-that-can-only-add))
 
-Half an hour after the snapshot, a second cron line runs
-[`pocketbase/backup-to-s3.mjs`](pocketbase/backup-to-s3.mjs) on the VPS. It takes
-the newest snapshot, checks that it is tonight's, passes SQLite's integrity check
-and still has users, workouts and movements, and puts it in S3 as
-`snapshots/data-YYYY-MM-DD.db`. It needs only the Node that §11 step 1 installs. The
-03:17 snapshot line does not change, and neither does `make backups:pull`.
+Half an hour after the snapshot, two more cron lines run
+[`pocketbase/backup-to-s3.mjs`](pocketbase/backup-to-s3.mjs) on the VPS, one for each
+service. A run checks that the snapshot is tonight's, passes SQLite's integrity check
+and still has users, workouts and movements, then uploads it as
+`snapshots/data-YYYY-MM-DD.db`. Each run knows one service, so one that is down cannot
+stop or hide the other. It needs only the Node that §11 step 1 installs. The 03:17
+snapshot line does not change, and neither does `make backups:pull`.
 
-**Status: built and tested, not switched on.** Merging it changes nothing on the
-VPS: it does nothing until the setup below is done.
+**Status: built and tested against stand-ins, not switched on.** Merging it changes
+nothing on the VPS: it does nothing until the setup below is done.
 
 **Treat a snapshot like a password.** It holds every account's email address, the
 superuser's password hash, the Google client secret and the keys that sign logins.
 
-- **The bucket** is private and holds nothing else. S3 encrypts what it stores.
-- **The key on the VPS can only add.** It cannot read, list or delete, so someone who
-  takes over the VPS can neither read the history from S3 nor delete it. If they
-  overwrite a snapshot, versioning keeps the old copy for 90 days.
-- **S3 does the expiring**, not the script, so the key needs no right to delete.
+- **The buckets** are private and hold nothing else.
+- **The keys on the VPS can add files.** They cannot read, list or permanently delete.
+  What they can still do is overwrite a snapshot, and on B2 hide one. Both services
+  then keep the old copy for 90 days, so that is how long there is to notice.
+- **The services do the expiring**, not the script, so no key needs a right to delete.
 
-**How you find out that it stopped.** The script calls a private web address after
-S3 has confirmed the upload, and at no other time. A monitoring service expects
-that call every night and emails you when it does not come. That covers a refused
-upload, a missing or damaged snapshot, a lost crontab and a dead VPS. An email sent
-by the VPS could not report the last two.
+**How you find out that one stopped.** A run calls its own private web address after its
+service has confirmed the upload, and at no other time. A monitoring service expects
+each call every night, and emails you the name of the one that did not come. That covers
+a refused upload, a missing or damaged snapshot, a lost crontab and a dead VPS. An email
+sent by the VPS could not report the last two.
+
+#### What it costs
+
+Prices read on 2026-12-26. The database was 508 KB in September 2026, so a year of
+nights is about 0.25 GB.
+
+| Service | Price | This database |
+|---|---|---|
+| [Wasabi](https://wasabi.com/pricing/faq) | $7.99 per TB a month, and never less than 1 TB | **$7.99 a month**, about $96 a year. Next to nothing extra if the account already stores 1 TB or more |
+| [Backblaze B2](https://www.backblaze.com/cloud-storage/pricing) | $6.95 per TB a month, the first 10 GB free, no minimum | **$0** |
+
+Wasabi also bills every file for at least 90 days. Files here stay longer than that.
 
 #### Your choices
 
+Chris chose the two services on 2026-12-26. These are still open:
+
 | Choice | Recommendation | Why |
 |---|---|---|
-| AWS account | One you already have, with a new bucket and a new IAM user | Nothing else can reach the snapshots, and removing them later touches nothing else |
-| Region | The one you use most, otherwise `us-east-1` | Any region is away from the VPS, which is the point |
-| Bucket name | Anything without a dot. Keep it out of this repo | A dot breaks HTTPS to the bucket |
-| Kept for | 365 days, then 90 more as a hidden old version | Damage can take months to be noticed, and a year is about 0.25 GB at the size the database had in September 2026 (508 KB) |
-| Cost | Accept it: pennies a month at that size | Check the [S3 price list](https://aws.amazon.com/s3/pricing/) for your region |
+| Accounts | Ones you already have, with a new bucket and key in each | Nothing else can reach the snapshots |
+| Regions | Any | Both are away from the VPS, which is the point. A B2 account has one region, set when it was made |
+| Bucket names | Keep them out of this repo | It is public |
+| Kept for | 365 days, then 90 more as a hidden old version | Damage can take months to be noticed, and at this size a year costs no more than a month |
 | Monitoring | [healthchecks.io](https://healthchecks.io/pricing), free for up to 20 jobs | Any service that alerts on a missing call works. Without one, a silent stop stays silent |
-| Your own encryption on top | No | It protects against someone inside your AWS account, but a lost key makes every backup useless |
+| Your own encryption on top | No | It protects against someone inside your storage accounts, but a lost key makes every backup useless |
 
 #### Setup (Chris, once)
 
-`<alias>` is the WEX entry in `~/.ssh/config`. The script reaches the VPS when this
-is merged, through the `~/wdl` checkout that §11 keeps up to date.
+`<alias>` is the WEX entry in `~/.ssh/config`. The script reaches the VPS when this is
+merged, through the `~/wdl` checkout that §11 keeps up to date. The two services do not
+depend on each other, so either can be set up alone.
 
-1. **Make the bucket.** Sign in to AWS and open CloudShell, the terminal in the
-   console, which has the `aws` command ready. Set the first two lines, then run it
-   all:
+1. **Wasabi: make the bucket.** In the [Wasabi console](https://console.wasabisys.com),
+   create a bucket and turn on **Bucket Versioning** under Set Properties. Then, in the
+   bucket's settings, open **Lifecycle** and create a rule for the prefix `snapshots/`:
+   - **Expire current version of objects:** 365 days.
+   - **Permanently delete noncurrent versions of objects:** 90 days.
+
+2. **Wasabi: make the key.** Under **Policies**, create a policy from this, with your
+   bucket's name in it:
+
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [{
+       "Effect": "Allow",
+       "Action": "s3:PutObject",
+       "Resource": "arn:aws:s3:::<bucket>/snapshots/*"
+     }]
+   }
+   ```
+
+   Under **Users**, create the user `wex-backup` with programmatic access only, and
+   attach that policy and nothing else. It shows the access key and the secret once.
+
+3. **Backblaze: make the bucket and the key.** Use its command-line tool, because the
+   website does not say exactly what its "Write Only" key may do. `account authorize`
+   asks for the master key, from **Application Keys** on the website. The last-but-one
+   line prints the new key id and key once, and the last one takes the master key off
+   your computer again:
 
    ```sh
+   brew install b2-tools
    BUCKET=<bucket>
-   REGION=us-east-1
-   aws s3 mb "s3://$BUCKET" --region "$REGION"
-   aws s3api put-public-access-block --bucket "$BUCKET" --public-access-block-configuration \
-     BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
-   aws s3api put-bucket-versioning --bucket "$BUCKET" --versioning-configuration Status=Enabled
-   aws s3api put-bucket-lifecycle-configuration --bucket "$BUCKET" --lifecycle-configuration '{"Rules": [{
-     "ID": "expire-snapshots", "Status": "Enabled", "Filter": {"Prefix": "snapshots/"},
-     "Expiration": {"Days": 365}, "NoncurrentVersionExpiration": {"NoncurrentDays": 90}}]}'
+   b2 account authorize
+   b2 bucket create --lifecycle-rule '{"fileNamePrefix": "snapshots/", "daysFromUploadingToHiding": 365, "daysFromHidingToDeleting": 90}' "$BUCKET" allPrivate
+   b2 key create --bucket "$BUCKET" --name-prefix snapshots/ wex-backup writeFiles
+   b2 account clear
    ```
 
-2. **Make the key, in the same window.** The last command prints the key id and the
-   secret, once:
+4. **Make two monitors.** In healthchecks.io, add a check named `WEX backup: Wasabi` with
+   the cron schedule `47 3 * * *`, and one named `WEX backup: Backblaze` with
+   `52 3 * * *`. Give both the time zone UTC and a grace time of one hour. Each has its
+   own ping URL.
+
+5. **Put the settings on the VPS,** one file for each service. This opens new files that
+   only your account can read:
 
    ```sh
-   aws iam create-user --user-name wex-backup
-   aws iam put-user-policy --user-name wex-backup --policy-name add-snapshots --policy-document '{
-     "Version": "2012-10-17", "Statement": [{"Effect": "Allow", "Action": "s3:PutObject",
-     "Resource": "arn:aws:s3:::'"$BUCKET"'/snapshots/*"}]}'
-   aws iam create-access-key --user-name wex-backup --query 'AccessKey.[AccessKeyId,SecretAccessKey]' --output text
+   ssh -t <alias> 'umask 077; nano ~/pb/backup-wasabi.env'
+   ssh -t <alias> 'umask 077; nano ~/pb/backup-b2.env'
    ```
 
-3. **Make the monitor.** In healthchecks.io, add a check with the cron schedule
-   `47 3 * * *`, time zone UTC and a grace time of one hour. Copy its ping URL.
-
-4. **Put the settings on the VPS.** This opens a new file that only your account can
-   read:
-
-   ```sh
-   ssh -t <alias> 'umask 077; nano ~/pb/backup-s3.env'
-   ```
+   `backup-wasabi.env`, for a bucket in `us-east-1`:
 
    ```
+   S3_ENDPOINT=https://s3.us-east-1.wasabisys.com
+   S3_REGION=us-east-1
    S3_BUCKET=<bucket>
-   AWS_REGION=us-east-1
-   AWS_ACCESS_KEY_ID=<key id>
-   AWS_SECRET_ACCESS_KEY=<secret>
-   PING_URL=<ping URL>
+   S3_KEY_ID=<access key>
+   S3_SECRET=<secret key>
+   PING_URL=<the Wasabi check's ping URL>
    ```
 
-5. **Run it once by hand.** The first line takes a fresh snapshot:
+   `backup-b2.env`. The bucket's page on the website shows its endpoint, and the region
+   is the middle part of it:
+
+   ```
+   S3_ENDPOINT=https://s3.us-west-004.backblazeb2.com
+   S3_REGION=us-west-004
+   S3_BUCKET=<bucket>
+   S3_KEY_ID=<key id>
+   S3_SECRET=<key>
+   PING_URL=<the Backblaze check's ping URL>
+   ```
+
+6. **Run both once by hand.** The first line takes a fresh snapshot, because a run
+   refuses one that is more than an hour old:
 
    ```sh
    ssh <alias> 'sqlite3 ~/pb/pb_data/data.db ".backup $HOME/pb/pb_backups/data-$(date -u +%F).db"'
-   ssh <alias> '~/.local/node/bin/node --env-file=$HOME/pb/backup-s3.env ~/wdl/deploy/pocketbase/backup-to-s3.mjs'
+   ssh <alias> 'for s in wasabi b2; do ~/.local/node/bin/node --env-file=$HOME/pb/backup-$s.env ~/wdl/deploy/pocketbase/backup-to-s3.mjs; done'
    ```
 
-   It should print `uploaded data-…` with the row counts, and the monitor should show
-   a call.
+   It should print one `uploaded data-…` line for each service, with the row counts, and
+   both monitors should show a call.
 
-6. **Check that the copy can be restored.** In the S3 console, download that file into
-   `db-backups/`, then:
+7. **Check that both copies can be restored.** Download the file from each website, then
+   run this on each:
 
    ```sh
-   make backups:check
+   make backups:check FILE=<path>
    ```
 
-   It should print `fit to restore` with the same counts as step 5.
+   It should print `fit to restore` with the same counts as step 6.
 
-7. **Switch it on.** `ssh -t <alias> crontab -e`, and add the last line of
-   [`pocketbase/crontab.fragment`](pocketbase/crontab.fragment). The next
-   morning the monitor should show a second call.
+8. **Switch it on.** `ssh -t <alias> crontab -e`, and add the last two lines of
+   [`pocketbase/crontab.fragment`](pocketbase/crontab.fragment). The next morning both
+   monitors should show a second call.
 
-#### When the monitor emails you
+#### When a monitor emails you
 
-`ssh <alias> 'tail -5 ~/pb/pb_backups/s3.log ~/pb/pb_backups/backup.log'` says why.
+`ssh <alias> 'tail -5 ~/pb/pb_backups/s3.log ~/pb/pb_backups/backup.log'` says why. Each
+line of `s3.log` names its service.
 
-- **`403 AccessDenied` or `InvalidAccessKeyId`:** the key or its policy. Repeat step 2,
-  from `put-user-policy` on, and step 4.
-- **`301`, or a message about the region:** `AWS_REGION` is not the bucket's.
-- **`last night's was not written`:** the 03:17 line failed, and `backup.log` says why.
+- **`403`:** the key, or what it is allowed to do. Make a new one (step 2 or 3) and put
+  it in that service's settings file.
+- **`301`, or a message about the region:** `S3_ENDPOINT` or `S3_REGION` is not the
+  bucket's.
+- **`the upload is not confirmed`:** the service said yes, but to other bytes than were
+  sent. If it happens on the first run by hand, that service may not answer with an MD5,
+  and the script needs a change. Later, run it again by hand.
+- **`the snapshot was not written`:** the 03:17 line failed, and `backup.log` says why.
+  Both monitors report this one.
 - **`the table … is empty`:** look at the site before anything else. Data may be gone,
   and yesterday's snapshot is the one to keep.
 - **No new line at all:** cron did not run it. Check `crontab -l`.
@@ -699,9 +750,9 @@ A night that failed is not sent later. Its snapshot stays on the VPS for 30 days
 
 ### Restore
 
-A snapshot from S3 is the same file: download it in the S3 console, run
-`make backups:check FILE=<path>`, and copy it to `~/pb/pb_backups/` first. If the
-name is there but the file is wrong, turn on **Show versions** for the older copy.
+A snapshot from Wasabi or Backblaze is the same file: download it from their website,
+run `make backups:check FILE=<path>`, and copy it to `~/pb/pb_backups/` first. If the
+name is there but the file is wrong, look at the file's older versions there.
 
 ```sh
 systemctl --user stop pocketbase

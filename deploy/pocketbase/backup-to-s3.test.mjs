@@ -1,10 +1,10 @@
 /**
- * backup-to-s3.mjs against a pretend S3 and a pretend home directory.
+ * backup-to-s3.mjs against two pretend S3 services and a pretend home directory.
  *
  *   node --test deploy/pocketbase/backup-to-s3.test.mjs      (make test:deploy)
  *
- * The nightly run is the line in crontab.fragment itself, so the line people paste
- * is the line that is tested.
+ * The nightly runs are the lines in crontab.fragment themselves, so the lines people
+ * paste are the lines that are tested.
  */
 import { test, before, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -19,22 +19,30 @@ import { sign } from './backup-to-s3.mjs';
 
 const REPO = join(import.meta.dirname, '../..');
 const SECRET = 'not-a-real-secret';
+const NIGHT = 24 * 60;
 const home = mkdtempSync(join(tmpdir(), 'wex-s3-'));
 const backups = join(home, 'pb/pb_backups');
 const logFile = join(backups, 's3.log');
-const line = readFileSync(join(REPO, 'deploy/pocketbase/crontab.fragment'), 'utf8').split('\n').find((text) => /^\d.*backup-to-s3/.test(text));
+const lines = readFileSync(join(REPO, 'deploy/pocketbase/crontab.fragment'), 'utf8').split('\n').filter((text) => /^\d.*backup-to-s3/.test(text));
 
-let requests; // every request that reached the pretend S3 or the pretend watcher
-let answers; // statuses to give next; 200 once it is empty
-let base;
-const server = createServer(async (req, res) => {
-  const body = Buffer.concat(await req.toArray());
-  requests.push({ method: req.method, url: req.url, headers: req.headers, body });
-  res.statusCode = answers.shift() ?? 200;
-  res.end(res.statusCode === 200 ? '' : `<Error><Code>AccessDenied</Code><Message>No.</Message><AWSAccessKeyId>AKIDTEST</AWSAccessKeyId></Error>`);
-});
+/** Each service is a server of its own: what reached it, and what it will answer next. */
+const services = {};
+async function start(name) {
+  const service = services[name] = { requests: [], answers: [], damage: false };
+  service.server = createServer(async (req, res) => {
+    const body = Buffer.concat(await req.toArray());
+    service.requests.push({ method: req.method, url: req.url, headers: req.headers, body });
+    res.statusCode = service.answers.shift() ?? 200;
+    if (res.statusCode !== 200) return res.end('<Error><Code>AccessDenied</Code><Message>No.</Message><AWSAccessKeyId>AKIDTEST</AWSAccessKeyId></Error>');
+    return res.setHeader('etag', `"${createHash('md5').update(service.damage ? body.subarray(1) : body).digest('hex')}"`).end();
+  });
+  await new Promise((up) => service.server.listen(0, '127.0.0.1', up));
+  service.host = `127.0.0.1:${service.server.address().port}`;
+}
+const heard = (name) => services[name].requests.map(({ method, url }) => `${method} ${url}`);
 
-function snapshot(name, { workouts = 2, hoursOld = 0.5 } = {}) {
+const today = () => `data-${new Date().toISOString().slice(0, 10)}.db`;
+function snapshot(name = today(), { workouts = 2, minutesOld = 30 } = {}) {
   const path = join(backups, name);
   const db = new DatabaseSync(path);
   db.exec('PRAGMA journal_mode = WAL'); // as PocketBase's is, and .backup copies the setting
@@ -43,7 +51,7 @@ function snapshot(name, { workouts = 2, hoursOld = 0.5 } = {}) {
     for (let row = 0; row < rows; row += 1) db.exec(`INSERT INTO ${table} (body) VALUES ('${'x'.repeat(3000)}')`);
   }
   db.close();
-  const at = Date.now() / 1000 - hoursOld * 3600;
+  const at = Date.now() / 1000 - minutesOld * 60;
   utimesSync(path, at, at);
   return path;
 }
@@ -54,30 +62,37 @@ const run = (command, args) => new Promise((done) => {
   for (const stream of [child.stdout, child.stderr]) stream.on('data', (chunk) => { out += chunk; });
   child.on('close', (status) => done({ status, out }));
 });
-/** Run the crontab line the way cron does. */
+/** Run the crontab lines the way cron does, one after the other. */
 async function nightly() {
-  const { status, out } = await run('/bin/sh', ['-c', line.split(' ').slice(5).join(' ').replaceAll('\\%', '%')]);
-  assert.equal(out, '', 'everything goes to the log');
-  return { status, log: readFileSync(logFile, 'utf8') };
+  const statuses = [];
+  for (const line of lines) {
+    const { status, out } = await run('/bin/sh', ['-c', line.split(' ').slice(5).join(' ')]);
+    assert.equal(out, '', 'everything goes to the log');
+    statuses.push(status);
+  }
+  return { statuses, log: readFileSync(logFile, 'utf8') };
 }
-const configure = (extra = '') => writeFileSync(join(home, 'pb/backup-s3.env'),
-  `S3_BUCKET=wex\nAWS_REGION=us-east-1\nAWS_ACCESS_KEY_ID=AKIDTEST\nAWS_SECRET_ACCESS_KEY=${SECRET}\nPING_URL=${base}/ping\nS3_ENDPOINT=${base}\nRETRY_MS=1\n${extra}`);
+const configure = (name, extra = '') => writeFileSync(join(home, `pb/backup-${name}.env`),
+  `S3_ENDPOINT=http://${services[name].host}\nS3_REGION=test-1\nS3_BUCKET=${name}-bucket\nS3_KEY_ID=AKIDTEST\nS3_SECRET=${SECRET}\nPING_URL=http://${services[name].host}/ping\nRETRY_MS=1\n${extra}`);
 
 before(async () => {
   mkdirSync(join(home, '.local/node/bin'), { recursive: true });
   symlinkSync(process.execPath, join(home, '.local/node/bin/node'));
   symlinkSync(REPO, join(home, 'wdl'));
-  await new Promise((up) => server.listen(0, '127.0.0.1', up));
-  base = `http://127.0.0.1:${server.address().port}`;
+  await Promise.all([start('wasabi'), start('b2')]);
 });
 beforeEach(() => {
   rmSync(join(home, 'pb'), { recursive: true, force: true });
   mkdirSync(backups, { recursive: true });
-  configure();
-  requests = [];
-  answers = [];
+  for (const [name, service] of Object.entries(services)) {
+    configure(name);
+    Object.assign(service, { requests: [], answers: [], damage: false });
+  }
 });
-after(() => { server.close(); server.closeAllConnections(); rmSync(home, { recursive: true, force: true }); });
+after(() => {
+  for (const { server } of Object.values(services)) { server.close(); server.closeAllConnections(); }
+  rmSync(home, { recursive: true, force: true });
+});
 
 test('the signature is the one in the AWS documentation for the same request', () => {
   const { authorization } = sign({
@@ -89,57 +104,73 @@ test('the signature is the one in the AWS documentation for the same request', (
   assert.match(authorization, /Signature=98ad721746da40c64f1a55b78f14c238d841ea1380cd77a1b5971af0ece108bd$/);
 });
 
-test('the newest snapshot is uploaded, then the watcher is told, and the copy is fit to restore', async () => {
-  snapshot('data-2026-12-25.db', { hoursOld: 24.5 });
-  const path = snapshot('data-2026-12-26.db');
-  const { status, log } = await nightly();
-  assert.equal(status, 0, log);
-  assert.match(log, /^\S+Z uploaded data-2026-12-26\.db: \d+ KB, 3 users, 2 workouts, 9 movements\n$/);
-  assert.deepEqual(requests.map(({ method, url }) => `${method} ${url}`), ['PUT /wex/snapshots/data-2026-12-26.db', 'GET /ping']);
-  const [{ body, headers }] = requests;
-  assert.ok(body.equals(readFileSync(path)));
-  assert.equal(headers['x-amz-checksum-sha256'], createHash('sha256').update(body).digest('base64'));
-  assert.deepEqual(readdirSync(backups).sort(), ['data-2026-12-25.db', 'data-2026-12-26.db', 's3.log'], 'nothing is left beside the snapshots');
+test('both services get tonight’s snapshot, each monitor is told, and the copy is fit to restore', async () => {
+  snapshot('data-2026-12-25.db', { minutesOld: NIGHT });
+  const path = snapshot();
+  const { statuses, log } = await nightly();
+  assert.deepEqual(statuses, [0, 0], log);
+  const [first, second] = log.trim().split('\n');
+  for (const [name, line] of [['wasabi', first], ['b2', second]]) {
+    assert.match(line, new RegExp(`^\\S+Z ${services[name].host} uploaded ${today()}: \\d+ KB, 3 users, 2 workouts, 9 movements$`));
+    assert.deepEqual(heard(name), [`PUT /${name}-bucket/snapshots/${today()}`, 'GET /ping']);
+    const [{ body, headers }] = services[name].requests;
+    assert.ok(body.equals(readFileSync(path)));
+    assert.equal(headers['content-md5'], createHash('md5').update(body).digest('base64'));
+  }
+  assert.deepEqual(readdirSync(backups).sort(), ['data-2026-12-25.db', today(), 's3.log'].sort(), 'nothing is left beside the snapshots');
 
-  writeFileSync(join(home, 'from-s3.db'), body);
-  const checked = await run(process.execPath, [join(REPO, 'deploy/pocketbase/backup-to-s3.mjs'), 'check', join(home, 'from-s3.db')]);
+  writeFileSync(join(home, 'downloaded.db'), services.b2.requests[0].body);
+  const checked = await run(process.execPath, [join(REPO, 'deploy/pocketbase/backup-to-s3.mjs'), 'check', join(home, 'downloaded.db')]);
   assert.equal(checked.status, 0, checked.out);
-  assert.match(checked.out, /fit to restore, from-s3\.db: \d+ KB, 3 users, 2 workouts, 9 movements/);
+  assert.match(checked.out, /Z fit to restore, downloaded\.db: \d+ KB, 3 users, 2 workouts, 9 movements/);
 });
 
-for (const [what, prepare, reason] of [
-  ['last night’s snapshot was not written', () => snapshot('data-2026-12-25.db', { hoursOld: 24.5 }), /25 hours old: last night's was not written/],
-  ['there is no snapshot', () => {}, /there is no snapshot to upload/],
-  ['the snapshot is cut short', () => truncateSync(snapshot('data-2026-12-26.db'), 9000), /not fit to restore/],
-  ['the database has lost its workouts', () => snapshot('data-2026-12-26.db', { workouts: 0 }), /the table workouts is empty/],
-  ['a setting is missing', () => { snapshot('data-2026-12-26.db'); configure('AWS_REGION=\n'); }, /not set: AWS_REGION/],
-]) {
-  test(`nothing is sent and the watcher is not told when ${what}`, async () => {
-    prepare();
-    const { status, log } = await nightly();
-    assert.equal(status, 1);
-    assert.match(log, reason);
-    assert.deepEqual(requests, []);
+for (const down of ['wasabi', 'b2']) {
+  const up = down === 'b2' ? 'wasabi' : 'b2';
+  test(`when ${down} refuses, ${up} still gets its copy, only ${up}’s monitor is told, and the log says which`, async () => {
+    snapshot();
+    services[down].answers = [403];
+    const { statuses, log } = await nightly();
+    assert.deepEqual([...statuses].sort(), [0, 1]);
+    assert.match(log, new RegExp(`Z ${services[down].host} FAILED: the upload failed: 403 AccessDenied: No\\.\n`));
+    assert.match(log, new RegExp(`Z ${services[up].host} uploaded `));
+    assert.ok(!log.includes('AKIDTEST') && !log.includes(SECRET));
+    assert.deepEqual(heard(down).length, 1, 'a refusal is not tried again');
+    assert.ok(heard(up).includes('GET /ping'));
   });
 }
 
-test('a refusal is reported once, without the key, and the watcher is not told', async () => {
-  snapshot('data-2026-12-26.db');
-  answers = [403];
-  const { status, log } = await nightly();
-  assert.equal(status, 1);
-  assert.match(log, /FAILED: the upload failed: 403 AccessDenied: No\.\n$/);
-  assert.ok(!log.includes('AKIDTEST') && !log.includes(SECRET));
-  assert.equal(requests.length, 1);
+test('a 200 for other bytes than were sent is a failure', async () => {
+  snapshot();
+  services.b2.damage = true;
+  const { statuses, log } = await nightly();
+  assert.deepEqual(statuses, [0, 1]);
+  assert.match(log, /FAILED: the upload is not confirmed: sent MD5 [0-9a-f]{32}, the service answered [0-9a-f]{32}\n$/);
+  assert.ok(!heard('b2').includes('GET /ping'));
 });
 
+for (const [what, prepare, reason] of [
+  ['last night’s snapshot is the newest', () => snapshot('data-2026-12-25.db', { minutesOld: NIGHT }), /there is no data-.*: the snapshot was not written/],
+  ['only one taken by hand is recent', () => snapshot(today().replace('.db', 'T010203Z.db')), /there is no data-.*: the snapshot was not written/],
+  ['tonight’s name was taken by hand hours before', () => snapshot(today(), { minutesOld: 200 }), /is 200 minutes old: the snapshot was not written again/],
+  ['the snapshot is cut short', () => truncateSync(snapshot(), 9000), /not fit to restore/],
+  ['the database has lost its workouts', () => snapshot(today(), { workouts: 0 }), /the table workouts is empty/],
+  ['a setting is missing', () => { snapshot(); for (const name of Object.keys(services)) configure(name, 'S3_REGION=\n'); }, /not set: S3_REGION/],
+]) {
+  test(`nothing is sent and no monitor is told when ${what}`, async () => {
+    prepare();
+    const { statuses, log } = await nightly();
+    assert.deepEqual(statuses, [1, 1]);
+    assert.match(log, reason);
+    assert.deepEqual([...heard('wasabi'), ...heard('b2')], []);
+  });
+}
+
 test('a bad moment is tried again; three in a row are a failure', async () => {
-  snapshot('data-2026-12-26.db');
-  answers = [503, 500];
-  assert.equal((await nightly()).status, 0);
-  assert.deepEqual(requests.map(({ method }) => method), ['PUT', 'PUT', 'PUT', 'GET']);
-  requests = [];
-  answers = [503, 503, 503];
-  assert.equal((await nightly()).status, 1);
-  assert.deepEqual(requests.map(({ method }) => method), ['PUT', 'PUT', 'PUT']);
+  snapshot();
+  services.wasabi.answers = [503, 500];
+  services.b2.answers = [503, 503, 503];
+  assert.deepEqual((await nightly()).statuses, [0, 1]);
+  assert.deepEqual(services.wasabi.requests.map(({ method }) => method), ['PUT', 'PUT', 'PUT', 'GET']);
+  assert.deepEqual(services.b2.requests.map(({ method }) => method), ['PUT', 'PUT', 'PUT']);
 });

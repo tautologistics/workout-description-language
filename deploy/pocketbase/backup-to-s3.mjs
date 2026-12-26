@@ -1,41 +1,45 @@
 #!/usr/bin/env node
 /**
- * Copy the newest nightly database snapshot to S3. Cron runs it on the VPS half an
- * hour after the snapshot is written (deploy/README.md §9, "Copy to S3").
+ * Copy tonight's database snapshot to one S3-compatible service. Cron runs it on the
+ * VPS half an hour after the snapshot is written, once for each service, each with its
+ * own settings file (deploy/README.md §9, "Copy to Wasabi and Backblaze B2").
  *
- *   node --env-file=$HOME/pb/backup-s3.env backup-to-s3.mjs     upload the newest snapshot
+ *   node --env-file=$HOME/pb/backup-b2.env backup-to-s3.mjs     upload tonight's snapshot
  *   node backup-to-s3.mjs check <file.db>                       is this copy fit to restore?
  *
- * It uploads only a snapshot that is recent, opens, passes SQLite's integrity check
- * and still has rows in the tables that matter. Only after S3 has confirmed the bytes
- * does it call PING_URL, so whoever watches that URL hears about every way this can
- * stop: a failure here, a snapshot that was never written, cron gone, the VPS gone.
+ * One run knows one service, so one that is down cannot stop or hide the other.
  *
- * Node only, nothing to install. The key it holds needs s3:PutObject and nothing else.
+ * It uploads only a snapshot that is tonight's, opens, passes SQLite's integrity check
+ * and still has rows in the tables that matter. Only after the service has confirmed
+ * the bytes does it call PING_URL, so whoever watches that URL hears about every way
+ * this can stop: a failure here, a snapshot never written, cron gone, the VPS gone.
+ *
+ * Node only, nothing to install. The key it holds needs to add files and nothing else.
  */
 import { createHash, createHmac } from 'node:crypto';
-import { mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 
 const MUST_HAVE_ROWS = ['users', 'workouts', 'movements'];
-const MAX_AGE_HOURS = 20; // tonight's snapshot, never last night's
+const MAX_AGE_MINUTES = 60; // see tonightsSnapshot()
 const ATTEMPTS = 3;
 
-const sha256 = (data, encoding) => createHash('sha256').update(data).digest(encoding);
+const digest = (name, data) => createHash(name).update(data).digest();
+const sha256 = (data) => digest('sha256', data).toString('hex');
 const hmac = (key, data) => createHmac('sha256', key).update(data).digest();
 
 /** AWS Signature Version 4, one request with its whole body. Returns the headers to send. */
 export function sign({ method, url, headers, body, region, accessKeyId, secretAccessKey, now = new Date() }) {
   const { host, pathname } = new URL(url);
   const stamp = now.toISOString().replace(/[-:]|\.\d{3}/g, '');
-  const all = { ...headers, 'x-amz-content-sha256': sha256(body, 'hex'), 'x-amz-date': stamp };
+  const all = { ...headers, 'x-amz-content-sha256': sha256(body), 'x-amz-date': stamp };
   const signed = Object.entries({ ...all, host }).map(([name, value]) => [name.toLowerCase(), value]).sort(([a], [b]) => (a < b ? -1 : 1));
   const names = signed.map(([name]) => name).join(';');
   const canonical = [method, pathname, '', ...signed.map(([name, value]) => `${name}:${value}`), '', names, all['x-amz-content-sha256']].join('\n');
   const scope = [stamp.slice(0, 8), region, 's3', 'aws4_request'];
   const key = scope.reduce(hmac, `AWS4${secretAccessKey}`);
-  const signature = hmac(key, ['AWS4-HMAC-SHA256', stamp, scope.join('/'), sha256(canonical, 'hex')].join('\n')).toString('hex');
+  const signature = hmac(key, ['AWS4-HMAC-SHA256', stamp, scope.join('/'), sha256(canonical)].join('\n')).toString('hex');
   return { ...all, authorization: `AWS4-HMAC-SHA256 Credential=${accessKeyId}/${scope.join('/')},SignedHeaders=${names},Signature=${signature}` };
 }
 
@@ -67,15 +71,19 @@ export async function checkSnapshot(bytes) {
   }
 }
 
-function newestSnapshot(dir) {
-  const [newest] = readdirSync(dir)
-    .filter((name) => /^data-.*\.db$/.test(name))
-    .map((name) => ({ name, path: join(dir, name), at: statSync(join(dir, name)).mtimeMs }))
-    .sort((a, b) => b.at - a.at);
-  if (!newest) throw new Error('there is no snapshot to upload');
-  const hours = (Date.now() - newest.at) / 3_600_000;
-  if (hours > MAX_AGE_HOURS) throw new Error(`the newest snapshot, ${newest.name}, is ${Math.round(hours)} hours old: last night's was not written`);
-  return newest;
+/**
+ * The file the 03:17 cron line writes, and only just written. The name alone is not
+ * enough: a snapshot taken by hand the evening before can carry the same UTC date, and
+ * would hide that the 03:17 line had failed.
+ */
+function tonightsSnapshot(dir) {
+  const name = `data-${new Date().toISOString().slice(0, 10)}.db`;
+  const path = join(dir, name);
+  const written = statSync(path, { throwIfNoEntry: false })?.mtimeMs;
+  if (!written) throw new Error(`there is no ${name}: the snapshot was not written`);
+  const minutes = Math.round((Date.now() - written) / 60_000);
+  if (minutes > MAX_AGE_MINUTES) throw new Error(`${name} is ${minutes} minutes old: the snapshot was not written again. By hand, take one first`);
+  return { name, path };
 }
 
 /** Fetch, trying again when the network or the other side has a bad moment. */
@@ -87,7 +95,7 @@ async function request(what, url, options) {
       const response = await fetch(url, { ...options, redirect: 'manual', signal: AbortSignal.timeout(120_000) });
       if (response.ok) return response;
       const body = await response.text();
-      // Only these two: S3's other error fields repeat the key id and the signed text.
+      // Only these two: the other error fields repeat the key id and the signed text.
       const said = ['Code', 'Message'].map((tag) => body.match(`<${tag}>([^<]*)`)?.[1]).filter(Boolean).join(': ');
       problem = `${response.status} ${said}`.trim();
       final = response.status < 500 && response.status !== 429;
@@ -100,21 +108,25 @@ async function request(what, url, options) {
 }
 
 async function upload(env) {
-  const missing = ['S3_BUCKET', 'AWS_REGION', 'AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY'].filter((name) => !env[name]);
+  const missing = ['S3_ENDPOINT', 'S3_REGION', 'S3_BUCKET', 'S3_KEY_ID', 'S3_SECRET'].filter((name) => !env[name]);
   if (missing.length) throw new Error(`not set: ${missing.join(', ')}`);
 
-  const snapshot = newestSnapshot(env.BACKUP_DIR ?? join(env.HOME, 'pb/pb_backups'));
+  const snapshot = tonightsSnapshot(join(env.HOME, 'pb/pb_backups'));
   const body = readFileSync(snapshot.path);
   const rows = await checkSnapshot(body);
 
-  // S3_ENDPOINT is for another S3-compatible service, and for the tests.
-  const bucket = env.S3_ENDPOINT ? `${env.S3_ENDPOINT}/${env.S3_BUCKET}` : `https://${env.S3_BUCKET}.s3.${env.AWS_REGION}.amazonaws.com`;
-  const url = `${bucket}/snapshots/${encodeURIComponent(snapshot.name)}`;
-  // S3 compares what arrived with this checksum and refuses the upload if they differ,
-  // so a 200 is the confirmation and the key never needs to read anything back.
-  const headers = { 'x-amz-sdk-checksum-algorithm': 'SHA256', 'x-amz-checksum-sha256': sha256(body, 'base64') };
-  const credentials = { region: env.AWS_REGION, accessKeyId: env.AWS_ACCESS_KEY_ID, secretAccessKey: env.AWS_SECRET_ACCESS_KEY };
-  await request('the upload', url, { method: 'PUT', body, headers: sign({ method: 'PUT', url, headers, body, ...credentials }) });
+  const md5 = digest('md5', body);
+  const url = `${env.S3_ENDPOINT}/${env.S3_BUCKET}/snapshots/${snapshot.name}`;
+  const signed = sign({
+    method: 'PUT', url, body, headers: { 'content-md5': md5.toString('base64') },
+    region: env.S3_REGION, accessKeyId: env.S3_KEY_ID, secretAccessKey: env.S3_SECRET,
+  });
+  const response = await request('the upload', url, { method: 'PUT', body, headers: signed });
+  // The proof that the right bytes arrived. For an upload in one piece the ETag is the
+  // MD5 of what the service stored, so comparing it here needs no right to read the file
+  // back, and does not rest on the service having checked anything.
+  const stored = response.headers.get('etag')?.replaceAll('"', '');
+  if (stored !== md5.toString('hex')) throw new Error(`the upload is not confirmed: sent MD5 ${md5.toString('hex')}, the service answered ${stored}`);
   log(`uploaded ${describe(snapshot.name, body, rows)}`);
 
   if (env.PING_URL) await request('uploaded, but the ping', env.PING_URL);
@@ -123,7 +135,9 @@ async function upload(env) {
 
 const describe = (name, body, rows) =>
   `${name}: ${Math.ceil(body.length / 1024)} KB, ${MUST_HAVE_ROWS.map((table) => `${rows[table]} ${table}`).join(', ')}`;
-const log = (text) => console.log(`${new Date().toISOString().slice(0, 19)}Z ${text}`);
+// Both services write to one log, so every line of an upload names its own.
+const service = process.env.S3_ENDPOINT?.replace(/^https?:\/\//, '');
+const log = (text) => console.log([`${new Date().toISOString().slice(0, 19)}Z`, service, text].filter(Boolean).join(' '));
 
 // The real path, because Node gives this file's own path with symlinks resolved. Without
 // it a home directory behind a symlink makes the nightly run do nothing and exit 0.

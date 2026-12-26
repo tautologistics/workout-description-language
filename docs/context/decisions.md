@@ -406,10 +406,11 @@ A list or search holds your own rows and `public` ones; a record id also opens a
 `unlisted` one. `linkKey()` picks the key a link carries. Same for movement sets.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-045-public-is-listed-unlisted-opens-by-its-link)
 
-## DEC-046 — The VPS pushes each night's snapshot to S3, with a key that can only add
-Status: built 2026-12-26 on Chris's ask for automated backups to S3, not switched on.
-The choices in `deploy/README.md` §9 are his.
-A second cron line checks tonight's snapshot and uploads it with Node alone. The key
-can add files and nothing else, S3 does the expiring, and a monitor that hears
+## DEC-046 — The VPS pushes each night's snapshot to Wasabi and Backblaze B2, with keys that can only add
+Status: built 2026-12-26 on Chris's ask, not switched on. He chose the two services;
+the choices still open in `deploy/README.md` §9 are his.
+One cron line for each service checks tonight's snapshot and uploads it with Node
+alone. A run knows one service and has its own monitor, so neither can stop or hide the
+other. The keys can add files, the services do the expiring, and a monitor that hears
 nothing by morning sends the alert.
--> [topics/settled-decisions.md](topics/settled-decisions.md#dec-046-the-vps-pushes-each-nights-snapshot-to-s3-with-a-key-that-can-only-add)
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-046-the-vps-pushes-each-nights-snapshot-to-wasabi-and-backblaze-b2-with-keys-that-can-only-add)
