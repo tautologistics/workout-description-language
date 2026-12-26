@@ -42,10 +42,11 @@ There's still one copy of every file:
 .agents/.claude-plugin/plugin.json  the plugin "wdl-skills"; its skills are .agents/skills/*
 ```
 
-Installs come from the **public GitHub mirror**,
-https://github.com/tautologistics/workout-description-language. It mirrors
-`origin` (the home-LAN Gitea), so a change is installable once it has been
-pushed and mirrored.
+Installs come from the **public GitHub repo**,
+https://github.com/tautologistics/workout-description-language. It is the
+primary repo, so a change is installable once it is on `main`. *Until
+2026-12-26 it was a mirror of a private Gitea
+([DEC-043](context/topics/settled-decisions.md#dec-043-github-is-the-primary-repository)).*
 
 **Claude Code, as a custom marketplace:**
 
@@ -66,7 +67,7 @@ checkout in this order:
 
 1. `$WDL_HOME`
 2. The working directory and its parents
-3. A cached clone of the GitHub mirror: shallow and sparse, about 7 MB and
+3. A cached clone of the GitHub repo: shallow and sparse, about 7 MB and
    around 1.5 s the first time, under `${XDG_CACHE_HOME:-~/.cache}/wdl-author/`,
    and refreshed at most once a day. `$WDL_CACHE` overrides the location, and
    `$WDL_REPO_URL` overrides the repo (for a fork, or for testing).
@@ -104,7 +105,7 @@ block. Keep it that way.
 | `references/cheatsheet.md` | "I want to express X → write Y", pointing into spec sections. Every example is machine-checked. |
 | `references/known-gaps.md` | Shortfalls already observed, with today's parser behavior and status (open, declined or deferred). |
 | `references/gap-report-template.md` | The template for `docs/syntax-gaps/` reports. |
-| `scripts/wdl-home.sh` | Prints a WDL checkout's path: `$WDL_HOME`, then the working directory, then a cached clone of the GitHub mirror. |
+| `scripts/wdl-home.sh` | Prints a WDL checkout's path: `$WDL_HOME`, then the working directory, then a cached clone of the GitHub repo. |
 | `scripts/verify-cheatsheet.sh` | Runs `wdl check` on every ```` ```wdl ```` block in `references/`. Run it after editing them. |
 
 The skill drafts one session as one file, with its parts as sibling top-level

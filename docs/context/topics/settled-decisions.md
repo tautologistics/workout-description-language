@@ -2614,3 +2614,19 @@ is queued as C1 (tasks/current.md).
   sets nobody wrote, so it is held and reported.
 - **Cost.** `Step` gains one optional field, `rest`, and a rest can now be written
   two ways. `fmt` keeps whichever was written.
+
+### DEC-043 GitHub is the primary repository
+*Status: active. Chris's call, 2026-12-26.*
+
+- **What changed.** The primary was a private Gitea, with GitHub a one-way mirror
+  of it. Chris archived the Gitea repo and removed the mirror. GitHub's `main` is
+  now the only `main`, and `origin/main` in these docs means that one.
+- **What it buys.** A mirror sync overwrote work that cloud sessions had pushed to
+  GitHub, and it had to be re-applied on 2026-12-04
+  ([../current/recent-changes.md](../current/recent-changes.md)). With one
+  repository there is nothing to overwrite it. Pull requests also work, since a
+  merge on GitHub now stays merged.
+- **What did not change.** `git push origin <branch>:main` still lands directly on
+  `main`, as [AGENTS.md](../../../AGENTS.md) says; `main` has no branch protection.
+- **An older checkout** may still have `origin` pointing at Gitea. Check
+  `git remote -v` before the first push.

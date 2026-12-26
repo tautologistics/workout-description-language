@@ -383,3 +383,10 @@ Status: active. Chris's call, 2026-12-26.
 `5x5 Back Squat, rest 3min` is the block `5 sets:` over the step and the rest:
 same cues, total and export. Without a set count it is held and reported.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-042-a-rest-on-a-sets-line-is-the-rest-between-the-sets)
+
+## DEC-043 — GitHub is the primary repository
+Status: active. Chris's call, 2026-12-26.
+`tautologistics/workout-description-language` on GitHub is where `main` lives and
+what `origin` means. The Gitea repo it used to mirror is archived and the mirror
+is gone, so a push to GitHub stays.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-043-github-is-the-primary-repository)

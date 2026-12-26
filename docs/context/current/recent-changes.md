@@ -2,6 +2,8 @@
 
 ## Changes
 
+- **2026-12-26: GitHub is the primary repo ([DEC-043](../topics/settled-decisions.md#dec-043-github-is-the-primary-repository)).** Chris archived the Gitea repo and removed its mirror, so nothing overwrites a push to GitHub any more. Checkouts whose `origin` is still Gitea need repointing. `docs/agent-skills.md` and `wdl-home.sh` now say so; dated entries below that call GitHub a mirror were true when written. Docs only.
+
 - **2026-12-26: everyday workout lines read (DEC-040, DEC-041, DEC-042).** Of 88 lines from 14 published plans (`everyday.test.ts`), 74 read as meant, from 11. Not deployed.
   - *Amounts (DEC-040).* A set count goes in front of any amount (`3x8-12`, `3x30s`, `4 x 500m`, `3 sets of 10`, `3xmax`), units have one vocabulary (`5k`, `30-second`, `1 hr`, `15 cals`), durations read the same on steps, headers, rests and caps (`AMRAP 20 min:`), and a per-side count or `of` may sit before the movement (`12/leg Lunge`).
   - *Movement first (DEC-041).* `Back Squat 5x5`, `Plank 3x30s`, `Run 5k`; `fmt` writes the amount in front. A bare number at the end (`Push-Up 20`) is named by `wdl check` (`amount-after-movement`), not read.

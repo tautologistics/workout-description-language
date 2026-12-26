@@ -4,7 +4,7 @@
 #
 #   1. $WDL_HOME
 #   2. the working directory or any directory above it
-#   3. a cached clone of the public GitHub mirror, made on first use and
+#   3. a cached clone of the public GitHub repo, made on first use and
 #      refreshed when it's more than a day old
 #
 # stdout: the path, and nothing else. stderr: one line saying which source was
