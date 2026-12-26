@@ -42,7 +42,7 @@ WDL_BACKUP_DIR ?= db-backups
 
 .DEFAULT_GOAL := help
 
-.PHONY: help install test build serve registry goldens aliases corpora \
+.PHONY: help install test test\:deploy build serve registry goldens aliases corpora \
         curation\:sheet curation\:check curation\:apply movements\:load movements\:dump \
         movements\:load\:dry workouts\:load vocab\:load goals\:load deploy deploy\:dry deploy\:db deploy\:unit backups\:pull clean
 
@@ -56,6 +56,9 @@ install: ## Nothing to install — this repo is install-free by design
 
 test: ## Run the core test suite
 	npm --prefix packages/core test
+
+test\:deploy: ## Run deploy/dreamhost/deploy.sh against a pretend VPS  (needs Linux: flock, GNU mv)
+	node --test deploy/dreamhost/deploy.test.mjs
 
 build: ## Emit the core as browser modules into build/web/core/
 	node scripts/build-web.mjs

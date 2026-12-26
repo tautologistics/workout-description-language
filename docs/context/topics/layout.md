@@ -26,6 +26,8 @@ registry/              movements, muscles, workouts; not-movements.json lists so
 scripts/               the registry pipeline (build-canonical.ts runs all of it, in order),
                        the web build, the server, and deploy-web.mjs (builds + rsyncs
                        the static apps into the VPS PocketBase's pb_public/ — item 19).
+                       check-site.mjs links every module and page of a staged site, and
+                       compares a served one with it.
                        check-aliases.mjs and find-duplicates.mjs are run-on-demand
                        reports, not build steps, and write no committed file: contended
                        names / who wins, and likely cross-source duplicate pairs to triage.
@@ -48,6 +50,8 @@ deploy/                hosting the public instance: the PocketBase process unit 
                        pb_migrations/ JS migration, pb_hooks/ server-side write guards (SEC-2/4), nginx/wdl.conf (reference only —
                        DreamHost's panel proxies instead), and README.md, the runbook
                        (its "## 10. Static apps" covers item 19's pb_public/ deploy).
+                       dreamhost/deploy.sh publishes origin/main on the VPS, called by
+                       .github/workflows/deploy.yaml on a push to main (README §11).
                        No secrets: *.env / pb_data / the binary are gitignored.
 ```
 

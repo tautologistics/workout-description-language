@@ -390,3 +390,12 @@ Status: active. Chris's call, 2026-12-26.
 what `origin` means. The Gitea repo it used to mirror is archived and the mirror
 is gone, so a push to GitHub stays.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-043-github-is-the-primary-repository)
+
+## DEC-044 — A push to `main` publishes the static apps
+Status: active. Chris's ask, 2026-12-26 (the pattern Talespinner uses). Off until
+he sets the `DEPLOY_HOST` secret.
+Tests on GitHub, then one SSH call: the VPS builds the tested commit, swaps it in
+with one rename, checks it, and rolls back on failure. Landing on `main` is
+therefore publishing. Migrations and hooks stay manual (`make deploy:db`), and a
+run names the ones that are waiting.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-044-a-push-to-main-publishes-the-static-apps)
