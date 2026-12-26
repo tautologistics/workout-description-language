@@ -16,8 +16,9 @@ can't say it cleanly.
   working directory up to the repo root
   ([OpenAI docs](https://developers.openai.com/codex/skills)).
 - **Claude Code** reads project skills from `.claude/skills/`. The symlink means
-  there's one copy. This follows the precedent `AGENTS.md → CLAUDE.md` already
-  set in this repo.
+  there's one copy. This followed the precedent of an `AGENTS.md → CLAUDE.md`
+  symlink, replaced on 2026-12-26: `AGENTS.md` now holds the instructions and
+  `CLAUDE.md` imports it with `@AGENTS.md`.
 - The format is the open Agent Skills standard: a folder with a `SKILL.md`
   whose YAML frontmatter has `name` and `description`, plus optional
   `references/` and `scripts/`. Other tools that follow the standard and look

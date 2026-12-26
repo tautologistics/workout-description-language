@@ -82,4 +82,4 @@ Full reasoning for each, including the measurements taken before declining
 Strength Level, is in [topics/deliberately-not-done.md](topics/deliberately-not-done.md).
 Two hard constraints that are never in doubt — whiteboard-readability and
 "record corrections rather than editing history" — are stated at the top of
-[../../CLAUDE.md](../../CLAUDE.md).
+[../../AGENTS.md](../../AGENTS.md).

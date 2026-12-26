@@ -6,7 +6,7 @@ Read this index first, then load only what the task needs from the table
 below. Two or three files is normal; all of them is almost never right.
 
 Two things are never in doubt, stated in full in [goals.md](goals.md) and in
-[../../CLAUDE.md](../../CLAUDE.md): the at-rest format must read on a
+[../../AGENTS.md](../../AGENTS.md): the at-rest format must read on a
 whiteboard, and corrections get recorded rather than editing history — the
 wrong turns are the expensive knowledge.
 
@@ -97,4 +97,4 @@ will try it again.
 
 This project uses the `project-context` skill's routing convention, adapted
 to live at `docs/context/` rather than the skill's default `.context/` — see
-[../../CLAUDE.md](../../CLAUDE.md) for why.
+[../../AGENTS.md](../../AGENTS.md) for why.

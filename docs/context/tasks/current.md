@@ -25,7 +25,7 @@ No order has been set by Chris. Dispatchable as they stand:
 4. **A count of 1 prints a plural name** (loose bullets).
 5. **RD1** — regenerate the static movement files from the database by script.
 6. **RD2** — `wdl check` can optionally resolve against the live API.
-7. **CLAUDE.md names a tool that has been renamed** (loose bullets).
+7. **AGENTS.md names a tool that has been renamed** (loose bullets).
 
 Need a design pass or a decision first:
 
@@ -1675,7 +1675,8 @@ what catches the resolver direction.*
 
 ## Loose bullets
 
-- **CLAUDE.md names a tool that has been renamed.** Noted 2026-12-26. The
+- **AGENTS.md names a tool that has been renamed.** Noted 2026-12-26 (the text
+  was in `CLAUDE.md` until that day). The
   "launch next task" steps say to call `mcp__ccd_session__spawn_task`; the
   desktop app now offers `mcp__ccd_session__start_session`. Update the line.
 
