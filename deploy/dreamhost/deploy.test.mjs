@@ -13,7 +13,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -116,6 +116,29 @@ test('a first deploy that fails its health check restores the hand-made site', a
   assert.equal(status, 1, out);
   assert.match(out, /rolled back to \S+-by-hand and healthy/);
   assert.equal(await text('/'), 'put here by hand');
+});
+
+test('a Node compiled without TypeScript support is refused before anything moves', async () => {
+  // As Node 22.22.1 is on the VPS: new enough, the function exists, and it throws.
+  const local = join(home, '.local/node');
+  mkdirSync(join(local, 'bin'), { recursive: true });
+  writeFileSync(join(local, 'no-typescript.cjs'), `const builtin = require('node:module');
+    builtin.stripTypeScriptTypes = () => { throw Object.assign(new Error('Node.js is not compiled with TypeScript support'), { code: 'ERR_NO_TYPESCRIPT' }); };
+    builtin.syncBuiltinESMExports();`);
+  writeFileSync(join(local, 'bin/node'), `#!/bin/sh\nexec '${process.execPath}' --require '${join(local, 'no-typescript.cjs')}' "$@"\n`);
+  chmodSync(join(local, 'bin/node'), 0o755);
+  const has = execFileSync(join(local, 'bin/node'), ['-p', 'typeof require("node:module").stripTypeScriptTypes'], { encoding: 'utf8' });
+  assert.equal(has.trim(), 'function', 'the stand-in runs, and has the function');
+  const was = live();
+  const head = git(checkout, 'rev-parse', 'HEAD');
+  push('for a Node that cannot build it', () => write('apps/unbuilt.txt', 'x'));
+  const { status, out } = await deploy();
+  rmSync(local, { recursive: true });
+  assert.equal(status, 1, out);
+  assert.match(out, new RegExp(`REFUSED, nothing changed: this Node \\(${process.version}\\) cannot strip TypeScript`));
+  assert.ok(!out.includes(home), out);
+  assert.equal(live(), was);
+  assert.equal(git(checkout, 'rev-parse', 'HEAD'), head);
 });
 
 test('a good deploy goes live, and names its commit', async () => {

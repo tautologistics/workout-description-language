@@ -94,8 +94,10 @@ main() {
 
   # Non-interactive ssh reads no profile, so a per-user Node is looked for by path.
   PATH="$HOME/.local/node/bin:$PATH"
-  node -e 'process.exit(require("node:module").stripTypeScriptTypes ? 0 : 1)' >/dev/null 2>&1 ||
-    refuse "needs Node 22.13 or later in ~/.local/node/bin or on the PATH"
+  # The build strips types with Node itself, so try it: a system package can be new
+  # enough and have the function, yet be compiled without what the function needs.
+  node -e 'require("node:module").stripTypeScriptTypes("let x: number")' >/dev/null 2>&1 ||
+    refuse "this Node ($(node -v 2>/dev/null || echo none)) cannot strip TypeScript. It takes 22.13 or later, compiled with TypeScript support: install the nodejs.org build in ~/.local/node (deploy/README.md, section 11, step 1)"
 
   cd "$APP_DIR"
   [ "$(git rev-parse --abbrev-ref HEAD)" = main ] || refuse "the checkout is not on main"
