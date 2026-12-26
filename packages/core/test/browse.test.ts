@@ -1,0 +1,127 @@
+/**
+ * The browse page's model (`apps/shared/browse-model.js`) over the committed
+ * library, and the one request it makes.
+ */
+import { readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, it, eq, ok } from './lib.ts';
+// @ts-ignore plain browser modules with no types
+import { board, preview, toEntries, select, readView, writeView } from '../../../apps/shared/browse-model.js';
+// @ts-ignore
+import { LIBRARIES } from '../../../apps/shared/libraries.js';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../../..');
+const rows = JSON.parse(readFileSync(join(root, 'fixtures/workouts.json'), 'utf8')).workouts;
+const entries = toEntries(rows);
+const all = { q: '', libraries: [] as string[] };
+const found = (q: string, libraries: string[] = []) => select(entries, { q, libraries }).map((e: any) => e.key);
+const row = (over: object) => ({ id: 'abc', owner: LIBRARIES[0].id, title: 'T', source: '10 Push-Ups', ...over });
+
+describe('browse — the library', () => {
+  it('holds the 43 library workouts and nobody else\'s', () => {
+    eq(entries.length, 43);
+    ok(rows.length > 43, 'the fixture has other rows to leave out');
+    eq(select(entries, all).length, 43);
+  });
+  it('is in title order, and every key is a readable link', () => {
+    const titles = entries.map((e: any) => e.title);
+    eq(titles, [...titles].sort((a, b) => a.localeCompare(b)));
+    ok(entries.every((e: any) => /^[a-z]+:[a-z0-9-]+$/.test(e.key)));
+  });
+  it('shows a workout with no title by its id', () => {
+    eq(toEntries([row({ title: '', wdlId: 'crossfit:x' }), row({ title: '' })]).map((e: any) => e.title), ['crossfit:x', 'Untitled workout']);
+  });
+});
+
+describe('browse — what a card shows', () => {
+  it('drops the preamble and keeps the workout as written', () => {
+    eq(board('@id crossfit:fran\n@tags a, b\n\n# Fran\n\n21-15-9:\n  - Thrusters @ 95lb\n  # not a title\n\n'),
+      '21-15-9:\n  - Thrusters @ 95lb\n  # not a title');
+    eq(board('10 Push-Ups\r\n@ 20lb'), '10 Push-Ups\n@ 20lb');
+    eq([board(''), board(undefined), board('# Only a title')], ['', '', '']);
+  });
+  it('leaves no library workout empty', () => {
+    ok(entries.every((e: any) => e.text && !/^[@#]/.test(e.text)));
+  });
+  it('cuts a long one and counts what it left', () => {
+    const lines = (n: number) => Array.from({ length: n }, (_, i) => `${i}`).join('\n');
+    eq(preview(lines(8)), { text: lines(8), more: 0 });
+    eq(preview(lines(9)), { text: lines(7), more: 2 });
+  });
+});
+
+describe('browse — search', () => {
+  it('finds by name, by library and by id', () => {
+    eq(found('fran'), ['crossfit:fran']);
+    eq(found('Tabata').length, 3);
+    eq(found('hyrox:race'), ['hyrox:race']);
+  });
+  it('finds a movement however it is written', () => {
+    const want = entries.filter((e: any) => /pull-ups?\b/i.test(e.text)).map((e: any) => e.key);
+    ok(want.length > 10);
+    for (const q of ['pull-up', 'Pull-Ups', 'pullup', 'pullups', 'PULL-UP ']) eq(found(q), want, q);
+  });
+  it('reads a hyphen as one phrase', () => {
+    const only = toEntries([row({ source: '50m Sled Pull\n10 Push-Ups' })]);
+    eq(select(only, { ...all, q: 'pull-up' }), []);
+    eq(select(only, { ...all, q: 'pull push' }).length, 1);
+  });
+  it('wants every word, and a library narrows it', () => {
+    ok(found('run pull').every((k) => /run/i.test(entries.find((e: any) => e.key === k).text)));
+    eq(found('row', ['hyrox']), ['hyrox:race', 'hyrox:row']);
+    eq(found('', ['hyrox', 'tabata']).length, 12);
+  });
+  it('is not upset by punctuation, accents or no match', () => {
+    eq(found('  --- "\\ ').length, 43);
+    eq(found('fràn'), ['crossfit:fran']);
+    eq(found('underwater basket'), []);
+  });
+});
+
+describe('browse — the address', () => {
+  it('goes out and comes back', () => {
+    for (const v of [
+      { q: '', libraries: [], workout: '' },
+      { q: 'pull-up & "row" 100%', libraries: ['crossfit', 'tabata'], workout: 'crossfit:fran' },
+    ]) eq(readView(writeView(v)), v);
+    eq(writeView({}), '');
+    eq(writeView({ workout: 'crossfit:fran' }), '?w=crossfit:fran');
+  });
+  it('drops what it does not know', () => {
+    eq(readView('?lib=nope,hyrox,hyrox&x=1'), { q: '', libraries: ['hyrox'], workout: '' });
+  });
+});
+
+const g = globalThis as any;
+const saved = { location: g.location, localStorage: g.localStorage, fetch: g.fetch };
+const asked: any[] = [];
+let got: any[] = [];
+try {
+  g.location = { origin: 'http://test' };
+  g.localStorage = { getItem: () => JSON.stringify({ token: 'stale', record: { id: 'u1' } }), setItem() {}, removeItem() {} };
+  g.fetch = async (url: string, init: any) => {
+    const params = new URL(url, 'http://test').searchParams;
+    asked.push({ params, headers: init.headers });
+    const n = params.get('page') === '1' ? 200 : 5;
+    return { ok: true, status: 200, json: async () => ({ items: Array.from({ length: n }, () => ({})) }) };
+  };
+  // @ts-ignore a fresh copy, because the module reads its sign-in once on load
+  const pb = await import('../../../apps/shared/pocketbase.js?browse');
+  got = await pb.listLibrary();
+} finally {
+  Object.assign(g, saved);
+  if (saved.location === undefined) delete g.location;
+  if (saved.localStorage === undefined) delete g.localStorage;
+}
+
+describe('browse — the request', () => {
+  it('asks for public library rows only, as a guest, until a page comes up short', () => {
+    eq(got.length, 205);
+    eq(asked.map((a) => a.params.get('page')), ['1', '2']);
+    const filter = asked[0].params.get('filter');
+    ok(filter.startsWith('visibility="public" && (owner="'), filter);
+    ok(LIBRARIES.every((l: any) => filter.includes(`owner="${l.id}"`)));
+    ok(asked.every((a) => !a.headers.Authorization), 'no token sent');
+  });
+});

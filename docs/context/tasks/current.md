@@ -26,13 +26,13 @@ No order has been set by Chris. Dispatchable as they stand:
 5. **RD1** — regenerate the static movement files from the database by script.
 6. **RD2** — `wdl check` can optionally resolve against the live API.
 7. **AGENTS.md names a tool that has been renamed** (loose bullets).
+8. **BP2: facts and filters on the browse page**, stage 2 of
+   [../../browse_page_plan.md](../../browse_page_plan.md). Stage 1 is built, stage 0
+   is a pull request of its own, and Chris settled the plan's four choices
+   2026-12-26. Stages 3 and 4 follow it.
 
 Need a design pass or a decision first:
 
-- **BP: a public browse page.** Planned 2026-12-26 in
-  [../../browse_page_plan.md](../../browse_page_plan.md), with a mockup beside
-  it. Five stages (0 to 4), nothing built; it waits on the four choices at the
-  end of the plan.
 - **C1** — `fmt` leaves a comment where it found it.
 - **F1** — formatting levels for `fmt` and Canonicalise (would settle C1 too).
 - **TM1** — a proper token mapping.

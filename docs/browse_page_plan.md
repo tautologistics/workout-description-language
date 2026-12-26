@@ -1,6 +1,6 @@
 # Browse page: build plan
 
-*Written 2026-12-26 at `07a9cd8`. Status: proposed, nothing built. Serves the second goal in [context/goals.md](context/goals.md): "a place where people can create, share, and discover new workouts (web and mobile)".*
+*Written 2026-12-26 at `07a9cd8`. Chris approved it the same day, with all four choices as recommended. Stage 1 is built; stage 0 is a pull request of its own. Serves the second goal in [context/goals.md](context/goals.md): "a place where people can create, share, and discover new workouts (web and mobile)".*
 
 **Build a read-only page first, at `/apps/browse/`, over the 43 public library workouts.** It needs no database column, no sign-in and no moderation, because nobody outside can add to it. Filters come second and need stored facts about each workout. Letting other people publish into it comes last.
 
@@ -27,9 +27,11 @@ The layout is in [browse_page_mockup.html](browse_page_mockup.html). Open it in 
 
 ## Stages
 
-Each stage is one pull request and is useful by itself. Merging publishes the apps. Where a stage has a migration, Chris runs `make deploy:db` from the branch before the merge, as [AGENTS.md](../AGENTS.md) asks.
+Each stage is one pull request and is useful by itself. Merging publishes the apps. Where the apps depend on a stage's migration, Chris runs `make deploy:db` from the branch before the merge, as [AGENTS.md](../AGENTS.md) asks.
 
 ### 0. Match the access rules to the labels
+
+*A pull request of its own. The apps work under the old rules and the new, so its migration can run before or after the merge.*
 
 `public` means listed and `unlisted` means it opens by its link.
 
@@ -41,14 +43,14 @@ Each stage is one pull request and is useful by itself. Merging publishes the ap
 
 **Tests:** on a throwaway PocketBase v0.40.1, the method in `deploy/pocketbase/pb_migrations/README.md`: list and view, for each visibility, as owner, as another user and signed out, on both collections. Then `migrate down` and up again.
 
-### 1. The read-only page
+### 1. The read-only page (built)
 
 - `apps/browse/index.html`, `browse.css`, `browse.js`. No core import. `deploy-web.mjs` ships `apps/` whole, so nothing there changes.
 - `apps/shared/libraries.js`: the three library accounts (handle, label, owner id), moved out of `builder.js` and `workouts-to-db.mjs`, which import it.
-- `listLibrary()` in `apps/shared/pocketbase.js`: public rows owned by those accounts, `fields=id,wdlId,title,source`, 200 a page, reading pages until none are left. Filtering by owner is what keeps other people's public workouts off the page for now.
+- `listLibrary()` in `apps/shared/pocketbase.js`: public rows owned by those accounts, `fields=id,owner,wdlId,title,source`, 200 a page, reading pages until none are left. Filtering by owner is what keeps other people's public workouts off the page for now.
 - `apps/shared/browse-model.js`: search, filter, counts and URL state as pure functions with no DOM.
 - The search and filters live in the query string (`?q=&lib=`), so a filtered view can be shared.
-- `/` opens the browse page. The builder and the board link to it.
+- `/` opens the browse page. The builder's header and the empty board link to it.
 - States: loading, no match (with one button that clears everything), and could not load (with retry). A `?w=` that isn't found says so and shows the list.
 
 **Tests:** `browse-model.js` in the core suite, the way `set-fragments.test.ts` tests a shared module: matching, counts, URL round trip, a workout with no title. `check-site.mjs` already links the new page's modules. Then the checklist below.
@@ -114,6 +116,8 @@ Until this stage, a stranger's public workout opens by its link and in the build
 - Checked by hand with a keyboard alone, with VoiceOver on a phone, and with NVDA or VoiceOver on a desktop.
 
 ## Choices for Chris
+
+Settled 2026-12-26: all four as recommended.
 
 | Choice | Recommendation | If the other way |
 |---|---|---|

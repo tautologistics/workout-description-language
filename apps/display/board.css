@@ -263,7 +263,7 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
 .empty h1 { font-size: 2rem; margin: 0 0 .25rem; letter-spacing: -0.02em; }
 .empty p { color: var(--dim); margin: 0 0 1.25rem; }
-.empty code { color: var(--ink); }
+.empty code, .empty a { color: var(--ink); }
 
 #paste {
   width: 100%;
