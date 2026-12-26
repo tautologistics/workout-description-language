@@ -19,12 +19,14 @@
  *   3. assemble build/deploy/pb_public/     — apps/, build/web/, the spec /
  *      registry / examples files the apps actually fetch, and a generated
  *      index.html that lands `/` on the builder
- *   4. `rsync -az --delete build/deploy/pb_public/ <ssh>:<remote-dir>/`
+ *   4. `scripts/check-site.mjs`             — every page and module in it loads
+ *   5. `rsync -az --delete build/deploy/pb_public/ <ssh>:<remote-dir>/`
  *
  * The SSH target is not baked in: pass `--ssh user@host` or set WDL_DEPLOY_SSH
  * (e.g. `<ssh-user>@<vps-host>`). With neither, every step
  * up to the rsync runs and the exact rsync command is printed for a hand /
- * paired run. `--stage-only` stops after step 3; `--dry-run` runs rsync with
+ * paired run. `--stage-only` stops after step 4, which is how
+ * `deploy/dreamhost/deploy.sh` uses this script on the VPS; `--dry-run` runs rsync with
  * `-n`; `--skip-tests` is for iterating on the layout only — never for a real
  * deploy.
  */
@@ -77,7 +79,13 @@ const INDEX_HTML = `<!doctype html>
 
 const run = (cmd, args) => {
   console.log(`$ ${cmd} ${args.join(' ')}`);
-  execFileSync(cmd, args, { stdio: 'inherit' });
+  try {
+    execFileSync(cmd, args, { stdio: 'inherit' });
+  } catch (error) {
+    // The command has said what is wrong; a stack trace of this script would bury it.
+    console.error(`stopped: ${cmd} ${error.status == null ? error.message : `exited ${error.status}`}`);
+    process.exit(1);
+  }
 };
 
 // 1. Tests.
@@ -109,12 +117,15 @@ for (const [from, to] of COPY) {
 writeFileSync(join(STAGE, 'index.html'), INDEX_HTML);
 console.log(`staged -> ${STAGE}/`);
 
+// 4. The suite covers the core and not the apps, so load what will be served.
+run('node', ['--no-warnings', '--experimental-vm-modules', 'scripts/check-site.mjs', STAGE]);
+
 if (stageOnly) {
   console.log('--stage-only: stopping before rsync');
   process.exit(0);
 }
 
-// 4. Push.
+// 5. Push.
 const rsyncArgs = ['-az', '--delete', ...(dryRun ? ['-n', '-v'] : []), `${STAGE}/`];
 if (!ssh) {
   console.log('\nNo --ssh / WDL_DEPLOY_SSH set. Staging tree is ready; run:\n');

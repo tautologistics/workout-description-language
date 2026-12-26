@@ -27,6 +27,7 @@ make vocab:load      # vocab-to-db.mjs — idempotent upsert of registry/{equipm
 make deploy      # node scripts/deploy-web.mjs — static apps into pb_public/  (WDL_DEPLOY_SSH defaults to <ssh-alias> — see "## Hosting")
 make deploy:dry  # same, rsync with -n
 make deploy:db   # rsync deploy/pocketbase/pb_migrations/*.js and pb_hooks/ to the VPS + restart PocketBase to apply
+make test:deploy # node --test deploy/dreamhost/deploy.test.mjs — the VPS deploy script against a pretend VPS (Linux; ~30s)
 make deploy:unit # install deploy/pocketbase/pocketbase.user.service on the VPS, daemon-reload, restart (since 2026-11-21, SEC-7)
 make backups:pull  # rsync the VPS DB backups off the box into db-backups/ (WDL_BACKUP_DIR; no --delete)
 make clean       # rm -rf build pairs.json curation-sheet.csv
@@ -359,6 +360,17 @@ forgets.
 
 ## Hosting / deployment
 
+**A push to `main` publishes the static apps** *(since 2026-12-26,
+[DEC-044](settled-decisions.md#dec-044-a-push-to-main-publishes-the-static-apps),
+once Chris has set the `DEPLOY_HOST` secret)*. `.github/workflows/deploy.yaml`
+runs the tests, then `deploy/dreamhost/deploy.sh` on the VPS builds, swaps,
+checks, and rolls back on failure. Setup and troubleshooting:
+[`deploy/README.md`](../../../deploy/README.md) §11. So landing on `main` is
+publishing, and unfinished work belongs on a branch. Migrations, hooks and data
+loads are not part of it, and the rule below still holds for them and for every
+other way of touching prod. *Corrected 2026-12-26: "landing" used to stop short of
+the site for code as well, as the next paragraph says.*
+
 **A session does not deploy to prod — not code, not migrations, not data
 loads.** *Recorded 2026-09-06, after Chris found sessions running `make deploy`
 / `make deploy:db` / the `*:load` targets against the VPS on their own
@@ -385,7 +397,7 @@ PocketBase, so **the static builder + board are served from PocketBase's own
 that tree at `/` for every path that is not `/api/…` or `/_/…`. `/` redirects
 to `/apps/builder/`. Item 20 adds the frontend that calls `/api/…`.
 
-Deploy the static apps (needs SSH to the VPS):
+Deploy the static apps by hand (needs SSH to the VPS):
 
 ```bash
 make deploy       # static apps into pb_public/. WDL_DEPLOY_SSH defaults to <ssh-alias> (Chris's ~/.ssh/config alias)

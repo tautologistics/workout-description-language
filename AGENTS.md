@@ -45,12 +45,18 @@ asking him to repeat the detail:
    <branch>:main` onto `main` directly — confirm the SHA moved with `git
    ls-remote origin main`, don't assume). Regenerate whatever the change
    requires, run the suite, update the owning file(s) in `docs/context/`.
-   Nothing half-done is left behind. **Landing stops at `origin/main`.** A
-   session does **not** deploy to prod — not `make deploy`, not `make
-   deploy:db`, not any `*:load` against the live PocketBase — even as the
-   closing step of finished work. Pushing `wex.androidempathy.com` is Chris's
-   call and Chris's hand; a session runs those targets only when Chris says so
-   in that session, in as many words. See
+   Nothing half-done is left behind. **Landing on `main` publishes the apps.**
+   A push to `main` runs the tests and then puts the static apps on
+   `wex.androidempathy.com` with nobody in between (once Chris has switched the
+   Action on, [deploy/README.md](deploy/README.md) §11). So land only what is
+   ready for visitors; anything else goes on a branch, and so does anything
+   Chris asked to see first. **A session does nothing else to prod** — not
+   `make deploy`, not `make deploy:db`, not any `*:load` against the live
+   PocketBase, not a manual run of the Deploy workflow — even as the closing
+   step of finished work. It runs those only when Chris says so in that session,
+   in as many words. A push does **not** apply migrations or hooks: when the
+   apps need one, keep them on a branch and tell Chris, so `make deploy:db` runs
+   first. See
    [docs/context/topics/running-it.md](docs/context/topics/running-it.md)
    "## Hosting / deployment".
 2. **Pick the top-prioritized next task.** Read

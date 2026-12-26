@@ -2630,3 +2630,31 @@ is queued as C1 (tasks/current.md).
   `main`, as [AGENTS.md](../../../AGENTS.md) says; `main` has no branch protection.
 - **An older checkout** may still have `origin` pointing at Gitea. Check
   `git remote -v` before the first push.
+
+### DEC-044 A push to `main` publishes the static apps
+*Status: active. Chris's ask, 2026-12-26: "the same exact pattern" as Talespinner. Off until he sets the `DEPLOY_HOST` secret; not yet run on the real VPS or on GitHub.*
+
+- **What it replaces.** `make deploy` from Chris's machine, which is still there
+  for a bad day. The rule that a session never deploys now covers everything but
+  the consequence of landing on `main` ([AGENTS.md](../../../AGENTS.md)).
+- **The VPS builds, GitHub tests.** The box has 1 GB of RAM. The build needs under
+  100 MB and under a second, since it only strips types and copies files.
+- **Where it differs from Talespinner, and why.**
+  - *The run names the commit it tested.* Publishing whatever `main` is by then can
+    put up a commit whose tests are still running, or failing.
+  - *A symlink swap, not a restart.* PocketBase opens `pb_public` per request, so
+    one rename changes the whole site at once and the service never stops.
+  - *Checks before anything moves.* Talespinner's site went down for a minute when
+    the script fetched a `main` without the app in it.
+  - *Host, user and host key are secrets, not variables.* This repo's logs are
+    public.
+- **What "healthy" means for a static site.** Before the swap every module is
+  linked, so a syntax error or a missing export in `apps/`, which no test loads, is
+  caught. After it every file is compared through PocketBase, because its index
+  fallback answers 200 for a missing one.
+- **Rolling back touches the files.** PocketBase answers `If-Modified-Since` by
+  date, so an old release with its old dates would leave the bad files in any
+  browser that had cached them.
+- **The database stays manual, and that is not settled by Chris yet.** Old code
+  put back does not undo a migration. The run compares the repo's migrations and
+  hooks with the box's files and warns until they match.

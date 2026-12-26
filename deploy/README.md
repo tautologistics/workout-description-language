@@ -53,7 +53,10 @@ convenience backup, mode `600`) in `deploy/pocketbase/pocketbase.env` on the box
 | `pocketbase/pb_migrations/` | collection schema migrations (`workouts`, `users.admin`, `movements`), auto-applied on start ([README](pocketbase/pb_migrations/README.md)) |
 | `pocketbase/env.example` | secret-file template |
 | `nginx/wdl.conf` | a hand-managed nginx vhost — **not used on DreamHost** (panel does it); kept for a self-managed host |
-| `../scripts/deploy-web.mjs` | builds + rsyncs the static builder/board into `pb_public/` (item 19) |
+| `../scripts/deploy-web.mjs` | builds + stages the static builder/board, checks it loads, and rsyncs it into `pb_public/` (item 19) |
+| `dreamhost/deploy.sh` | publishes `origin/main` on the VPS; run by the GitHub Action (§11) |
+| `dreamhost/deploy.test.mjs` | that script against a pretend VPS (`make test:deploy`, Linux) |
+| `../.github/workflows/deploy.yaml` | on a push to `main`: tests, then `deploy.sh` over SSH (§11) |
 
 ---
 
@@ -622,6 +625,9 @@ renders a "not found" line rather than failing.
 
 ### Deploy
 
+A push to `main` publishes the apps (§11). This is the same thing by hand, for
+when GitHub is down or §11 is not switched on:
+
 ```sh
 # from the repo root, with SSH access to the VPS
 WDL_DEPLOY_SSH=<ssh-user>@<vps-host> node scripts/deploy-web.mjs
@@ -629,8 +635,9 @@ WDL_DEPLOY_SSH=<ssh-user>@<vps-host> node scripts/deploy-web.mjs
 
 It (1) runs `npm --prefix packages/core test` and bails on a red suite,
 (2) runs `node scripts/build-web.mjs`, (3) rebuilds `build/deploy/pb_public/`
-from scratch, (4) `rsync -az --delete` that tree to `~/pb/pb_public/` on the
-box. `--delete` means **anything in `pb_public/` the script did not write is
+from scratch, (4) links every module and page in it with
+`scripts/check-site.mjs`, because the suite never loads the apps,
+(5) `rsync -az --delete` that tree to `~/pb/pb_public/` on the box. `--delete` means **anything in `pb_public/` the script did not write is
 removed** — hence the generated `index.html` rather than a hand-placed one.
 
 Flags: `--ssh user@host` / `WDL_DEPLOY_SSH` (required for the rsync; without it
@@ -640,6 +647,9 @@ the script stages and prints the exact `rsync` line for a hand run),
 `--skip-tests` (layout iteration only — never a real deploy).
 
 No PocketBase restart is needed; `apis.Static` reads the directory per request.
+
+Once §11 has run, `pb_public` is a symlink and this rsync writes through it into
+the live release. That works, and the next push to `main` replaces it.
 
 ### `/` routing
 
@@ -679,6 +689,110 @@ for a handful of users it resolves on the next hard reload / heuristic expiry.
 **If** that is ever observed biting, the escalation (documented, not shipped) is
 a `deploy/pocketbase/pb_hooks/` middleware setting `Cache-Control: no-cache` on
 `pb_public` responses — reversible, ~10 lines, and out of scope for ~5 users.
+
+---
+
+## 11. Publishing from main (GitHub Action)
+
+`.github/workflows/deploy.yaml` runs on every push to `main`: the core suite, a
+full build of the site, and the deploy script's own tests. A failure stops
+there. Then one SSH call runs [`dreamhost/deploy.sh`](dreamhost/deploy.sh) on the
+VPS, naming the commit that was tested. It publishes nothing until the secret
+`DEPLOY_HOST` exists, so the workflow is safe to merge first. The pattern is
+Talespinner's.
+
+On the VPS the script builds in its own checkout, `~/wdl`, into a new directory
+under `~/pb/pb_releases/`. `~/pb/pb_public` is a symlink to one of those, so going
+live is one rename and a visitor gets the old site or the new one, never half of
+each. It then fetches every file through PocketBase and compares it with the
+release. On any difference, or if it is killed before that, it points
+`pb_public` back at the previous release and fails. Five releases are kept.
+
+It refuses, changing nothing, when: the commit is not on `origin/main`; it lacks
+the apps or the script; `main` was rewritten; the checkout has local changes;
+PocketBase is not answering; Node is too old. A commit older than the live one is
+"nothing to do".
+
+**Not included: the database.** A push never touches migrations, hooks or data,
+because putting old code back does not undo a migration. If the repo's
+`pb_migrations/` or `pb_hooks/` differ from the box's, the run carries a warning,
+`DATABASE CHANGES NOT APPLIED, run make deploy:db`, naming the files, and so does
+every later run until they match. When the apps need the change, run
+`make deploy:db` from the branch **before** merging.
+
+**What it trusts.** Whoever can push to `main` runs code as the VPS user, and
+serves JavaScript on the origin of the admin UI. The key itself can only name a
+commit already on `main`. This repo and its logs are public, so the host, user and
+host key are secrets, and tool output is shown only on failure, without the home
+directory.
+
+### Setup (Chris, once)
+
+`<alias>` is the WEX entry in `~/.ssh/config`, the value of `WDL_DEPLOY_SSH`.
+
+1. **Check Node and git on the VPS.** This runs the way the Action will, with no
+   profile loaded:
+
+   ```sh
+   ssh <alias> 'node -v; git --version; uname -m'
+   ```
+
+   It needs Node 22.13 or later. If `node` is missing or older there but fine in
+   a login shell, link that one:
+
+   ```sh
+   ssh <alias> 'bash -lic "mkdir -p ~/.local/node/bin && ln -sf \$(command -v node) ~/.local/node/bin/node" 2>/dev/null; ~/.local/node/bin/node -v'
+   ```
+
+   With no Node at all, unpack the Linux x64 v22 tarball from
+   <https://nodejs.org/dist/> into `~/.local/node`, after checking its SHA-256.
+
+2. **Make the checkout and publish once by hand.** This goes live:
+
+   ```sh
+   ssh <alias> 'git clone https://github.com/tautologistics/workout-description-language ~/wdl && ~/wdl/deploy/dreamhost/deploy.sh'
+   ```
+
+   It should end with `healthy at` and a commit. The site as it was stays in
+   `~/pb/pb_releases/` as `…-by-hand`.
+
+3. **Make a key for this only, and limit it to the script:**
+
+   ```sh
+   ssh-keygen -t ed25519 -N "" -C wex-github-actions -f ~/.ssh/wex_actions
+   { printf '\ncommand="%s/wdl/deploy/dreamhost/deploy.sh",restrict ' "$(ssh <alias> 'echo $HOME')"; cat ~/.ssh/wex_actions.pub; } | ssh <alias> 'cat >> ~/.ssh/authorized_keys'
+   ```
+
+4. **Give GitHub the settings,** `DEPLOY_HOST` last because it is the switch:
+
+   ```sh
+   R=tautologistics/workout-description-language
+   H=$(ssh -G <alias> | awk '$1=="hostname"{print $2}')
+   U=$(ssh -G <alias> | awk '$1=="user"{print $2}')
+   ssh-keygen -F "$H" | grep -v '^#' | gh secret set DEPLOY_KNOWN_HOSTS -R $R
+   gh secret set DEPLOY_SSH_KEY -R $R < ~/.ssh/wex_actions
+   gh secret set DEPLOY_USER -R $R --body "$U"
+   gh secret set DEPLOY_HOST -R $R --body "$H"
+   ```
+
+   `ssh-keygen -F` must print a key: it is the one this computer already trusts.
+   For a port other than 22, look up `"[$H]:<port>"` and set `DEPLOY_PORT` too.
+
+5. **Test it:** Actions → Deploy → Run workflow. "Nothing to do" is a pass.
+
+### When it fails
+
+- **What is live:** `curl https://wex.androidempathy.com/commit.txt`. A site put
+  there by `make deploy` has no such file and answers with the index page.
+- **Try again:** Actions → Deploy → Run workflow, or the script by hand.
+- **Go back to an older release:** revert the commit on `main` and push. If the
+  site cannot wait: `ls ~/pb/pb_releases`, then `cd ~/pb && find
+  pb_releases/<name> -type f -exec touch {} + && ln -sfn pb_releases/<name>
+  pb_public.next && mv -T pb_public.next pb_public`. The `touch` matters: with the
+  old dates, browsers that cached the bad files are told nothing changed.
+- **"main was rewritten":** `cd ~/wdl && git fetch && git reset --hard
+  origin/main`, then run the script.
+- **Turn it off:** `gh secret delete DEPLOY_HOST`.
 
 ---
 

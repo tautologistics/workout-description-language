@@ -1,0 +1,104 @@
+name: Deploy
+
+# On every push to main: run the tests, then publish the static apps with one SSH
+# call to the VPS, where deploy/dreamhost/deploy.sh does the work (build, swap,
+# health check, rollback). Nothing is published until the repository secret
+# DEPLOY_HOST exists. Setup: deploy/README.md, "## 11. Publishing from main".
+#
+# This repo is public and so are these logs. Everything about the server is a
+# secret, not a variable, and ssh's own messages, which name it, stay in a file.
+# There is no pull_request trigger, so a fork's code never runs beside a secret.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time, and never cancel one halfway.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+
+      - name: Set up Node 22, as on the VPS
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+
+      - name: Core suite
+        run: npm --prefix packages/core test
+
+      - name: Build and stage the site, and check that every page and module loads
+        run: node scripts/deploy-web.mjs --stage-only --skip-tests
+
+      - name: Deploy script, against a pretend VPS
+        run: node --test deploy/dreamhost/deploy.test.mjs
+
+  # A job's `if` cannot read secrets, so this job reads whether one is there.
+  configured:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      ready: ${{ steps.check.outputs.ready }}
+    steps:
+      - id: check
+        env:
+          READY: ${{ secrets.DEPLOY_HOST != '' }}
+        run: |
+          echo "ready=$READY" >> "$GITHUB_OUTPUT"
+          if [ "$READY" != true ]; then echo "::notice::Not publishing: the secret DEPLOY_HOST is not set (deploy/README.md, section 11)."; fi
+
+  deploy:
+    needs: [test, configured] # a failing test stops here, before anything touches the VPS
+    if: needs.configured.outputs.ready == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      # The key can only run deploy.sh, whatever is sent. Naming the commit makes it
+      # publish the one these tests ran on, even if main has moved since.
+      - name: Publish
+        shell: bash
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+        run: |
+          for name in DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS DEPLOY_USER; do
+            [ -n "${!name}" ] || { echo "::error::secret $name is not set"; exit 1; }
+          done
+          umask 077
+          dir="$(mktemp -d)"
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$dir/key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$dir/known_hosts"
+
+          status=0
+          ssh -E "$dir/ssh.log" -i "$dir/key" -o LogLevel=ERROR -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/known_hosts" -o GlobalKnownHostsFile=/dev/null \
+            -o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=20 \
+            -p "${DEPLOY_PORT:-22}" "$DEPLOY_USER@$DEPLOY_HOST" "deploy $GITHUB_SHA" | tee "$dir/out" || status=$?
+
+          if waiting="$(grep -o 'DATABASE CHANGES NOT APPLIED.*' "$dir/out")"; then echo "::warning::$waiting"; fi
+          if [ "$status" = 255 ]; then
+            if grep -qi 'host key verification failed' "$dir/ssh.log"; then why="the server's host key is not the one in DEPLOY_KNOWN_HOSTS"
+            elif grep -qi 'permission denied' "$dir/ssh.log"; then why="the server refused the key or the user"
+            elif grep -qiE 'libcrypto|invalid format' "$dir/ssh.log"; then why="DEPLOY_SSH_KEY is not a readable private key"
+            else why="could not connect, or the connection dropped"; fi
+            echo "::error::SSH failed: $why."
+          elif [ "$status" != 0 ]; then
+            echo "::error::Not published. The lines above say why, and which version is live."
+          fi
+          exit "$status"
