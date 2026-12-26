@@ -710,7 +710,7 @@ release. On any difference, or if it is killed before that, it points
 
 It refuses, changing nothing, when: the commit is not on `origin/main`; it lacks
 the apps or the script; `main` was rewritten; the checkout has local changes;
-PocketBase is not answering; Node is too old. A commit older than the live one is
+PocketBase is not answering; Node is too old or cannot strip TypeScript. A commit older than the live one is
 "nothing to do".
 
 **Not included: the database.** A push never touches migrations, hooks or data,
@@ -734,18 +734,34 @@ directory.
    profile loaded:
 
    ```sh
-   ssh <alias> 'node -v; git --version; uname -m'
+   ssh <alias> 'PATH=~/.local/node/bin:$PATH; git --version; uname -m; node -v; node -p "require(\"node:module\").stripTypeScriptTypes(\"let ok: number\")"'
    ```
 
-   It needs Node 22.13 or later. If `node` is missing or older there but fine in
-   a login shell, link that one:
+   It needs Node 22.13 or later, and the last line must be `let ok`: the build
+   strips types with Node itself. The version alone is not enough. *Corrected
+   2026-12-26: this step only asked for the version, and the VPS's own Node
+   22.22.1 passed it, then failed the build with `ERR_NO_TYPESCRIPT`, because that
+   package is compiled without TypeScript support.*
+
+   If Node is missing, older, or gives that error, install the nodejs.org build in
+   `~/.local/node`, where the script looks first. The system's Node stays as it is.
+   For a `uname -m` of `aarch64`, change `linux-x64` to `linux-arm64`:
 
    ```sh
-   ssh <alias> 'bash -lic "mkdir -p ~/.local/node/bin && ln -sf \$(command -v node) ~/.local/node/bin/node" 2>/dev/null; ~/.local/node/bin/node -v'
+   ssh <alias> 'bash -s' <<'EOF'
+   set -e
+   cd "$(mktemp -d)"
+   from=https://nodejs.org/dist/latest-v22.x
+   curl -fsSLO "$from/SHASUMS256.txt"
+   file=$(awk '/linux-x64.tar.gz$/ {print $2}' SHASUMS256.txt)
+   curl -fsSLO "$from/$file"
+   grep " $file\$" SHASUMS256.txt | sha256sum -c -
+   mkdir -p ~/.local/node
+   tar -xzf "$file" -C ~/.local/node --strip-components=1
+   EOF
    ```
 
-   With no Node at all, unpack the Linux x64 v22 tarball from
-   <https://nodejs.org/dist/> into `~/.local/node`, after checking its SHA-256.
+   Then run the check again.
 
 2. **Make the checkout and publish once by hand.** This goes live:
 

@@ -2,6 +2,8 @@
 
 ## Changes
 
+- **2026-12-26: `deploy.sh` refuses a Node that cannot strip TypeScript.** The first runs on the VPS, by hand and from GitHub, stopped in the build with `ERR_NO_TYPESCRIPT` and left the site alone: the VPS's own Node 22.22.1 has `stripTypeScriptTypes` but is compiled without TypeScript support, and the script only checked that the function exists. It now calls it. `deploy/README.md` §11 step 1 checks the same thing and gives the install. `make test:deploy` 17/17.
+
 - **2026-12-26: a push to `main` can publish the static apps ([DEC-044](../topics/settled-decisions.md#dec-044-a-push-to-main-publishes-the-static-apps)).** New `.github/workflows/deploy.yaml`, `deploy/dreamhost/deploy.sh` with its tests (`make test:deploy`, 16/16), and `scripts/check-site.mjs`, which `make deploy` now runs too. Off until Chris does the setup in `deploy/README.md` §11. The first publish also carries DEC-040 to DEC-042. Tested against a pretend VPS and over a local SSH server, not on the real ones. `make test` 2407/2407.
 
 - **2026-12-26: GitHub is the primary repo ([DEC-043](../topics/settled-decisions.md#dec-043-github-is-the-primary-repository)).** Chris archived the Gitea repo and removed its mirror, so nothing overwrites a push to GitHub any more. Checkouts whose `origin` is still Gitea need repointing. `docs/agent-skills.md` and `wdl-home.sh` now say so; dated entries below that call GitHub a mirror were true when written. Docs only.
