@@ -582,8 +582,8 @@ cannot stop or hide the other. It needs the Node that §11 step 1 installs, and
 [age](https://github.com/FiloSottile/age), one program file. The 03:17 snapshot line does
 not change, and neither does `make backups:pull`.
 
-**Status: built and tested against stand-ins, not switched on.** Merging it changes
-nothing on the VPS: it does nothing until the setup below is done.
+**Status (2026-12-26): run by hand from the VPS, and both services took the encrypted copy.
+Not switched on:** steps 8 and 9 below are still to do, so nothing runs at night yet.
 
 **Every copy is encrypted before it leaves the VPS.** A snapshot can be used to take over
 the site: it holds the keys that sign logins, which are enough to forge a sign-in as
@@ -692,6 +692,9 @@ depend on each other, so either can be set up alone: leave out the other's steps
    }
    ```
 
+   Look at the saved policy once more. With `<bucket>` still in it, Wasabi saves it all the
+   same, and the first upload is refused with `403 AccessDenied`.
+
    Under **Users**, create the user `wex-backup` with programmatic access only, and
    attach that policy and nothing else. It shows the access key and the secret once.
 
@@ -718,22 +721,24 @@ depend on each other, so either can be set up alone: leave out the other's steps
    ssh -t <alias> 'umask 077; nano ~/pb/backup-b2.env'
    ```
 
-   `backup-wasabi.env`, for a bucket in `us-east-1`:
+   `backup-wasabi.env`. The region is the one you picked for the bucket, written like
+   `us-east-1`, and it goes in twice:
 
    ```
-   S3_ENDPOINT=https://s3.us-east-1.wasabisys.com
-   S3_REGION=us-east-1
+   S3_ENDPOINT=https://s3.<region>.wasabisys.com
+   S3_REGION=<region>
    S3_BUCKET=<bucket>
    S3_KEY_ID=<access key>
    S3_SECRET=<secret key>
    ```
 
-   `backup-b2.env`. The bucket's page on the website shows its endpoint, and the region
-   is the middle part of it:
+   `backup-b2.env`. Each Backblaze account has one region, so this is not a choice. The
+   bucket's page on the website shows its endpoint, `s3.<region>.backblazeb2.com`, and the
+   region is the middle part, written like `us-west-004`. It goes in twice:
 
    ```
-   S3_ENDPOINT=https://s3.us-west-004.backblazeb2.com
-   S3_REGION=us-west-004
+   S3_ENDPOINT=https://s3.<region>.backblazeb2.com
+   S3_REGION=<region>
    S3_BUCKET=<bucket>
    S3_KEY_ID=<key id>
    S3_SECRET=<key>
@@ -798,15 +803,25 @@ Make a new pair (steps 1 and 2). It holds from the next night on.
 `ssh <alias> 'tail -5 ~/pb/pb_backups/s3.log ~/pb/pb_backups/backup.log'` says why. Each
 line of `s3.log` names its service.
 
-- **`403`:** the key, or what it is allowed to do. Make a new one (step 4 or 5) and put
-  it in that service's settings file.
+- **`403 InvalidAccessKeyId`:** the service does not know this key at this address. On
+  Backblaze, check the region first: a good key sent to another region's endpoint
+  [gets this same answer](https://github.com/peak/s5cmd/issues/269). Compare `S3_ENDPOINT`
+  and `S3_REGION` with the endpoint on the bucket's page, then `S3_KEY_ID` with the key.
+- **`403 AccessDenied`:** the service knows the key, but the key may not add this file. On
+  Wasabi, check first that the policy has the bucket's real name and not `<bucket>`, the
+  same as in `S3_BUCKET` and with `/snapshots/*` after it. Then check that the policy is
+  attached to the `wex-backup` user. On Backblaze, check that `S3_BUCKET` is the bucket
+  the key was made for.
+- **`403 SignatureDoesNotMatch`:** `S3_SECRET` is not the secret of this `S3_KEY_ID`.
+- **Any other `403`:** make a new key (step 4 or 5) and put it in that service's settings
+  file.
 - **`301`, or a message about the region:** `S3_ENDPOINT` or `S3_REGION` is not the
   bucket's.
 - **`not encrypted, so nothing was sent`:** age or `~/pb/backup-key.pub` is missing or
   damaged. The rest of the line is what age said. Repeat step 2.
 - **`the upload is not confirmed`:** the service said yes, but to other bytes than were
-  sent. If it happens on the first run by hand, that service may not answer with an MD5,
-  and the script needs a change. Later, run it again by hand.
+  sent. Run it again by hand. Both services answered with the right MD5 on 2026-12-26, so
+  if every run says this, one of them has changed its answer and the script needs a change.
 - **`the snapshot was not written`:** the 03:17 line failed, and `backup.log` says why.
   Both services' runs report this one.
 - **`the table … is empty`:** look at the site before anything else. Data may be gone,

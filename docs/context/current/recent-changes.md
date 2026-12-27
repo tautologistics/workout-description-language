@@ -2,6 +2,8 @@
 
 ## Changes
 
+- **2026-12-26: the backup ran on the VPS by hand, and Wasabi and Backblaze B2 both took the encrypted copy ([DEC-046](../topics/settled-decisions.md#dec-046-the-vps-pushes-each-nights-snapshot-to-wasabi-and-backblaze-b2-with-keys-that-can-only-add), task BK1).** The first try was refused by both, over a placeholder left in the Wasabi policy and an example region left in the Backblaze settings. `deploy/README.md` §9 now has placeholders there and explains both `403`s, and a service's error is logged without XML entities. Still to do: the restore proof and the cron lines.
+
 - **2026-12-26: the backup no longer calls a monitoring service ([DEC-046](../topics/settled-decisions.md#dec-046-the-vps-pushes-each-nights-snapshot-to-wasabi-and-backblaze-b2-with-keys-that-can-only-add), task BK1).** Chris doesn't want one. `PING_URL` and the monitor step are gone, so the setup in `deploy/README.md` §9 is nine steps, and a `PING_URL` left in a settings file is ignored. A failed run shows only in `s3.log`.
 
 - **2026-12-26: the server's own name scrubbed from `deploy/README.md`.** Chris spotted it. It stood on two lines that the 2026-11-21 scrub missed, and both now read `<vps-host>`. A search of every tracked file for server names, addresses, SSH accounts, home paths and emails found nothing else that identifies the server or its account. History not rewritten (Chris's earlier call).

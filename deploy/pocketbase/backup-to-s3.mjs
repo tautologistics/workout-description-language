@@ -28,6 +28,7 @@ const MUST_HAVE_ROWS = ['users', 'workouts', 'movements'];
 const MAX_AGE_MINUTES = 60; // see tonightsSnapshot()
 const ATTEMPTS = 3;
 const AGE_HEADER = 'age-encryption.org/v1\n'; // how every file age writes begins
+const XML_ENTITIES = { lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' };
 
 const digest = (name, data) => createHash(name).update(data).digest();
 const sha256 = (data) => digest('sha256', data).toString('hex');
@@ -112,8 +113,10 @@ async function request(what, url, options) {
       const response = await fetch(url, { ...options, redirect: 'manual', signal: AbortSignal.timeout(120_000) });
       if (response.ok) return response;
       const body = await response.text();
-      // Only these two: the other error fields repeat the key id and the signed text.
-      const said = ['Code', 'Message'].map((tag) => body.match(`<${tag}>([^<]*)`)?.[1]).filter(Boolean).join(': ');
+      // Only these two: the other error fields repeat the signed text. A message can name
+      // the key id, which is not a secret and shows which key was refused.
+      const said = ['Code', 'Message'].map((tag) => body.match(`<${tag}>([^<]*)`)?.[1]).filter(Boolean).join(': ')
+        .replace(/&(lt|gt|quot|apos|amp);/g, (_, name) => XML_ENTITIES[name]);
       problem = `${response.status} ${said}`.trim();
       final = response.status < 500 && response.status !== 429;
     } catch (error) {

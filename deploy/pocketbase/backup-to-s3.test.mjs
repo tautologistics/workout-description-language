@@ -40,7 +40,7 @@ async function start(name) {
     const body = Buffer.concat(await req.toArray());
     service.requests.push({ method: req.method, url: req.url, headers: req.headers, body });
     res.statusCode = service.answers.shift() ?? 200;
-    if (res.statusCode !== 200) return res.end('<Error><Code>AccessDenied</Code><Message>No.</Message><AWSAccessKeyId>AKIDTEST</AWSAccessKeyId></Error>');
+    if (res.statusCode !== 200) return res.end('<Error><Code>AccessDenied</Code><Message>It&apos;s &lt;not&gt; allowed</Message><AWSAccessKeyId>AKIDTEST</AWSAccessKeyId></Error>');
     return res.setHeader('etag', `"${createHash('md5').update(service.damage ? body.subarray(1) : body).digest('hex')}"`).end();
   });
   await new Promise((up) => service.server.listen(0, '127.0.0.1', up));
@@ -155,7 +155,7 @@ for (const down of ['wasabi', 'b2']) {
     services[down].answers = [403];
     const { statuses, log } = await nightly();
     assert.deepEqual([...statuses].sort(), [0, 1]);
-    assert.match(log, new RegExp(`Z ${services[down].host} FAILED: the upload failed: 403 AccessDenied: No\\.\n`));
+    assert.match(log, new RegExp(`Z ${services[down].host} FAILED: the upload failed: 403 AccessDenied: It's <not> allowed\n`));
     assert.match(log, new RegExp(`Z ${services[up].host} uploaded `));
     assert.ok(!log.includes('AKIDTEST') && !log.includes(SECRET));
     assert.deepEqual(heard(down).length, 1, 'a refusal is not tried again');

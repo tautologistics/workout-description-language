@@ -2675,7 +2675,7 @@ is queued as C1 (tasks/current.md).
   `/api`, which applies the same two rules.
 
 ### DEC-046 The VPS pushes each night's snapshot to Wasabi and Backblaze B2, with keys that can only add
-*Status: built 2026-12-26, not switched on. Chris asked for automated backups to S3 and then chose Wasabi and Backblaze B2 as the targets, which is read as both, every night, and then added encryption. How it works is a session's proposal, and the choices still open are his (`deploy/README.md` §9).*
+*Status: built 2026-12-26 and run by hand from the VPS the same day, not switched on at night yet. Chris asked for automated backups to S3 and then chose Wasabi and Backblaze B2 as the targets, which is read as both, every night, and then added encryption. How it works is a session's proposal, and the choices still open are his (`deploy/README.md` §9).*
 
 - **What changed since "a pull, not a push" (M6).** Its reasons were a keypair minted
   on the VPS and a laptop that must be awake to receive. These services are always up,
@@ -2707,8 +2707,8 @@ is queued as C1 (tasks/current.md).
   the ETag in the answer with its own MD5: for an upload in one piece it is the MD5 of
   what was stored. Wasabi documents that. Backblaze's documentation shows such values
   without saying so, and one outside project
-  [measured it](https://github.com/axpdev-lab/aeroftp/pull/722), encryption included. If
-  it were wrong, the first run by hand would fail loudly.
+  [measured it](https://github.com/axpdev-lab/aeroftp/pull/722), encryption included.
+  *Settled 2026-12-26: on the first run by hand both services answered with the right MD5.*
 - **No monitoring service** (Chris, 2026-12-26: "I don't want it"). The first version
   called a URL after each confirmed upload, for an outside service that emails when the
   call does not come. What that leaves: a failed run is a `FAILED` line in `s3.log`, a run
@@ -2737,6 +2737,12 @@ is queued as C1 (tasks/current.md).
   decrypt, and PocketBase 0.40.1 and 0.40.6 started on the result. The superuser could sign
   in and a private workout was there. Its secrets were readable in the snapshot and absent
   from what was uploaded.
+- **The first run on the VPS, 2026-12-26: both services refused, and both causes were in the
+  setup steps.** The Wasabi policy still had `<bucket>` in it (`403 AccessDenied`), which
+  Wasabi saves without a word. The Backblaze settings still had the README's example
+  region (`403 InvalidAccessKeyId`, which says nothing of a region). With those fixed both
+  took the upload. An example that looks like a real value gets kept, so the settings
+  blocks now hold only `<placeholders>`.
 - **Not covered:** a failed night is not sent later (the VPS keeps it for 30 days). Not
-  tried: the real services and the VPS. The checksum of age in the setup steps is of the
+  tried yet: restoring a copy downloaded from the real services. The checksum of age in the setup steps is of the
   file as GitHub served it on 2026-12-26; its publisher's own signature was not checked.

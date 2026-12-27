@@ -268,9 +268,9 @@ leaves the VPS only when someone runs `make backups:pull`.
   [../../../deploy/README.md](../../../deploy/README.md) §9 "Copy to Wasabi and Backblaze
   B2". They touch his keys, his storage accounts, the VPS and its crontab, so a session
   does none of them, and never asks for the private key.
-- **Where it stands (2026-12-26):** Chris has done steps 1 to 6: the key pair, age on the
-  VPS, both buckets and keys, and both settings files. Step 7, the first run by hand, is
-  next.
+- **Where it stands (2026-12-26):** Chris has done steps 1 to 7: both services took an
+  encrypted copy from the VPS by hand. Next are step 8, proving that a copy from each can
+  be restored, and step 9, the two cron lines.
 - **Done when** a night's upload arrived at both by itself, `s3.log` shows it, and
   a copy downloaded from each was decrypted and passed step 8. Then move this to
   `completed.md`, correct the "not switched on" lines (`deploy/README.md` §9,
