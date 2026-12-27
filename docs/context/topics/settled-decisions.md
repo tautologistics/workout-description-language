@@ -2675,7 +2675,7 @@ is queued as C1 (tasks/current.md).
   `/api`, which applies the same two rules.
 
 ### DEC-046 The VPS pushes each night's snapshot to Wasabi and Backblaze B2, with keys that can only add
-*Status: built 2026-12-26, not switched on. Chris asked for automated backups to S3 and then chose Wasabi and Backblaze B2 as the targets, which is read as both, every night, and then added encryption. How it works is a session's proposal, and the choices still open are his (`deploy/README.md` §9).*
+*Status: built 2026-12-26 and run by hand from the VPS the same day, not switched on at night yet. Chris asked for automated backups to S3 and then chose Wasabi and Backblaze B2 as the targets, which is read as both, every night, and then added encryption. How it works is a session's proposal, and the choices still open are his (`deploy/README.md` §9).*
 
 - **What changed since "a pull, not a push" (M6).** Its reasons were a keypair minted
   on the VPS and a laptop that must be awake to receive. These services are always up,
@@ -2688,14 +2688,13 @@ is queued as C1 (tasks/current.md).
   this, since a lost key makes the copies useless. That risk is covered by the unencrypted
   snapshots on the VPS and the Mac, and it is smaller than the one it accepted.*
 - **It fails closed.** No age, no key, an error or an output without age's header all stop
-  the run before anything is sent, so the monitor raises it. There is no setting that turns
+  the run before anything is sent, with a `FAILED` line in the log. There is no setting that turns
   encryption off.
 - **age, not GnuPG or our own code.** It is one static file that runs without root, does
   this one thing, and any computer with age can decrypt without this repo. Since 1.4.0 its
   keys are post-quantum by default, and age before 1.3 cannot encrypt to them. That is why
   the VPS gets the pinned 1.4.0 and not a distribution's package.
-- **One run, one service.** A target is a settings file, and each has its own cron line
-  and monitor. One script that looped over both would need rules for a half success; two
+- **One run, one service.** A target is a settings file with its own cron line. One script that looped over both would need rules for a half success; two
   runs cannot have one. A third service is a third file and line.
 - **The keys can add, not read, list or permanently delete.** Anyone who can push to
   `main` runs code as the VPS user (DEC-044), so assume a key can leak. On Wasabi that
@@ -2708,11 +2707,13 @@ is queued as C1 (tasks/current.md).
   the ETag in the answer with its own MD5: for an upload in one piece it is the MD5 of
   what was stored. Wasabi documents that. Backblaze's documentation shows such values
   without saying so, and one outside project
-  [measured it](https://github.com/axpdev-lab/aeroftp/pull/722), encryption included. If
-  it were wrong, the first run by hand would fail loudly.
-- **Silence is the alarm.** A run calls its URL only after a confirmed upload. An error
-  mail from the VPS cannot report a lost crontab or a dead VPS, and a scheduled GitHub
-  Action would need keys that can read the buckets.
+  [measured it](https://github.com/axpdev-lab/aeroftp/pull/722), encryption included.
+  *Settled 2026-12-26: on the first run by hand both services answered with the right MD5.*
+- **No monitoring service** (Chris, 2026-12-26: "I don't want it"). The first version
+  called a URL after each confirmed upload, for an outside service that emails when the
+  call does not come. What that leaves: a failed run is a `FAILED` line in `s3.log`, a run
+  that never happened is a missing line, and nobody is told of either. Offered an email
+  from the server on a failure, he chose the log alone. Don't propose either again. A `PING_URL` left in a settings file is ignored.
 - **What is encrypted is what was checked.** The same bytes are opened, put through
   SQLite's integrity check and counted. An empty `users`, `workouts` or `movements`
   is a failure, because a wiped database is a perfectly valid file.
@@ -2736,6 +2737,12 @@ is queued as C1 (tasks/current.md).
   decrypt, and PocketBase 0.40.1 and 0.40.6 started on the result. The superuser could sign
   in and a private workout was there. Its secrets were readable in the snapshot and absent
   from what was uploaded.
+- **The first run on the VPS, 2026-12-26: both services refused, and both causes were in the
+  setup steps.** The Wasabi policy still had `<bucket>` in it (`403 AccessDenied`), which
+  Wasabi saves without a word. The Backblaze settings still had the README's example
+  region (`403 InvalidAccessKeyId`, which says nothing of a region). With those fixed both
+  took the upload. An example that looks like a real value gets kept, so the settings
+  blocks now hold only `<placeholders>`.
 - **Not covered:** a failed night is not sent later (the VPS keeps it for 30 days). Not
-  tried: the real services and the VPS. The checksum of age in the setup steps is of the
+  tried yet: restoring a copy downloaded from the real services. The checksum of age in the setup steps is of the
   file as GitHub served it on 2026-12-26; its publisher's own signature was not checked.

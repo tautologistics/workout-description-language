@@ -12,9 +12,8 @@
  * It uploads only a snapshot that is tonight's, opens, passes SQLite's integrity check
  * and still has rows in the tables that matter. What leaves the VPS is that snapshot
  * encrypted with age to the public key in ~/pb/backup-key.pub. Nothing here can decrypt
- * it, and if it cannot be encrypted nothing is sent. Only after the service has confirmed
- * the bytes does it call PING_URL, so whoever watches that URL hears about every way
- * this can stop: a failure here, a snapshot never written, cron gone, the VPS gone.
+ * it, and if it cannot be encrypted nothing is sent. A failure is a line in the log and
+ * an exit status, and nothing else tells anyone.
  *
  * It needs Node and the age program, no packages. The storage key needs to add files and
  * nothing else.
@@ -29,6 +28,7 @@ const MUST_HAVE_ROWS = ['users', 'workouts', 'movements'];
 const MAX_AGE_MINUTES = 60; // see tonightsSnapshot()
 const ATTEMPTS = 3;
 const AGE_HEADER = 'age-encryption.org/v1\n'; // how every file age writes begins
+const XML_ENTITIES = { lt: '<', gt: '>', quot: '"', apos: "'", amp: '&' };
 
 const digest = (name, data) => createHash(name).update(data).digest();
 const sha256 = (data) => digest('sha256', data).toString('hex');
@@ -113,8 +113,10 @@ async function request(what, url, options) {
       const response = await fetch(url, { ...options, redirect: 'manual', signal: AbortSignal.timeout(120_000) });
       if (response.ok) return response;
       const body = await response.text();
-      // Only these two: the other error fields repeat the key id and the signed text.
-      const said = ['Code', 'Message'].map((tag) => body.match(`<${tag}>([^<]*)`)?.[1]).filter(Boolean).join(': ');
+      // Only these two: the other error fields repeat the signed text. A message can name
+      // the key id, which is not a secret and shows which key was refused.
+      const said = ['Code', 'Message'].map((tag) => body.match(`<${tag}>([^<]*)`)?.[1]).filter(Boolean).join(': ')
+        .replace(/&(lt|gt|quot|apos|amp);/g, (_, name) => XML_ENTITIES[name]);
       problem = `${response.status} ${said}`.trim();
       final = response.status < 500 && response.status !== 429;
     } catch (error) {
@@ -147,9 +149,6 @@ async function upload(env) {
   const stored = response.headers.get('etag')?.replaceAll('"', '');
   if (stored !== md5.toString('hex')) throw new Error(`the upload is not confirmed: sent MD5 ${md5.toString('hex')}, the service answered ${stored}`);
   log(`uploaded encrypted ${describe(`${snapshot.name}.age`, body, rows)}`);
-
-  if (env.PING_URL) await request('uploaded, but the ping', env.PING_URL);
-  else log('PING_URL is not set, so nobody is told if this stops');
 }
 
 const describe = (name, body, rows) =>

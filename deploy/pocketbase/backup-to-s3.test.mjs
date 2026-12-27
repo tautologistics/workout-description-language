@@ -40,7 +40,7 @@ async function start(name) {
     const body = Buffer.concat(await req.toArray());
     service.requests.push({ method: req.method, url: req.url, headers: req.headers, body });
     res.statusCode = service.answers.shift() ?? 200;
-    if (res.statusCode !== 200) return res.end('<Error><Code>AccessDenied</Code><Message>No.</Message><AWSAccessKeyId>AKIDTEST</AWSAccessKeyId></Error>');
+    if (res.statusCode !== 200) return res.end('<Error><Code>AccessDenied</Code><Message>It&apos;s &lt;not&gt; allowed</Message><AWSAccessKeyId>AKIDTEST</AWSAccessKeyId></Error>');
     return res.setHeader('etag', `"${createHash('md5').update(service.damage ? body.subarray(1) : body).digest('hex')}"`).end();
   });
   await new Promise((up) => service.server.listen(0, '127.0.0.1', up));
@@ -80,7 +80,7 @@ async function nightly() {
   return { statuses, log: readFileSync(logFile, 'utf8') };
 }
 const configure = (name, extra = '') => writeFileSync(join(home, `pb/backup-${name}.env`),
-  `S3_ENDPOINT=http://${services[name].host}\nS3_REGION=test-1\nS3_BUCKET=${name}-bucket\nS3_KEY_ID=AKIDTEST\nS3_SECRET=${SECRET}\nPING_URL=http://${services[name].host}/ping\nRETRY_MS=1\n${extra}`);
+  `S3_ENDPOINT=http://${services[name].host}\nS3_REGION=test-1\nS3_BUCKET=${name}-bucket\nS3_KEY_ID=AKIDTEST\nS3_SECRET=${SECRET}\nRETRY_MS=1\n${extra}`);
 
 before(async () => {
   mkdirSync(join(home, '.local/node/bin'), { recursive: true });
@@ -117,15 +117,17 @@ test('the signature is the one in the AWS documentation for the same request', (
   assert.match(authorization, /Signature=98ad721746da40c64f1a55b78f14c238d841ea1380cd77a1b5971af0ece108bd$/);
 });
 
-test('both services get tonight’s snapshot encrypted, each monitor is told, and the decrypted copy is the snapshot', async () => {
+test('both services get tonight’s snapshot encrypted, and the decrypted copy is the snapshot', async () => {
   snapshot('data-2026-12-25.db', { minutesOld: NIGHT });
   const path = snapshot();
+  // From the first version, which called a monitoring service. Ignored now.
+  configure('b2', `PING_URL=http://${services.b2.host}/ping\n`);
   const { statuses, log } = await nightly();
   assert.deepEqual(statuses, [0, 0], log);
   const [first, second] = log.trim().split('\n');
   for (const [name, line] of [['wasabi', first], ['b2', second]]) {
     assert.match(line, new RegExp(`^\\S+Z ${services[name].host} uploaded encrypted ${today()}.age: \\d+ KB, 3 users, 2 workouts, 9 movements$`));
-    assert.deepEqual(heard(name), [`PUT /${name}-bucket/snapshots/${today()}.age`, 'GET /ping']);
+    assert.deepEqual(heard(name), [`PUT /${name}-bucket/snapshots/${today()}.age`]);
     const [{ body, headers }] = services[name].requests;
     assert.match(body.toString('latin1'), /^age-encryption\.org\/v1\n/);
     assert.ok(!body.includes('SQLite format 3') && !body.includes('xxxxxxxx'));
@@ -148,16 +150,16 @@ test('both services get tonight’s snapshot encrypted, each monitor is told, an
 
 for (const down of ['wasabi', 'b2']) {
   const up = down === 'b2' ? 'wasabi' : 'b2';
-  test(`when ${down} refuses, ${up} still gets its copy, only ${up}’s monitor is told, and the log says which`, async () => {
+  test(`when ${down} refuses, ${up} still gets its copy, and the log says which`, async () => {
     snapshot();
     services[down].answers = [403];
     const { statuses, log } = await nightly();
     assert.deepEqual([...statuses].sort(), [0, 1]);
-    assert.match(log, new RegExp(`Z ${services[down].host} FAILED: the upload failed: 403 AccessDenied: No\\.\n`));
+    assert.match(log, new RegExp(`Z ${services[down].host} FAILED: the upload failed: 403 AccessDenied: It's <not> allowed\n`));
     assert.match(log, new RegExp(`Z ${services[up].host} uploaded `));
     assert.ok(!log.includes('AKIDTEST') && !log.includes(SECRET));
     assert.deepEqual(heard(down).length, 1, 'a refusal is not tried again');
-    assert.ok(heard(up).includes('GET /ping'));
+    assert.equal(heard(up).length, 1);
   });
 }
 
@@ -167,7 +169,6 @@ test('a 200 for other bytes than were sent is a failure', async () => {
   const { statuses, log } = await nightly();
   assert.deepEqual(statuses, [0, 1]);
   assert.match(log, /FAILED: the upload is not confirmed: sent MD5 [0-9a-f]{32}, the service answered [0-9a-f]{32}\n$/);
-  assert.ok(!heard('b2').includes('GET /ping'));
 });
 
 const fake = (script) => () => { snapshot(); rmSync(age); writeFileSync(age, `#!/bin/sh\n${script}\n`); chmodSync(age, 0o755); };
@@ -185,7 +186,7 @@ for (const [what, prepare, reason] of [
   ['the database has lost its workouts', () => snapshot(today(), { workouts: 0 }), /the table workouts is empty/],
   ['a setting is missing', () => { snapshot(); for (const name of Object.keys(services)) configure(name, 'S3_REGION=\n'); }, /not set: S3_REGION/],
 ]) {
-  test(`nothing is sent and no monitor is told when ${what}`, async () => {
+  test(`nothing is sent when ${what}`, async () => {
     prepare();
     const { statuses, log } = await nightly();
     assert.deepEqual(statuses, [1, 1]);
@@ -200,6 +201,6 @@ test('a bad moment is tried again; three in a row are a failure', async () => {
   services.wasabi.answers = [503, 500];
   services.b2.answers = [503, 503, 503];
   assert.deepEqual((await nightly()).statuses, [0, 1]);
-  assert.deepEqual(services.wasabi.requests.map(({ method }) => method), ['PUT', 'PUT', 'PUT', 'GET']);
+  assert.deepEqual(services.wasabi.requests.map(({ method }) => method), ['PUT', 'PUT', 'PUT']);
   assert.deepEqual(services.b2.requests.map(({ method }) => method), ['PUT', 'PUT', 'PUT']);
 });
