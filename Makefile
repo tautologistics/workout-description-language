@@ -57,7 +57,7 @@ install: ## Nothing to install — this repo is install-free by design
 test: ## Run the core test suite
 	npm --prefix packages/core test
 
-test\:deploy: ## Run the scripts that live on the VPS against a pretend one  (needs Linux: flock, GNU mv)
+test\:deploy: ## Run the scripts that live on the VPS against a pretend one  (needs Linux: flock, GNU mv; and age)
 	node --test deploy/dreamhost/deploy.test.mjs deploy/pocketbase/backup-to-s3.test.mjs
 
 build: ## Emit the core as browser modules into build/web/core/

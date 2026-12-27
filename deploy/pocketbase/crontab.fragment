@@ -27,11 +27,11 @@
 
 17 3 * * * sqlite3 "$HOME/pb/pb_data/data.db" ".backup '$HOME/pb/pb_backups/data-$(date -u +\%F).db'" >> "$HOME/pb/pb_backups/backup.log" 2>&1 && find "$HOME/pb/pb_backups" -name 'data-*.db' -mtime +30 -delete
 
-# ─── Copy that snapshot to Wasabi and Backblaze B2 (queue task BK1) ───────────
+# ─── Encrypted copy to Wasabi and Backblaze B2 (queue task BK1) ───────────────
 # Half an hour after the line above, one line for each service, so that one being
 # down does not stop the other. Paste them only after the setup in
 # deploy/README.md §9, "Copy to Wasabi and Backblaze B2": without its settings
-# file a line fails every night. They run from the ~/wdl checkout that the deploy
+# file, age and the public key a line fails every night and sends nothing. They run from the ~/wdl checkout that the deploy
 # script (§11) keeps on main. The full path to Node is there because cron's PATH
 # is nearly empty.
 

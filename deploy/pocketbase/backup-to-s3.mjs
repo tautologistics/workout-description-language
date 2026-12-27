@@ -10,12 +10,16 @@
  * One run knows one service, so one that is down cannot stop or hide the other.
  *
  * It uploads only a snapshot that is tonight's, opens, passes SQLite's integrity check
- * and still has rows in the tables that matter. Only after the service has confirmed
+ * and still has rows in the tables that matter. What leaves the VPS is that snapshot
+ * encrypted with age to the public key in ~/pb/backup-key.pub. Nothing here can decrypt
+ * it, and if it cannot be encrypted nothing is sent. Only after the service has confirmed
  * the bytes does it call PING_URL, so whoever watches that URL hears about every way
  * this can stop: a failure here, a snapshot never written, cron gone, the VPS gone.
  *
- * Node only, nothing to install. The key it holds needs to add files and nothing else.
+ * It needs Node and the age program, no packages. The storage key needs to add files and
+ * nothing else.
  */
+import { spawnSync } from 'node:child_process';
 import { createHash, createHmac } from 'node:crypto';
 import { mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -24,6 +28,7 @@ import { basename, join } from 'node:path';
 const MUST_HAVE_ROWS = ['users', 'workouts', 'movements'];
 const MAX_AGE_MINUTES = 60; // see tonightsSnapshot()
 const ATTEMPTS = 3;
+const AGE_HEADER = 'age-encryption.org/v1\n'; // how every file age writes begins
 
 const digest = (name, data) => createHash(name).update(data).digest();
 const sha256 = (data) => digest('sha256', data).toString('hex');
@@ -43,8 +48,21 @@ export function sign({ method, url, headers, body, region, accessKeyId, secretAc
   return { ...all, authorization: `AWS4-HMAC-SHA256 Credential=${accessKeyId}/${scope.join('/')},SignedHeaders=${names},Signature=${signature}` };
 }
 
+const isEncrypted = (bytes) => bytes.subarray(0, AGE_HEADER.length).equals(Buffer.from(AGE_HEADER));
+
+/** The bytes as only the holder of the private key can read them, or an error. */
+function encrypt(bytes, home) {
+  const age = spawnSync(join(home, '.local/bin/age'), ['-R', join(home, 'pb/backup-key.pub')], { input: bytes, maxBuffer: Infinity });
+  const said = age.stderr?.toString().split('\n')[0] || age.error?.message;
+  if (age.status !== 0) throw new Error(`not encrypted, so nothing was sent: ${said}`);
+  // Looked at, not assumed: whatever ran in age's place, a database never leaves here.
+  if (!isEncrypted(age.stdout)) throw new Error('not encrypted, so nothing was sent: what age wrote is not an encrypted file');
+  return age.stdout;
+}
+
 /** Throws unless these bytes are a database worth restoring; returns its row counts. */
-export async function checkSnapshot(bytes) {
+async function checkSnapshot(bytes) {
+  if (isEncrypted(bytes)) throw new Error('this copy is still encrypted: decrypt it first (deploy/README.md §9, "Restore")');
   // node:sqlite announces that it is experimental on every run, which would be a line
   // in the log every night.
   process.removeAllListeners('warning');
@@ -112,11 +130,12 @@ async function upload(env) {
   if (missing.length) throw new Error(`not set: ${missing.join(', ')}`);
 
   const snapshot = tonightsSnapshot(join(env.HOME, 'pb/pb_backups'));
-  const body = readFileSync(snapshot.path);
-  const rows = await checkSnapshot(body);
+  const plain = readFileSync(snapshot.path);
+  const rows = await checkSnapshot(plain);
+  const body = encrypt(plain, env.HOME);
 
   const md5 = digest('md5', body);
-  const url = `${env.S3_ENDPOINT}/${env.S3_BUCKET}/snapshots/${snapshot.name}`;
+  const url = `${env.S3_ENDPOINT}/${env.S3_BUCKET}/snapshots/${snapshot.name}.age`;
   const signed = sign({
     method: 'PUT', url, body, headers: { 'content-md5': md5.toString('base64') },
     region: env.S3_REGION, accessKeyId: env.S3_KEY_ID, secretAccessKey: env.S3_SECRET,
@@ -127,7 +146,7 @@ async function upload(env) {
   // back, and does not rest on the service having checked anything.
   const stored = response.headers.get('etag')?.replaceAll('"', '');
   if (stored !== md5.toString('hex')) throw new Error(`the upload is not confirmed: sent MD5 ${md5.toString('hex')}, the service answered ${stored}`);
-  log(`uploaded ${describe(snapshot.name, body, rows)}`);
+  log(`uploaded encrypted ${describe(`${snapshot.name}.age`, body, rows)}`);
 
   if (env.PING_URL) await request('uploaded, but the ping', env.PING_URL);
   else log('PING_URL is not set, so nobody is told if this stops');

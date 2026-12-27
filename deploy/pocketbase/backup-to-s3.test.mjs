@@ -4,14 +4,15 @@
  *   node --test deploy/pocketbase/backup-to-s3.test.mjs      (make test:deploy)
  *
  * The nightly runs are the lines in crontab.fragment themselves, so the lines people
- * paste are the lines that are tested.
+ * paste are the lines that are tested. It needs age and age-keygen on the PATH, and makes
+ * a throwaway key pair.
  */
 import { test, before, beforeEach, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, truncateSync, utimesSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, truncateSync, utimesSync, writeFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -23,6 +24,12 @@ const NIGHT = 24 * 60;
 const home = mkdtempSync(join(tmpdir(), 'wex-s3-'));
 const backups = join(home, 'pb/pb_backups');
 const logFile = join(backups, 's3.log');
+const age = join(home, '.local/bin/age');
+const publicKeyFile = join(home, 'pb/backup-key.pub');
+/** A command line as the setup steps give it, with `input` for the clipboard. */
+const shell = (command, input = '') => execFileSync('/bin/sh', ['-c', command], { input, stdio: ['pipe', 'pipe', 'ignore'] });
+let privateKey;
+let publicKey;
 const lines = readFileSync(join(REPO, 'deploy/pocketbase/crontab.fragment'), 'utf8').split('\n').filter((text) => /^\d.*backup-to-s3/.test(text));
 
 /** Each service is a server of its own: what reached it, and what it will answer next. */
@@ -79,11 +86,17 @@ before(async () => {
   mkdirSync(join(home, '.local/node/bin'), { recursive: true });
   symlinkSync(process.execPath, join(home, '.local/node/bin/node'));
   symlinkSync(REPO, join(home, 'wdl'));
+  mkdirSync(join(home, '.local/bin'));
+  privateKey = shell('age-keygen | grep "^AGE"');
+  publicKey = shell('age-keygen -y', privateKey);
   await Promise.all([start('wasabi'), start('b2')]);
 });
 beforeEach(() => {
   rmSync(join(home, 'pb'), { recursive: true, force: true });
   mkdirSync(backups, { recursive: true });
+  writeFileSync(publicKeyFile, publicKey);
+  rmSync(age, { force: true });
+  symlinkSync(shell('command -v age').toString().trim(), age);
   for (const [name, service] of Object.entries(services)) {
     configure(name);
     Object.assign(service, { requests: [], answers: [], damage: false });
@@ -104,23 +117,31 @@ test('the signature is the one in the AWS documentation for the same request', (
   assert.match(authorization, /Signature=98ad721746da40c64f1a55b78f14c238d841ea1380cd77a1b5971af0ece108bd$/);
 });
 
-test('both services get tonight’s snapshot, each monitor is told, and the copy is fit to restore', async () => {
+test('both services get tonight’s snapshot encrypted, each monitor is told, and the decrypted copy is the snapshot', async () => {
   snapshot('data-2026-12-25.db', { minutesOld: NIGHT });
   const path = snapshot();
   const { statuses, log } = await nightly();
   assert.deepEqual(statuses, [0, 0], log);
   const [first, second] = log.trim().split('\n');
   for (const [name, line] of [['wasabi', first], ['b2', second]]) {
-    assert.match(line, new RegExp(`^\\S+Z ${services[name].host} uploaded ${today()}: \\d+ KB, 3 users, 2 workouts, 9 movements$`));
-    assert.deepEqual(heard(name), [`PUT /${name}-bucket/snapshots/${today()}`, 'GET /ping']);
+    assert.match(line, new RegExp(`^\\S+Z ${services[name].host} uploaded encrypted ${today()}.age: \\d+ KB, 3 users, 2 workouts, 9 movements$`));
+    assert.deepEqual(heard(name), [`PUT /${name}-bucket/snapshots/${today()}.age`, 'GET /ping']);
     const [{ body, headers }] = services[name].requests;
-    assert.ok(body.equals(readFileSync(path)));
+    assert.match(body.toString('latin1'), /^age-encryption\.org\/v1\n/);
+    assert.ok(!body.includes('SQLite format 3') && !body.includes('xxxxxxxx'));
+    const downloaded = join(home, 'downloaded.db');
+    writeFileSync(`${downloaded}.age`, body);
+    shell(`age -d -i - -o ${downloaded} ${downloaded}.age`, privateKey);
+    assert.ok(readFileSync(downloaded).equals(readFileSync(path)));
     assert.equal(headers['content-md5'], createHash('md5').update(body).digest('base64'));
   }
   assert.deepEqual(readdirSync(backups).sort(), ['data-2026-12-25.db', today(), 's3.log'].sort(), 'nothing is left beside the snapshots');
 
-  writeFileSync(join(home, 'downloaded.db'), services.b2.requests[0].body);
-  const checked = await run(process.execPath, [join(REPO, 'deploy/pocketbase/backup-to-s3.mjs'), 'check', join(home, 'downloaded.db')]);
+  const check = (name) => run(process.execPath, [join(REPO, 'deploy/pocketbase/backup-to-s3.mjs'), 'check', join(home, name)]);
+  const encrypted = await check('downloaded.db.age');
+  assert.equal(encrypted.status, 1);
+  assert.match(encrypted.out, /still encrypted: decrypt it first/);
+  const checked = await check('downloaded.db');
   assert.equal(checked.status, 0, checked.out);
   assert.match(checked.out, /Z fit to restore, downloaded\.db: \d+ KB, 3 users, 2 workouts, 9 movements/);
 });
@@ -149,7 +170,14 @@ test('a 200 for other bytes than were sent is a failure', async () => {
   assert.ok(!heard('b2').includes('GET /ping'));
 });
 
+const fake = (script) => () => { snapshot(); rmSync(age); writeFileSync(age, `#!/bin/sh\n${script}\n`); chmodSync(age, 0o755); };
 for (const [what, prepare, reason] of [
+  ['age is not installed', () => { snapshot(); rmSync(age); }, /not encrypted, so nothing was sent: .*ENOENT/],
+  ['the public key is missing', () => { snapshot(); rmSync(publicKeyFile); }, /not encrypted, so nothing was sent: age: error: .*no such file/],
+  ['the public key file is empty', () => { snapshot(); writeFileSync(publicKeyFile, ''); }, /not encrypted, so nothing was sent: age: error: /],
+  ['the private key was put there by mistake', () => { snapshot(); writeFileSync(publicKeyFile, privateKey); }, /not encrypted, so nothing was sent: age: error: /],
+  ['age stops halfway', fake('head -c 5000; exit 1'), /not encrypted, so nothing was sent/],
+  ['something in age’s place hands the snapshot back as it was', fake('cat'), /what age wrote is not an encrypted file/],
   ['last night’s snapshot is the newest', () => snapshot('data-2026-12-25.db', { minutesOld: NIGHT }), /there is no data-.*: the snapshot was not written/],
   ['only one taken by hand is recent', () => snapshot(today().replace('.db', 'T010203Z.db')), /there is no data-.*: the snapshot was not written/],
   ['tonight’s name was taken by hand hours before', () => snapshot(today(), { minutesOld: 200 }), /is 200 minutes old: the snapshot was not written again/],
@@ -162,6 +190,7 @@ for (const [what, prepare, reason] of [
     const { statuses, log } = await nightly();
     assert.deepEqual(statuses, [1, 1]);
     assert.match(log, reason);
+    assert.ok(!log.includes('AGE-SECRET-KEY'));
     assert.deepEqual([...heard('wasabi'), ...heard('b2')], []);
   });
 }

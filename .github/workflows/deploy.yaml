@@ -43,6 +43,12 @@ jobs:
       - name: Build and stage the site, and check that every page and module loads
         run: node scripts/deploy-web.mjs --stage-only --skip-tests
 
+      # From source, checked by Go against its public checksum log. Same version as on the VPS.
+      - name: Install age, which encrypts the backups
+        run: |
+          GOBIN="$RUNNER_TEMP/bin" go install filippo.io/age/cmd/age@v1.4.0 filippo.io/age/cmd/age-keygen@v1.4.0
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
       - name: Deploy and backup scripts, against a pretend VPS
         run: node --test deploy/dreamhost/deploy.test.mjs deploy/pocketbase/backup-to-s3.test.mjs
 

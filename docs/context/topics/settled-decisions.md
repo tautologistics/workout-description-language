@@ -2675,12 +2675,25 @@ is queued as C1 (tasks/current.md).
   `/api`, which applies the same two rules.
 
 ### DEC-046 The VPS pushes each night's snapshot to Wasabi and Backblaze B2, with keys that can only add
-*Status: built 2026-12-26, not switched on. Chris asked for automated backups to S3 and then chose Wasabi and Backblaze B2 as the targets, which is read as both, every night. How it works is a session's proposal, and the choices still open are his (`deploy/README.md` §9).*
+*Status: built 2026-12-26, not switched on. Chris asked for automated backups to S3 and then chose Wasabi and Backblaze B2 as the targets, which is read as both, every night, and then added encryption. How it works is a session's proposal, and the choices still open are his (`deploy/README.md` §9).*
 
 - **What changed since "a pull, not a push" (M6).** Its reasons were a keypair minted
   on the VPS and a laptop that must be awake to receive. These services are always up,
   and their keys can be limited until they are not worth stealing. `make backups:pull`
   stays as the copy that depends on neither.
+- **Encrypted before it leaves, to a key the VPS does not have.** A snapshot holds the
+  keys that sign logins, enough to forge a sign-in as anyone, plus the Google client secret
+  in plain text, email addresses and private workouts. So a copy in the wrong hands is the
+  whole site, not only its data. *Corrected 2026-12-26: the first draft advised against
+  this, since a lost key makes the copies useless. That risk is covered by the unencrypted
+  snapshots on the VPS and the Mac, and it is smaller than the one it accepted.*
+- **It fails closed.** No age, no key, an error or an output without age's header all stop
+  the run before anything is sent, so the monitor raises it. There is no setting that turns
+  encryption off.
+- **age, not GnuPG or our own code.** It is one static file that runs without root, does
+  this one thing, and any computer with age can decrypt without this repo. Since 1.4.0 its
+  keys are post-quantum by default, and age before 1.3 cannot encrypt to them. That is why
+  the VPS gets the pinned 1.4.0 and not a distribution's package.
 - **One run, one service.** A target is a settings file, and each has its own cron line
   and monitor. One script that looped over both would need rules for a half success; two
   runs cannot have one. A third service is a third file and line.
@@ -2700,7 +2713,7 @@ is queued as C1 (tasks/current.md).
 - **Silence is the alarm.** A run calls its URL only after a confirmed upload. An error
   mail from the VPS cannot report a lost crontab or a dead VPS, and a scheduled GitHub
   Action would need keys that can read the buckets.
-- **What is uploaded is what was checked.** The same bytes are opened, put through
+- **What is encrypted is what was checked.** The same bytes are opened, put through
   SQLite's integrity check and counted. An empty `users`, `workouts` or `movements`
   is a failure, because a wiped database is a perfectly valid file.
 - **Tonight's file, by name and by age.** It must carry today's UTC date and be less than
@@ -2709,14 +2722,20 @@ is queued as C1 (tasks/current.md).
   hides a failure of that night's line until the next night.
 - **Node and no package.** Whether the VPS has an S3 tool is unknown, and it has no
   root. Node 22 is there for the deploy, and its own crypto, `fetch` and SQLite are
-  enough. The signature is tested against the example in the AWS documentation.
+  enough for all but the encryption. The signature is tested against the example in the AWS documentation.
 - **Not PocketBase's own backups to S3.** They take one target, would keep its key inside
   the database and so inside every snapshot, need a key that can delete to prune old
   copies, and tell nobody when they stop.
-- **Cost.** Wasabi bills at least 1 TB, $7.99 a month, for 0.25 GB. B2 is free up to
-  10 GB. Prices of 2026-12-26.
+- **Cost is not a factor** (Chris, 2026-12-26). He already keeps other backups at both, so
+  the bucket and the key here must be new ones.
 - **A trap found by running the crontab line itself in the tests.** The script asked
   "am I the program?" by comparing paths. Behind a symlink the answer was no, and the
   nightly run did nothing and exited 0. It compares real paths now.
+- **Tried end to end on 2026-12-26,** on a cloud machine with a stand-in for the service:
+  PocketBase 0.40.1 with this repo's migrations, snapshot, encrypt, upload, download,
+  decrypt, and PocketBase 0.40.1 and 0.40.6 started on the result. The superuser could sign
+  in and a private workout was there. Its secrets were readable in the snapshot and absent
+  from what was uploaded.
 - **Not covered:** a failed night is not sent later (the VPS keeps it for 30 days). Not
-  tried: the real services, and starting a real PocketBase on a copy that came back.
+  tried: the real services and the VPS. The checksum of age in the setup steps is of the
+  file as GitHub served it on 2026-12-26; its publisher's own signature was not checked.

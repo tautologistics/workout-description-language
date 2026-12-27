@@ -257,19 +257,19 @@ Design questions to settle first: levels vs. individual classes vs. both (preset
 
 ## BK1: automated backups to S3 storage, at Wasabi and Backblaze B2
 
-Asked for by Chris, 2026-12-26, who then chose the two services. Each night's database
-snapshot should reach both with nobody running a command. Until this is on, a copy
+Asked for by Chris, 2026-12-26, who then chose the two services and encryption. Each
+night's database snapshot should reach both, encrypted, with nobody running a command. Until this is on, a copy
 leaves the VPS only when someone runs `make backups:pull`.
 
 - **Ready:** `deploy/pocketbase/backup-to-s3.mjs`, its tests in `make test:deploy`,
   `make backups:check`, the two cron lines in `crontab.fragment`
   ([DEC-046](../topics/settled-decisions.md#dec-046-the-vps-pushes-each-nights-snapshot-to-wasabi-and-backblaze-b2-with-keys-that-can-only-add)).
-- **Chris's, in order:** the choices still open, then the eight setup steps, in
+- **Chris's, in order:** the choices still open, then the ten setup steps, in
   [../../../deploy/README.md](../../../deploy/README.md) §9 "Copy to Wasabi and Backblaze
-  B2". They touch his storage accounts, the VPS and its crontab, so a session does none
-  of them.
+  B2". They touch his keys, his storage accounts, the VPS and its crontab, so a session
+  does none of them, and never asks for the private key.
 - **Done when** a night's upload arrived at both by itself, both monitors show it, and
-  `make backups:check` passed on a copy downloaded from each. Then move this to
+  a copy downloaded from each was decrypted and passed step 9. Then move this to
   `completed.md`, correct the "not switched on" lines (`deploy/README.md` §9,
   DEC-046, `what-exists.md`, `running-it.md`), and record which choices he made, but
   not the buckets' names.
