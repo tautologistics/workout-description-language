@@ -26,7 +26,7 @@ were rejected, are in
 
 | Thing            | Value                                                        |
 |------------------|-------------------------------------------------------------|
-| Host             | DreamHost **managed** VPS `vps28777` — Ubuntu 22.04, **no root** |
+| Host             | DreamHost **managed** VPS `<vps-host>` — Ubuntu 22.04, **no root** |
 | OS account       | `<ssh-user>`, home `/home/<ssh-user>`       |
 | Domain           | `https://wex.androidempathy.com`                            |
 | PocketBase       | v0.40.1, `~/pb/pocketbase`, data `~/pb/pb_data`             |
@@ -1081,7 +1081,7 @@ directory.
 
 ## Site notes — as-built 2026-08-30
 
-- **VPS:** DreamHost managed `vps28777`, Ubuntu 22.04.5, no root, 1 GB RAM,
+- **VPS:** DreamHost managed `<vps-host>`, Ubuntu 22.04.5, no root, 1 GB RAM,
   16 GB free on `/home`.
 - **Persistence:** `loginctl enable-linger` succeeded → user systemd unit
   `~/.config/systemd/user/pocketbase.service`, `WantedBy=default.target`.

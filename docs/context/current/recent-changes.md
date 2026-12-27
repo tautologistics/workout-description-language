@@ -2,6 +2,8 @@
 
 ## Changes
 
+- **2026-12-26: the server's own name scrubbed from `deploy/README.md`.** Chris spotted it. It stood on two lines that the 2026-11-21 scrub missed, and both now read `<vps-host>`. A search of every tracked file for server names, addresses, SSH accounts, home paths and emails found nothing else that identifies the server or its account. History not rewritten (Chris's earlier call).
+
 - **2026-12-26: a nightly encrypted copy of the database to Wasabi and Backblaze B2 is built, not switched on ([DEC-046](../topics/settled-decisions.md#dec-046-the-vps-pushes-each-nights-snapshot-to-wasabi-and-backblaze-b2-with-keys-that-can-only-add), task BK1).** `deploy/pocketbase/backup-to-s3.mjs` with its tests, now part of `make test:deploy` and the Action; two more lines in `crontab.fragment`, one for each service; `make backups:check`; choices, setup and restore steps in `deploy/README.md` §9. The tests need `age`. Nothing on the VPS changes until Chris does those steps. The same pull request brings the notes on DEC-044, DEC-045 and the browse page up to date: all three are live.
 
 - **2026-12-26: `public` is listed, `unlisted` opens by its link ([DEC-045](../topics/settled-decisions.md#dec-045-public-is-listed-unlisted-opens-by-its-link)).** New migration `1798300000_list_public_only.js` for `workouts` and `movement_sets`; `linkKey()` picks the key the board and builder link with; the mock `/api` applies both rules. `listing.test.ts`. Checked on a throwaway PocketBase v0.40.1 as well. **Applied the same day:** Chris ran `make deploy:db`. *Earlier: needs `make deploy:db`; the apps work under the old rules and the new, so either can go first.*
