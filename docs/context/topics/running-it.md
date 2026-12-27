@@ -27,9 +27,10 @@ make vocab:load      # vocab-to-db.mjs — idempotent upsert of registry/{equipm
 make deploy      # node scripts/deploy-web.mjs — static apps into pb_public/  (WDL_DEPLOY_SSH defaults to <ssh-alias> — see "## Hosting")
 make deploy:dry  # same, rsync with -n
 make deploy:db   # rsync deploy/pocketbase/pb_migrations/*.js and pb_hooks/ to the VPS + restart PocketBase to apply
-make test:deploy # node --test deploy/dreamhost/deploy.test.mjs — the VPS deploy script against a pretend VPS (Linux; ~30s)
+make test:deploy # the two scripts that run on the VPS, deploy.sh and backup-to-s3.mjs, against a pretend one (Linux, with age installed; ~30s)
 make deploy:unit # install deploy/pocketbase/pocketbase.user.service on the VPS, daemon-reload, restart (since 2026-11-21, SEC-7)
 make backups:pull  # rsync the VPS DB backups off the box into db-backups/ (WDL_BACKUP_DIR; no --delete)
+make backups:check # is a downloaded snapshot fit to restore? FILE=path, default the newest in db-backups/
 make clean       # rm -rf build pairs.json curation-sheet.csv
 make install     # prints "nothing to install" — the repo is install-free, on purpose
 ```
@@ -482,7 +483,8 @@ detail — the MIME finding (`.ohm`/`.wdlg` land as `text/plain`, and are
   the fallback and aligned restore steps. **Installed, running, and pulled
   off-box as of 2026-09-02** — cron wrote `~/pb/pb_backups/data-2026-09-02.db`
   at 03:17 UTC (`backup.log` clean) and `make backups:pull` copied both
-  snapshots into `db-backups/`, verified. Nothing outstanding.
+  snapshots into `db-backups/`, verified. *Since 2026-12-26* a nightly encrypted
+  copy to Wasabi and Backblaze B2 is built but not switched on: task BK1, `deploy/README.md` §9.
 - **Config templates** committed under `deploy/`; secrets are gitignored.
 - No new local commands. The apps' test/build/serve commands above are
   unchanged; a production static deploy is item 19's `deploy/` script.

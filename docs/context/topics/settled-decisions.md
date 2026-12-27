@@ -2632,7 +2632,7 @@ is queued as C1 (tasks/current.md).
   `git remote -v` before the first push.
 
 ### DEC-044 A push to `main` publishes the static apps
-*Status: active. Chris's ask, 2026-12-26: "the same exact pattern" as Talespinner. Off until he sets the `DEPLOY_HOST` secret; not yet run on the real VPS or on GitHub.*
+*Status: active. Chris's ask, 2026-12-26: "the same exact pattern" as Talespinner. Running since that day: the first healthy run from GitHub was `07a9cd8`.*
 
 - **What it replaces.** `make deploy` from Chris's machine, which is still there
   for a bad day. The rule that a session never deploys now covers everything but
@@ -2660,7 +2660,7 @@ is queued as C1 (tasks/current.md).
   hooks with the box's files and warns until they match.
 
 ### DEC-045 `public` is listed, `unlisted` opens by its link
-*Status: active. Chris agreed 2026-12-26, before the browse page.*
+*Status: active. Chris agreed 2026-12-26, before the browse page, and ran `make deploy:db` that day. The deploy of `3a669e7` found no migration waiting.*
 
 - **The rule.** `workouts` and `movement_sets` have separate list and view rules
   (`1798300000_list_public_only.js`). A list or search holds your own rows and
@@ -2673,3 +2673,69 @@ is queued as C1 (tasks/current.md).
   link typed by hand to an unlisted workout stops working for other people.
 - **Where it is tested.** `listing.test.ts` runs the apps' client against the mock
   `/api`, which applies the same two rules.
+
+### DEC-046 The VPS pushes each night's snapshot to Wasabi and Backblaze B2, with keys that can only add
+*Status: built 2026-12-26, not switched on. Chris asked for automated backups to S3 and then chose Wasabi and Backblaze B2 as the targets, which is read as both, every night, and then added encryption. How it works is a session's proposal, and the choices still open are his (`deploy/README.md` §9).*
+
+- **What changed since "a pull, not a push" (M6).** Its reasons were a keypair minted
+  on the VPS and a laptop that must be awake to receive. These services are always up,
+  and their keys can be limited until they are not worth stealing. `make backups:pull`
+  stays as the copy that depends on neither.
+- **Encrypted before it leaves, to a key the VPS does not have.** A snapshot holds the
+  keys that sign logins, enough to forge a sign-in as anyone, plus the Google client secret
+  in plain text, email addresses and private workouts. So a copy in the wrong hands is the
+  whole site, not only its data. *Corrected 2026-12-26: the first draft advised against
+  this, since a lost key makes the copies useless. That risk is covered by the unencrypted
+  snapshots on the VPS and the Mac, and it is smaller than the one it accepted.*
+- **It fails closed.** No age, no key, an error or an output without age's header all stop
+  the run before anything is sent, so the monitor raises it. There is no setting that turns
+  encryption off.
+- **age, not GnuPG or our own code.** It is one static file that runs without root, does
+  this one thing, and any computer with age can decrypt without this repo. Since 1.4.0 its
+  keys are post-quantum by default, and age before 1.3 cannot encrypt to them. That is why
+  the VPS gets the pinned 1.4.0 and not a distribution's package.
+- **One run, one service.** A target is a settings file, and each has its own cron line
+  and monitor. One script that looped over both would need rules for a half success; two
+  runs cannot have one. A third service is a third file and line.
+- **The keys can add, not read, list or permanently delete.** Anyone who can push to
+  `main` runs code as the VPS user (DEC-044), so assume a key can leak. On Wasabi that
+  is a policy with `s3:PutObject` alone. On B2 it is `writeFiles` alone, which also
+  covers hiding a file by name. An overwritten or hidden snapshot stays for 90 days as
+  an old version.
+- **The proof is the ETag, compared here.** The first draft relied on
+  `x-amz-checksum-sha256`, which AWS verifies. Backblaze's documentation does not mention
+  that header, and Wasabi's describes a check only in its console. So the script compares
+  the ETag in the answer with its own MD5: for an upload in one piece it is the MD5 of
+  what was stored. Wasabi documents that. Backblaze's documentation shows such values
+  without saying so, and one outside project
+  [measured it](https://github.com/axpdev-lab/aeroftp/pull/722), encryption included. If
+  it were wrong, the first run by hand would fail loudly.
+- **Silence is the alarm.** A run calls its URL only after a confirmed upload. An error
+  mail from the VPS cannot report a lost crontab or a dead VPS, and a scheduled GitHub
+  Action would need keys that can read the buckets.
+- **What is encrypted is what was checked.** The same bytes are opened, put through
+  SQLite's integrity check and counted. An empty `users`, `workouts` or `movements`
+  is a failure, because a wiped database is a perfectly valid file.
+- **Tonight's file, by name and by age.** It must carry today's UTC date and be less than
+  an hour old. The name alone is not enough, since one taken by hand in the evening can
+  carry the same date. What is left: one taken by hand in the half hour before 03:17 UTC
+  hides a failure of that night's line until the next night.
+- **Node and no package.** Whether the VPS has an S3 tool is unknown, and it has no
+  root. Node 22 is there for the deploy, and its own crypto, `fetch` and SQLite are
+  enough for all but the encryption. The signature is tested against the example in the AWS documentation.
+- **Not PocketBase's own backups to S3.** They take one target, would keep its key inside
+  the database and so inside every snapshot, need a key that can delete to prune old
+  copies, and tell nobody when they stop.
+- **Cost is not a factor** (Chris, 2026-12-26). He already keeps other backups at both, so
+  the bucket and the key here must be new ones.
+- **A trap found by running the crontab line itself in the tests.** The script asked
+  "am I the program?" by comparing paths. Behind a symlink the answer was no, and the
+  nightly run did nothing and exited 0. It compares real paths now.
+- **Tried end to end on 2026-12-26,** on a cloud machine with a stand-in for the service:
+  PocketBase 0.40.1 with this repo's migrations, snapshot, encrypt, upload, download,
+  decrypt, and PocketBase 0.40.1 and 0.40.6 started on the result. The superuser could sign
+  in and a private workout was there. Its secrets were readable in the snapshot and absent
+  from what was uploaded.
+- **Not covered:** a failed night is not sent later (the VPS keeps it for 30 days). Not
+  tried: the real services and the VPS. The checksum of age in the setup steps is of the
+  file as GitHub served it on 2026-12-26; its publisher's own signature was not checked.

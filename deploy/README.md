@@ -26,7 +26,7 @@ were rejected, are in
 
 | Thing            | Value                                                        |
 |------------------|-------------------------------------------------------------|
-| Host             | DreamHost **managed** VPS `vps28777` — Ubuntu 22.04, **no root** |
+| Host             | DreamHost **managed** VPS `<vps-host>` — Ubuntu 22.04, **no root** |
 | OS account       | `<ssh-user>`, home `/home/<ssh-user>`       |
 | Domain           | `https://wex.androidempathy.com`                            |
 | PocketBase       | v0.40.1, `~/pb/pocketbase`, data `~/pb/pb_data`             |
@@ -52,6 +52,7 @@ convenience backup, mode `600`) in `deploy/pocketbase/pocketbase.env` on the box
 | `pocketbase/run-pocketbase.sh` + `crontab.fragment` | cron keepalive (fallback for a host with neither root nor user-linger) **+ the nightly SQLite backup line (task M6) — wanted on every box, systemd or not**|
 | `pocketbase/pb_migrations/` | collection schema migrations (`workouts`, `users.admin`, `movements`), auto-applied on start ([README](pocketbase/pb_migrations/README.md)) |
 | `pocketbase/env.example` | secret-file template |
+| `pocketbase/backup-to-s3.mjs` | encrypts the nightly snapshot and copies it to Wasabi or Backblaze B2, and checks a copy before a restore (§9); its tests run with `make test:deploy` |
 | `nginx/wdl.conf` | a hand-managed nginx vhost — **not used on DreamHost** (panel does it); kept for a self-managed host |
 | `../scripts/deploy-web.mjs` | builds + stages the static builder/board, checks it loads, and rsyncs it into `pb_public/` (item 19) |
 | `dreamhost/deploy.sh` | publishes `origin/main` on the VPS; run by the GitHub Action (§11) |
@@ -532,6 +533,9 @@ No `--delete`: the local copy accumulates history past the VPS's 30-day prune.
 A **pull** is chosen over a VPS **push cron** deliberately — a push would need an
 outbound keypair minted on the managed box and Chris's laptop reachable at backup
 time; a pull reuses the credential direction that already works for `make deploy`.
+*Since 2026-12-26 there is also a push, to Wasabi and Backblaze B2 (below).* Neither
+reason holds there: they are always up, and the keys they need can only add files. The
+pull stays, as a copy that depends on neither.
 For a hands-off copy, add a line to Chris's *own* crontab (not the fragment,
 which is the VPS's):
 
@@ -567,7 +571,267 @@ ls -la ~/pb/pb_backups/            # the dated .db is there
 — and run the off-box `rsync` from Chris's machine once, confirming the file
 lands. Same "still to do on deploy" caveat M1/M2/M3 carry.
 
+### Copy to Wasabi and Backblaze B2 (task BK1, [DEC-046](../docs/context/topics/settled-decisions.md#dec-046-the-vps-pushes-each-nights-snapshot-to-wasabi-and-backblaze-b2-with-keys-that-can-only-add))
+
+Half an hour after the snapshot, two more cron lines run
+[`pocketbase/backup-to-s3.mjs`](pocketbase/backup-to-s3.mjs) on the VPS, one for each
+service. A run checks that the snapshot is tonight's, passes SQLite's integrity check
+and still has users, workouts and movements. Then it encrypts it and uploads the result
+as `snapshots/data-YYYY-MM-DD.db.age`. Each run knows one service, so one that is down
+cannot stop or hide the other. It needs the Node that §11 step 1 installs, and
+[age](https://github.com/FiloSottile/age), one program file. The 03:17 snapshot line does
+not change, and neither does `make backups:pull`.
+
+**Status: built and tested against stand-ins, not switched on.** Merging it changes
+nothing on the VPS: it does nothing until the setup below is done.
+
+**Every copy is encrypted before it leaves the VPS.** A snapshot can be used to take over
+the site: it holds the keys that sign logins, which are enough to forge a sign-in as
+anyone, the superuser included. It also holds the Google client secret in plain text,
+every account's email address and all private workouts.
+
+- **The VPS has only the public key**, which encrypts and cannot decrypt. If age or that
+  key is missing, or what age wrote is not an encrypted file, nothing is sent and the
+  monitor is not called.
+- **The private key belongs in Chris's password manager** and nowhere else. Without it nobody
+  can read the copies at Wasabi or Backblaze, Chris included.
+- **Two sets of snapshots are not encrypted:** the last 30 days in `~/pb/pb_backups`, and
+  whatever `make backups:pull` has brought to the Mac. They cover a lost key. They hold
+  the same secrets, so keep FileVault on.
+
+What else limits a break-in:
+
+- **The buckets** are private and hold nothing else.
+- **The keys on the VPS can add files.** They cannot read, list or permanently delete.
+  What they can still do is overwrite a snapshot, and on B2 hide one. Both services
+  then keep the old copy for 90 days, so that is how long there is to notice.
+- **The services do the expiring**, not the script, so no key needs a right to delete.
+
+**How you find out that one stopped.** A run calls its own private web address after its
+service has confirmed the upload, and at no other time. A monitoring service expects
+each call every night, and emails you the name of the one that did not come. That covers
+a refused upload, a missing or damaged snapshot, a lost crontab and a dead VPS. An email
+sent by the VPS could not report the last two.
+
+#### Your choices
+
+Chris chose the two services, and encryption, on 2026-12-26. These are still open:
+
+| Choice | Recommendation | Why |
+|---|---|---|
+| Buckets and keys | New ones in the accounts you have | The key on the VPS must not reach your other backups |
+| Regions | Any | Both are away from the VPS, which is the point. A B2 account has one region, set when it was made |
+| Bucket names | Keep them out of this repo | It is public |
+| Kept for | 365 days, then 90 more as a hidden old version | Damage can take months to be noticed |
+| Monitoring | [healthchecks.io](https://healthchecks.io/pricing), free for up to 20 jobs | Any service that alerts on a missing call works. Without one, a silent stop stays silent |
+
+#### Setup (Chris, once)
+
+`<alias>` is the WEX entry in `~/.ssh/config`. The script reaches the VPS when this is
+merged, through the `~/wdl` checkout that §11 keeps up to date. The two services do not
+depend on each other, so either can be set up alone: leave out the other's steps.
+
+1. **Make the key pair, on the Mac:**
+
+   ```sh
+   brew install age
+   age-keygen | grep '^AGE' | pbcopy
+   ```
+
+   It prints the public key. The private key, one line that starts with
+   `AGE-SECRET-KEY`, is on the clipboard and nowhere else. Save it in the password
+   manager now.
+
+2. **Put age and the public key on the VPS.** The first command needs no root. It
+   installs age 1.4.0 in `~/.local/bin`, where the script looks, and prints the version:
+
+   ```sh
+   ssh <alias> 'bash -s' <<'EOF'
+   set -e
+   cd "$(mktemp -d)"
+   file=age-v1.4.0-linux-amd64.tar.gz
+   curl -fsSLO "https://github.com/FiloSottile/age/releases/download/v1.4.0/$file"
+   echo "63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd  $file" | sha256sum -c -
+   tar -xzf "$file"
+   mkdir -p ~/.local/bin
+   install -m 755 age/age ~/.local/bin/age
+   ~/.local/bin/age --version
+   EOF
+   ```
+
+   Then copy the private key from the password manager to the clipboard, and run:
+
+   ```sh
+   pbpaste | age-keygen -y | ssh <alias> 'cat > ~/pb/backup-key.pub'
+   ```
+
+   `age-keygen -y` turns it into the public key, and only that reaches the VPS. Making it
+   from the saved copy also shows that what you saved is the key.
+
+3. **Wasabi: make the bucket.** In the [Wasabi console](https://console.wasabisys.com),
+   create a bucket and turn on **Bucket Versioning** under Set Properties. Then, in the
+   bucket's settings, open **Lifecycle** and create a rule for the prefix `snapshots/`:
+   - **Expire current version of objects:** 365 days.
+   - **Permanently delete noncurrent versions of objects:** 90 days.
+
+4. **Wasabi: make the key.** Under **Policies**, create a policy from this, with your
+   bucket's name in it:
+
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [{
+       "Effect": "Allow",
+       "Action": "s3:PutObject",
+       "Resource": "arn:aws:s3:::<bucket>/snapshots/*"
+     }]
+   }
+   ```
+
+   Under **Users**, create the user `wex-backup` with programmatic access only, and
+   attach that policy and nothing else. It shows the access key and the secret once.
+
+5. **Backblaze: make the bucket and the key.** Use its command-line tool, because the
+   website does not say exactly what its "Write Only" key may do. `account authorize`
+   asks for the master key, from **Application Keys** on the website. The last-but-one
+   line prints the new key id and key once, and the last one takes the master key off
+   your computer again:
+
+   ```sh
+   brew install b2-tools
+   BUCKET=<bucket>
+   b2 account authorize
+   b2 bucket create --lifecycle-rule '{"fileNamePrefix": "snapshots/", "daysFromUploadingToHiding": 365, "daysFromHidingToDeleting": 90}' "$BUCKET" allPrivate
+   b2 key create --bucket "$BUCKET" --name-prefix snapshots/ wex-backup writeFiles
+   b2 account clear
+   ```
+
+6. **Make two monitors.** In healthchecks.io, add a check named `WEX backup: Wasabi` with
+   the cron schedule `47 3 * * *`, and one named `WEX backup: Backblaze` with
+   `52 3 * * *`. Give both the time zone UTC and a grace time of one hour. Each has its
+   own ping URL.
+
+7. **Put the settings on the VPS,** one file for each service. This opens new files that
+   only your account can read:
+
+   ```sh
+   ssh -t <alias> 'umask 077; nano ~/pb/backup-wasabi.env'
+   ssh -t <alias> 'umask 077; nano ~/pb/backup-b2.env'
+   ```
+
+   `backup-wasabi.env`, for a bucket in `us-east-1`:
+
+   ```
+   S3_ENDPOINT=https://s3.us-east-1.wasabisys.com
+   S3_REGION=us-east-1
+   S3_BUCKET=<bucket>
+   S3_KEY_ID=<access key>
+   S3_SECRET=<secret key>
+   PING_URL=<the Wasabi check's ping URL>
+   ```
+
+   `backup-b2.env`. The bucket's page on the website shows its endpoint, and the region
+   is the middle part of it:
+
+   ```
+   S3_ENDPOINT=https://s3.us-west-004.backblazeb2.com
+   S3_REGION=us-west-004
+   S3_BUCKET=<bucket>
+   S3_KEY_ID=<key id>
+   S3_SECRET=<key>
+   PING_URL=<the Backblaze check's ping URL>
+   ```
+
+8. **Run both once by hand.** The first line takes a fresh snapshot, because a run
+   refuses one that is more than an hour old:
+
+   ```sh
+   ssh <alias> 'sqlite3 ~/pb/pb_data/data.db ".backup $HOME/pb/pb_backups/data-$(date -u +%F).db"'
+   ssh <alias> 'for s in wasabi b2; do ~/.local/node/bin/node --env-file=$HOME/pb/backup-$s.env ~/wdl/deploy/pocketbase/backup-to-s3.mjs; done'
+   ```
+
+   It should print one `uploaded encrypted data-…` line for each service, with the row
+   counts, and both monitors should show a call.
+
+9. **Prove that both copies can be restored,** before relying on them. Download the file
+   from each website and do this with each. Copy the private key from the password
+   manager to the clipboard first:
+
+   ```sh
+   pbpaste | age -d -i - -o db-backups/restored.db ~/Downloads/data-YYYY-MM-DD.db.age
+   make backups:check FILE=db-backups/restored.db
+   ```
+
+   It should print `fit to restore` with the same counts as step 8. Then start a throwaway
+   PocketBase on one of them:
+
+   ```sh
+   brew install pocketbase
+   mkdir -p /tmp/wex-restore/pb_data
+   cp db-backups/restored.db /tmp/wex-restore/pb_data/data.db
+   pocketbase serve --dir /tmp/wex-restore/pb_data --http 127.0.0.1:8099
+   ```
+
+   Open `http://127.0.0.1:8099/_/`, sign in with the superuser's password and look at the
+   workouts. Stop it with Ctrl-C and clean up:
+
+   ```sh
+   rm -r /tmp/wex-restore db-backups/restored.db ~/Downloads/data-*.db.age
+   pbcopy < /dev/null
+   ```
+
+10. **Switch it on.** `ssh -t <alias> crontab -e`, and add the last two lines of
+    [`pocketbase/crontab.fragment`](pocketbase/crontab.fragment). The next morning both
+    monitors should show a second call.
+
+Repeat step 9 a few times a year. It is the only check that the private key you saved
+still opens what the VPS sends.
+
+#### If the private key is lost or leaked
+
+Make a new pair (steps 1 and 2). It holds from the next night on.
+
+- **Lost:** the copies made before are unreadable for good. Use the unencrypted snapshots
+  on the VPS or the Mac.
+- **Leaked:** whoever has it and a copy can read that copy. Change what a snapshot holds:
+  the Google client secret, the superuser's password and the keys that sign logins.
+
+#### When a monitor emails you
+
+`ssh <alias> 'tail -5 ~/pb/pb_backups/s3.log ~/pb/pb_backups/backup.log'` says why. Each
+line of `s3.log` names its service.
+
+- **`403`:** the key, or what it is allowed to do. Make a new one (step 4 or 5) and put
+  it in that service's settings file.
+- **`301`, or a message about the region:** `S3_ENDPOINT` or `S3_REGION` is not the
+  bucket's.
+- **`not encrypted, so nothing was sent`:** age or `~/pb/backup-key.pub` is missing or
+  damaged. The rest of the line is what age said. Repeat step 2.
+- **`the upload is not confirmed`:** the service said yes, but to other bytes than were
+  sent. If it happens on the first run by hand, that service may not answer with an MD5,
+  and the script needs a change. Later, run it again by hand.
+- **`the snapshot was not written`:** the 03:17 line failed, and `backup.log` says why.
+  Both monitors report this one.
+- **`the table … is empty`:** look at the site before anything else. Data may be gone,
+  and yesterday's snapshot is the one to keep.
+- **No new line at all:** cron did not run it. Check `crontab -l`.
+
+A night that failed is not sent later. Its snapshot stays on the VPS for 30 days.
+
 ### Restore
+
+**From Wasabi or Backblaze,** decrypt it on the Mac first. Download the file from their
+website and copy the private key from the password manager to the clipboard. If the name is
+there but the file is wrong, look at the file's older versions there.
+
+```sh
+pbpaste | age -d -i - -o db-backups/restored.db ~/Downloads/data-YYYY-MM-DD.db.age
+make backups:check FILE=db-backups/restored.db
+scp db-backups/restored.db <alias>:pb/pb_backups/data-YYYY-MM-DD.db
+```
+
+A copy that was never encrypted, on the VPS or from `make backups:pull`, skips the first
+line. Then, on the VPS:
 
 ```sh
 systemctl --user stop pocketbase
@@ -817,7 +1081,7 @@ directory.
 
 ## Site notes — as-built 2026-08-30
 
-- **VPS:** DreamHost managed `vps28777`, Ubuntu 22.04.5, no root, 1 GB RAM,
+- **VPS:** DreamHost managed `<vps-host>`, Ubuntu 22.04.5, no root, 1 GB RAM,
   16 GB free on `/home`.
 - **Persistence:** `loginctl enable-linger` succeeded → user systemd unit
   `~/.config/systemd/user/pocketbase.service`, `WantedBy=default.target`.

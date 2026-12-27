@@ -392,8 +392,8 @@ is gone, so a push to GitHub stays.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-043-github-is-the-primary-repository)
 
 ## DEC-044 — A push to `main` publishes the static apps
-Status: active. Chris's ask, 2026-12-26 (the pattern Talespinner uses). Off until
-he sets the `DEPLOY_HOST` secret.
+Status: active, and running since 2026-12-26. Chris's ask (the pattern Talespinner
+uses).
 Tests on GitHub, then one SSH call: the VPS builds the tested commit, swaps it in
 with one rename, checks it, and rolls back on failure. Landing on `main` is
 therefore publishing. Migrations and hooks stay manual (`make deploy:db`), and a
@@ -401,7 +401,17 @@ run names the ones that are waiting.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-044-a-push-to-main-publishes-the-static-apps)
 
 ## DEC-045 — `public` is listed, `unlisted` opens by its link
-Status: active. Chris agreed, 2026-12-26. Needs `make deploy:db`.
+Status: active. Chris agreed, 2026-12-26, and applied it with `make deploy:db` the same day.
 A list or search holds your own rows and `public` ones; a record id also opens an
 `unlisted` one. `linkKey()` picks the key a link carries. Same for movement sets.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-045-public-is-listed-unlisted-opens-by-its-link)
+
+## DEC-046 — The VPS pushes each night's snapshot to Wasabi and Backblaze B2, with keys that can only add
+Status: built 2026-12-26 on Chris's ask, not switched on. He chose the two services and
+encryption; the choices still open in `deploy/README.md` §9 are his.
+One cron line for each service checks tonight's snapshot, encrypts it with age to a
+public key, and uploads it. The private key is never on the VPS, and nothing is sent
+unencrypted. A run knows one service and has its own monitor, so neither can stop or hide the
+other. The keys can add files, the services do the expiring, and a monitor that hears
+nothing by morning sends the alert.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-046-the-vps-pushes-each-nights-snapshot-to-wasabi-and-backblaze-b2-with-keys-that-can-only-add)

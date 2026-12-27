@@ -44,7 +44,7 @@ WDL_BACKUP_DIR ?= db-backups
 
 .PHONY: help install test test\:deploy build serve registry goldens aliases corpora \
         curation\:sheet curation\:check curation\:apply movements\:load movements\:dump \
-        movements\:load\:dry workouts\:load vocab\:load goals\:load deploy deploy\:dry deploy\:db deploy\:unit backups\:pull clean
+        movements\:load\:dry workouts\:load vocab\:load goals\:load deploy deploy\:dry deploy\:db deploy\:unit backups\:pull backups\:check clean
 
 help: ## List the targets
 	@grep -hE '^[a-z][a-z:\\-]*:.*## ' $(MAKEFILE_LIST) \
@@ -57,8 +57,8 @@ install: ## Nothing to install — this repo is install-free by design
 test: ## Run the core test suite
 	npm --prefix packages/core test
 
-test\:deploy: ## Run deploy/dreamhost/deploy.sh against a pretend VPS  (needs Linux: flock, GNU mv)
-	node --test deploy/dreamhost/deploy.test.mjs
+test\:deploy: ## Run the scripts that live on the VPS against a pretend one  (needs Linux: flock, GNU mv; and age)
+	node --test deploy/dreamhost/deploy.test.mjs deploy/pocketbase/backup-to-s3.test.mjs
 
 build: ## Emit the core as browser modules into build/web/core/
 	node scripts/build-web.mjs
@@ -130,6 +130,9 @@ backups\:pull: ## Pull the VPS DB backups off the box into db-backups/ (WDL_BACK
 	$(need_ssh)
 	mkdir -p $(WDL_BACKUP_DIR)
 	rsync -av $(WDL_DEPLOY_SSH):pb/pb_backups/ $(WDL_BACKUP_DIR)/
+
+backups\:check: ## Check that a downloaded DB snapshot is fit to restore  (FILE=path; default the newest in WDL_BACKUP_DIR)
+	node deploy/pocketbase/backup-to-s3.mjs check $(or $(FILE),$(shell ls -t $(WDL_BACKUP_DIR)/data-*.db 2>/dev/null | head -1))
 
 clean: ## Remove build/ and scratch output
 	rm -rf build pairs.json curation-sheet.csv
