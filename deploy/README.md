@@ -344,6 +344,16 @@ record needs one even though nobody authenticates as these):
 | `hyrox`    | `org0hyrox000001` | the HYROX race + stations (L5) |
 | `tabata`   | `org0tabata00001` | the Tabata protocol + variants (L5) |
 
+A fourth, `breakfast-club` (`org0breakfast01`), comes from
+`1798400000_add_breakfast_club_org.js`. Its workouts are not in this repo
+([DEC-047](../docs/context/topics/settled-decisions.md#dec-047-breakfast-club-is-a-library-account-whose-workouts-are-only-in-the-database)).
+After `make deploy:db`, load them from the folder they are kept in (add `--dry-run` inside
+the quotes to see what it would do first):
+
+```sh
+make workouts:load ARGS="--from <folder> --library breakfast-club"
+```
+
 **After the migration applies, glance at the admin UI**: *Collections →
 `users`* — confirm the three org rows landed with `org` ticked and the right
 `handle`, and that the `handle` field shows a unique-index badge. Nothing to

@@ -415,3 +415,9 @@ unencrypted. A run knows one service, so neither can stop the other. The keys ca
 services do the expiring. Chris wants no monitoring service, so a failed run shows only in
 `s3.log`.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-046-the-vps-pushes-each-nights-snapshot-to-wasabi-and-backblaze-b2-with-keys-that-can-only-add)
+
+## DEC-047 — Breakfast Club is a library account whose workouts are only in the database
+Status: active. Chris, 2026-12-27.
+The fourth library account is in the code and the migrations; its workouts are public on
+the site and never in this repo. `make workouts:load` takes `--from <folder> --library <handle>`.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-047-breakfast-club-is-a-library-account-whose-workouts-are-only-in-the-database)

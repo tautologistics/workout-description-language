@@ -36,8 +36,8 @@
  *     exercise the builder's *My workouts* list from a fresh `make serve`).
  *     The old hand-added `crossfit:helen` row (owned by the `crossfit` org) is
  *     replaced by the generated one — same `wdlId`.
- *   - `fixtures/users.json` — the three `org: true` rows (same fixed ids /
- *     handles the L1 migration commits), plus the mock signed-in user row
+ *   - `fixtures/users.json` — the `org: true` rows (same fixed ids /
+ *     handles the migrations commit), plus the mock signed-in user row
  *     (kept exactly as found — committed with no `handle` on purpose, task L1).
  *   Each file is only rewritten when its content actually changes, so a re-run
  *   with nothing new leaves `git status` clean. `registry/movements.json`
@@ -62,14 +62,20 @@
  * untouched: this script only reads `examples/workouts/`, talks to `/api`, and
  * rewrites the two `fixtures/*.json` files.
  *
+ * **A library whose workouts aren't in this repo** (DEC-047):
+ * `--from <folder> --library <handle>` reads the `.wdl` files of one folder
+ * outside it instead, as that account's. Nothing under `examples/` is read, no
+ * other account's row is touched and no fixture is rewritten.
+ *
  *   node scripts/workouts-to-db.mjs [--api <base>] [--dry-run]
+ *   node scripts/workouts-to-db.mjs --from <folder> --library <handle> [--dry-run]
  *   make workouts:load                 # same, WDL_PB_URL to point elsewhere
  */
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { LIBRARIES } from '../apps/shared/libraries.js';
 
-/** Directory name under examples/workouts/ -> the org `users` row's fixed id. */
+/** A library account's handle (a directory under examples/workouts/) -> its `users` row's fixed id. */
 const ORG_IDS = Object.fromEntries(LIBRARIES.map((l) => [l.handle, l.id]));
 
 const LIB_DIR = 'examples/workouts';
@@ -84,10 +90,14 @@ const flag = (name) => {
 const DRY_RUN = args.includes('--dry-run');
 const BASE = (flag('--api') ?? process.env.WDL_PB_URL ?? 'http://localhost:8081').replace(/\/+$/, '');
 const COLL = `${BASE}/api/collections/workouts/records`;
+const FROM = flag('--from');
+const LIBRARY = flag('--library');
 
 async function main() {
-  const rows = readLibrary();
-  if (!rows.length) throw new Error(`no .wdl files under ${LIB_DIR}/`);
+  if ((FROM === undefined) !== (LIBRARY === undefined)) throw new Error('--from <folder> and --library <handle> go together');
+  const source = FROM === undefined ? `${LIB_DIR}/` : resolve(FROM);
+  const rows = FROM === undefined ? readLibrary() : unique(readFolder(source, LIBRARY));
+  if (!rows.length) throw new Error(`no .wdl files under ${source}`);
   console.log(`workouts:load: ${rows.length} file(s) -> ${BASE}${DRY_RUN ? '  (dry run — no writes)' : ''}`);
 
   const token = await authenticate();
@@ -118,9 +128,10 @@ async function main() {
     `${tally.created} created, ${tally.updated} updated, ${tally.unchanged} unchanged`,
   );
   if (!DRY_RUN && tally.created === 0 && tally.updated === 0) {
-    console.log(`  (nothing changed — the collection already matches ${LIB_DIR}/)`);
+    console.log(`  (nothing changed — the collection already matches ${source})`);
   }
 
+  if (FROM !== undefined) return;
   if (DRY_RUN) {
     console.log('  (dry run — fixtures/workouts.json and fixtures/users.json not rewritten)');
     return;
@@ -137,26 +148,32 @@ const log = (verb, id, extra = '') => {
 /** Every `examples/workouts/<org>/<slug>.wdl`, as a desired `workouts` row. */
 function readLibrary() {
   const root = join(process.cwd(), LIB_DIR);
-  const out = [];
-  for (const org of readdirSync(root, { withFileTypes: true })) {
-    if (!org.isDirectory()) continue;
-    const owner = ORG_IDS[org.name];
-    if (!owner) throw new Error(`${LIB_DIR}/${org.name}/ has no known org id (expected one of ${Object.keys(ORG_IDS).join(', ')})`);
-    const handle = org.name;
-    for (const f of readdirSync(join(root, org.name), { withFileTypes: true })) {
-      if (!f.isFile() || !f.name.endsWith('.wdl')) continue;
-      const body = readFileSync(join(root, org.name, f.name), 'utf8');
+  const orgs = readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory());
+  return unique(orgs.flatMap((d) => readFolder(join(root, d.name), d.name)));
+}
+
+/** Every `.wdl` directly in `dir`, as `handle`'s rows. */
+function readFolder(dir, handle) {
+  const owner = ORG_IDS[handle];
+  if (!owner) throw new Error(`"${handle}" is not a library account (expected one of ${Object.keys(ORG_IDS).join(', ')})`);
+  return readdirSync(dir, { withFileTypes: true })
+    .filter((f) => f.isFile() && f.name.endsWith('.wdl') && !f.name.startsWith('.'))
+    .map((f) => {
+      const body = readFileSync(join(dir, f.name), 'utf8');
       const slug = slugOfIdValue(readIdValue(body)) || slugify(readTitleLine(body)) || 'untitled';
       const wdlId = `${handle}:${slug}`;
-      out.push({
+      return {
         wdlId,
         owner,
         title: readTitleLine(body) || slug,
         source: writeIdLine(body, wdlId),
         visibility: 'public',
-      });
-    }
-  }
+      };
+    });
+}
+
+/** Sorted by `wdlId`, and no two rows with the same one. */
+function unique(out) {
   out.sort((a, b) => (a.wdlId < b.wdlId ? -1 : a.wdlId > b.wdlId ? 1 : 0));
   const seen = new Set();
   for (const r of out) {
@@ -312,11 +329,7 @@ function rewriteUsersFixture() {
   const current = readJson(path);
   const users = current.users ?? [];
   const nonOrg = users.filter((u) => !Object.values(ORG_IDS).includes(u.id));
-  const orgRows = [
-    ['org0crossfit001', 'crossfit'],
-    ['org0hyrox000001', 'hyrox'],
-    ['org0tabata00001', 'tabata'],
-  ].map(([id, handle]) => {
+  const orgRows = LIBRARIES.map(({ id, handle }) => {
     const prev = users.find((u) => u.id === id) ?? {};
     return {
       id,

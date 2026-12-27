@@ -23,6 +23,7 @@ make movements:load  # movements-to-db.mjs — idempotent upsert of registry/mov
 make movements:load:dry  # the same, --dry-run: counts created / updated / unchanged, writes nothing. Reads .env through make, so no export step
 make movements:dump  # movements-from-db.mjs — dump the movements collection back to registry/movements.json (ARGS=--dry-run / --check)
 make workouts:load   # workouts-to-db.mjs — idempotent upsert of examples/workouts/**/*.wdl into the workouts collection over /api + regenerate fixtures (ARGS=--dry-run)
+                     # ARGS="--from <folder> --library breakfast-club" loads a library kept outside the repo, no fixtures (DEC-047)
 make vocab:load      # vocab-to-db.mjs — idempotent upsert of registry/{equipment,patterns}.json into the equipment + patterns collections over /api (ARGS=--dry-run)
 make deploy      # node scripts/deploy-web.mjs — static apps into pb_public/  (WDL_DEPLOY_SSH defaults to <ssh-alias> — see "## Hosting")
 make deploy:dry  # same, rsync with -n

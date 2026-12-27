@@ -138,8 +138,8 @@
  * assigned handle (and any later edit through the builder's handle editor)
  * persists to `fixtures/users.local.json`; delete that file to go back to a
  * handle-less mock user and see the assignment run again. `fixtures/users.json`
- * also carries the three `org: true` rows (`crossfit`, `hyrox`, `tabata`, fixed
- * ids matching the L1 migration) so `handle` collisions against them are
+ * also carries the `org: true` rows (one per account in
+ * apps/shared/libraries.js, fixed ids matching their migrations) so `handle` collisions against them are
  * exercisable locally (edit your handle to `crossfit` → rejected).
  */
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';

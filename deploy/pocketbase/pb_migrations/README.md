@@ -327,3 +327,8 @@ Binary and data discarded.
   collections; `down 1` brings the old rules back and `up` reapplies. (`serve`
   applies pending migrations on start, so take the file away before looking at
   the state after a `down`.)
+
+- `1798400000_add_breakfast_club_org.js` — the fourth library account, an `org` row in
+  `users` (DEC-047). Checked on a throwaway v0.40.1 instance: without it a load for that
+  library is rejected (`owner` finds no record), with it the workouts load and list signed
+  out, the other rows are unchanged, and `down 1` refuses while the account owns workouts.
