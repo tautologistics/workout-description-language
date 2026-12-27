@@ -411,7 +411,7 @@ Status: built 2026-12-26 on Chris's ask, not switched on. He chose the two servi
 encryption; the choices still open in `deploy/README.md` §9 are his.
 One cron line for each service checks tonight's snapshot, encrypts it with age to a
 public key, and uploads it. The private key is never on the VPS, and nothing is sent
-unencrypted. A run knows one service and has its own monitor, so neither can stop or hide the
-other. The keys can add files, the services do the expiring, and a monitor that hears
-nothing by morning sends the alert.
+unencrypted. A run knows one service, so neither can stop the other. The keys can add files and the
+services do the expiring. Chris wants no monitoring service, so a failed run shows only in
+`s3.log`.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-046-the-vps-pushes-each-nights-snapshot-to-wasabi-and-backblaze-b2-with-keys-that-can-only-add)

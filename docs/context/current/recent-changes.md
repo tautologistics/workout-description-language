@@ -2,6 +2,8 @@
 
 ## Changes
 
+- **2026-12-26: the backup no longer calls a monitoring service ([DEC-046](../topics/settled-decisions.md#dec-046-the-vps-pushes-each-nights-snapshot-to-wasabi-and-backblaze-b2-with-keys-that-can-only-add), task BK1).** Chris doesn't want one. `PING_URL` and the monitor step are gone, so the setup in `deploy/README.md` §9 is nine steps, and a `PING_URL` left in a settings file is ignored. A failed run shows only in `s3.log`.
+
 - **2026-12-26: the server's own name scrubbed from `deploy/README.md`.** Chris spotted it. It stood on two lines that the 2026-11-21 scrub missed, and both now read `<vps-host>`. A search of every tracked file for server names, addresses, SSH accounts, home paths and emails found nothing else that identifies the server or its account. History not rewritten (Chris's earlier call).
 
 - **2026-12-26: a nightly encrypted copy of the database to Wasabi and Backblaze B2 is built, not switched on ([DEC-046](../topics/settled-decisions.md#dec-046-the-vps-pushes-each-nights-snapshot-to-wasabi-and-backblaze-b2-with-keys-that-can-only-add), task BK1).** `deploy/pocketbase/backup-to-s3.mjs` with its tests, now part of `make test:deploy` and the Action; two more lines in `crontab.fragment`, one for each service; `make backups:check`; choices, setup and restore steps in `deploy/README.md` §9. The tests need `age`. Nothing on the VPS changes until Chris does those steps. The same pull request brings the notes on DEC-044, DEC-045 and the browse page up to date: all three are live.

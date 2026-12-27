@@ -264,12 +264,15 @@ leaves the VPS only when someone runs `make backups:pull`.
 - **Ready:** `deploy/pocketbase/backup-to-s3.mjs`, its tests in `make test:deploy`,
   `make backups:check`, the two cron lines in `crontab.fragment`
   ([DEC-046](../topics/settled-decisions.md#dec-046-the-vps-pushes-each-nights-snapshot-to-wasabi-and-backblaze-b2-with-keys-that-can-only-add)).
-- **Chris's, in order:** the choices still open, then the ten setup steps, in
+- **Chris's, in order:** the choices still open, then the nine setup steps, in
   [../../../deploy/README.md](../../../deploy/README.md) §9 "Copy to Wasabi and Backblaze
   B2". They touch his keys, his storage accounts, the VPS and its crontab, so a session
   does none of them, and never asks for the private key.
-- **Done when** a night's upload arrived at both by itself, both monitors show it, and
-  a copy downloaded from each was decrypted and passed step 9. Then move this to
+- **Where it stands (2026-12-26):** Chris has done steps 1 to 6: the key pair, age on the
+  VPS, both buckets and keys, and both settings files. Step 7, the first run by hand, is
+  next.
+- **Done when** a night's upload arrived at both by itself, `s3.log` shows it, and
+  a copy downloaded from each was decrypted and passed step 8. Then move this to
   `completed.md`, correct the "not switched on" lines (`deploy/README.md` §9,
   DEC-046, `what-exists.md`, `running-it.md`), and record which choices he made, but
   not the buckets' names.

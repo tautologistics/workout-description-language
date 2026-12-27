@@ -592,7 +592,7 @@ every account's email address and all private workouts.
 
 - **The VPS has only the public key**, which encrypts and cannot decrypt. If age or that
   key is missing, or what age wrote is not an encrypted file, nothing is sent and the
-  monitor is not called.
+  run fails.
 - **The private key belongs in Chris's password manager** and nowhere else. Without it nobody
   can read the copies at Wasabi or Backblaze, Chris included.
 - **Two sets of snapshots are not encrypted:** the last 30 days in `~/pb/pb_backups`, and
@@ -607,15 +607,20 @@ What else limits a break-in:
   then keep the old copy for 90 days, so that is how long there is to notice.
 - **The services do the expiring**, not the script, so no key needs a right to delete.
 
-**How you find out that one stopped.** A run calls its own private web address after its
-service has confirmed the upload, and at no other time. A monitoring service expects
-each call every night, and emails you the name of the one that did not come. That covers
-a refused upload, a missing or damaged snapshot, a lost crontab and a dead VPS. An email
-sent by the VPS could not report the last two.
+**Nothing tells you when a run fails.** It is a `FAILED` line in
+`~/pb/pb_backups/s3.log` on the VPS, and a night that cron did not run at all is a missing
+line. To look, from the Mac:
+
+```sh
+ssh <alias> 'tail -4 ~/pb/pb_backups/s3.log'
+```
+
+A good night adds one `uploaded encrypted` line for each service, with that night's date.
 
 #### Your choices
 
-Chris chose the two services, and encryption, on 2026-12-26. These are still open:
+Chris chose the two services and encryption on 2026-12-26, and decided against a
+monitoring service. These are the rest:
 
 | Choice | Recommendation | Why |
 |---|---|---|
@@ -623,7 +628,6 @@ Chris chose the two services, and encryption, on 2026-12-26. These are still ope
 | Regions | Any | Both are away from the VPS, which is the point. A B2 account has one region, set when it was made |
 | Bucket names | Keep them out of this repo | It is public |
 | Kept for | 365 days, then 90 more as a hidden old version | Damage can take months to be noticed |
-| Monitoring | [healthchecks.io](https://healthchecks.io/pricing), free for up to 20 jobs | Any service that alerts on a missing call works. Without one, a silent stop stays silent |
 
 #### Setup (Chris, once)
 
@@ -706,12 +710,7 @@ depend on each other, so either can be set up alone: leave out the other's steps
    b2 account clear
    ```
 
-6. **Make two monitors.** In healthchecks.io, add a check named `WEX backup: Wasabi` with
-   the cron schedule `47 3 * * *`, and one named `WEX backup: Backblaze` with
-   `52 3 * * *`. Give both the time zone UTC and a grace time of one hour. Each has its
-   own ping URL.
-
-7. **Put the settings on the VPS,** one file for each service. This opens new files that
+6. **Put the settings on the VPS,** one file for each service. This opens new files that
    only your account can read:
 
    ```sh
@@ -727,7 +726,6 @@ depend on each other, so either can be set up alone: leave out the other's steps
    S3_BUCKET=<bucket>
    S3_KEY_ID=<access key>
    S3_SECRET=<secret key>
-   PING_URL=<the Wasabi check's ping URL>
    ```
 
    `backup-b2.env`. The bucket's page on the website shows its endpoint, and the region
@@ -739,10 +737,9 @@ depend on each other, so either can be set up alone: leave out the other's steps
    S3_BUCKET=<bucket>
    S3_KEY_ID=<key id>
    S3_SECRET=<key>
-   PING_URL=<the Backblaze check's ping URL>
    ```
 
-8. **Run both once by hand.** The first line takes a fresh snapshot, because a run
+7. **Run both once by hand.** The first line takes a fresh snapshot, because a run
    refuses one that is more than an hour old:
 
    ```sh
@@ -751,9 +748,9 @@ depend on each other, so either can be set up alone: leave out the other's steps
    ```
 
    It should print one `uploaded encrypted data-…` line for each service, with the row
-   counts, and both monitors should show a call.
+   counts.
 
-9. **Prove that both copies can be restored,** before relying on them. Download the file
+8. **Prove that both copies can be restored,** before relying on them. Download the file
    from each website and do this with each. Copy the private key from the password
    manager to the clipboard first:
 
@@ -762,7 +759,7 @@ depend on each other, so either can be set up alone: leave out the other's steps
    make backups:check FILE=db-backups/restored.db
    ```
 
-   It should print `fit to restore` with the same counts as step 8. Then start a throwaway
+   It should print `fit to restore` with the same counts as step 7. Then start a throwaway
    PocketBase on one of them:
 
    ```sh
@@ -780,11 +777,11 @@ depend on each other, so either can be set up alone: leave out the other's steps
    pbcopy < /dev/null
    ```
 
-10. **Switch it on.** `ssh -t <alias> crontab -e`, and add the last two lines of
-    [`pocketbase/crontab.fragment`](pocketbase/crontab.fragment). The next morning both
-    monitors should show a second call.
+9. **Switch it on.** `ssh -t <alias> crontab -e`, and add the last two lines of
+   [`pocketbase/crontab.fragment`](pocketbase/crontab.fragment). The next morning
+   `s3.log` should have a new line for each service.
 
-Repeat step 9 a few times a year. It is the only check that the private key you saved
+Repeat step 8 a few times a year. It is the only check that the private key you saved
 still opens what the VPS sends.
 
 #### If the private key is lost or leaked
@@ -796,7 +793,7 @@ Make a new pair (steps 1 and 2). It holds from the next night on.
 - **Leaked:** whoever has it and a copy can read that copy. Change what a snapshot holds:
   the Google client secret, the superuser's password and the keys that sign logins.
 
-#### When a monitor emails you
+#### When a run failed
 
 `ssh <alias> 'tail -5 ~/pb/pb_backups/s3.log ~/pb/pb_backups/backup.log'` says why. Each
 line of `s3.log` names its service.
@@ -811,7 +808,7 @@ line of `s3.log` names its service.
   sent. If it happens on the first run by hand, that service may not answer with an MD5,
   and the script needs a change. Later, run it again by hand.
 - **`the snapshot was not written`:** the 03:17 line failed, and `backup.log` says why.
-  Both monitors report this one.
+  Both services' runs report this one.
 - **`the table … is empty`:** look at the site before anything else. Data may be gone,
   and yesterday's snapshot is the one to keep.
 - **No new line at all:** cron did not run it. Check `crontab -l`.

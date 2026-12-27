@@ -2688,14 +2688,13 @@ is queued as C1 (tasks/current.md).
   this, since a lost key makes the copies useless. That risk is covered by the unencrypted
   snapshots on the VPS and the Mac, and it is smaller than the one it accepted.*
 - **It fails closed.** No age, no key, an error or an output without age's header all stop
-  the run before anything is sent, so the monitor raises it. There is no setting that turns
+  the run before anything is sent, with a `FAILED` line in the log. There is no setting that turns
   encryption off.
 - **age, not GnuPG or our own code.** It is one static file that runs without root, does
   this one thing, and any computer with age can decrypt without this repo. Since 1.4.0 its
   keys are post-quantum by default, and age before 1.3 cannot encrypt to them. That is why
   the VPS gets the pinned 1.4.0 and not a distribution's package.
-- **One run, one service.** A target is a settings file, and each has its own cron line
-  and monitor. One script that looped over both would need rules for a half success; two
+- **One run, one service.** A target is a settings file with its own cron line. One script that looped over both would need rules for a half success; two
   runs cannot have one. A third service is a third file and line.
 - **The keys can add, not read, list or permanently delete.** Anyone who can push to
   `main` runs code as the VPS user (DEC-044), so assume a key can leak. On Wasabi that
@@ -2710,9 +2709,11 @@ is queued as C1 (tasks/current.md).
   without saying so, and one outside project
   [measured it](https://github.com/axpdev-lab/aeroftp/pull/722), encryption included. If
   it were wrong, the first run by hand would fail loudly.
-- **Silence is the alarm.** A run calls its URL only after a confirmed upload. An error
-  mail from the VPS cannot report a lost crontab or a dead VPS, and a scheduled GitHub
-  Action would need keys that can read the buckets.
+- **No monitoring service** (Chris, 2026-12-26: "I don't want it"). The first version
+  called a URL after each confirmed upload, for an outside service that emails when the
+  call does not come. What that leaves: a failed run is a `FAILED` line in `s3.log`, a run
+  that never happened is a missing line, and nobody is told of either. Offered an email
+  from the server on a failure, he chose the log alone. Don't propose either again. A `PING_URL` left in a settings file is ignored.
 - **What is encrypted is what was checked.** The same bytes are opened, put through
   SQLite's integrity check and counted. An empty `users`, `workouts` or `movements`
   is a failure, because a wiped database is a perfectly valid file.

@@ -12,9 +12,8 @@
  * It uploads only a snapshot that is tonight's, opens, passes SQLite's integrity check
  * and still has rows in the tables that matter. What leaves the VPS is that snapshot
  * encrypted with age to the public key in ~/pb/backup-key.pub. Nothing here can decrypt
- * it, and if it cannot be encrypted nothing is sent. Only after the service has confirmed
- * the bytes does it call PING_URL, so whoever watches that URL hears about every way
- * this can stop: a failure here, a snapshot never written, cron gone, the VPS gone.
+ * it, and if it cannot be encrypted nothing is sent. A failure is a line in the log and
+ * an exit status, and nothing else tells anyone.
  *
  * It needs Node and the age program, no packages. The storage key needs to add files and
  * nothing else.
@@ -147,9 +146,6 @@ async function upload(env) {
   const stored = response.headers.get('etag')?.replaceAll('"', '');
   if (stored !== md5.toString('hex')) throw new Error(`the upload is not confirmed: sent MD5 ${md5.toString('hex')}, the service answered ${stored}`);
   log(`uploaded encrypted ${describe(`${snapshot.name}.age`, body, rows)}`);
-
-  if (env.PING_URL) await request('uploaded, but the ping', env.PING_URL);
-  else log('PING_URL is not set, so nobody is told if this stops');
 }
 
 const describe = (name, body, rows) =>
