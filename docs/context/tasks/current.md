@@ -297,6 +297,14 @@ and grammar, record it in `settled-decisions.md` (or
   waiting for a real case →
   [docs/syntax-gaps/2026-11-19-per-round-change-beyond-reps.md](../../syntax-gaps/2026-11-19-per-round-change-beyond-reps.md)
 - ~~**G2 (reopened): a per-round change in load, distance or time**~~ **Landed 2026-12-01 (`f06bde1`, DEC-037)** — see [completed.md](completed.md). *The "not queued" entry just above stays as written.*
+- **G6 to G9: four shapes from one training group's boards, 2026-12-27.** Found converting
+  an album of about sixty workouts for Chris's Breakfast Club library. Three are verbose, the last
+  is inexpressible. The reports use made-up examples, because that library is not kept here
+  ([DEC-047](../topics/settled-decisions.md#dec-047-breakfast-club-is-a-library-account-whose-workouts-are-only-in-the-database)).
+  - **G6:** [the same work before each movement](../../syntax-gaps/2026-12-27-before-each-movement.md)
+  - **G7:** [cumulative rounds](../../syntax-gaps/2026-12-27-cumulative-rounds.md)
+  - **G8:** [one load per implement, stated once](../../syntax-gaps/2026-12-27-load-per-implement.md), the most common
+  - **G9:** [one partner works a list while the other does something else](../../syntax-gaps/2026-12-27-partner-works-while.md)
 - ~~**G5: one `.wdl` file is one complete workout.**~~ **Landed 2026-12-04 (DEC-039)** — see [completed.md](completed.md).
 - **RD1: regenerate the static movement files from the database by script.**
   Queued by Chris, 2026-12-03; restated 2026-12-04. The static files are what

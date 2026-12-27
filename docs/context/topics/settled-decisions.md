@@ -2746,3 +2746,20 @@ is queued as C1 (tasks/current.md).
 - **Not covered:** a failed night is not sent later (the VPS keeps it for 30 days). Not
   tried yet: restoring a copy downloaded from the real services. The checksum of age in the setup steps is of the
   file as GitHub served it on 2026-12-26; its publisher's own signature was not checked.
+
+### DEC-047 Breakfast Club is a library account whose workouts are only in the database
+*Status: active. Chris, 2026-12-27: a new fourth organization, all public, and "they won't go into the repo, this is for the DB".*
+
+- **What is here:** the account. A line in `apps/shared/libraries.js`, and its `users` row
+  (`breakfast-club`, `org0breakfast01`) from `1798400000_add_breakfast_club_org.js`. That is
+  all the browse page and the builder need to list it.
+- **What is not:** its workouts. Not in `examples/`, `fixtures/`, the tests or the docs.
+  They are public on the site, so this is about where they are kept, not about secrecy.
+- **How they get in:** `make workouts:load ARGS="--from <folder> --library breakfast-club"`.
+  Same upsert as the benchmarks, keyed by `wdlId`, so a corrected file can be loaded again.
+  It touches no other account's rows and no fixture.
+- **The nightly database backup is their only copy besides Chris's files.** So the
+  migration's `down` refuses while the account owns workouts: `workouts.owner` cascades,
+  and rolling back would delete them.
+- **Tried on a throwaway PocketBase 0.40.1** with this repo's migrations: the load fails
+  cleanly without the migration, adds the folder with it, and changes nothing the second time.

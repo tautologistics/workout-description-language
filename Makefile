@@ -100,7 +100,7 @@ movements\:load\:dry: ## Same as movements:load, but reports what would change a
 movements\:dump: ## Dump the movements collection -> registry/movements.json over /api  (reviewable diff; --dry-run / --check via ARGS=)
 	node scripts/movements-from-db.mjs $(ARGS)
 
-workouts\:load: ## Ingest examples/workouts/**/*.wdl -> the workouts collection over /api + regenerate fixtures  (idempotent; ARGS=--dry-run; superuser creds for prod)
+workouts\:load: ## Ingest examples/workouts/**/*.wdl -> the workouts collection over /api + regenerate fixtures  (idempotent; ARGS=--dry-run, or --from <folder> --library <handle>; superuser creds for prod)
 	node scripts/workouts-to-db.mjs $(ARGS)
 
 vocab\:load: ## Ingest registry/{equipment,patterns}.json -> the equipment + patterns collections over /api  (idempotent; ARGS=--dry-run; WDL_PB_URL / admin creds for prod)
