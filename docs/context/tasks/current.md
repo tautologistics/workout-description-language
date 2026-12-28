@@ -36,6 +36,9 @@ Need a design pass or a decision first:
 - **C1** — `fmt` leaves a comment where it found it.
 - **F1** — formatting levels for `fmt` and Canonicalise (would settle C1 too).
 - **TM1** — a proper token mapping.
+- **WD1** — `make workouts:dump`, so a load can't undo an admin's builder edit. Proposed
+  2026-12-27, waiting for Chris's yes: [../topics/known-debts.md](../topics/known-debts.md)
+  "A load overwrites what an admin edited in the builder".
 
 Chris's own, not session work:
 

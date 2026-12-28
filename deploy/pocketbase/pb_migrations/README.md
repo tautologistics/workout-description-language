@@ -332,3 +332,12 @@ Binary and data discarded.
   `users` (DEC-047). Checked on a throwaway v0.40.1 instance: without it a load for that
   library is rejected (`owner` finds no record), with it the workouts load and list signed
   out, the other rows are unchanged, and `down 1` refuses while the account owns workouts.
+
+- `1798420000_admin_edits_org_workouts.js` — an admin may update an organization's workout:
+  title, text and ID, not `owner`, `visibility` or `deleted` (DEC-048). Goes with
+  `boundHandle` in `../pb_hooks/lib/guards.js`, which keeps the ID under the row's
+  owner's handle. Checked on a throwaway v0.40.1 instance with the hooks, 68 direct API calls:
+  an admin saves an organization's row and can't re-prefix, reassign, hide, remove or restore it,
+  by plain field, `owner+` / `owner-` modifier, array or form; an admin gets nothing on other people's
+  rows; a user, a guest and a bad token get nothing new; own rows, movement sets and goals behave as before.
+  With the previous rule and hook the same calls leave organizations' rows untouched. `down 1` / `up` is clean.

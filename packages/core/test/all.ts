@@ -40,6 +40,7 @@ import './set-fragments.test.ts';
 // Awaited, so it runs after the imports: it stands in for the browser's globals.
 await import('./listing.test.ts');
 await import('./library-load.test.ts');
+await import('./org-save.test.ts');
 import './movement-help.test.ts';
 // Awaited, so it runs after the imports: it stands in for the browser's globals,
 // and two files that await while imported would swap them under each other.

@@ -224,6 +224,9 @@ the `# Title` line and `source` from the file body, and sets
   absent, `PATCH`es one whose `title` / `source` / `visibility` / `owner`
   changed, and a re-run with nothing changed **writes nothing** and says so
   (prints a `created` / `updated` / `unchanged` tally).
+- **It overwrites edits made in the builder.** An admin can save over an organization's
+  workout (DEC-048), and a load puts the file's version back. Dry-run first; see
+  [known-debts.md](known-debts.md).
 - **`--dry-run`** (`make workouts:load ARGS=--dry-run`) reports the planned
   POSTs/PATCHes and writes **nothing** — no HTTP mutation and **no fixture
   rewrite** (`git status` stays clean).

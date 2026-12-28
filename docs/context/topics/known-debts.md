@@ -33,6 +33,21 @@ when something looks odd before treating it as a discovery.
   also matches exact id/title text); the cause is the parser's name-peeling, not
   fixed. Unfixed; not queued.
 
+## A load overwrites what an admin edited in the builder
+
+*Known and accepted when [DEC-048](settled-decisions.md#dec-048-an-admin-may-save-over-an-organizations-workout-and-the-builder-asks-which-every-time) was built, 2026-12-27.*
+`make workouts:load` makes the database match the files it reads and doesn't look at
+which is newer. So the next load undoes a builder edit to a CrossFit, HYROX or Tabata workout
+(`examples/workouts/`), and reloading the Breakfast Club folder undoes one there. If the edit
+changed the ID, the load adds the old workout back beside it. Nothing loads by itself: a
+merge doesn't, and neither does `make deploy:db`. `ARGS=--dry-run` lists the rows a load
+would change. **Until fixed:** make the same change in the file, or don't load.
+
+*Proposed, not agreed (Chris's call):* `make workouts:dump`, the twin of `make movements:dump`:
+write the live organization workouts back to the files, `examples/workouts/` for the three
+benchmark sets and `--to <folder> --library breakfast-club` for the one kept outside. Run it
+before editing files, and a load has nothing to undo.
+
 ## Security-audit findings (2026-09-10, `b76deb8`)
 
 From the hardening sweep — full context, exploitability and recommended fixes

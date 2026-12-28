@@ -39,7 +39,7 @@ import { parseGoals, check } from '../../build/web/core/goals.js';
 import { exposures, muscleLoad, musclesFor, muscles } from '../../build/web/core/muscles.js';
 import { mountBody, paintBody, aggregateStates, highlightStates, heatStates, heatColor, attachZoom } from '../shared/body-map.js';
 import {
-  currentUser, beginGoogleSignIn, refreshAuth, signOut, updateHandle,
+  currentUser, currentHandle, beginGoogleSignIn, refreshAuth, signOut, updateHandle,
   listMine, getById as pbGetById, getByAnyId, create as pbCreate, update as pbUpdate,
   remove as pbRemove, shareUrl, linkKey, searchWorkouts, getHandle,
   listMovements, createMovement, updateMovement, getMovementByMovementId, removeMovement,
@@ -3470,6 +3470,9 @@ el('goal-drop').onclick = async () => {
  * local/new buffer. Set by opening one from the list or by the first Save;
  * cleared by Open… a local file, a file drop, or Sign out. Editing the buffer
  * keeps the attachment, so Save updates the same record rather than forking.
+ *
+ * `org` is set (the `LIBRARIES` entry) when an admin has an organization's
+ * workout open, which is the one time there are two places to save to (DEC-048).
  */
 let openWorkout = null;
 /** The signed-in user's workouts, newest edit first. Refreshed after each write. */
@@ -3545,9 +3548,10 @@ async function runMineSearch(term) {
 /**
  * Load a fetched workout row into the editor, making the one attach-vs-detach
  * call the builder makes everywhere: a row the signed-in user owns **attaches**
- * (`openWorkout` set, Save updates it); anyone else's — or any row while signed
- * out — opens as a **detached editable copy** (`openWorkout = null`, so the
- * first Save creates a fresh row re-namespaced to the user's handle by
+ * (`openWorkout` set, Save updates it), and so does an organization's for an
+ * admin, who picks at each save between it and a copy (DEC-048); anyone else's —
+ * or any row while signed out — opens as a **detached editable copy**
+ * (`openWorkout = null`, so the first Save creates a fresh row re-namespaced to the user's handle by
  * `pocketbase.js`, the DEC-021 copy flow, no fork concept). Shared by the
  * *Workouts* panel's search hits (`openFoundWorkout`) and the board's Edit
  * round-trip (`?w=` on load, in the bootstrap).
@@ -3555,14 +3559,26 @@ async function runMineSearch(term) {
 function openRecord(rec, mine) {
   lines = (rec.source || '').replace(/\n$/, '').split('\n');
   if (!lines.length) lines = [''];
-  openWorkout = mine ? { id: rec.id, title: rec.title, visibility: rec.visibility } : null;
+  const org = currentUser()?.admin ? LIBRARIES.find((l) => l.id === rec.owner) : undefined;
+  if (mine || org) attachTo(rec, org);
+  else openWorkout = null;
   focused = null;
-  mineNote = mine
+  mineNote = openWorkout
     ? ''
     : `Opened ${rec.wdlId || rec.title || 'workout'} — a read-only copy; Save makes it yours.`;
   el('mine').open = false;
   render();
   renderMinePanel();
+}
+
+/**
+ * Attach the buffer to a row just fetched or saved. The search results may hold
+ * that row from before a save, and reopening it there must not bring back the
+ * old text, so they get the new one too.
+ */
+function attachTo(rec, org) {
+  openWorkout = { id: rec.id, title: rec.title, visibility: rec.visibility, wdlId: rec.wdlId, org };
+  for (const hit of mineSearchResults ?? []) if (hit.rec.id === rec.id) hit.rec = rec;
 }
 
 /**
@@ -3588,7 +3604,7 @@ function openHitOnBoard(rec) {
  * A list of search hits. Each row: the title, an owner label, an `↗` "open on
  * the board" shortcut, and click-to-open into the editor (`openFoundWorkout` —
  * your own attaches, a public one opens as a detached read-only copy, the
- * DEC-021 copy flow).
+ * DEC-021 copy flow, unless you are an admin and it is an organization's).
  */
 function renderHitList(hits, emptyMessage) {
   const list = document.createElement('div');
@@ -3600,7 +3616,7 @@ function renderHitList(hits, emptyMessage) {
   for (const hit of hits) {
     const row = document.createElement('div');
     row.className = 'mine-row';
-    if (hit.mine && openWorkout?.id === hit.rec.id) row.classList.add('current');
+    if (openWorkout?.id === hit.rec.id) row.classList.add('current');
 
     const open = document.createElement('button');
     open.type = 'button';
@@ -3914,7 +3930,7 @@ function renderMinePanel() {
     actions.className = 'menu-row';
     const save = document.createElement('button');
     save.textContent = 'Save to my workouts';
-    save.onclick = saveWorkout;
+    save.onclick = () => saveWorkout();
     actions.append(save);
     panel.append(actions, hintP('Sign in to save workouts to your account.'));
     return;
@@ -3922,17 +3938,27 @@ function renderMinePanel() {
 
   const actions = document.createElement('div');
   actions.className = 'menu-row';
+  const org = openWorkout?.org;
   const save = document.createElement('button');
-  save.textContent = openWorkout ? 'Save' : 'Save to my workouts';
-  save.onclick = saveWorkout;
+  save.textContent = org ? `Save to ${org.label}` : openWorkout ? 'Save' : 'Save to my workouts';
+  save.onclick = () => saveWorkout();
   actions.append(save);
-  if (openWorkout) {
+  if (org) {
+    const mine = document.createElement('button');
+    mine.textContent = 'Save to my workouts';
+    mine.onclick = () => saveWorkout(null);
+    actions.append(mine);
+  } else if (openWorkout) {
     const copy = document.createElement('button');
     copy.textContent = 'Save as copy';
     copy.onclick = saveAsCopy;
     actions.append(copy);
   }
   panel.append(actions);
+  if (org) {
+    panel.append(hintP(`This is ${org.label}'s workout. “Save to ${org.label}” changes it for everyone and keeps its `
+      + `“${org.handle}:” ID. “Save to my workouts” makes your own copy, with an “${currentHandle() ?? 'your-handle'}:” ID.`));
+  }
 
   panel.append(getMineSearchInput());
   if (searchWasActive) {
@@ -4005,7 +4031,9 @@ function renderShareRow() {
     }
   };
 
-  row.append(label, sel, copy);
+  // An admin's edit can't change who sees an organization's workout (DEC-048).
+  if (openWorkout.org) row.append(copy);
+  else row.append(label, sel, copy);
   return row;
 }
 
@@ -4030,16 +4058,25 @@ function renderMineRow(w) {
   return row;
 }
 
-async function saveWorkout() {
+/**
+ * Save the buffer to `into`, or as a new workout of your own when that is
+ * `null`. They differ only while an admin has an organization's workout open,
+ * and then the outcome names the ID it was saved under.
+ */
+async function saveWorkout(into = openWorkout) {
   if (!requireAccount('Saving a workout')) return;
   const title = currentTitle() || openWorkout?.title || 'Untitled workout';
+  const { org, wdlId } = openWorkout ?? {};
   try {
-    const rec = openWorkout
-      ? await pbUpdate(openWorkout.id, { source: text(), title })
+    const rec = into
+      ? await pbUpdate(into.id, { source: text(), title }, into.org)
       : await pbCreate({ title, source: text() });
-    openWorkout = { id: rec.id, title: rec.title, visibility: rec.visibility };
+    attachTo(rec, into?.org);
     await refreshMineList();
-    flashMine('Saved.');
+    if (!org) flashMine('Saved.');
+    else if (!into) flashMine(`Saved to your workouts as ${rec.wdlId}. ${org.label}'s is unchanged.`);
+    else if (rec.wdlId === wdlId) flashMine(`Saved to ${org.label} as ${rec.wdlId}.`);
+    else flashMine(`Saved to ${org.label}. Its ID changed from ${wdlId || 'none'} to ${rec.wdlId}, so links with the old one no longer open it.`);
   } catch (e) {
     flashMine(`Could not save: ${e.message}`);
     if (e.auth) showAuthNotice(e.message, { offerSignIn: e.auth !== 'forbidden' });
@@ -4051,7 +4088,7 @@ async function saveAsCopy() {
   const base = currentTitle() || openWorkout?.title || 'Untitled workout';
   try {
     const rec = await pbCreate({ title: `${base} (copy)`, source: text() });
-    openWorkout = { id: rec.id, title: rec.title, visibility: rec.visibility };
+    attachTo(rec);
     await refreshMineList();
     flashMine('Saved as a new copy.');
   } catch (e) {
@@ -4065,7 +4102,7 @@ async function openMine(w) {
     const rec = await pbGetById(w.id);
     lines = (rec.source || '').replace(/\n$/, '').split('\n');
     if (!lines.length) lines = [''];
-    openWorkout = { id: rec.id, title: rec.title, visibility: rec.visibility };
+    attachTo(rec);
     mineNote = '';
     focused = null;
     el('mine').open = false;
