@@ -61,14 +61,16 @@ export function merge(rows, waiting) {
 
 /**
  * How long each movement took over the whole session. Where part of it was only
- * timed together with others, `shared` says the seconds are not all of it.
+ * timed together with others, `shared` says the seconds are not all of it, and
+ * `skipped` that the board was moved past it every time.
  */
 function perMovement(data) {
   const out = new Map();
   for (const m of data.movements) {
     if (m.kind === 'rest') continue;
-    const e = out.get(m.movement) ?? { seconds: 0, shared: false };
-    if (m.together) e.shared = true;
+    const e = out.get(m.movement) ?? { seconds: 0, shared: false, skipped: true };
+    if (!m.skipped) e.skipped = false;
+    if (m.together && !m.skipped) e.shared = true;
     e.seconds += m.seconds ?? 0;
     out.set(m.movement, e);
   }
@@ -87,7 +89,9 @@ export function overTime(list) {
     total: data.totalSeconds,
     times: perMovement(data),
     used: new Map(data.used.map((u) => [u.movement, u.each.map((e) => e.text).join(', ')])),
-    rounds: data.rounds.filter((r) => !r.within.length),
+    rounds: data.rounds
+      .map((r, i) => ({ ...r, skipped: data.movements.filter((m) => m.rounds.some((x) => x.index === i)).every((m) => m.skipped) }))
+      .filter((r) => !r.within.length),
   }));
   const movements = [...new Set(rows.flatMap((r) => [...r.times.keys(), ...r.used.keys()]))];
   // Rounds line up by number only where there is one run of them.
@@ -99,7 +103,7 @@ export function overTime(list) {
     word: rows.find((r) => r.rounds.length)?.rounds[0].name ?? 'round',
     rows: rows.map((r) => ({
       ...r,
-      movements: movements.map((name) => ({ used: r.used.get(name) ?? '', ...(r.times.get(name) ?? { seconds: null, shared: false }) })),
+      movements: movements.map((name) => ({ used: r.used.get(name) ?? '', ...(r.times.get(name) ?? { seconds: null, shared: false, skipped: false }) })),
     })),
   };
 }

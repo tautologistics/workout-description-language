@@ -135,7 +135,8 @@ function drawOverTime(open) {
       r.total === null ? '' : clockText(r.total),
       ...r.movements.map((m) => [
         ...(m.used ? [make('span', 'load', m.used)] : []),
-        ...(m.seconds || m.shared ? [make('span', 'took', m.seconds ? clockText(m.seconds) + (m.shared ? ' +' : '') : 'timed together')] : []),
+        ...(m.skipped ? [make('span', 'took', 'skipped')]
+          : m.seconds || m.shared ? [make('span', 'took', m.seconds ? clockText(m.seconds) + (m.shared ? ' +' : '') : 'timed together')] : []),
       ]),
     ])),
   ));
@@ -145,7 +146,7 @@ function drawOverTime(open) {
     all.rows.map((r) => row(r, all.rounds.map((_, i) => {
       const x = r.rounds[i];
       if (!x) return '';
-      return x.seconds === null ? make('span', 'took', 'timed together') : clockText(x.seconds) + (x.finished ? '' : '…');
+      return x.seconds === null ? make('span', 'took', x.skipped ? 'skipped' : 'timed together') : clockText(x.seconds) + (x.finished ? '' : '…');
     }))),
   )] : []));
 }
