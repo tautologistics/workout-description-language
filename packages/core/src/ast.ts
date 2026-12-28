@@ -66,6 +66,23 @@ export type Laterality = 'both' | 'split' | 'per-side';
 export interface StepOption {
   movement: string;
   quantity: Unit;
+  /** Set only where this alternative's own count is a run (`4..1 Muscle-Up`). */
+  perRound?: PerRound;
+}
+
+/**
+ * How a step changes from one round to the next (spec §8.1).
+ *
+ * `to` is set only where the change was written as a run, `8..1 Burpee`: the
+ * count the author stated for the last round. A run is `delta: ±1` in reps from
+ * the step's own count, so everything that resolves a change reads both
+ * spellings the same way, and `to` is what lets `fmt` write the run back and
+ * `validate` compare its length with the rounds.
+ */
+export interface PerRound {
+  delta: number;
+  unit: string;
+  to?: number;
 }
 
 export interface Step {
@@ -119,8 +136,8 @@ export interface Step {
    * `rest` line means (spec §5.2): not after the last one unless it says so.
    */
   rest?: Rest;
-  /** Per-round delta, e.g. `+3 each round` or `-1 each round` (spec §8.1). */
-  perRound?: { delta: number; unit: string };
+  /** Per-round change: `+3 each round`, `-1 each round`, or a run, `8..1` (spec §8.1). */
+  perRound?: PerRound;
   team?: 'shared' | 'each' | 'synchronized';
   flags: string[];                                     // unbroken, building, tiebreak…
   notes: string[];

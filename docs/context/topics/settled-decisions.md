@@ -2513,6 +2513,44 @@ block. Chris did not accept losing the labels.
 *Confirmed by Chris, 2026-12-04:* leave percent unread; it is not a notation they
 use or have seen.
 
+### DEC-049 A run on a step, `8..1 Burpee`, is ±1 each round with a stated end
+*Status: active. Chris, 2026-12-27, asking for `X..1 movement` and `1..X movement` beside `X movement, -1 each round` and `1 movement, +1 each round`. The X is a placeholder for a number (told to Chris), not a variable. DEC-048 is taken by pull request 10. Kept here beside DEC-037, which it extends.*
+
+- **What it replaces.** On 2026-10-28 a run on a step was held and reported, with
+  "read it as a per-round scheme" left undecided. This decides it, for a plain run only.
+- **One mechanism, not a second one.** `8..1` parses to the count `8` and
+  `perRound: { delta: -1, unit: 'reps', to: 1 }`. Everything that resolves a change
+  already read `delta`, so volume, cues, goals and exports needed nothing. A new kind of
+  quantity was the alternative, and every `switch` on a quantity would have had to learn it.
+- **`to` does two jobs:** `fmt` writes the run back, so neither spelling turns into the
+  other (spec §8.1 already promised that for `8..1:` and `-1 each round`), and `validate`
+  knows how many rounds the run has a count for.
+- **A wrong length is an error, `rep-run-length`.** `-1 each round` in too few rounds is
+  fine because it never says where it stops. A run does, so `10..1` in eight rounds
+  contradicts its header, and picking one silently is the misreading to avoid. Each round
+  still takes the count the run states for it. Past the end the step is `open`, not nought
+  and not a guess, so a total says it is a floor.
+- **Unknown rounds are a warning, `rep-run-no-rounds`,** in an AMRAP, `until failure`, a
+  partial window (DEC-031's rule), an overlay, or a block with no rounds. The run stays as
+  written in the label. Same severity as a descent with no round limit.
+- **One change per step.** A `±N each round` beside a run is held and reported
+  (`rep-run-and-change`), whatever its unit. Overwriting is what two plain changes do today,
+  silently (known-debts).
+- **Beside a set count it is held.** `3x8..1` is three sets of each round's count, or one
+  count a set. Both are written; the warning gives the spelling for each.
+- **`..` only.** `8-12` is a rep range and stays one. Loose input reads (`8 .. 1`,
+  `8..1 reps`, `Burpee 8..1`), and `fmt` writes `8..1 Burpees`.
+- **An alternative may have its own run** (`8..1 Burpee or 4..11 Air Squat`), because it is
+  that alternative's count. `StepOption.perRound` is set for runs only.
+- **An uneven scheme on a step is not built.** `21-15-9 Thruster` steps by six, so
+  `21 Thruster, -6 each round` already says it and the warning offers that. `21-12-9` would
+  need the list itself on the step: a third form of `perRound` that indexes by round, the
+  same length check, and `fmt` and labels to match. `heldScheme` already matches the text,
+  and three tiers or more never collide with a range. It waits for Chris to ask.
+- **Not read either:** a run with a unit (`8..1 cal`), and one that turns (`1..5..1`).
+- Tests: `rep-runs.test.ts` writes 12 headers × 12 step shapes × 4 runs both ways and
+  requires equal timelines and equal diagnostics, then compares every export and total.
+
 ### DEC-038 Lines indented under a step are held, written back, and reported as an error
 *Status: active. Settled 2026-12-01 (originally landed as `0913e0a`, which a later force-reset of `main` dropped; re-applied on `claude/fmt-note-child`). The number is kept as first recorded, so DEC-031 to DEC-037 are absent here: they belong to other lost work.*
 

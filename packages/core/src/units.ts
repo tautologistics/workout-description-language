@@ -1,6 +1,6 @@
 /** Quantity, load, and target parsing (spec §3). */
 
-import type { Unit, Load, Target, Step } from './ast.ts';
+import type { Unit, Load, Target, Step, StepOption, PerRound } from './ast.ts';
 
 /**
  * Expand `1..10..1` into every step between the given waypoints.
@@ -300,13 +300,29 @@ export function formatTarget(t: Target): string {
 
 // --- per-round change (spec §8.1, DEC-037) -----------------------------------
 
-type PerRound = NonNullable<Step['perRound']>;
 
 /** `+3 each round`, `-1 each round`, `+10lb each round`: what `fmt` and a cue label write. */
 export function formatPerRound(p: PerRound): string {
   const unit = p.unit === 'reps' ? '' : p.unit;
   return `${p.delta < 0 ? '' : '+'}${p.delta}${unit} each round`;
 }
+
+/**
+ * A step's count as it was written: `8..1` for a run, else the plain quantity.
+ * Where a run is written, `formatPerRound` is not — the run is the whole change.
+ */
+export function formatCount(quantity: Unit, p?: PerRound): string {
+  return p?.to !== undefined && quantity.kind === 'reps'
+    ? `${quantity.value}..${p.to}` : formatQuantity(quantity);
+}
+
+/**
+ * Whether an alternative is measured the way the step's first one is. A change
+ * written `±N each round` is the step's own and not an alternative's, so only a
+ * run, which is the count itself, is compared.
+ */
+export const sameCount = (opt: StepOption, s: Step): boolean =>
+  JSON.stringify(opt.quantity) === JSON.stringify(s.quantity) && opt.perRound?.to === s.perRound?.to;
 
 /** Which field a per-round change moves, from its unit. */
 export function perRoundField(p: PerRound): 'reps' | 'load' | 'distance' | 'duration' {
@@ -323,6 +339,9 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
  * where the step has nothing of that kind to change (a load change on a step with
  * no absolute load, a distance change on a step that is reps). A change in a
  * different unit from the base is converted into the base's unit, to 2dp.
+ *
+ * A run (`8..1`) states a count for each of its rounds and none after its last,
+ * so past its end the step is `open`: neither spelled-out zero nor a guess.
  */
 export function applyPerRound(
   p: PerRound, n: number, quantity: Unit, targets: Target[],
@@ -330,6 +349,9 @@ export function applyPerRound(
   const steps = p.delta * n;
   switch (perRoundField(p)) {
     case 'reps':
+      if (quantity.kind === 'reps' && p.to !== undefined && n > Math.abs(p.to - quantity.value)) {
+        return { quantity: { kind: 'open' }, targets };
+      }
       return quantity.kind === 'reps' ? { quantity: { kind: 'reps', value: quantity.value + steps }, targets } : undefined;
     case 'duration':
       return quantity.kind === 'duration'

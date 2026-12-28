@@ -5,7 +5,7 @@ import type {
 } from './ast.ts';
 import { readLines, expandInline, type Line } from './lines.ts';
 import { wdl } from './grammar/parser.ts';
-import { blankStep } from './grammar/step-semantics.ts';
+import { blankStep, toOption } from './grammar/step-semantics.ts';
 
 export interface ParseError { line: number; message: string; text: string; }
 
@@ -234,10 +234,7 @@ class Parser {
         return undefined;
       }
       const step = opts[0];
-      step.options = opts.map((o) => ({
-        movement: o.movement,
-        quantity: o.quantity.kind === 'open' ? opts[0].quantity : o.quantity,
-      }));
+      step.options = opts.map((o) => toOption(o, opts[0]));
       step.optionsForm = 'block';
       step.line = line.line;
       step.comments = line.comments;

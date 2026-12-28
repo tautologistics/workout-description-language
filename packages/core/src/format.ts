@@ -2,7 +2,7 @@
 
 import { pluralize } from './fold.ts';
 import type { Workout, Node, Step, Rest, Block, Interrupt, Score } from './ast.ts';
-import { formatQuantity, formatDuration, formatTarget, formatRx, formatPerRound } from './units.ts';
+import { formatQuantity, formatCount, sameCount, formatDuration, formatTarget, formatRx, formatPerRound } from './units.ts';
 import type { Unit } from './ast.ts';
 
 /** Durations may legitimately be absent (`AMRAP:` inside a cap), so never assume. */
@@ -20,6 +20,8 @@ const IND = '  ';
  */
 function countFor(s: Step, scheme?: Scheme): number | undefined {
   const q = s.quantity;
+  // `1..8` ends at eight, so it reads as eight does, whichever end comes first.
+  if (q.kind === 'reps' && s.perRound?.to !== undefined) return Math.max(q.value, s.perRound.to);
   if (q.kind === 'reps' || q.kind === 'floor') return q.value;
   if (q.kind === 'range') return q.max;
   // A scheme in metres or seconds counts distance or time, not repetitions:
@@ -70,7 +72,7 @@ function stepText(s: Step, scheme?: Scheme): string {
   // A threshold reads as a condition on the movement, so it trails it —
   // `Bike until HR > 160bpm`, not `until HR > 160bpm Bike`.
   const trailing = s.quantity.kind === 'threshold';
-  const q = formatQuantity(s.quantity);
+  const q = formatCount(s.quantity, s.perRound);
   if (q && !trailing) out += q + ' ';
   if (s.flags.includes('max') && s.quantity.kind === 'duration') out += 'max ';
   // A whiteboard says `21 Thrusters`. Identity is unaffected — `fold()`
@@ -84,8 +86,8 @@ function stepText(s: Step, scheme?: Scheme): string {
   // name — writing `1min Bike or 1min Row` where `1min Bike or Row` was meant is
   // how a format starts reading like a form.
   for (const opt of (s.options ?? []).slice(1)) {
-    const same = JSON.stringify(opt.quantity) === JSON.stringify(s.quantity);
-    out += ` or ${same ? name(opt.movement) : `${formatQuantity(opt.quantity)} ${name(opt.movement)}`}`;
+    out += ` or ${sameCount(opt, s) ? name(opt.movement)
+      : `${formatCount(opt.quantity, opt.perRound)} ${name(opt.movement)}`}`;
   }
 
   // Laterality and side attach to the movement, so they precede the targets —
@@ -114,7 +116,7 @@ function stepText(s: Step, scheme?: Scheme): string {
   if (s.measures === 'calories') quals.push('count cal');
   if (s.measures === 'distance') quals.push('count distance');
   if (s.measures === 'reps' && !s.flags.includes('max')) quals.push('count reps');
-  if (s.perRound) quals.push(formatPerRound(s.perRound));
+  if (s.perRound && s.perRound.to === undefined) quals.push(formatPerRound(s.perRound));
   for (const f of s.flags) if (f !== 'tiebreak' && f !== 'max') quals.push(f);
   if (s.rest) quals.push(restText(s.rest));
   for (const n of s.notes) quals.push(noteQual(n));
@@ -308,8 +310,8 @@ function emit(n: Node, depth: number, out: string[], scheme?: Scheme) {
       if (n.optionsForm === 'block' && n.options && n.options.length > 1) {
         out.push(`${pad}choice:`);
         for (const o of n.options) {
-          const q = formatQuantity(o.quantity);
-          const count = o.quantity.kind === 'reps' ? o.quantity.value : undefined;
+          const q = formatCount(o.quantity, o.perRound);
+          const count = o.quantity.kind === 'reps' ? Math.max(o.quantity.value, o.perRound?.to ?? 0) : undefined;
           const name = count !== undefined && count > 1 ? pluralize(o.movement) : o.movement;
           out.push(`${pad}${IND}- ${[q, name].filter(Boolean).join(' ')}`);
         }

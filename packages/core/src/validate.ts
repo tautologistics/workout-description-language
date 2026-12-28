@@ -13,11 +13,12 @@
  *             language did not read, so held-and-inert is not also silent
  */
 
-import type { Workout, Node, Step, Block, Target, Score } from './ast.ts';
+import type { Workout, Node, Step, Block, PerRound, Target, Score } from './ast.ts';
 import { unreadScoreTerms } from './score-vocabulary.ts';
 import { defaultRegistry } from './registry.ts';
 import type { Registry } from './fold.ts';
-import { applyPerRound, hasPerRoundBase, perRoundField, formatPerRound } from './units.ts';
+import { applyPerRound, hasPerRoundBase, perRoundField, formatPerRound, formatCount, formatQuantity } from './units.ts';
+import { changesEachRound } from './timeline.ts';
 import { wdl } from './grammar/parser.ts';
 
 export interface Diagnostic {
@@ -44,18 +45,16 @@ export interface ValidateOptions {
 
 const SEX_SPLIT = /^\d+(?:\.\d+)?\/\d+(?:\.\d+)?$/;
 
-/** The text `heldScheme` keeps: a `..` run, or three or more `-` tiers. */
+/** The text `heldScheme` keeps: a `..` run, or three or more `-` tiers. `repRun`
+ *  adds to it a run it could not read: `5..5`, or one beside a set count. */
 const HELD_SCHEME = /^\d+(?:(?:\.\.\d+)+|(?:[-–]\d+){2,})[- ]?[a-z]*$/i;
 
 /** `rest 3min`, or `3 min rest`, after a step's comma, where nothing reads it. */
 const STEP_REST = /^rest\b\s*(.*)$|^(\S.*?)\s+rest$/i;
 
-/**
- * The `±N each round` spelling of a held scheme, when there is one: reps only
- * (§8.1 reads no unit), and only a scheme that moves by one step size all the
- * way — a `..` run that does not turn, or evenly spaced tiers. `21-15-9` is
- * not, so it gets the block form alone rather than a hint that changes it.
- */
+/** `±N each round`, held because the run in front of it already said the change. */
+const HELD_CHANGE = /^[+-].*\beach\s*round$/i;
+
 /** `8 Jump Squat, -1 each round` — the step's own words, for a message. */
 function stepPerRoundLabel(s: Step): string {
   const q = s.quantity;
@@ -90,18 +89,52 @@ function perRoundValue(
   }
 }
 
+/**
+ * The spelling a step does take for a held scheme, when there is one: reps only,
+ * and only tiers that move by one step size all the way. By one it is a run
+ * (`5-4-3-2-1` is `5..1`), by more a `±N each round` (`21-15-9` is -6). An
+ * uneven one (`21-12-9`) is neither, so it gets the block form alone rather than
+ * a hint that changes it.
+ */
 function perRoundHint(written: string, movement: string): string {
   const scheme = written.replace(/–/g, '-');
-  if (/[a-z]$/i.test(scheme)) return '';
-  const run = scheme.includes('..');
-  const ends = scheme.split(run ? '..' : '-').map(Number);
-  if (run && ends.length !== 2) return '';
-  const delta = run ? Math.sign(ends[1] - ends[0]) : ends[1] - ends[0];
-  if (delta === 0) return '';
-  if (!run && ends.some((v, i) => i > 0 && v - ends[i - 1] !== delta)) return '';
+  if (/[a-z]$/i.test(scheme) || scheme.includes('..')) return '';
+  const tiers = scheme.split('-').map(Number);
+  const delta = tiers[1] - tiers[0];
+  if (delta === 0 || tiers.some((v, i) => i > 0 && v - tiers[i - 1] !== delta)) return '';
+  if (Math.abs(delta) === 1) return `, or write it as a run (\`${tiers[0]}..${tiers[tiers.length - 1]} ${movement}\`)`;
   return `, or give the step its first count and a per-round change `
-    + `(\`${ends[0]} ${movement}, ${delta < 0 ? '' : '+'}${delta} each round\`)`;
+    + `(\`${tiers[0]} ${movement}, ${delta < 0 ? '' : '+'}${delta} each round\`)`;
 }
+
+/** Why a scheme on a step was held, and what to write instead. */
+function heldSchemeMessage(written: string, s: Step): string {
+  const run = written.match(/^(\d+)\.\.(\d+)$/);
+  if (run && run[1] === run[2]) {
+    return `\`${written}\` starts and ends on the same count, so the step has none. `
+      + `Write \`${run[1]} ${s.movement}\``;
+  }
+  if (run && s.quantity.kind !== 'open') {
+    return `\`${written}\` is a second count on a step that already has one, so nothing acts on it. `
+      + `Keep one: \`${formatQuantity(s.quantity)} ${s.movement}\` or \`${written} ${s.movement}\``;
+  }
+  if (run && s.perRound) {
+    return `\`${written}\` beside \`${formatPerRound(s.perRound)}\` is a second change, so the step has no count. `
+      + `Write \`${written} ${s.movement}\` alone`;
+  }
+  if (run && s.sets) {
+    const change = Number(run[1]) > Number(run[2]) ? '-1' : '+1';
+    return `\`${written}\` beside a set count could mean ${s.sets} sets of each round's count or one count a set, `
+      + `so the step has no count. Write \`${s.sets}x${run[1]} ${s.movement}, ${change} each round\` for the first, `
+      + `or put \`${written}:\` on a block over the step for the second`;
+  }
+  return `\`${written}\` is a rep scheme, which a step cannot carry — the step has no count. `
+    + `Put the scheme on a block (\`${written}:\`, with \`reversed\` on a step that runs the other way)`
+    + perRoundHint(written, s.movement);
+}
+
+/** Blocks that repeat what is in them, so "each round" is a round of theirs. */
+const HAS_ROUNDS = new Set(['repeat', 'ladder', 'clock', 'amrap', 'attempts']);
 
 /**
  * The fixed section vocabulary (`sectionWord` in `spec/grammar-0.1.ohm`), lower-
@@ -160,10 +193,60 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
 
   // ---- structural checks -------------------------------------------------
 
-  const walkBlocks = (nodes: Node[], inForTime: boolean, inCap = false, inherited: Target[] = []) => {
+  /**
+   * A run states a count for each round (§8.1), so its length and the rounds are
+   * two answers to one question. Where they differ something on the board is
+   * wrong and nothing says which, so it is an error naming both ways out. Where
+   * the rounds are not known the run is legal and unresolved, a warning, as a
+   * descent written `-N each round` is.
+   */
+  const checkRun = (movement: string, from: number, p: PerRound, rounds: number | undefined, line: number) => {
+    const text = `\`${from}..${p.to} ${movement}\``;
+    const counts = Math.abs(p.to! - from) + 1;
+    // A run that starts at zero is `non-positive-reps`, like any count of zero.
+    if (p.to! < 1) {
+      add({ severity: 'error', code: 'per-round-below-one', line,
+            message: `${text} reaches ${p.to} in its last round — end the run at 1` });
+    } else if (rounds === undefined) {
+      add({ severity: 'warning', code: 'rep-run-no-rounds', line,
+            message: `${text} is a count for each of ${counts} rounds, and the block it is in does not say how many there are`
+              + ` — put it directly under \`${counts} rounds:\``
+              + (p.delta > 0 ? `, or write \`${from} ${movement}, +1 each round\` to keep climbing` : '') });
+    } else if (counts !== rounds) {
+      const end = from + p.delta * (rounds - 1);
+      const gap = counts > rounds ? `it stops at ${end}`
+        : rounds - counts === 1 ? `round ${rounds} has none` : `rounds ${counts + 1} to ${rounds} have none`;
+      add({ severity: 'error', code: 'rep-run-length', line,
+            message: `${text} is ${counts} counts for ${rounds} round${rounds === 1 ? '' : 's'} — ${gap}. `
+              + `Run ${counts} rounds`
+              + (end >= 1 && end !== from ? `, or write \`${from}..${end} ${movement}\`` : '') });
+    }
+  };
+
+  /** `rounds` is what the timeline steps a change by at this depth, when it is known. */
+  const checkRuns = (s: Step, rounds: number | undefined) => {
+    const counts = s.options ?? [{ movement: s.movement, quantity: s.quantity, perRound: s.perRound }];
+    const seen = new Set<string>();
+    for (const c of counts) {
+      if (c.perRound?.to === undefined || c.quantity.kind !== 'reps') continue;
+      // `8..1 Burpee or Air Squat` is one run, so it is one finding.
+      const key = formatCount(c.quantity, c.perRound);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      checkRun(c.movement, c.quantity.value, c.perRound, rounds, s.line);
+    }
+  };
+
+  const walkBlocks = (
+    nodes: Node[], inForTime: boolean, inCap = false, inherited: Target[] = [], stepped?: number,
+  ) => {
     for (const n of nodes) {
-      if (n.node === 'step') { checkStep(n); continue; }
-      if (n.node === 'interrupt') { for (const b of n.body) if (b.node === 'step') checkStep(b); continue; }
+      if (n.node === 'step') { checkRuns(n, stepped); checkStep(n); continue; }
+      if (n.node === 'interrupt') {
+        // An overlay has cycles of its own, and nothing counts them (§5.8).
+        for (const b of n.body) if (b.node === 'step') { checkRuns(b, undefined); checkStep(b); }
+        continue;
+      }
       if (n.node !== 'block') continue;
 
       if (n.label) labels.add(n.label);
@@ -216,8 +299,13 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
           ? n.duration.seconds / n.every.seconds : undefined)
         : undefined;
       const bounded = n.type === 'repeat' || n.type === 'ladder' || clockCount !== undefined;
+      // The timeline writes a block out round by round only where a step directly in
+      // it changes, and what is inside a superset or a section then steps with it.
+      const within = !HAS_ROUNDS.has(n.type) ? stepped
+        : n.type === 'ladder' || n.children.some(changesEachRound) ? rounds ?? clockCount : undefined;
       for (const c of n.children) {
-        if (c.node !== 'step' || !c.perRound) continue;
+        // A run states its own end, so it is checked as one (`checkRuns`).
+        if (c.node !== 'step' || !c.perRound || c.perRound.to !== undefined) continue;
         const p = c.perRound;
         const text = `${stepPerRoundLabel(c)}`;
         const targets = [...c.targets, ...inherited, ...n.inherited];
@@ -229,7 +317,7 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
           continue;
         }
         if (p.delta >= 0) continue;
-        const total = rounds ?? clockCount;
+        const total = within;
         const start = perRoundValue(p, { quantity: c.quantity, targets });
         if (total !== undefined) {
           const last = applyPerRound(p, total - 1, c.quantity, targets);
@@ -316,7 +404,7 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
       // `3 rounds @ 75%:` escaped the missing-reference warning the same way.
       checkTargets(n.inherited, n.line);
 
-      walkBlocks(n.children, forTime, inCap || n.cap !== undefined, [...inherited, ...n.inherited]);
+      walkBlocks(n.children, forTime, inCap || n.cap !== undefined, [...inherited, ...n.inherited], within);
     }
   };
 
@@ -395,7 +483,7 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
     const load = s.targets.find((t) => t.kind === 'raw');
     if (load?.kind === 'raw') {
       const got = wdl().tryAmountLast(load.text);
-      if (!got.ok || !/[a-z×]/i.test(got.value.amount)) return undefined;
+      if (!got.ok || !/[a-z×]|\.\./i.test(got.value.amount)) return undefined;
       const { name, amount } = got.value;
       return { written: `${s.movement} @ ${load.text}`, instead: `${amount} ${s.movement} @ ${name}` };
     }
@@ -435,16 +523,19 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
     checkTargets(s.targets, s.line);
     for (const u of s.unknown ?? []) {
       /**
-       * A rep scheme where a step's count goes (`- 8..1 Jump Squats`, held by
+       * A rep scheme where a step's count goes (`- 21-15-9 Thruster`, held by
        * `heldScheme` in the grammar). A warning rather than the plain note other
        * held text gets: what is lost here is the step's whole count, so the step
        * runs open in every round — the author meant a number and has none.
        */
       if (HELD_SCHEME.test(u)) {
-        add({ severity: 'warning', code: 'step-rep-scheme', line: s.line,
-              message: `\`${u}\` is a rep scheme, which a step cannot carry — the step has no count. `
-                + `Put the scheme on a block (\`${u}:\`, with \`reversed\` on a step that runs the other way)`
-                + perRoundHint(u, s.movement) });
+        add({ severity: 'warning', code: 'step-rep-scheme', line: s.line, message: heldSchemeMessage(u, s) });
+        continue;
+      }
+      if (s.perRound?.to !== undefined && HELD_CHANGE.test(u)) {
+        add({ severity: 'warning', code: 'rep-run-and-change', line: s.line,
+              message: `\`${u}\` is not read beside \`${formatCount(q, s.perRound)}\` — a step has one change `
+                + 'per round and the run is it, so nothing acts on the other' });
         continue;
       }
       /**

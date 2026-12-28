@@ -145,7 +145,7 @@ WDL {
                | xReps amountTail             -- xReps
                | amount amountTail            -- amount
 
-  amount = timedMax | maxAmount | unreadableRange | heldScheme | quantityBody
+  amount = timedMax | maxAmount | unreadableRange | repRun | heldScheme | quantityBody
 
   // What may stand between an amount and its movement: which side the count is
   // for (`12/leg Lunge`, `10 per side Lunge`, `10 (each arm) Row`) and the `of`
@@ -223,15 +223,23 @@ WDL {
             | letter+ amountEnd              -- other
   measureWord = calWord | distWord | durWord
 
-  // `- 8..1 Jump Squats`, `- 21-15-9 Thruster` — a rep scheme written where a
-  // step's count goes. A scheme is a *block* header (`8..1:`, spec §5.3) and a
-  // step has no reading for one, so it is caught here for the same reason
+  // `- 8..1 Jump Squats` — a count that moves by one each round, stated by its
+  // two ends (spec §8.1). It says what `8 Jump Squat, -1 each round` says, and
+  // where it stops as well. Two numbers joined by `..` and nothing else: a run
+  // that turns (`1..5..1`) or wears a unit (`8..1 cal`) is `heldScheme`'s, and
+  // two joined by `-` are a rep range (`8-12`), which is one count and not a run.
+  repRun = integer spaces ".." spaces integer (unitGap repWord)? amountEnd
+           ~(spaces "..") ~(unitGap measureWord amountEnd)
+
+  // `- 21-15-9 Thruster`, `- 1..5..1 Pull-Up` — a rep scheme written where a
+  // step's count goes, and not one `repRun` reads. A scheme is a *block* header
+  // (`21-15-9:`, spec §5.3), so it is caught here for the same reason
   // `unreadableRange` is: uncaught, the whole run became the front of the
   // movement name, the step matched no registry entry, and `wdl check` said ok.
   // Held in `Step.unknown` with `quantity: open`; `validate` reports it as a
-  // warning with the two spellings that do read. Two tiers is a rep range
-  // (`8-12`), so a `-` scheme needs three; any `..` run counts, and a unit
-  // after the run (`250-500-750m Row`) is caught with it.
+  // warning with the spellings that do read. Two tiers is a rep range
+  // (`8-12`), so a `-` scheme needs three, and a unit after the run
+  // (`250-500-750m Row`) is caught with it.
   heldScheme = integer runTail+ strayUnit? amountEnd               -- run
              | integer tierTail tierTail+ strayUnit? amountEnd     -- tiers
 
@@ -505,13 +513,13 @@ WDL {
   // same amount, from the same rules, on the other side of the name. Read, and
   // written back in front of it.
   //
-  // It has to say what it is, by a set count or by a unit. A bare number at the end
+  // It has to say what it is, by a set count, a unit or a run (`Burpee 8..1`). A bare number at the end
   // of a name is as often the name (`Bear Walk 2`, `Kettlebell Figure 8`), and a
   // bare `x 20` is a set count already (`trailingSets`). A target gives way to a set
   // count only: `@ 95% 5k` is a pace and `@ 225lb 5x5` is a load and five sets.
   amountAfter = setsAfter | oneAfter
   setsAfter = setsLead (timedMax | maxAmount | quantityBody) amountSide?
-  oneAfter = lastJoin? (timedMax | statedAmount) amountSide?  -- stated
+  oneAfter = lastJoin? (timedMax | repRun | statedAmount) amountSide?  -- stated
            | bareCount amountSide                             -- perSide
 
   // What is left is the bare number. No rule reachable from `step` reads it; this
@@ -521,7 +529,7 @@ WDL {
   lastAmount = lastJoin? lastBody
   lastJoin = caseInsensitive<"for"> space+  -- for
            | timesSign spaces               -- times
-  lastBody = setsLead? (timedMax | maxAmount | quantityBody) amountSide?
+  lastBody = setsLead? (timedMax | maxAmount | repRun | quantityBody) amountSide?
 
   // ================== the block header ==================
   //

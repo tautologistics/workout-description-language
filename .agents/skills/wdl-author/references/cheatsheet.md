@@ -90,7 +90,7 @@ side: `, first arm` / `, second arm` / `, right arm`.
 | N rounds for time | `3 rounds for time:` (`3 RFT:` also reads) |
 | for time | `for time:` · capped: `for time, cap 15min:` |
 | ladder / rep scheme | `21-15-9:` · `10..1:` · `1..10..1:`, steps with no count take the tier |
-| ascending vs descending couplet | put `, reversed` on the step that runs the other way |
+| ascending vs descending couplet | put `, reversed` on the step that runs the other way, or give each step its own run: `8 rounds:` + `- 8..1 Toes-to-Bar` + `- 1..8 Goblet Squat` |
 | AMRAP | `AMRAP 12min:` |
 | EMOM / every N | `EMOM 20min:` · `E2MOM 20min:` · `every 90s x 6:` · `every 3min x 5:` |
 | different work each minute | `EMOM 15min:` with `min 1: 12cal Row`, `min 2: …`, `min 3: rest` |
@@ -105,7 +105,7 @@ side: `, first arm` / `, second arm` / `, right arm`.
 | team | `team of 2:` with `shared` / `each` / `synchronized` on the steps |
 | partners swap two stations | `partner rotation:` (exactly two steps) |
 | max-attempt testing | `3 attempts:` + `score: best` |
-| a load or rep per round | `- 1 Burpee, +1 each round` · `- 8 Jump Squat, -1 each round` · `- 5 Back Squat @ 135lb, +10lb each round` · `- 200m Run, +100m each round` · `- 30s Plank, +10s each round` (the unit picks the field; `+5%` is not read) |
+| a load or rep per round | `- 1 Burpee, +1 each round` · `- 8 Jump Squat, -1 each round` · `- 8..1 Jump Squat` (the same, and its length must match the rounds) · `- 5 Back Squat @ 135lb, +10lb each round` · `- 200m Run, +100m each round` · `- 30s Plank, +10s each round` (the unit picks the field; `+5%` is not read) |
 | shared target for every step | put it on the header: `5 rounds for time @ 155lb:` |
 | wearing gear | `for time, wearing 20lb Vest:` |
 

@@ -17,13 +17,13 @@
  */
 
 import type {
-  Workout, Node, Step, Rest, Block, Interrupt, Unit, Target, Score, StepOption, Load,
+  Workout, Node, Step, Rest, Block, Interrupt, Unit, Target, Score, StepOption, PerRound, Load,
 } from './ast.ts';
 import { pluralize } from './fold.ts';
 // The same renderers `fmt` uses. A cue and a canonical line say a target the
 // same way, and until 2026-08-18 they said it in two places that happened to
 // agree — `targetLabel` here was a verbatim copy of `formatTarget`.
-import { formatTarget, formatRx, formatPerRound, applyPerRound } from './units.ts';
+import { formatTarget, formatRx, formatPerRound, formatCount, sameCount, applyPerRound } from './units.ts';
 
 /**
  * A movement reads plural when more than one of it is prescribed — `21
@@ -67,7 +67,7 @@ export interface TimelineStep {
   tempo?: string;
   team?: string;
   /** Retained when the round count is unbounded and the delta cannot be expanded. */
-  perRound?: { delta: number; unit: string };
+  perRound?: PerRound;
   /** Alternatives the athlete picks between; the first is the prescription. */
   options?: StepOption[];
   flags: string[];
@@ -215,6 +215,10 @@ interface Ctx {
   warnings: string[];
 }
 
+/** A step whose count, load, distance or time differs from one round to the next. */
+export const changesEachRound = (n: Node): boolean =>
+  n.node === 'step' && (!!n.perRound || !!n.options?.some((o) => o.perRound));
+
 function compileStep(s: Step, ctx: Ctx, enclosing: { clock?: boolean; capped?: boolean }): TimelineStep {
   let quantity = s.quantity;
 
@@ -238,6 +242,14 @@ function compileStep(s: Step, ctx: Ctx, enclosing: { clock?: boolean; capped?: b
     const r = applyPerRound(s.perRound, ctx.round - 1, quantity, targets);
     if (r) { quantity = r.quantity; targets = r.targets; resolved = true; }
   }
+  // An alternative measured as the step is takes this round's measure with it, and
+  // one whose own count is a run steps by its own.
+  const options = s.options?.map((o): StepOption => {
+    if (resolved && sameCount(o, s)) return { movement: o.movement, quantity };
+    if (!o.perRound || ctx.round === undefined) return o;
+    const r = applyPerRound(o.perRound, ctx.round - 1, o.quantity, []);
+    return r ? { movement: o.movement, quantity: r.quantity } : o;
+  });
 
   // Pacing and duration follow the resolved quantity: `1..5..1 min:` makes an
   // otherwise open step a timed one, and the scheme is only known here.
@@ -246,16 +258,21 @@ function compileStep(s: Step, ctx: Ctx, enclosing: { clock?: boolean; capped?: b
 
   // A threshold reads as a condition on the movement, so it trails it.
   const trailing = quantity.kind === 'threshold';
-  const q = quantityLabel(quantity);
-  const name = readAs(s.movement, quantity);
+  // A run nothing resolved is shown as the author wrote it, `1..8 Burpees`.
+  const countLabel = (u: Unit, p?: PerRound) => (p?.to !== undefined ? formatCount(u, p) : quantityLabel(u));
+  const nameFor = (m: string, u: Unit, p?: PerRound) =>
+    readAs(m, p?.to !== undefined && u.kind === 'reps' ? { kind: 'reps', value: Math.max(u.value, p.to) } : u);
+  const pending = resolved ? undefined : s.perRound;
+  const q = countLabel(quantity, pending);
+  const name = nameFor(s.movement, quantity, pending);
   let label = (trailing ? [name, q] : [q, name]).filter(Boolean).join(' ');
   // The alternatives belong on the board: the choice is the athlete's, and a
   // cue naming only the first is a cue that has quietly made it for them.
-  for (const opt of (s.options ?? []).slice(1)) {
-    const same = JSON.stringify(opt.quantity) === JSON.stringify(s.quantity);
-    label += ` or ${same ? readAs(opt.movement, quantity)
-      : `${quantityLabel(opt.quantity)} ${readAs(opt.movement, opt.quantity)}`}`;
-  }
+  (options ?? []).forEach((opt, i) => {
+    if (i === 0) return;
+    label += ` or ${sameCount(s.options![i], s) ? nameFor(opt.movement, quantity, pending)
+      : [countLabel(opt.quantity, opt.perRound), nameFor(opt.movement, opt.quantity, opt.perRound)].filter(Boolean).join(' ')}`;
+  });
   if (s.laterality === 'per-side') label += ` each ${s.limb ?? 'side'}`;
   if (s.side) label += ` ${s.side} ${s.limb ?? 'arm'}`;
   // An rx split that nobody has resolved reads as what was written — both
@@ -276,7 +293,7 @@ function compileStep(s: Step, ctx: Ctx, enclosing: { clock?: boolean; capped?: b
   // see it, so `s.team` is only ever set by an explicit second word. Written
   // together (`each arm each`) both render, matching `format` line for line.
   if (s.team) label += ` ${s.team}`;
-  if (s.perRound && !resolved) label += `, ${formatPerRound(s.perRound)}`;
+  if (pending && pending.to === undefined) label += `, ${formatPerRound(pending)}`;
 
   return {
     kind: 'step',
@@ -292,10 +309,10 @@ function compileStep(s: Step, ctx: Ctx, enclosing: { clock?: boolean; capped?: b
     limb: s.limb,
     tempo: s.tempo,
     team: s.team,
-    perRound: s.perRound && !resolved ? s.perRound : undefined,
+    perRound: pending,
     flags: s.flags,
     notes: s.notes,
-    options: s.options,
+    options,
     label,
     line: s.line,
   };
@@ -420,7 +437,7 @@ function compileBlock(b: Block, parent: Ctx, enclosing: { clock?: boolean; cappe
       group.rounds = b.count;
       group.label = `${b.count} ${b.flags.includes('sets') ? 'sets' : 'rounds'}`;
       // `+N` / `-N each round` only expands when the round count is known.
-      const ascending = children.some((c) => c.node === 'step' && (c as Step).perRound);
+      const ascending = children.some(changesEachRound);
       if (ascending && b.count) {
         group.type = 'sequence';
         group.unrolled = 'repeat';
@@ -463,7 +480,7 @@ function compileBlock(b: Block, parent: Ctx, enclosing: { clock?: boolean; cappe
       const exact = b.count ?? (window && every && window % every === 0 ? window / every : undefined);
       if (
         exact && !b.untilFailure
-        && children.some((c) => c.node === 'step' && (c as Step).perRound)
+        && children.some(changesEachRound)
       ) {
         // One single-cycle clock per round, so cadence and duration survive the
         // expansion (`estimate` reads `every * rounds` off each); the wrapper is

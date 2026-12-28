@@ -214,7 +214,9 @@ A rep range (`8-12`) is a step quantity; the same shape with a trailing colon (`
 
 **A range does not carry a unit.** `8-12` is a rep range; `100-150ft` — a carry, or a rest, written as a band rather than a single figure — is not read at all. This is deliberate rather than an omission: reading it would mean every consumer of a rep range learning to handle a distance or duration range too, and that is a larger question than this line's parsing, left open in the roadmap. Reps are the one unit it may wear, since that is what it already counts: `8-12 reps`. What is not deliberate is silence — `100-150ft Farmers Carry` is *reported*, at the `note` severity unrecognized text already carries (§12), rather than swallowed into the movement name the way it was before this was stated. `wdl check` names it; `wdl fmt` keeps it verbatim, after a comma, rather than folding it into a pluralized movement name.
 
-**A rep scheme is not a step count either.** `- 8..1 Jump Squats` or `- 21-15-9 Thruster` puts a block's scheme (§5.3) where a step's count goes, and a step has no reading for it: one step is one count. It is held the way a range with a unit is — the run kept in the step's unrecognized text, the step `open`, the movement name left clean so it still resolves — but reported as a **warning** (`step-rep-scheme`) rather than a note, because what is lost is the step's whole count and a step with none runs open in every round. The warning names the spellings that do read: the scheme on a block (`8..1:`, with `reversed` on a step running the other way), and, where the scheme moves by one step size in reps, the step's first count with a per-round change (`8 Jump Squats, -1 each round`, §8.1). `wdl fmt` writes the held run back after a comma. Two tiers stay a rep range (`8-12`), so a `-` scheme is caught at three. *Stated 2026-10-28; until then the run fell into the movement name and `wdl check` said ok.*
+**A run is a step count that changes each round.** `- 8..1 Toes-to-Bar` in eight rounds is eight, seven … one. It is `8 Toes-to-Bar, -1 each round` said by its two ends, and §8.1 has its rules. A run is two whole numbers joined by `..`, one apart each round, and counts reps. `8-12` is not a run: it is a rep range, one count with some room in it.
+
+**Any other rep scheme is not a step count.** `- 21-15-9 Thruster`, `- 1..5..1 Pull-Up` or `- 8..1 cal Row` puts a block's scheme (§5.3) where a step's count goes, and a step has no reading for it. It is held the way a range with a unit is — the scheme kept in the step's unrecognized text, the step `open`, the movement name left clean so it still resolves — but reported as a **warning** (`step-rep-scheme`) rather than a note, because what is lost is the step's whole count and a step with none runs open in every round. The warning names the spellings that do read: the scheme on a block (`21-15-9:`, with `reversed` on a step running the other way), and, where the scheme moves by one step size in reps, the run (`5-4-3-2-1` is `5..1`) or the step's first count with a per-round change (`21 Thruster, -6 each round`, §8.1). `wdl fmt` writes the held scheme back after a comma. Two tiers stay a rep range (`8-12`), so a `-` scheme is caught at three. *Stated 2026-10-28; until then the scheme fell into the movement name and `wdl check` said ok. A run was held with the rest until 2026-12-27 (DEC-049).*
 
 **A parenthetical the language does not read does not stop the movement being recognized.** `(both)`, `(split)`, `(per-side)`, `(total)`, and `(each arm)` / `(each direction)` are laterality (§7); `(women 105lb / men 145lb)` and `(105/145)` are an rx split (§10.1). Anything else in parentheses after a movement — `(Clean Grip)`, a bare `(wibble)` — is *held*, exactly the way an unread comma modifier is: the whole parenthetical, parens included, is kept in the step's unrecognized text, `wdl check` reports it at the `note` severity (§11.1, §12), and the movement name is left clean so the step still resolves against the registry. Before this was stated the `(`, the `)` and the text between them fell into the movement name one character at a time — `12 Around The Worlds (each direction)` was a movement literally named `Around The Worlds (each direction)`, matching no registry entry and dropping out of muscle and volume analysis, and `wdl fmt` pluralized it to `... (each direction)s` (that spelling now reads as a per-side laterality — §7 — but the holding rule is unchanged for everything still outside the vocabulary). `wdl fmt` writes a genuinely unread parenthetical back verbatim after a comma, with the modifiers it did read. Two edges are drawn narrowly on purpose: the match runs to the **first** `)`, so a nested `(a (b) c)` is not caught and stays in the name; and the ~15 raw-import registry titles that themselves contain a parenthetical (`Front Squat (Clean Grip)`) now have it peeled to a `note` and resolve against the base name.
 
@@ -394,7 +396,7 @@ for time:
     - Parallette Handstand Push-Up, reversed
 ```
 
-Round one is one clean and ten push-ups; round ten is ten and one. Every documented example of this shape — J.J., "The Ladder", and guest-programmed couplets — is an exact reversal rather than two independent schemes, which is why one keyword covers it. If a genuinely independent pair ever appears, it can be written as two blocks.
+Round one is one clean and ten push-ups; round ten is ten and one. Every documented example of this shape — J.J., "The Ladder", and guest-programmed couplets — is an exact reversal rather than two independent schemes, which is why one keyword covers it. Two movements that each step by one, and not in mirror image, take a run each in a fixed-round block (`8..1 Toes-to-Bar` over `3..10 Push-Up`, §8.1). Any other independent pair can be written as two blocks.
 
 **A rep scheme is sugar.** It desugars to a repeat whose per-round rep count comes from the list, applied to every step lacking its own quantity. Open 25.2 proved this must be sugar rather than a primitive — it looks like `21-18-15` but changes movement *and* load per tier, so it's written as an explicit sequence instead (§13.25).
 
@@ -726,6 +728,26 @@ Whiteboard idiom preferred over arithmetic:
 **A change runs either way.** `+N` climbs and `-N` descends, and the step's own count is round one's. So a counting-down step and a counting-up one can share a fixed-round block without a rep scheme — `8 rounds for time:` with `8 Jump Squat, -1 each round` and `1 Burpee, +1 each round` is eight jump squats and one burpee in round one, one and eight in round eight. It is the same workout a `8..1:` scheme with a `reversed` burpee writes (§5.3); both spellings read, and neither is rewritten into the other.
 
 **Only a descent can run out**, so only a descent is checked. Where the round count is known — a repeat, a rep scheme, or an interval with `x N` — a step whose count, load, distance or time would reach zero or below by the last round is an **error** (`per-round-below-one`): `9 rounds:` over `8 Jump Squat, -1 each round` has a ninth round with nothing in it. Where it is not known — an AMRAP, `until failure` — the descent is legal but its floor is unstated, so it is a **warning** (`per-round-unbounded-descent`) naming the round it runs out after. *`-N` added 2026-10-27; before then the grammar read only `+`, and `-1 each round` was held as unrecognized text and did nothing.*
+
+**A change of one rep may be written as a run.** `8..1` says where the count starts and where it stops, and the step moves by one each round between them:
+
+```wdl
+8 rounds for time:
+  - 8..1 Toes-to-Bar          // 8 Toes-to-Bar, -1 each round
+  - 10 Push-Up
+  - 1..8 Goblet Squat @ 50lb  // 1 Goblet Squat, +1 each round
+```
+
+It resolves wherever `±1 each round` does and to the same counts, and neither spelling is rewritten into the other. An alternative may have a run of its own (`8..1 Burpee or 4..11 Air Squat`). It reads after the movement too (`Burpee 8..1`), and `wdl fmt` writes it in front.
+
+**A run says one thing `±1 each round` does not: how many rounds it has a count for.** So that is checked.
+
+- **The rounds are known and differ from the run.** An **error** (`rep-run-length`), because the line and the header cannot both be right and nothing says which is wrong. `10..1` in eight rounds is ten counts for eight rounds, and `8..1` in ten rounds leaves two with none. The message names both ways out. Until it is fixed, each round takes the count the run states for it, and a round past the run's end has no count.
+- **The rounds are not known** — an AMRAP, `until failure`, a window with a partial last cycle, or no rounds at all. A **warning** (`rep-run-no-rounds`), and the run stays on the step as written. A climb that is meant to go on is `1 Burpee, +1 each round`.
+- **Another change beside it.** `8..1 Deadlift, +10lb each round`: a step has one change per round and the run is it. The other is held and reported (`rep-run-and-change`, a warning).
+- **A set count beside it.** `3x8..1 Squat` could be three sets of each round's count or one count a set, so the run is held and the warning (`step-rep-scheme`) gives the spelling for each.
+
+*Runs on a step read since 2026-12-27 (DEC-049).*
 
 *Load, distance and duration changes read since 2026-12-01 (G2, DEC-037). Until then `+10lb each round`, this section's own illustration, was held as unrecognized text and did nothing: the grammar read `+N` / `-N` as whole reps only.*
 
@@ -1458,7 +1480,7 @@ All 40 encode. Eleven problems surfaced (N1–N11), none structural — every on
 **Still open**, and best judged against real usage rather than more design:
 - `rounds` vs `sets` preserved as authored — right call, or false precision?
 - `EMOM 20min:` with a two-minute cycle and `every 2min x 10:` say the same thing (§13.28). Should one be canonical? *Half answered 2026-08-16: the two spellings of a **window** are settled — `every 2min for 20min:` canonicalises to `E2MOM 20min:` (§5.5). A **count** is a different field and still writes as `every 2min x 10:`, so whether ten cycles of two minutes and a twenty-minute window are the same block is the part still open.*
-- Does `+3 each round` need a subtractive form, or is a literal list always clearer for descending schemes?
+- ~~Does `+3 each round` need a subtractive form, or is a literal list always clearer for descending schemes?~~ *It has one: `-N each round` since 2026-10-27, and a run, `8..1`, since 2026-12-27 (§8.1). A literal list on a step (`21-12-9 Thruster`) is still held.*
 
 
 ## Pick one of

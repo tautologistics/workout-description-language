@@ -20,10 +20,22 @@
  */
 
 import type { Semantics } from './vendor/ohm.js';
-import type { Step, Load, Laterality } from '../ast.ts';
+import type { Step, StepOption, Load, Laterality } from '../ast.ts';
 import { parseTarget } from '../units.ts';
 import { blankRest } from './rest-semantics.ts';
 import { num, origin, distanceUnit, type Origin } from './lexical-semantics.ts';
+
+/**
+ * One alternative of `A or B`. Named only, it shares the first one's measure, and
+ * that measure may be a run: `8..1 Burpee or Air Squat` is eight to one of either.
+ */
+export function toOption(s: Step, first: Step): StepOption {
+  const from = s.quantity.kind === 'open' ? first : s;
+  return {
+    movement: s.movement, quantity: from.quantity,
+    ...(from.perRound?.to !== undefined ? { perRound: from.perRound } : {}),
+  };
+}
 
 /** `Back Squat 5x5`, split: the text before the amount, and the amount. */
 export interface AmountLast { name: string; amount: string }
@@ -46,6 +58,11 @@ function rxSide(text: string): { who?: string; value: number; unit?: string } {
   const unit = g[3] ? (g[3] === '#' ? 'lb' : g[3].toLowerCase().replace(/s$/, '')) : undefined;
   return { who, value: Number(g[2]), unit };
 }
+
+/** The run a step's count was written as, `8..1`, or undefined. */
+const runOf = (s: Step): string | undefined =>
+  s.perRound?.to !== undefined && s.quantity.kind === 'reps'
+    ? `${s.quantity.value}..${s.perRound.to}` : undefined;
 
 const holdAmount = (step: Step, text: string) => { (step.unknown ??= []).push(text.trim()); };
 
@@ -136,7 +153,17 @@ export function installStep(semantics: Semantics): void {
       step.quantity = { kind: 'open' };
       (step.unknown ??= []).push(this.sourceString.trim());
     },
-    // `- 8..1 Jump Squats`: a block's rep scheme on a step, held the same way.
+    // `- 8..1 Jump Squats` is `8 Jump Squat, -1 each round` that also says where
+    // it stops. `5..5` goes nowhere, so there is no change to read; and after an
+    // explicit `±N each round` it is a second answer to the same question.
+    repRun(from, _s1, _to, _s2, to, _gap, _reps, _end) {
+      const step = this.args.step;
+      const a = num(from), b = num(to);
+      if (a === b || step.perRound) { holdAmount(step, `${a}..${b}`); return; }
+      step.quantity = { kind: 'reps', value: a };
+      step.perRound = { delta: Math.sign(b - a), unit: 'reps', to: b };
+    },
+    // `- 21-15-9 Thruster`: a block's rep scheme on a step, held the same way.
     // See `heldScheme` in the grammar.
     heldScheme(_scheme) {
       const step = this.args.step;
@@ -250,8 +277,11 @@ export function installStep(semantics: Semantics): void {
       this.args.step.measures = (w.startsWith('cal') ? 'calories' : w) as never;
     },
     // `+N` climbs and `-N` descends; the sign is the only difference (§8.1).
+    // A run in front has already said how the step changes, so beside one it is
+    // held: overwriting it would leave a different workout and say nothing.
     modifier_perRound(sign, n, _s1, _each, _s2, _round) {
       const delta = num(n) * (sign.sourceString === '-' ? -1 : 1);
+      if (runOf(this.args.step)) { holdAmount(this.args.step, this.sourceString); return; }
       this.args.step.perRound = { delta, unit: 'reps' };
     },
     // `+10lb` / `+100m` / `+10s each round`: the unit says which field moves
@@ -267,6 +297,7 @@ export function installStep(semantics: Semantics): void {
             : /^min/.test(w) ? 'min'
               : /^s/.test(w) ? 's'
                 : distanceUnit(w);
+      if (runOf(this.args.step)) { holdAmount(this.args.step, this.sourceString); return; }
       this.args.step.perRound = { delta, unit: u };
     },
     modifier_qualifier(q) { q.addTo(this.args.step); },
@@ -315,10 +346,7 @@ export function installStep(semantics: Semantics): void {
       const parsed = [first, ...tails.children.map((t) => t.child(3).toStep(this.args.origin))];
       // An alternative that is only a name parses to an open quantity; that is
       // the shared-measure form, not an open-ended step.
-      first.options = parsed.map((s) => ({
-        movement: s.movement,
-        quantity: s.quantity.kind === 'open' ? first.quantity : s.quantity,
-      }));
+      first.options = parsed.map((s) => toOption(s, first));
       first.optionsForm = 'inline';
       return first;
     },
@@ -339,6 +367,15 @@ export function installStep(semantics: Semantics): void {
       for (const m of mods.children) {
         const mod = m.child(3);
         if (mod.numChildren) mod.child(0).addTo(step);
+      }
+      // `3x8..1` could be three sets of each round's count or one count a set, so
+      // the run is held rather than guessed at. As with the rest below, the set
+      // count may come on either side of it.
+      const run = runOf(step);
+      if (run && step.sets) {
+        delete step.perRound;
+        step.quantity = { kind: 'open' };
+        (step.unknown ??= []).unshift(run);
       }
       // A rest is between sets or it is not on this line. The set count may come
       // before it or after it, so the question waits until the step is whole.

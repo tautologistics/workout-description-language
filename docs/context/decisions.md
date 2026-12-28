@@ -384,6 +384,13 @@ Status: active. Chris's call, 2026-12-26.
 same cues, total and export. Without a set count it is held and reported.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-042-a-rest-on-a-sets-line-is-the-rest-between-the-sets)
 
+## DEC-049 — A run on a step, `8..1 Burpee`, is ±1 each round with a stated end
+Status: active. Chris, 2026-12-27.
+One mechanism, `perRound`, with the run's end kept beside it. `fmt` keeps the spelling
+that was written, and a run whose length is not the number of rounds is an error.
+Listed here with the other step-line decisions.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-049-a-run-on-a-step-81-burpee-is-1-each-round-with-a-stated-end)
+
 ## DEC-043 — GitHub is the primary repository
 Status: active. Chris's call, 2026-12-26.
 `tautologistics/workout-description-language` on GitHub is where `main` lives and
