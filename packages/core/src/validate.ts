@@ -529,6 +529,12 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
 
   function checkStep(s: Step) {
     const q = s.quantity;
+    // `-` alone: the line an editor keeps in a block with nothing in it yet.
+    if (s.movement === '-') {
+      add({ severity: 'warning', code: 'empty-step', line: s.line,
+            message: 'this line is empty. Write a movement on it, or delete it' });
+      return;
+    }
     if ((q.kind === 'reps' || q.kind === 'floor') && q.value < 1) {
       add({ severity: 'error', code: 'non-positive-reps', line: s.line,
             message: `repetitions must be positive, got ${q.value}` });

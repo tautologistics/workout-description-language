@@ -12,21 +12,24 @@
  * place changes what was asked for and nothing else. Canonicalising stays a
  * thing you ask for.
  *
- * Three things decide where a thing begins and ends, and each exists because
- * leaving it out produced a bug worth avoiding:
+ * Two things decide what goes along with a thing, and one what stays:
  *
- * **Indentation.** A block owns everything indented under it, so moving it moves
- * its contents. Phase 1 of the parser already computes this tree.
+ * **Indentation.** A block owns everything under it, so moving it moves its
+ * contents. Phase 1 of the parser already computes this tree.
  *
  * **The comments above it.** `// the buy-in` written over a block is about that
  * block. Moving the block without it leaves the comment describing whatever
- * landed there instead, which is worse than losing it — it now says something
+ * landed there instead, which is worse than losing it: it now says something
  * false.
  *
- * **The blank lines below it.** A blank after a block is its breathing room.
- * Leaving it behind means moving something down and back is not an identity: the
- * spacing creeps a line each time, and after a few edits the file is unevenly
- * spaced for reasons nobody can point at.
+ * **The blank lines around it** belong to the place, not to the thing. Two
+ * things that change places leave the gap between them where it was, so the
+ * spacing of a file does not creep.
+ *
+ * And one rule stands above all of these: **what is written reads back as what
+ * was meant** (DEC-056). An empty block takes in whatever comes next, and a flat
+ * one keeps taking lines, so every edit is worked out on the tree, written, read
+ * again, and written with more indentation when it came back as something else.
  *
  * And one thing that decides where a *line* begins and ends: an inline `{ … }`
  * block may wrap, and phase 1 folds it back into a single logical line. An
@@ -103,9 +106,7 @@ const deepest = (lines: string[], n: Line): number =>
  * outline renders a row for each one — so every own-line comment additionally
  * gets its own single-line span here. The two readings overlap on purpose: the
  * comment's physical line is inside the following node's span *and* is its own
- * span. Operations that move a comment as their subject (`move`, `shift`) take a
- * dedicated path so the overlap does not double-splice; the rest (`remove`,
- * `duplicate`, `insertAfter`, `moveTo`) only need the map entry.
+ * span. Which of the two an edit means is the edit's to say.
  */
 export function spans(lines: string[]): Map<number, Span> {
   const out = new Map<number, Span>();
@@ -154,141 +155,481 @@ const isComment = (lines: string[], line: number) => COMMENT.test(lines[line - 1
  * the far side of that node's contents). Blank lines between are stepped over,
  * not disturbed.
  */
-function moveComment(lines: string[], k: number, dir: -1 | 1): string[] {
-  const comment = lines[k - 1];
-  if (dir > 0) {
-    let j = k + 1;
-    while (j <= lines.length && !lines[j - 1].trim()) j++;
-    if (j > lines.length) return lines;
-    if (isComment(lines, j)) {
-      return [...lines.slice(0, k - 1), ...lines.slice(k, j), comment, ...lines.slice(j)];
-    }
-    const node = spans(lines).get(j);
-    if (!node) return lines;
-    const body = [...lines.slice(0, k - 1), ...lines.slice(k)];
-    const at = node.contentEnd - 1;   // 1-based line to land after, once k is gone
-    return [...body.slice(0, at), comment, ...body.slice(at)];
-  }
-  let j = k - 1;
-  while (j >= 1 && !lines[j - 1].trim()) j--;
-  if (j < 1) return lines;
-  if (isComment(lines, j)) {
-    return [...lines.slice(0, j - 1), comment, ...lines.slice(j - 1, k - 1), ...lines.slice(k)];
+function moveComment(lines: string[], k: number, dir: -1 | 1): Placed {
+  const none = { lines, line: k };
+  const rest = [...lines.slice(0, k - 1), ...lines.slice(k)];
+  /** The comment, on its own after the first `n` of the other lines. */
+  const after = (n: number): Placed => ({ lines: [...rest.slice(0, n), lines[k - 1], ...rest.slice(n)], line: n + 1 });
+  let j = k + dir;
+  while (j >= 1 && j <= lines.length && !lines[j - 1].trim()) j += dir;
+  if (j < 1 || j > lines.length) return none;
+  if (isComment(lines, j)) return after(j - 1);
+  if (dir < 0) {
+    // The line above may be the wrapped end of one that starts higher up.
+    const start = [...spans(lines).keys()].filter((l) => l <= j).sort((a, b) => a - b).pop();
+    return start ? after(start - 1) : none;
   }
   const node = spans(lines).get(j);
-  if (!node) return lines;
-  const body = [...lines.slice(0, k - 1), ...lines.slice(k)];
-  return [...body.slice(0, j - 1), comment, ...body.slice(j - 1)];
+  return node ? after(node.contentEnd - 1) : none;
 }
 
-/** Swap a thing with the sibling before or after it, contents and all. */
-export function move(lines: string[], line: number, dir: -1 | 1): string[] {
-  if (isComment(lines, line)) return moveComment(lines, line, dir);
-  const map = spans(lines);
-  const self = map.get(line);
-  const other = self && map.get(self.siblings[self.index + dir]?.line);
-  if (!self || !other) return lines;
-  const [first, second] = dir > 0 ? [self, other] : [other, self];
-  return [
-    ...lines.slice(0, first.from - 1),
-    ...lines.slice(second.from - 1, second.to),
-    ...lines.slice(first.from - 1, first.to),
-    ...lines.slice(second.to),
-  ];
+// --- the tree, with every line of the file in it --------------------------------
+
+/**
+ * A thing and all the physical lines that are its own. Every line of the file is
+ * in exactly one place in this tree, so drawing the tree is the file again.
+ */
+interface Item {
+  text: string;
+  /** Blank lines before it. They belong to the place, not to the thing. */
+  gap: string[];
+  /** Comments written directly above it. */
+  lead: string[];
+  /** Its own line, and any an inline block wrapped onto. */
+  own: string[];
+  kids: Item[];
+  /** Comments after it that sit on nothing below. */
+  trail: string[];
+  /** A `score:` that belongs to the workout, wherever in a flat file it stands. */
+  loose: boolean;
+  /** In the workout's `variants:` table, which holds fields and no work. */
+  table: boolean;
+}
+interface Doc { head: string[]; kids: Item[]; tail: string[] }
+
+/** What an edit made of the file, and where the thing it was about is now. */
+export interface Placed { lines: string[]; line: number }
+
+/** An empty line of a block, to be filled in. An empty block can't be written: it
+ *  takes in whatever comes after it (spec §2). */
+const BLANK = '-';
+
+const opens = (item: Item) => item.text.endsWith(':');
+const isBlank = (item: Item) => item.text === BLANK && !item.kids.length;
+const isPreamble = (item: Item) => /^[#@]/.test(item.text);
+const TABLE = /^variants:$/i;
+/** The lines `parse` lifts out to the workout when nobody indented them. */
+const SCORE = /^(?:score|on cap|tiebreak)\s*:/i;
+/** The ones that say more about the score above them, and mean nothing without it. */
+const QUALIFIER = /^(?:on cap|tiebreak)\s*:/i;
+
+function toDoc(lines: string[]): Doc {
+  const doc: Doc = { head: [], kids: [], tail: [] };
+  let next = 1;
+  const walk = (nodes: Line[], parent: Item | null, into: Item[]) => {
+    for (const n of nodes) {
+      if (!n.line) continue;
+      const from = Math.max(next, commentsAbove(lines, n.line));
+      const between = lines.slice(next - 1, from - 1);
+      const blanks = between.length - 1 - between.findLastIndex((l) => l.trim());
+      const comments = between.slice(0, between.length - blanks);
+      if (comments.length) (into.at(-1)?.trail ?? parent?.own ?? doc.head).push(...comments);
+      const end = logicalEnd(lines, n.line);
+      const item: Item = {
+        text: n.text,
+        gap: between.slice(between.length - blanks),
+        lead: lines.slice(from - 1, n.line - 1),
+        own: lines.slice(n.line - 1, end),
+        kids: [],
+        trail: [],
+        loose: SCORE.test(n.text) && (!parent || !!n.adopted),
+        table: parent ? parent.table : TABLE.test(n.text),
+      };
+      into.push(item);
+      next = end + 1;
+      walk(n.children, item, item.kids);
+    }
+  };
+  walk(readLines(`${lines.join('\n')}\n`), null, doc.kids);
+  doc.tail = lines.slice(next - 1);
+  return doc;
+}
+
+function draw(doc: Doc, find?: Item): Placed {
+  const lines = [...doc.head];
+  let line = 0;
+  const walk = (items: Item[]) => {
+    for (const i of items) {
+      lines.push(...i.gap, ...i.lead);
+      if (i === find) line = lines.length + 1;
+      lines.push(...i.own);
+      walk(i.kids);
+      lines.push(...i.trail);
+    }
+  };
+  walk(doc.kids);
+  lines.push(...doc.tail);
+  return { lines: lines.length ? lines : [''], line };
+}
+
+/** What the parser makes of it: the tree, and the workout's own score lines. */
+function meaning(kids: Item[]): string {
+  const loose: unknown[] = [];
+  const walk = (items: Item[]): unknown[] => items.flatMap((i) => {
+    const said = [i.text, walk(i.kids)];
+    return i.loose ? (loose.push(said), []) : [said];
+  });
+  return JSON.stringify([walk(kids), loose]);
+}
+
+const indentAt = (item: Item) => indentOf(item.own[0]);
+
+function reindent(item: Item, by: number): void {
+  const one = (l: string) => (!l.trim() ? l : by >= 0 ? ' '.repeat(by) + l : l.slice(Math.min(-by, indentOf(l))));
+  item.lead = item.lead.map(one);
+  item.own = item.own.map(one);
+  item.trail = item.trail.map(one);
+  for (const k of item.kids) reindent(k, by);
+}
+
+/** Write a thing with the spacing that says where it is, two spaces a level. */
+function respace(item: Item, depth: number): void {
+  const by = depth * 2 - indentAt(item);
+  const { kids } = item;
+  item.kids = [];
+  reindent(item, by);
+  item.kids = kids;
+  for (const k of kids) respace(k, depth + 1);
+}
+
+const fresh = (text: string): Item => ({ text, gap: [], lead: [], own: [text], kids: [], trail: [], loose: false, table: false });
+/** An empty block's one line, so that the block stays one. */
+const fill = (item: Item) => {
+  const blank = fresh(BLANK);
+  reindent(blank, indentAt(item) + 2);
+  item.kids = [blank];
+};
+
+/**
+ * Draw an edited tree so that it reads back as that tree.
+ *
+ * The file may be written flat, and then what a line belongs to depends on what
+ * stands around it (`readLines`, *adoption*): an edit that is right about the
+ * tree can still be read as another. So it is read back. When it says something
+ * else, the blocks around the edit get the spacing that says it plainly, and
+ * only if that is not enough does the rest of the file.
+ */
+function settle(doc: Doc, about: Item | undefined, near: Set<Item>, unchanged: string[]): Placed {
+  const reads = () => meaning(toDoc(draw(doc).lines).kids) === meaning(doc.kids);
+  for (const scope of [(_: Item) => false, (top: Item) => near.has(top), (_: Item) => true]) {
+    const wide = doc.kids.filter(scope);
+    for (const top of wide) {
+      // A score nobody indented stands after its block, or it would end it.
+      const out: Item[] = [];
+      const lift = (item: Item) => {
+        item.kids = item.kids.filter((k) => { lift(k); if (k.loose) out.push(k); return !k.loose; });
+      };
+      lift(top);
+      doc.kids.splice(doc.kids.indexOf(top) + 1, 0, ...out);
+      respace(top, 0);
+      for (const o of out) respace(o, 0);
+      const last = doc.kids.at(-1);
+      const pad = (item: Item, isLast: boolean) => {
+        if (opens(item) && !item.kids.length && !isLast) fill(item);
+        item.kids.forEach((k, i) => pad(k, isLast && i === item.kids.length - 1));
+      };
+      pad(top, top === last);
+    }
+    if (reads()) return draw(doc, about);
+  }
+  return { lines: unchanged, line: 0 };
+}
+
+interface At { item: Item; kids: Item[]; index: number; parent: Item | null; up: At | null; top: Item }
+
+/** Each thing by its line, and each comment line by the thing it stands above. */
+function index(doc: Doc): { at: Map<number, At>; above: Map<number, At>; of: Map<Item, At> } {
+  const at = new Map<number, At>();
+  const above = new Map<number, At>();
+  const of = new Map<Item, At>();
+  let line = doc.head.length;
+  const walk = (kids: Item[], up: At | null) => kids.forEach((item, i) => {
+    const here: At = { item, kids, index: i, parent: up?.item ?? null, up, top: up?.top ?? item };
+    of.set(item, here);
+    line += item.gap.length;
+    for (const _ of item.lead) above.set(++line, here);
+    at.set(line + 1, here);
+    line += item.own.length;
+    walk(item.kids, here);
+    line += item.trail.length;
+  });
+  walk(doc.kids, null);
+  return { at, above, of };
+}
+
+/** The blank lines to put between two things, going by what the others have. */
+function spacing(kids: Item[], a: Item, b: Item, top: boolean): string[] {
+  if (isPreamble(a) && isPreamble(b)) return [];
+  const apart = (x: Item, y: Item) => top && (opens(x) || opens(y) || x.loose || y.loose);
+  const like = kids.flatMap((k, i) => (i && !isPreamble(kids[i - 1]) && apart(kids[i - 1], k) === apart(a, b) ? [k.gap] : []));
+  if (like.length) return [...like.reduce((x, y) => (y.length < x.length ? y : x))];
+  return apart(a, b) ? [''] : [];
+}
+
+function takeOut(kids: Item[], i: number): void {
+  const [item] = kids.splice(i, 1);
+  if (i === 0 && kids.length) kids[0].gap = item.gap;
+}
+
+function putIn(kids: Item[], i: number, item: Item, parent: Item | null): void {
+  const others = [...kids];
+  const [before, after] = [others[i - 1], others[i]];
+  item.gap = before ? spacing(others, before, item, !parent) : after?.gap ?? [];
+  if (after) after.gap = spacing(others, item, after, !parent);
+  kids.splice(i, 0, item);
+}
+
+/** Lines to add, as things. A line of its own nests what is indented under it. */
+function toItems(content: string | string[]): Item[] {
+  const { kids } = toDoc([content].flat().flatMap((c) => c.split('\n')));
+  for (const k of kids) { k.gap = []; reindent(k, -indentAt(k)); }
+  return kids;
+}
+
+/** Where something goes: in which block, before which of the things in it. */
+interface Spot { into: Item | null; before: number; lead?: string[] | undefined }
+
+/** A step holds nothing, so what stands under one is put beside the step. */
+function legal(spot: Spot, of: Map<Item, At>): Spot {
+  let { into, before } = spot;
+  while (into && !opens(into)) {
+    const here = of.get(into)!;
+    before = here.index + 1;
+    into = here.parent;
+  }
+  return { ...spot, into, before };
 }
 
 /**
- * Move a thing to sit before or after another, contents and all, re-indenting to
- * match where it lands.
+ * Put things in a block at a place, whether they were in the file or are new,
+ * and write the spacing that makes it so. Every edit of the structure is this.
  *
- * `move` steps one place among siblings, which is what a button wants. Dragging
- * wants somewhere else entirely — across nesting levels, past several things at
- * once — and doing that as repeated single steps would be both wrong and
- * visible, since a span cannot step past a sibling it is about to be nested
- * inside.
+ * `moved` is taken out of where it was. Nothing it leaves behind changes
+ * meaning: a block it was the last line of keeps an empty line, and the title
+ * and the `@` lines stay on top.
+ */
+function put(doc: Doc, lines: string[], what: Item[], spot: Spot, moved?: At): Placed {
+  const same: Placed = { lines, line: 0 };
+  const { of } = index(doc);
+  const { into, before, lead } = legal(spot, of);
+  const kids = into ? into.kids : doc.kids;
+  const near = new Set<Item>();
+  const touch = (item: Item | null | undefined) => { const top = item && of.get(item)?.top; if (top) near.add(top); };
+  let at = Math.max(0, Math.min(before, kids.length));
+
+  // A table's fields change places among themselves, and nothing else gets in.
+  if ((into?.table || moved?.item.table) && moved?.kids !== kids) return same;
+  if (moved) {
+    const next = moved.kids[moved.index + 1];
+    if (QUALIFIER.test(moved.item.text) || (moved.item.text.startsWith('score') && next && QUALIFIER.test(next.text))) return same;
+    for (let up: At | null = into ? of.get(into)! : null; up; up = up.up) if (up.item === moved.item) return same;
+    if (moved.kids === kids && at > moved.index) at--;
+  }
+  if (!into) {
+    const count = doc.kids.filter((k) => isPreamble(k) && k !== moved?.item).length;
+    at = what.every(isPreamble) ? Math.min(at, count) : Math.max(at, count);
+  } else if (what.some(isPreamble)) return same;
+  if (moved && moved.kids === kids && at === moved.index && !lead) return same;
+
+  if (moved) {
+    touch(moved.item);
+    if (moved.kids === kids) {
+      // The same things in another order: the blank lines stay where they are.
+      const gaps = kids.map((k) => k.gap);
+      kids.splice(moved.index, 1);
+      kids.splice(at, 0, moved.item);
+      kids.forEach((k, i) => { k.gap = gaps[i]; });
+    } else {
+      takeOut(moved.kids, moved.index);
+      if (moved.parent && !moved.kids.length && opens(moved.parent)) fill(moved.parent);
+    }
+  }
+  if (!moved || moved.kids !== kids) {
+    const blank = kids.length === 1 && isBlank(kids[0]) ? kids.pop() : undefined;
+    if (blank) at = 0;
+    const beside = [kids[at - 1], kids[at], blank, ...kids].find((k) => k && !isPreamble(k) && !k.loose);
+    const indent = beside ? indentAt(beside) : into ? indentAt(into) + 2 : 0;
+    what.forEach((item, i) => {
+      reindent(item, indent - indentAt(item));
+      item.loose = !into && SCORE.test(item.text);
+      putIn(kids, at + i, item, into);
+    });
+  }
+  if (lead) what[0].lead = [...lead, ...what[0].lead];
+  touch(into);
+  for (const item of what) if (!into) near.add(item);
+  if (!into && kids[at - 1]) near.add(kids[at - 1]);
+  return settle(doc, what[0], near, lines);
+}
+
+/** Said of the workout as a whole, and written under its work. */
+const whole = (item: Item) => item.loose || item.table;
+const workEnd = (doc: Doc) => doc.kids.findLastIndex((k) => !whole(k)) + 1;
+
+/** Beside a row: before it, or after it, which for a block's own line is into the block. */
+function beside(doc: Doc, target: number, where: 'before' | 'after'): Spot | null {
+  const { at, above } = index(doc);
+  const comment = above.get(target);
+  if (comment) {
+    // Between a comment and what it stands above: it stands above this now.
+    const { item } = comment;
+    const first = target - [...above].find(([, a]) => a === comment)![0];
+    return where === 'before' ? { into: comment.parent, before: comment.index }
+      : { into: comment.parent, before: comment.index, lead: item.lead.splice(0, first + 1) };
+  }
+  const here = at.get(target);
+  if (!here) return null;
+  if (where === 'after' && opens(here.item)) return { into: here.item, before: 0 };
+  return { into: here.parent, before: here.index + (where === 'after' ? 1 : 0) };
+}
+
+/**
+ * Move a thing one place up or down, contents and all, as the rows are drawn.
  *
- * Two things it refuses. Dropping something into itself is not a move, and the
- * naive splice for it deletes the block; and a drop that would change nothing is
- * left alone rather than rewritten, so a dragged-and-returned block is an
- * identity rather than a reindent.
+ * Two things in one block change places. A step that comes to a block goes into
+ * it, and anything at the edge of its block goes out of it, so a step can be
+ * walked from one end of the workout to the other. A block doesn't walk into the
+ * block beside it: that is `nest`.
+ */
+export function move(lines: string[], line: number, dir: -1 | 1): Placed {
+  if (isComment(lines, line)) return moveComment(lines, line, dir);
+  const doc = toDoc(lines);
+  const here = index(doc).at.get(line);
+  if (!here) return { lines, line };
+  const next = here.kids[here.index + dir];
+  let spot: Spot;
+  if (next && opens(next) && !next.table && !opens(here.item) && !isPreamble(here.item) && !here.item.loose) {
+    spot = { into: next, before: dir > 0 ? 0 : next.kids.length };
+  } else if (next) spot = { into: here.parent, before: here.index + (dir > 0 ? 2 : -1) };
+  else if (here.up) spot = { into: here.up.parent, before: here.up.index + (dir > 0 ? 1 : 0) };
+  else return { lines, line };
+  return or(put(doc, lines, [here.item], spot, here), line);
+}
+
+/**
+ * Into the block above, as its last line (`1`), or out of the one it is in, to
+ * stand after it (`-1`).
+ */
+export function nest(lines: string[], line: number, dir: -1 | 1): Placed {
+  const doc = toDoc(lines);
+  const here = index(doc).at.get(line);
+  if (!here) return { lines, line };
+  const above = here.kids[here.index - 1];
+  if (dir > 0 ? !above || !opens(above) : !here.up) return { lines, line };
+  const spot = dir > 0 ? { into: above, before: above.kids.length } : { into: here.up!.parent, before: here.up!.index + 1 };
+  return or(put(doc, lines, [here.item], spot, here), line);
+}
+
+/**
+ * Put a thing before or after a row: one that is in the file, by its line, or
+ * new lines. After a block's own line is the top of the block. After the whole
+ * block is before the next thing, or `null`, the end of the workout.
+ *
+ * Dropping something into itself is not a move, and one that would change
+ * nothing leaves the file alone.
  */
 export function moveTo(
-  lines: string[], line: number, target: number, where: 'before' | 'after' = 'after',
-): string[] {
-  const map = spans(lines);
-  const self = map.get(line);
-  const dest = map.get(target);
-  if (!self || !dest || line === target) return lines;
-  // Its own subtree is not a destination: splicing a block inside itself drops it.
-  if (dest.from >= self.from && dest.to <= self.to) return lines;
-
-  const block = lines.slice(self.from - 1, self.to);
-  const rest = [...lines.slice(0, self.from - 1), ...lines.slice(self.to)];
-
-  // Where the target sits once the block is gone.
-  const shiftBy = (n: number) => (n > self.to ? n - (self.to - self.from + 1) : n);
-  const at = where === 'before' ? shiftBy(dest.from) - 1 : shiftBy(dest.contentEnd);
-
-  // Land at the target's indent, carrying the block's own nesting with it.
-  const by = indentOf(lines[target - 1] ?? '') - indentOf(lines[line - 1] ?? '');
-  const moved = block.map((l) => {
-    if (!l.trim()) return l;
-    return by >= 0 ? ' '.repeat(by) + l : l.slice(Math.min(-by, indentOf(l)));
-  });
-
-  return [...rest.slice(0, at), ...moved, ...rest.slice(at)];
+  lines: string[], what: number | string | string[], target: number | null, where: 'before' | 'after' = 'after',
+): Placed {
+  const none = { lines, line: typeof what === 'number' ? what : target ?? 0 };
+  if (what === target) return none;
+  if (target !== null && typeof what === 'number' && isComment(lines, what)) {
+    const rest = [...lines.slice(0, what - 1), ...lines.slice(what)];
+    const placed = commentAt(rest, lines[what - 1].trim(), target > what ? target - 1 : target, where);
+    return placed.lines.join('\n') === lines.join('\n') ? none : placed;
+  }
+  if (target !== null && typeof what === 'string' && COMMENT.test(what)) return commentAt(lines, what, target, where);
+  const doc = toDoc(lines);
+  const here = typeof what === 'number' ? index(doc).at.get(what) : undefined;
+  if (typeof what === 'number' && !here) return none;
+  const spot = target === null ? { into: null, before: workEnd(doc) } : beside(doc, target, where);
+  if (!spot || (here && spot.lead && spot.into === here.parent && spot.before === here.index)) return none;
+  return or(put(doc, lines, here ? [here.item] : toItems(what as string | string[]), spot, here), none.line);
 }
 
 /**
- * Re-indent a thing and its contents together, so the nesting stays legal.
+ * Add new lines near a row, where someone pressing "add" there means them.
  *
- * Indenting needs a preceding sibling to become the parent — without one there
- * is nothing for the deeper indent to nest under, and the thing becomes an
- * orphan: still parsed as sitting where it was, just with indentation that
- * claims otherwise. `self.index === 0` is that check: no sibling before it.
+ * With a block's own line picked, a step goes in at the end of the block. With a
+ * step picked it goes after the step. A new block goes after the one you are in,
+ * not into it: two blocks in a row is the ordinary workout. With nothing picked,
+ * or the title, everything goes at the end. A step takes the place of an empty
+ * line, and a new block has one.
  */
-export function shift(lines: string[], line: number, by: number): string[] {
-  // A comment carries no structure — `readLines` strips it before the tree is
-  // built and re-attaches it to the next real line regardless — so its indent
-  // is cosmetic and it needs no preceding sibling to nest under. Re-indent the
-  // one physical line, refusing only to go past the margin.
+export function add(lines: string[], near: number | null | undefined, content: string | string[]): Placed {
+  if (typeof content === 'string' && COMMENT.test(content)) {
+    return near == null ? { lines: [...lines, content], line: lines.length + 1 } : commentAt(lines, content, near, 'after');
+  }
+  const doc = toDoc(lines);
+  const what = toItems(content);
+  if (!what.length) return { lines, line: near ?? 0 };
+  for (const item of what) if (opens(item) && !item.kids.length) fill(item);
+  const block = what.some(opens);
+  const { at } = index(doc);
+  const here = near == null ? undefined : at.get(near);
+  let spot: Spot | null;
+  if (near != null && !here) spot = beside(doc, near, 'after');
+  else if (!here || isPreamble(here.item) || whole(here.item)) {
+    const end = workEnd(doc);
+    let into: Item | null = null;
+    for (let k: Item | undefined = doc.kids[end - 1]; !block && k && opens(k); k = k.kids.findLast((c) => !whole(c))) into = k;
+    spot = { into, before: into ? into.kids.length : end };
+  } else if (block) {
+    const from = opens(here.item) || !here.up ? here : here.up;
+    spot = { into: from.parent, before: from.index + 1 };
+  } else if (opens(here.item)) spot = { into: here.item, before: here.item.kids.length };
+  else spot = { into: here.parent, before: here.index + 1 };
+  if (!spot) return { lines, line: near ?? 0 };
+  if (here && !block && isBlank(here.item) && here.kids.length > 1) {
+    takeOut(here.kids, here.index);
+    spot = { ...spot, before: here.index };
+  }
+  return or(put(doc, lines, what, spot), near ?? 0);
+}
+
+/** Take a thing out, contents and all. A block's last line leaves an empty one,
+ *  and taking that out takes the block. */
+export function remove(lines: string[], line: number): Placed {
   if (isComment(lines, line)) {
-    if (indentOf(lines[line - 1]) + by < 0) return lines;
-    const out = lines.slice();
-    out[line - 1] = by > 0 ? ' '.repeat(by) + out[line - 1] : out[line - 1].slice(-by);
-    return out;
+    const out = [...lines.slice(0, line - 1), ...lines.slice(line)];
+    return { lines: out.length ? out : [''], line: Math.min(line, Math.max(1, out.length)) };
   }
-  const self = spans(lines).get(line);
-  if (!self || indentOf(lines[line - 1]) + by < 0) return lines;
-  if (by > 0 && self.index === 0) return lines;
-  const out = lines.slice();
-  for (let i = self.from; i <= self.to; i++) {
-    if (!out[i - 1].trim()) continue;
-    out[i - 1] = by > 0 ? ' '.repeat(by) + out[i - 1] : out[i - 1].slice(-by);
-  }
-  return out;
+  const doc = toDoc(lines);
+  let here = index(doc).at.get(line);
+  if (!here) return { lines, line };
+  while (isBlank(here.item) && here.kids.length === 1 && here.up) here = here.up;
+  const { kids, index: i, parent } = here;
+  takeOut(kids, i);
+  if (parent && !kids.length && opens(parent)) fill(parent);
+  if (!doc.kids.length) doc.tail = doc.tail.filter((l) => l.trim());
+  const left = parent?.kids ?? kids;
+  const focus = left[i] ?? left[i - 1] ?? parent ?? undefined;
+  return settle(doc, focus, new Set([here.top, doc.kids[i - 1]].filter((k) => doc.kids.includes(k))), lines);
 }
 
-export function remove(lines: string[], line: number): string[] {
-  const self = spans(lines).get(line);
-  if (!self) return lines;
-  const out = [...lines.slice(0, self.from - 1), ...lines.slice(self.to)];
-  return out.length ? out : [''];
+/** A second one, directly below. */
+export function duplicate(lines: string[], line: number): Placed {
+  if (isComment(lines, line)) return { lines: [...lines.slice(0, line), lines[line - 1], ...lines.slice(line)], line: line + 1 };
+  const doc = toDoc(lines);
+  const here = index(doc).at.get(line);
+  if (!here || isPreamble(here.item)) return { lines, line };
+  return or(put(doc, lines, [structuredClone(here.item)], { into: here.parent, before: here.index + 1 }), line);
 }
 
-export function duplicate(lines: string[], line: number): string[] {
-  const self = spans(lines).get(line);
-  if (!self) return lines;
-  const block = lines.slice(self.from - 1, self.to);
-  return [...lines.slice(0, self.to), ...block, ...lines.slice(self.to)];
-}
+const or = (placed: Placed, line: number): Placed => (placed.line ? placed : { ...placed, line });
 
-/** Insert a line after a thing, at the same indent. Appends when `after` is undefined. */
-export function insertAfter(lines: string[], after: number | undefined, content: string): string[] {
-  const self = after !== undefined ? spans(lines).get(after) : undefined;
-  const at = self ? self.contentEnd : lines.length;
-  const indent = after !== undefined ? ' '.repeat(indentOf(lines[after - 1] ?? '')) : '  ';
-  return [...lines.slice(0, at), indent + content, ...lines.slice(at)];
+/**
+ * A comment written beside a row. It carries no structure, so it is placed as a
+ * line and nothing needs reading back.
+ */
+function commentAt(lines: string[], text: string, target: number, where: 'before' | 'after'): Placed {
+  const span = spans(lines).get(target);
+  if (!span) return { lines, line: target };
+  const inside = where === 'after' && !isComment(lines, target) && span.node.text.endsWith(':');
+  const child = span.node.children[0]?.line;
+  const indent = !inside ? indentOf(lines[target - 1]) : child ? indentOf(lines[child - 1]) : indentOf(lines[target - 1]) + 2;
+  const at = where === 'before' ? target - 1 : inside ? logicalEnd(lines, target) : span.contentEnd;
+  return { lines: [...lines.slice(0, at), ' '.repeat(indent) + text, ...lines.slice(at)], line: at + 1 };
 }
 
 /** One logical line's text, with any wrapped continuation joined onto it. */

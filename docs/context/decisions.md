@@ -437,6 +437,13 @@ Undo covers every edit and every workout opened, and brings back what Save write
 draft survives a reload, a sign-in and a closed tab, for the account that wrote it.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-055-every-edit-in-the-builder-is-a-step-and-the-draft-stays-on-the-device)
 
+## DEC-056 — An edit in the outline is a move in the tree, and it is read back
+Status: built 2026-12-28, part 2 of the editor redesign.
+Moving, adding, dropping, copying and deleting are one operation in `edit.ts`: put this in that block
+at this place. The result is parsed again, and gets indentation where it would mean something else.
+An emptied block keeps a `-` line.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-056-an-edit-in-the-outline-is-a-move-in-the-tree-and-it-is-read-back)
+
 ## DEC-045 — `public` is listed, `unlisted` opens by its link
 Status: active. Chris agreed, 2026-12-26, and applied it with `make deploy:db` the same day.
 A list or search holds your own rows and `public` ones; a record id also opens an

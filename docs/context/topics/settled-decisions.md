@@ -3020,3 +3020,34 @@ is queued as C1 (tasks/current.md).
   still has an unsaved draft starts with that same draft, since a page can't tell that the other tab
   is still there; from then on they are two.
 - Rules and tests are in `apps/shared/edit-history.js` and `edit-history.test.ts`.
+
+### DEC-056 An edit in the outline is a move in the tree, and it is read back
+*Status: built 2026-12-28, part 2 of [the editor redesign](../../editor_redesign_plan.md).*
+
+- **What went wrong.** The outline draws the parsed tree, and its buttons changed indentation. In a
+  file written flat, and around an empty block, those are not the same thing: a step fell out of the
+  workout, a second block landed inside the first, and ↑ and ↓ stopped at a block's edge.
+- **One operation, `put` in `packages/core/src/edit.ts`:** this, in that block, at that place. Move,
+  add, drop, copy, "into the block above" and "out of its block" all go through it. Nothing edits
+  indentation by itself any more; `shift` and `insertAfter` are gone.
+- **The result is read back.** `settle` parses what it wrote and compares it with the tree that was
+  asked for. If they differ, the blocks around the edit are written with indentation, then the whole
+  file; if that doesn't say it either, nothing changes. A flat file stays flat where flat still
+  says it.
+- **An empty block can't be written:** it takes in whatever comes next (spec §2). So a new or
+  emptied block has one line, `-`. The outline shows it as an empty row, the next thing added takes
+  its place, and `validate` says `empty-step`. *Not chosen:* changing the language so an empty block
+  stands. That changes how every flat file reads, and this doesn't need it.
+- **Corrected on the way:**
+  - A drop under a block's header is the top of that block. It was past the whole block, while the
+    drop line was drawn directly under the header.
+  - Blank lines belong to the place. They used to travel with the thing above them, which put a gap
+    in the middle of a block when two steps changed places.
+  - ↓ on a block's last step takes it out, and ↑ or ↓ beside a block goes in.
+- **Moving there and back isn't always the same file.** It is where both moves are a swap. A step
+  that goes into a block and out again stands on the other side of it, and a file that got
+  indentation keeps it. Undo is the way back.
+- **Tests:** `edit.test.ts` tries every step of every library workout, as written and with its
+  indentation taken off: nothing lost, no new parse error, and the thing is where it was put.
+- **Until part 3**, ⇥ and ⇤ stay on the row as "Put in the block above" and "Take out of its block".
+  Tab in a row moves to the next field like anywhere else.

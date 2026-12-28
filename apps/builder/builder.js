@@ -21,8 +21,8 @@
 
 import { readLines } from '../../build/web/core/lines.js';
 import {
-  spans, move as moveLines, moveTo as moveToLine, shift as shiftLines, remove as removeLines,
-  duplicate as duplicateLines, insertAfter, logicalText, replaceLogical, logicalEnd,
+  add as addLines, move as moveLines, moveTo as moveToLine, nest as nestLines, remove as removeLines,
+  duplicate as duplicateLines, logicalText, replaceLogical,
 } from '../../build/web/core/edit.js';
 import { parse } from '../../build/web/core/parse.js';
 import { wdl } from '../../build/web/core/grammar/parser.js';
@@ -165,8 +165,6 @@ const text = () => `${lines.join('\n')}\n`;
 // about what a thing owns, and they are testable there against the whole corpus
 // rather than by clicking around in here.
 
-const indentOf = (i) => lines[i - 1].length - lines[i - 1].trimStart().length;
-
 /** Which of the two drags this is, if either. A file drop is neither. */
 const dragKind = (e) => {
   const t = e.dataTransfer?.types ?? [];
@@ -175,30 +173,29 @@ const dragKind = (e) => {
   return null;
 };
 
-/**
- * The thing before this one at the same level, so dropping *before* something
- * can be expressed as inserting after its predecessor — which is the only
- * insertion point `insertAfter` has.
- */
-const previousSibling = (line) => {
-  const self = spans(lines).get(line);
-  const prev = self?.siblings[self.index - 1];
-  return prev?.line;
-};
-
 const apply = (next, focus) => { change(next); render(focus); };
 
-const move = (line, dir) => apply(moveLines(lines, line, dir), line);
-const moveTo = (line, target, where) => apply(moveToLine(lines, line, target, where), target);
-const shift = (line, by) => apply(shiftLines(lines, line, by), line);
+/** Draw what one of core's edits made of the document, with the row it was about picked. */
+function place({ lines: next, line }) {
+  if (next === lines) return false;
+  apply(next, line);
+  return true;
+}
+
+const move = (line, dir) => { place(moveLines(lines, line, dir)); };
+const insert = (near, content) => { place(addLines(lines, near, content)); };
+const duplicate = (line) => { place(duplicateLines(lines, line)); };
+function nest(line, dir) {
+  if (place(nestLines(lines, line, dir))) return;
+  notice(dir > 0 ? 'There is no block right above this to put it in.' : 'This isn\u2019t in a block.');
+}
 function remove(line) {
-  const next = removeLines(lines, line);
-  const gone = lines.filter((l) => l.trim()).length - next.filter((l) => l.trim()).length;
-  apply(next, Math.min(line, lines.length));
+  const count = (list) => list.filter((l) => !/^\s*-?\s*$/.test(l)).length;
+  const was = lines;
+  if (!place(removeLines(lines, line))) return;
+  const gone = count(was) - count(lines);
   notice(gone > 1 ? `Deleted ${gone} lines.` : 'Deleted a line.', { undo: true });
 }
-const duplicate = (line) => apply(duplicateLines(lines, line), line);
-const insert = (after, content) => apply(insertAfter(lines, after ?? undefined, content), (after ?? lines.length) + 1);
 
 // --- undo --------------------------------------------------------------------
 
@@ -258,8 +255,8 @@ el('notice-undo').onclick = undo;
 const TOOLS = [
   ['↑', 'Move up', (l) => move(l, -1)],
   ['↓', 'Move down', (l) => move(l, 1)],
-  ['⇥', 'Indent', (l) => shift(l, 2)],
-  ['⇤', 'Outdent', (l) => shift(l, -2)],
+  ['⇥', 'Put in the block above', (l) => nest(l, 1)],
+  ['⇤', 'Take out of its block', (l) => nest(l, -1)],
   ['⧉', 'Duplicate', duplicate],
   ['✕', 'Delete', remove],
 ];
@@ -335,15 +332,21 @@ function render(focusLine) {
 }
 
 /**
- * The part of a row's value that names a movement — not a parse, because a
- * row can be mid-edit and still deserves suggestions. Strips the leading
- * `- ` a step carries and the quantity in front of the movement (`10 `,
- * `21 `, `400m `, `20cal `), leaving whatever the mover is typing, trailing
- * modifiers and all.
+ * The part of a row's value that names a movement, trailing modifiers and all.
+ * The row can be mid-edit and still deserves suggestions, so this never fails.
+ * The grammar says how much of the front is the amount, because an amount is
+ * more than digits: `400m Run`, `20 cal Row`, `1min Plank`, `5 x 5 Back Squat`.
  */
-const movementFragment = (value) => value
-  .replace(/^-\s+/, '')
-  .replace(/^[\d:./x%]+\s*/i, '');
+function movementFragment(value) {
+  const step = value.replace(/^-\s*/, '');
+  const digits = step.match(/^[\d:./x%]*\s*/i)[0].length;
+  if (!digits) return step;
+  const read = wdl().tryStep(step);
+  if (!read.ok) return step.slice(digits);
+  const { movement } = read.value;
+  const at = movement ? step.indexOf(movement, digits) : step.length;
+  return step.slice(at < 0 ? digits : at);
+}
 
 /**
  * Normalize a string for a builder-side movement *search* — a substring / prefix
@@ -369,6 +372,8 @@ const movementFragment = (value) => value
 const searchKey = (s) =>
   depluralize(foldTokens(s).tokens.map((t) => TOKEN_EXPANSIONS[t] ?? t).join(''));
 
+const far = (m, q) => (searchKey(m.title).startsWith(q) ? m.title.length : Infinity);
+
 /** Curated movements whose name plausibly matches what is being typed, either way. */
 const movementSuggestions = (fragment) => {
   const q = searchKey(fragment);
@@ -378,8 +383,13 @@ const movementSuggestions = (fragment) => {
       const t = searchKey(m.title);
       return t.startsWith(q) || q.startsWith(t) || t.includes(q);
     })
+    // Names that start with what was typed come first, the shortest of them on top.
+    .sort((a, b) => far(a, q) - far(b, q) || 0)
     .slice(0, 20);
 };
+
+/** Rows that say something about the workout and are no work: they can just go. */
+const SAYS = /^(?:[#@]|(?:score|on cap|tiebreak)\s*:)/i;
 
 /**
  * The directive keys the builder recognises on a zero-indent `@` line. This is
@@ -527,14 +537,8 @@ const lateralityMode = (token) => {
 const measureMode = (token) =>
   token.trim().toLowerCase().replace(/^,\s*count\s+/, '').replace(/^calories$/, 'cal');
 
-/**
- * The move/reorder drag wiring shared by every outline row — a real node or a
- * synthesised comment row. `followLine`, set only for a comment row, is the real
- * line the comment attaches forward to: a palette drop "before" the comment
- * lands before *that* line, since the comment has no span of its own to sit
- * beside.
- */
-function attachRowDrag(node, lineNo, followLine) {
+/** The move/reorder drag wiring shared by every outline row: a real node, or a comment's. */
+function attachRowDrag(node, lineNo) {
   node.draggable = true;
   node.dataset.line = String(lineNo);
   // Firefox will not place the caret (or drag-select) with the mouse inside an
@@ -556,25 +560,41 @@ function attachRowDrag(node, lineNo, followLine) {
   node.addEventListener('dragover', (e) => {
     if (!dragKind(e)) return;
     e.preventDefault();
-    node.dataset.drop = e.offsetY < node.offsetHeight / 2 ? 'before' : 'after';
+    // Against the row, not `offsetY`, which counts from whatever is under the pointer.
+    const { top, height } = node.getBoundingClientRect();
+    node.dataset.drop = e.clientY < top + height / 2 ? 'before' : 'after';
   });
   node.addEventListener('dragleave', () => delete node.dataset.drop);
   node.addEventListener('drop', (e) => {
     const where = node.dataset.drop === 'before' ? 'before' : 'after';
     delete node.dataset.drop;
-    const kind = dragKind(e);
-    if (!kind) return;
+    if (!dragKind(e)) return;
     e.preventDefault();
     e.stopPropagation();
-    if (kind === 'move') {
-      moveTo(Number(e.dataTransfer.getData('text/wdl-line')), lineNo, where);
-    } else {
-      // A palette drop lands beside what it was dropped on, not inside it.
-      const anchor = where === 'before'
-        ? previousSibling(followLine ?? lineNo)
-        : lineNo;
-      insert(anchor, e.dataTransfer.getData('text/wdl-movement'));
-    }
+    place(moveToLine(lines, dragged(e), lineNo, where));
+  });
+}
+
+/** What a drag carries: a row, by its line, or a movement's new line. */
+const dragged = (e) => (dragKind(e) === 'move'
+  ? Number(e.dataTransfer.getData('text/wdl-line'))
+  : e.dataTransfer.getData('text/wdl-movement'));
+
+// Under the last row is the end of the workout, outside every block.
+{
+  const outline = el('outline');
+  outline.addEventListener('dragover', (e) => {
+    if (!dragKind(e) || e.target !== outline) { delete outline.dataset.drop; return; }
+    e.preventDefault();
+    outline.dataset.drop = 'end';
+  });
+  outline.addEventListener('dragleave', () => delete outline.dataset.drop);
+  outline.addEventListener('drop', (e) => {
+    delete outline.dataset.drop;
+    if (!dragKind(e) || e.target !== outline) return;
+    e.preventDefault();
+    e.stopPropagation();
+    place(moveToLine(lines, dragged(e), null));
   });
 }
 
@@ -623,7 +643,7 @@ function renderOutline() {
   const isCommentLine = (i) => /^\s*\/\//.test(lines[i - 1] ?? '');
   const emitted = new Set();
 
-  const emitCommentRow = (k, depth, followLine) => {
+  const emitCommentRow = (k, depth) => {
     emitted.add(k);
     const node = document.createElement('div');
     node.className = 'node comment';
@@ -651,9 +671,6 @@ function renderOutline() {
     input.addEventListener('focus', () => { focused = k; });
     input.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') { e.preventDefault(); insert(k, '// '); }
-      if (e.key === 'Tab' && !e.shiftKey && input.selectionStart === input.value.length) {
-        e.preventDefault(); shift(k, 2);
-      }
     });
     wrap.append(input);
 
@@ -667,7 +684,7 @@ function renderOutline() {
       tools.append(b);
     }
 
-    attachRowDrag(node, k, followLine);
+    attachRowDrag(node, k);
     node.append(rails, wrap, tools);
     outline.append(node);
   };
@@ -685,7 +702,7 @@ function renderOutline() {
         if (isCommentLine(k)) { if (!emitted.has(k)) leading.unshift(k); continue; }
         break;
       }
-      for (const k of leading) emitCommentRow(k, depth, n.line);
+      for (const k of leading) emitCommentRow(k, depth);
 
       const node = document.createElement('div');
       node.className = 'node';
@@ -720,6 +737,7 @@ function renderOutline() {
       const input = document.createElement('input');
       input.className = 'line';
       input.value = logicalText(lines, n.line);
+      if (input.value === '-') input.value = '- ';   // an empty line, ready to type in
       input.dataset.line = String(n.line);
 
       // A transient one-liner under the input after a per-implement load pick,
@@ -831,7 +849,12 @@ function renderOutline() {
         clearModHint();
         // The indent is structure, and the outline is not where you change it —
         // that is what indent and outdent are for. `replaceLogical` keeps it.
-        retype(replaceLogical(lines, n.line, input.value), `row ${n.line}`);
+        //
+        // A row emptied out stays a row. With nothing on the line it would be
+        // spacing: the row would vanish, and a block it was the last line of
+        // would take in whatever follows it.
+        const kept = input.value.trim() || SAYS.test(n.text) ? input.value : '-';
+        retype(replaceLogical(lines, n.line, kept), `row ${n.line}`);
         openSuggestions();
       });
       input.addEventListener('change', () => render(n.line));
@@ -851,14 +874,10 @@ function renderOutline() {
         if (!suggestions.hidden && e.key === 'Escape') { closeSuggestions(); return; }
         if (e.key === 'Enter') {
           e.preventDefault();
-          // Enter summons the palette to add the next movement: it replaces this
-          // row when the row is blank, otherwise inserts after it. (A bare blank
-          // line never rendered as an outline row anyway — add spacing in Text.)
-          openPalette(input.value.trim() ? {} : { replace: n.line });
+          // Enter summons the palette to add the next movement: in this row when
+          // it is empty, otherwise after it.
+          openPalette();
           return;
-        }
-        if (e.key === 'Tab' && !e.shiftKey && input.selectionStart === input.value.length) {
-          e.preventDefault(); shift(n.line, 2);
         }
       });
 
@@ -1789,14 +1808,11 @@ setAnalysisTab(localStorage.getItem('wdl.analysis-tab'));
 // the set management in properly). Picking a movement inserts `lineFor(m)` at
 // the focused row and closes.
 const paletteModal = el('palette-modal');
-/** A blank outline row that summoned the modal — replaced, not inserted after. */
-let paletteReplaceLine = null;
 /** The element to hand focus back to when the modal closes. */
 let paletteReturnFocus = null;
 
-function openPalette({ replace = null } = {}) {
+function openPalette() {
   if (paletteModal.open) return;
-  paletteReplaceLine = replace;
   paletteReturnFocus = document.activeElement;
   renderPalette();
   paletteModal.showModal();
@@ -1808,7 +1824,6 @@ function openPalette({ replace = null } = {}) {
 function closePalette() {
   if (!paletteModal.open) return;
   paletteModal.close();
-  paletteReplaceLine = null;
   const back = paletteReturnFocus;
   paletteReturnFocus = null;
   if (back && back.isConnected && typeof back.focus === 'function') back.focus();
@@ -1816,13 +1831,8 @@ function closePalette() {
 
 /** A movement chosen in the modal: land it at the caret, then close. */
 function pickFromPalette(m) {
-  const replace = paletteReplaceLine;
   closePalette();
-  if (replace != null && lines[replace - 1] !== undefined && !lines[replace - 1].trim()) {
-    apply(replaceLogical(lines, replace, lineFor(m)), replace);
-  } else {
-    insert(focused, lineFor(m));
-  }
+  insert(focused, lineFor(m));
 }
 
 // Every close routes through `closePalette` so focus is handed back. Esc while
@@ -3095,8 +3105,7 @@ function addShowingToSet(set) {
 
 /** Drop every movement in a set into the outline as its own line, in order. */
 function addSetToOutline(set) {
-  // DEC-030: the stored text is already WDL, so the splice is "prefix `- `,
-  // indent". An entry that does not read as one cue line (`malformed`) would
+  // DEC-030: the stored text is already WDL, so a line is it with `- ` in front. An entry that does not read as one cue line (`malformed`) would
   // put a parse error in the outline, so it is left in the set and skipped here.
   const rd = setReader();
   const entries = localMovements(set);
@@ -3105,12 +3114,7 @@ function addSetToOutline(set) {
     alert(`${entries.length - usable.length} entr${entries.length - usable.length === 1 ? 'y' : 'ies'} in “${set.name}” ${entries.length - usable.length === 1 ? 'does' : 'do'} not read as a WDL cue line and ${entries.length - usable.length === 1 ? 'was' : 'were'} not added. They are still in the set (marked ⚠).`);
   }
   if (!usable.length) return;
-  const after = focused ?? undefined;
-  const self = after !== undefined ? spans(lines).get(after) : undefined;
-  const at = self ? self.contentEnd : lines.length;
-  const indent = after !== undefined ? ' '.repeat(indentOf(after)) : '  ';
-  const block = usable.map((e) => fragments.outlineLine(e, indent));
-  apply([...lines.slice(0, at), ...block, ...lines.slice(at)], at + 1);
+  insert(focused, usable.map((e) => fragments.outlineLine(e)));
 }
 
 el('search').addEventListener('input', () => { el('set-pick').value = ''; renderPalette(); });

@@ -3,8 +3,8 @@ export { parse, type ParseError } from './parse.ts';
 export { format } from './format.ts';
 export { readLines } from './lines.ts';
 export {
-  spans, move, shift, remove, duplicate, insertAfter, logicalText, replaceLogical, logicalEnd,
-  type Span,
+  spans, move, nest, moveTo, add, remove, duplicate, logicalText, replaceLogical, logicalEnd,
+  type Placed, type Span,
 } from './edit.ts';
 export {
   compile, outline, fmtClock,

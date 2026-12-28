@@ -955,6 +955,7 @@ button:hover, .button:hover { border-color: var(--dim); }
 }
 .node[data-drop="before"]::after { top: -1px; }
 .node[data-drop="after"]::after { bottom: -1px; }
+.outline[data-drop="end"]::after { content: ''; display: block; height: 2px; background: currentColor; }
 .node.dragging { opacity: .4; }
 
 /* --- the body map ----------------------------------------------------------- */

@@ -1,6 +1,6 @@
 # Workout editor: review and redesign plan
 
-*Written 2026-12-28 against `8ef5548`. Status: Chris chose the whole redesign the same day. Part 1 is built (DEC-055); parts 2 to 6 are not. Asked for on 2026-12-28: revisit the whole editor so that adjusting, rearranging and editing a workout is easier.*
+*Written 2026-12-28 against `8ef5548`. Status: Chris chose the whole redesign the same day. Parts 1 and 2 are built (DEC-055, DEC-056); parts 3 to 6 are not. Asked for on 2026-12-28: revisit the whole editor so that adjusting, rearranging and editing a workout is easier.*
 
 **Make every edit safe first, then make the common ones one tap.** Today's worst problems are not about looks: edits can drop steps out of a workout, and nothing can be undone. Parts 1 and 2 fix that and are needed whatever happens to the design. Parts 3 to 6 are the redesign.
 
@@ -60,7 +60,7 @@ Direction C, "Document + margin" (Chris, 2026-08-30), made Outline and Text two 
 Each part is one pull request and useful by itself. Merging publishes the apps. None needs a database change.
 
 1. **Undo, redo and a kept draft.** *(Built 2026-12-28.)* Snapshots of `lines[]` around every edit, and a draft in the browser that survives a reload and an accidental open. Done when no single action, reload included, can lose work.
-2. **Put it there.** One core operation, "put this in that block at this place", that rewrites the spacing. Move, add, drop and duplicate all use it, and ⇤ and ⇥ go. Tests: for every pair of source and destination in the library workouts, the parsed tree equals the tree you asked for, and nothing is left unread. Unit-aware suggestions (problem 9) go here too.
+2. **Put it there.** *(Built 2026-12-28. ⇤ and ⇥ stay until part 3 replaces the row, as "out of its block" and "into the block above".)* One core operation, "put this in that block at this place", that rewrites the spacing. Move, add, drop and duplicate all use it, and ⇤ and ⇥ go. Tests: for every pair of source and destination in the library workouts, the parsed tree equals the tree you asked for, and nothing is left unread. Unit-aware suggestions (problem 9) go here too.
 3. **Pick a line.** The new rows, the controls, − and +, and dragging by touch.
 4. **Layout.** The phone tabs, text beside the blocks, Check, and Save in the header.
 5. **Add and swap.** Typed amounts, Enter to add, and the new home for movement sets.
@@ -70,4 +70,4 @@ Parts 3 to 6 change the same three files, so they go one after another. Parts 3 
 
 ## Records
 
-The findings that part 2 fixes are in [context/topics/known-debts.md](context/topics/known-debts.md). With part 4, record the layout choice in [context/decisions.md](context/decisions.md) and move the editor half of the mobile pass out of [context/tasks/deferred.md](context/tasks/deferred.md).
+With part 4, record the layout choice in [context/decisions.md](context/decisions.md) and move the editor half of the mobile pass out of [context/tasks/deferred.md](context/tasks/deferred.md).

@@ -43,7 +43,8 @@ on pattern, equipment and muscle as well as name, so `kettlebell` and `squat`
 and `lats` all find things.
 
 Click adds where you were last working. Dragging says where explicitly, and the
-line lands beside what you dropped it on rather than inside it. Rows in the
+line lands at the edge you dropped it on: under a block's own line is the top of
+that block, and under the last row is the end of the workout. Rows in the
 outline drag too: the drop indicator sits on the edge the thing will land
 against, so what you are aiming at is the gap rather than the row.
 
@@ -116,14 +117,18 @@ corpus:
 - It owns the comments written above it. Moving a block without its comment
   leaves the comment describing whatever landed there instead — worse than
   losing it, because it now says something false.
-- It owns the blank line below it. Otherwise moving something down and back is
-  not an identity: the spacing creeps a line each time.
+- Blank lines belong to the place, not to the thing, so the spacing stays where
+  it is when two things change places.
 - A wrapped inline `{ … }` block is one logical line however many physical lines
   it spans. Writing an edit back to only the first silently drops the rest.
 - Dropping a thing into its own subtree is not a move. The naive splice for it
   deletes the block.
-- "After a block" means after everything in it, because a block owns its
-  contents. Dropping *into* one is dropping after the last thing already there.
+- Under a block's own line is the top of the block. After the whole block is
+  before the next thing, or the end of the workout.
+- A block is never left empty: an empty one takes in whatever comes next. It
+  keeps a line with only `-` on it, which the next thing you add replaces.
+- What is written reads back as what was meant. A file written flat gets
+  indentation where an edit would otherwise mean something else (DEC-056).
 
 Checked over all 190 corpus workouts: touching every line changes nothing about
 what any of them means, and moving the first block down and back restores the
