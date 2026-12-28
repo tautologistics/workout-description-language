@@ -44,6 +44,7 @@ import { recordPanel } from './record-panel.js';
 import { account } from './account.js';
 import { awake } from './awake.js';
 import { clock } from './clock.js';
+import { phone as onPhone } from './phone.js';
 
 // The core is handed its data; it reads no files itself. On Node that is
 // packages/core/node.ts, here it is a fetch.
@@ -191,6 +192,10 @@ function draw() {
       row.classList.add('preamble');
     }
     row.dataset.line = String(i + 1);
+    // For a phone, where a line that wraps is hung from its own indent, and a line
+    // no step points at stands back.
+    row.style.setProperty('--in', text.length - text.trimStart().length);
+    row.classList.toggle('head', !state.cues.some((c) => c.line === i + 1));
     const mark = document.createElement('span');
     mark.className = 'mark';
     mark.textContent = '▸';
@@ -247,7 +252,7 @@ function renderMeta() {
 }
 
 /** From Start until it is paused or over, rests included: the clock runs through those. */
-const stayAwake = awake({ wanted: () => state.running, refused: (is) => { el('sleeps').hidden = !is; } });
+const stayAwake = awake({ wanted: () => state.running, refused: (is) => { el('sleeps').hidden = el('pad-sleeps').hidden = !is; } });
 
 function paint() {
   stayAwake();
@@ -276,7 +281,9 @@ function paint() {
   }
   if (nowLine !== undefined) {
     const row = state.rows[nowLine - 1];
-    if (row) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    if (row && !phone.on) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    // `8..1` on the line, and which of them it is now. A phone says so beside it.
+    if (row && /\d\.\.\d/.test(row.textContent)) row.dataset.count = /^[\d.]*/.exec(cue.label)[0];
   }
 
   // Three states, and "finished" is not the same as "not started": a board that
@@ -332,6 +339,7 @@ function paint() {
   paintBody(bodyEl, attribution
     ? highlightStates(state.exposures, attribution, AGG_COLOR, HI_COLOR)
     : aggregateStates(state.exposures, AGG_COLOR));
+  phone.draw();
 }
 
 /** Seconds spent in the section the cursor is in, frozen while paused. */
@@ -423,7 +431,7 @@ function tick() {
   // pressing Start moves nothing.
   const at = Math.max(0, state.at);
   const section = cycleAt(at);
-  drawStats(slots({
+  const list = slots({
     cue: state.cues[at],
     finished: state.cues.length > 0 && state.at >= state.cues.length,
     passes: state.passes,
@@ -440,7 +448,9 @@ function tick() {
       : section.window - (cycle ? cycleElapsed() : 0),
     cap: state.cap === undefined ? undefined : state.cap - total,
     rest: timedLeft(at, elapsed),
-  }));
+  });
+  drawStats(list);
+  phone.tick(list);
 
   // The cap ends the whole workout where the cursor stands — spec §5.6 — so it
   // is checked before a section's own clock: the outermost deadline outranks
@@ -817,6 +827,9 @@ function measured() {
   return {
     note,
     scoredBy: declaredScore(state.workout),
+    // Where a workout scored in rounds and reps was left, for the reps to be asked by.
+    partway: declaredScore(state.workout) === 'rounds + reps' && state.end && cycleAt(log.last.cue)
+      ? { rounds: score, at: state.cues[log.last.cue].work } : undefined,
     fields: {
       workout: state.workout?.directives?.id,
       date: state.began && stamp(state.began),
@@ -851,9 +864,12 @@ const panel = recordPanel({
   rows: () => weightRows(steps(), records),
   look: (name) => records(name),
   live: () => state.running,
+  small: () => phone.on,
+  undo: () => (state.end && !state.timeUp ? back : undefined),
   lists: () => Promise.allSettled([curated, corpus]),
   changed: persist,
   shown: () => saver.draw(),
+  closed: () => phone.draw(),
 });
 
 /** When the record says it began, for ordering. The person may have corrected it. */
@@ -870,6 +886,37 @@ const saver = account({
     return { id: state.id, source, at: began(date), ready: state.at >= 0 && !state.running && !broken };
   },
   keep: persist,
+});
+
+// --- the same board on a phone ----------------------------------------------
+
+const phone = onPhone({
+  view: () => ({
+    phase: !state.workout ? 'empty' : state.end ? 'done' : state.at < 0 ? 'ready' : 'work',
+    at: state.at, lap: state.lap, cues: state.cues, cycles: state.cycles, levels: state.levels,
+    cue: state.cues[state.at],
+    cycle: cycleAt(state.at),
+    rounds: roundsAt(state.at),
+    running: state.running,
+    timeUp: state.timeUp,
+    capped: state.cap !== undefined,
+    canBack: !el('prev').disabled,
+    divisions: divisions(state.workout),
+    division: state.division,
+    weights: state.at < 0 ? panel.tally() : undefined,
+    canEdit: !!editKey,
+  }),
+  act: {
+    toggle, back, leave,
+    next: () => advance(1),
+    reset: startOver,
+    result: () => panel.open(),
+    weights: () => panel.open('weights-part'),
+    edit: () => el('edit').onclick(),
+    division: chooseDivision,
+    hideProblems: () => setProblems(),
+    redraw() { paint(); tick(); panel.redraw(); },
+  },
 });
 
 // --- loading ----------------------------------------------------------------
@@ -938,7 +985,7 @@ const sharedId = () => new URLSearchParams(location.search).get('w') || '';
  * that resolved a record.
  */
 let editKey = '';
-const showEditLink = () => { el('edit').hidden = !editKey; };
+const showEditLink = () => { el('edit').hidden = el('ready-edit').hidden = !editKey; };
 
 /**
  * Fetch a shared workout and run it, or show a "not found" line (never crash).
@@ -1165,8 +1212,8 @@ el('prev').onclick = back;
 el('leave').onclick = leave;
 el('reset').onclick = startOver;
 el('clear-notifs').onclick = () => setProblems();
-el('record-open').onclick = panel.open;
-el('weights-open').onclick = panel.open;
+el('record-open').onclick = () => panel.open();
+el('weights-open').onclick = () => panel.open();
 // Round-trip the workout the board is showing back into the builder, in a new
 // tab. Only wired to fire when `editKey` is set (a `?w=` record); the button is
 // `hidden` otherwise. `../builder/?w=<key>` mirrors the builder's own
@@ -1176,6 +1223,7 @@ el('edit').onclick = () => {
   if (!editKey) return;
   window.open(`../builder/?w=${encodeURIComponent(editKey)}`, '_blank', 'noopener');
 };
+el('ready-edit').onclick = el('edit').onclick;
 picker.onchange = () => chooseDivision(picker.value);
 
 addEventListener('keydown', (e) => {

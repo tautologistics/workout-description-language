@@ -431,6 +431,13 @@ A PocketBase hook sends `Cache-Control: no-cache` on the site's files, so a publ
 a browser with new modules beside old ones. Listed here with the publishing it completes.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-054-browsers-check-for-a-new-version-of-every-file-they-hold)
 
+## DEC-057 — On a phone the board shows one thing at a time, and the steps are the button
+Status: built 2026-12-28 on Chris's yes to a mockup.
+The movement you are on fills the screen, with the one after it named under it. A tap anywhere
+on the steps is Next, unless a clock moves the board on or it is paused. Start asks for the whole
+screen. Larger screens keep the workout as written, with a marker.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-057-on-a-phone-the-board-shows-one-thing-at-a-time-and-the-steps-are-the-button)
+
 ## DEC-055 — Every edit in the builder is a step, and the draft stays on the device
 Status: built 2026-12-28, part 1 of the editor redesign Chris chose that day.
 Undo covers every edit and every workout opened, and brings back what Save writes to. An unsaved

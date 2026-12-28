@@ -531,8 +531,8 @@ Also queued / deferred, unchanged:
   + a dedicated UX review ([deferred.md](deferred.md));
 - the **laterality curation sweep** — Chris's manual CSV step (`make
   curation:sheet`), not dev work (loose bullet at the end);
-- the **mobile-usability pass** — deferred, same "once the surface has settled"
-  trigger ([deferred.md](deferred.md)); needs Chris to start.
+- ~~the **mobile-usability pass**~~ — *started by Chris 2026-12-28: the board's half is done
+  (DEC-057), the builder's is item 9 above.*
 
 The **full security audit landed 2026-09-10 (`b76deb8`)** —
 [../topics/security-audit.md](../topics/security-audit.md). It was a written

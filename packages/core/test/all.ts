@@ -22,6 +22,7 @@ import './alternatives.test.ts';
 import './run.test.ts';
 import './board-stats.test.ts';
 import './session.test.ts';
+import './glance.test.ts';
 import './weights.test.ts';
 import './edit.test.ts';
 import './accepted.test.ts';

@@ -37,6 +37,10 @@
  */
 [hidden] { display: none !important; }
 
+/* What only a phone shows. `phone.css` turns it on. */
+.phone { display: none; }
+.stepper { display: contents; }
+
 /*
  * `height`, not `min-height`. A flex column only shrinks a child to fit —
  * `.board`'s own `overflow-y: auto` below — when the container's height is a
@@ -139,7 +143,7 @@ header .bodymap { flex: none; }
 
 /* Not wide enough to put both halves side by side: the stats take a row of
    their own on top, and the step's countdown stays beside the movement. */
-@media (max-aspect-ratio: 8/5) {
+@media (max-aspect-ratio: 8/5) and (min-width: 701px) and (min-height: 501px) {
   header { flex-wrap: wrap; }
   /* As tall as the step's countdown, so a rest coming and going beside the
      movement does not push the workout up and down. */
@@ -153,26 +157,7 @@ header .bodymap { flex: none; }
   .stats .stat:not(#stat-total) .value { justify-items: start; }
 }
 
-@media (max-width: 700px) {
-  header .bodymap { display: none; }   /* the clock and the cursor earn the room first */
-}
-
-/* A phone held upright. `vmin` is a fraction of its short side, so the numbers
-   take a bigger one here to come out readable at arm's length. */
-@media (max-width: 700px) and (max-aspect-ratio: 1/1) {
-  header { gap: 2.5vw 3vw; padding: 2.5vw 4vw; }
-  header .now { min-height: 16.5vw; }
-  header .label { font-size: 5.6vw; }
-  header .sub { font-size: 3.2vw; }
-  .stats { gap: 2.5vw; }
-  .stat .name, .stat .note { font-size: 3.2vw; }
-  .stat .value { font-size: 11.5vw; }
-  /* 92vw of row less the gaps, shared out: `--ems` is how wide the numbers are
-     together, so four of them, or a time past the hour, still fit. */
-  .stats .value { font-size: min(11.5vw, 84vw / var(--ems)); }
-  /* The time in the outer round is the one line there is no room for. */
-  #stat-inner:not([hidden]) ~ #stat-lap .note { display: none; }
-}
+/* A phone, either way up, is laid out in `phone.css`. */
 
 /*
  * The preamble strip: the `# title` / `@id` / `@tags` lifted out of the board.

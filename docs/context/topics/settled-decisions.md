@@ -2990,6 +2990,34 @@ is queued as C1 (tasks/current.md).
   replaces them at once.
 - Tests: `pb_hooks.test.mjs`, by itself and, with `WDL_TEST_POCKETBASE`, against a real server.
 
+### DEC-057 On a phone the board shows one thing at a time, and the steps are the button
+*Status: built 2026-12-28. Chris asked for "a really thorough pass" at the board on a phone, "a little claustrophobic or very small", and said "Build it" to a mockup.*
+
+- **What was wrong,** measured at 412×757: the movement was 23px beside clocks of 45, the workout
+  14px, the next movement was named nowhere, and the buttons were two rows of equal outlines with
+  Reset beside Back.
+- **The rule that the board renders the source text still holds.** On a wall it is the display. On
+  a phone it is one press away, and it is the whole screen before the start. A phone held at
+  arm's length can show the workout or be read, not both.
+- **One stylesheet, chosen by one query,** `(max-width: 700px), (max-height: 500px) and (max-width: 1000px)`,
+  on its link in `index.html`. `phone.js` reads the query from there. Rules for a phone go in
+  `phone.css` and nowhere else, so a change for a phone can't move the board on a wall.
+- **The phone has its own buttons, and they call the same functions.** `phone.js` holds no clock,
+  cursor or record. Anything it knows about the session comes from `view()`.
+- **A tap on the steps is Next** (Chris: "tapping anywhere on the workout steps themselves should
+  register as a next on mobile"). Not on a step or a rest that a clock ends, nor while paused:
+  there a brush of the hand would cost something, and the button is right under it. A quick pair of
+  taps is two moves, as it is on the button, because Back undoes one (Chris: "a double tap is not
+  irreversible"). The listener is on the document and wants a real pointer, so a screen reader is not told that text is a button.
+- **Full screen is asked for by Start** (Chris: "if it gives more screen real estate"), on a touch
+  screen only. Leaving it, by Back or by the browser, changes nothing in the workout. It is given
+  back when the workout is over, because the result has a form to type in.
+- **No video to keep the screen on.** Chris: it "could interfere with the music I listen to over headphones".
+- **Start over is under More** and never beside Back.
+- **Nothing is under 15px, and nothing to press is under 44px.** Type is in `rem`, so it follows
+  the size set on the phone.
+- Words and rules are in `apps/display/glance.js`, tested in `glance.test.ts`.
+
 ### DEC-055 Every edit in the builder is a step, and the draft stays on the device
 *Status: built 2026-12-28, part 1 of [the editor redesign](../../editor_redesign_plan.md), which Chris chose whole the same day.*
 

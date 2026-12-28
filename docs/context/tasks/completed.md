@@ -4186,3 +4186,10 @@ clean and formats to itself. `make test` 2164/2164. Not deployed.
 `scripts/workouts-from-db.mjs`; the file handling it shares with the load moved to
 `scripts/lib/workout-files.mjs`. `library-dump.test.ts` runs edit, dump and load against the mock
 `/api` with made-up workouts.
+
+---
+
+**~~The board on a phone.~~ DONE 2026-12-28 (DEC-057).** The board's half of the mobile-usability
+pass captured 2026-09-03. Chris asked for it from a Pixel 10, chose the mockup, and added full
+screen and the tap on the steps while it was being built. Left for a real phone: whether full screen
+and the tap feel right in Fennec and in Chrome.

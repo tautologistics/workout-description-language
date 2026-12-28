@@ -17,7 +17,8 @@ packages/core/bin/     the `wdl` CLI.
 apps/browse/           find a workout: the public library, no account needed. `/` lands here.
 apps/builder/          write a workout: palette, outline, text, live goal feedback.
 apps/display/          the board: a workout as written, with a marker for where you are,
-                       and the result it writes down when the session ends.
+                       and the result it writes down when the session ends. `phone.css`,
+                       `phone.js` and `glance.js` are the same board on a phone.
 apps/sessions/         what you did: the sessions saved to your account, and each time a
                        workout was done side by side.
 apps/shared/           ES modules both apps import by relative path (no bundler): body-map.js
