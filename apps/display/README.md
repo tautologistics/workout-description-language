@@ -20,9 +20,22 @@ assert that what you wrote was not good enough to read. If the format only works
 once a program has reformatted it, the format has failed.
 
 Everything the runtime knows sits outside the text: a marker in the left gutter,
-and a bar above with the current cue, the round, and the clock. The gutter is a
+and a bar above. On the left of the bar is what you are doing, the current cue.
+On the right is where you are: the round, the time in it, and the workout's clock. The gutter is a
 fixed width so the text never shifts when the marker moves — a line that jogs
 sideways as the cursor arrives is unreadable at a glance.
+
+**The stats are one group, and each keeps its place.** `stats.js` decides what they
+say and `board.js` puts them on the screen. The workout's clock is always last:
+time left for work that runs until a clock stops (an AMRAP, an EMOM, fully timed
+intervals), time taken for work done for time, with what is left of a cap under
+it. An AMRAP's round has a number and no total. A slot that means nothing is left
+out: a buy-in has no round, so it shows the time on the step instead. Every
+number keeps room for its widest reading, so nothing moves as it ticks.
+
+**Time in a round is workout time spent with the cursor in it.** That is the
+section clock's rule, so a pause stops it, and a tap too many, taken back, costs
+the seconds it took and never restarts the round.
 
 **A line dims only when nothing still to come points at it.** In `21-15-9` the
 pull-up is behind you three times and finished only the last. Dimming it after
@@ -63,9 +76,10 @@ states offered as commented-out hints. Filling one in with a plausible number
 would be the board making something up about your training.
 
 **A split is a line you have already been on.** `Cue.rounds` looks like the
-answer and is not: `run` fills it only for a block that *repeats*, and `21-15-9`
+answer and was not: `run` filled it only for a block that *repeats*, and `21-15-9`
 does not repeat — the timeline expands a rep scheme into three explicit tiers, so
-every cue in Fran carries an empty round list. Returning to a line you passed
+every cue in Fran carried an empty round list. (Since 2026-12-27 a tier is a round
+there too, for the stats. Splits keep the rule below, which needs no field.) Returning to a line you passed
 since the last split is what going round again *is*, and one rule covers a
 ladder, a `5 sets:` and a pass of an AMRAP alike.
 

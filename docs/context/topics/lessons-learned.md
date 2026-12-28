@@ -679,7 +679,9 @@ line you have already been on** — which is a fact about the cue list rather th
 a reading of a field, and which covers a ladder, a `5 sets:` and a pass of an
 AMRAP with one rule. *When a field's name matches the question, check what fills
 it before believing it answers it.* Found by running Fran on the board, which is
-the only place it could have been found. Recorded 2026-08-23.
+the only place it could have been found. Recorded 2026-08-23. *Since 2026-12-27 `run`
+does fill it for a rep scheme, one context per tier (`type: 'ladder'`), because the
+board's stats show the round. Splits still go by the line.*
 
 **A new check can re-create the noise an old mechanism exists to suppress.**
 `progress` was made to report a series where it saw no load at all, since two

@@ -1195,6 +1195,50 @@ matter:
 
 ## The board
 
+**The round, the time in it and the total are one group, and large (2026-12-27).**
+Chris, with a screenshot of `round 6/8` in small gray text on the far side from the clock:
+the round "should be a lot more prominent, or all the active stats should be in one spot
+[...] current round out of how many, how much time are you into the current round, and how
+much time total it's taken and or is left [...] depending on whether it's like rounds for
+time or an AMRAP". Until then the bar had one big number, the nearest deadline, and nothing
+timed a round at all.
+
+| Workout | Round | Time in round | Workout's clock |
+|---|---|---|---|
+| Rounds for time | `6/8` | counts up | total so far |
+| Rounds for time, capped | `6/8` | counts up | total so far, and what is left of the cap under it |
+| A list with no rounds | `Step 3/5` | time on this step | total so far |
+| Rep scheme, `21-15-9` | `2/3` | counts up | total so far |
+| AMRAP | `4`, never a total | counts up | **time left**, total under it |
+| AMRAP with no window, under a cap | `4` | counts up | time left on the cap |
+| EMOM, `every 2min x 5` | `3/10` | **left in the interval**, or `Round starts in` when you finish early, red when over | time left |
+| Timed intervals, Tabata | `3/8` | counts up | time left, since every step has a length |
+| A timed step anywhere | as its block | as its block | as its block. The step's countdown is a slot of its own, yellow |
+| Rounds inside rounds | `1/3` and `Inner round 4/5` | the inner one, with the outer's under it | as its block |
+| Sets, `5x5`, `5 sets:` | `Set 2/5` | `This set` | total so far |
+| Rest | the round it follows | goes on counting | as its block, with `Rest left` beside it |
+| Buy-in before rounds | none | time on this step | as its block |
+| Not started | round one | `0:00` | the full time, or `0:00` |
+| Finished | none, or an AMRAP's `Rounds done` | none | total |
+| Cap reached | where it caught you | frozen | total in red, `cap reached` |
+
+- **Time in a round is the section clock's rule again** (*elapsed belongs to the thing being
+  timed*): workout time spent with the cursor in it. Back over the line and forward again
+  resumes the round.
+- **An EMOM's interval is held to the block's schedule**, not to when you pressed. Finishing
+  round two early shows when round three starts, and the count does not drift from the wall
+  clock. The board still waits for you to press Next. It does not move on by itself at the
+  top of the minute, as before.
+- **Nothing shifts.** The workout's clock is last and anchored right, each number sits on an
+  unseen copy of its widest reading, and the bar keeps its height when a countdown comes and
+  goes. One exception: a time passing the hour takes more room, once.
+- **On a narrow or square screen the stats are a row on top**, and on a phone the type is sized
+  to fit the numbers there are. Four numbers past the hour fit at 390px.
+- **The other layout considered** was a full-width strip of stats under the movement. It allows
+  bigger numbers, and takes its height from the workout.
+- **Seen in a real browser** at 1920×992, 1440×800, 1366×650, 1024×700, 844×390 and 390 wide,
+  with long names and past an hour.
+
 **~~A workout-level diagnostic renders as `line undefined:`.~~ Fixed 2026-08-20**
 by queue item 1a, and it was fixed there because that item **added a fourth** such
 diagnostic: `unknown-division` is a fact about the whole workout, so a division

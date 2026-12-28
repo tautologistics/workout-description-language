@@ -259,6 +259,20 @@ audit doc only, not filed here.)
   stands in for the other; the builder and `wdl timeline` say `duration:
   athlete-paced` and `cap: 12:00 at most` on two rows. See
   [what-exists.md](what-exists.md).
+- **The volume of an EMOM with different minutes is counted several times over.**
+  Found 2026-12-27. Under `EMOM 12min:` with `min 1:` / `min 2:` / `min 3:` each entry is
+  due every third minute, but `volume.ts` multiplies every entry by all twelve rounds:
+  `168-muscle-up-emom.wdl` reports 36 muscle-ups and means 12. The timeline, `muscles.ts`
+  and the exporters share that reading of the group (not checked one by one), so goals over
+  such a workout are off as well. `run()` had it too, 36 cues for 12 minutes, and **was
+  fixed** the same day because the board's round number depends on it: `minuteEntries()`.
+  The rest is one decision, probably in `timeline.ts`: write the block out by interval, or
+  give each entry its own count.
+- **A rest at the end of a rep scheme's last tier is kept, and one inside rounds is not.**
+  Found 2026-12-27, left as it was. §5.3 calls a rep scheme sugar for a repeat, so
+  `21-15-9:` with a `rest 1min` should rest twice, and both `run()` and `estimate()` rest
+  three times. Inside `3 rounds:` the opposite: in the last round `run()` drops all three,
+  because it asks only about the outer round. Both sides of the pair have to move together.
 - **A cap that bounds only part of the workout surfaces as nothing at all.**
   `spineCap()` counts a cap only where it and every group above it is an only
   child, the same rule `window` follows, so `for time, cap 12min:` beside a

@@ -27,7 +27,7 @@
 
 import { parse } from '../../build/web/core/parse.js';
 import { compile } from '../../build/web/core/timeline.js';
-import { run, roundLabel } from '../../build/web/core/run.js';
+import { run } from '../../build/web/core/run.js';
 import { validate } from '../../build/web/core/validate.js';
 import { divisions, resolve } from '../../build/web/core/variants.js';
 import { declaredScore } from '../../build/web/core/result.js';
@@ -35,6 +35,7 @@ import { provide, has } from '../../build/web/core/env.js';
 import { exposures, musclesFor } from '../../build/web/core/muscles.js';
 import { mountBody, paintBody, aggregateStates, highlightStates, attachZoom } from '../shared/body-map.js';
 import { getByAnyId as pbGetByAnyId, linkKey } from '../shared/pocketbase.js';
+import { levels, onPass, roundClock, slots } from './stats.js';
 
 // The core is handed its data; it reads no files itself. On Node that is
 // packages/core/node.ts, here it is a fetch.
@@ -93,6 +94,8 @@ const state = {
   lines: [],
   cues: [],
   cycles: [],
+  levels: [],        // the rounds each cue is in, from `levels()`
+  passes: undefined, // rounds of the one section that repeats, once it is over
   cap: undefined,    // seconds, when a cap bounds the whole workout
   timeUp: false,     // the cap ran out; the cursor stopped where it stood
   exposures: [],
@@ -122,13 +125,13 @@ const state = {
 const cycleAt = (i) => state.cycles.find((c) => i >= c.from && i < endOf(c));
 const endOf = (c) => c.to ?? state.cues.length;
 
-// --- rendering --------------------------------------------------------------
+/** The rounds a cue is in, on the pass of the section the board has reached. */
+const roundsAt = (i) => onPass(state.levels[i], state.lap);
 
-const fmt = (s) => {
-  const n = Math.max(0, Math.floor(s));
-  const m = Math.floor(n / 60);
-  return `${m}:${String(n % 60).padStart(2, '0')}`;
-};
+/** Seconds spent in each round, on the workout's clock. */
+const inRounds = roundClock();
+
+// --- rendering --------------------------------------------------------------
 
 // A zero-indent `@key` line, matched the way core's `tryDirective` selects one.
 // Only consulted inside the top-of-file preamble run (`preambleEnd`), so a
@@ -274,11 +277,13 @@ function paint() {
   // weight that differs from the line on the board below — the board says what
   // everyone does, the bar says what *you* do — and the reason for the
   // difference has to sit next to the number, not in the footer.
+  // Rounds are the stats' business. Only the ones between the outermost and the
+  // innermost, which have no slot of their own there, are named here.
   el('now-sub').textContent = [
     state.division,
-    cue ? roundLabel(cue.rounds) : '',
+    ...(cue ? roundsAt(state.at).slice(1, -1) : [])
+      .map((l) => `${l.word.toLowerCase()} ${l.round}${l.of ? `/${l.of}` : ''}`),
     cycle ? cycle.label : '',
-    cycle && state.lap ? `pass ${state.lap + 1}` : '',
     cue?.pacing === 'athlete' && !timeUp ? 'press space when done' : '',
     timeUp ? 'time — cap reached' : '',
     finished ? `${state.cues.length} cues` : '',
@@ -333,60 +338,91 @@ function capExpired() {
 }
 
 /**
- * The clock ticks on the cue, on the section, and on the workout as a whole.
+ * Seconds left when every cue is timed: the rest of this one and all of those
+ * after it. A workout with one step the athlete ends has no such number, and nor
+ * has one with a section that comes round again.
+ */
+function timedLeft(at, elapsed) {
+  if (state.cycles.length || !state.cues.every((c) => c.seconds !== undefined)) return undefined;
+  return state.cues.slice(at).reduce((n, c) => n + c.seconds, 0) - elapsed;
+}
+
+/** What each slot of the stats last showed, so a tick touches only what moved. */
+const shown = {};
+
+/**
+ * Put the stats on the bar. The slots are fixed elements that are filled or
+ * hidden, never rebuilt, and each number keeps room for its widest reading
+ * (`data-room`), so nothing moves sideways while a clock runs.
+ */
+function drawStats(list) {
+  for (const id of ['step', 'round', 'inner', 'lap', 'total']) {
+    const slot = list.find((s) => s.id === id);
+    const text = JSON.stringify(slot ?? null);
+    if (shown[id] === text) continue;
+    shown[id] = text;
+    const box = el(`stat-${id}`);
+    box.hidden = !slot;
+    if (!slot) continue;
+    box.className = `stat${slot.tone ? ` ${slot.tone}` : ''}`;
+    box.querySelector('.name').textContent = slot.label;
+    const value = box.querySelector('.value');
+    value.dataset.room = slot.room;
+    value.querySelector('.n').textContent = slot.value;
+    const of = value.querySelector('.of');
+    if (of) of.textContent = slot.of ? `/${slot.of}` : '';
+    box.querySelector('.note').textContent = slot.note ?? '';
+  }
+  // How wide the numbers are together, in ems, for a screen where they have a
+  // row to themselves and the type is sized to fill it. Digits are all one width
+  // here, and a colon or a slash is about half of one.
+  const wide = (text) => [...text].reduce((n, c) => n + (/\d/.test(c) ? 0.66 : 0.36), 0);
+  const ems = list.filter((s) => s.id !== 'step')
+    .reduce((n, s) => n + Math.max(wide(s.value), wide(s.room)), 0);
+  el('stats').style.setProperty('--ems', ems.toFixed(2));
+}
+
+/**
+ * The clock ticks on the cue, on the round, on the section and on the workout.
  *
- * The big number is the nearest deadline: the cue's if it has one, otherwise the
- * section's, otherwise nothing to count down to and it counts up. Inside a
- * 20-minute AMRAP the useful number is how much of the twenty is left, not how
- * long you have been on this set of ten — but during a 3-minute row inside one,
- * the row's clock is nearer, and the twenty goes to the line below.
+ * All of it is shown in one place, the stats at the right of the bar, and each
+ * number keeps its slot for the whole session: the round, the time in it, and
+ * the workout's clock last. `slots` in `stats.js` decides what each one holds.
+ * Which clock *ends* something is decided here, outermost first.
  *
- * A timed cue counts *down*, because what matters mid-effort is how much is
- * left, and one that overruns keeps counting, in red, rather than sitting at
- * zero pretending the athlete finished.
- *
- * A cap is a third clock on top of the cue and the section, and reads as the
- * same "the clock" the section already does — the athlete cares which number
- * is nearer, not which field of the file produced it. `77-tiff.wdl` runs a
- * cap and a section clock at once (`for time, cap 25min:` around a bare
- * `AMRAP:`), so `onClock` takes whichever of the two is closer, the same way
- * a cue's own clock already outranks the section's.
+ * *Until 2026-12-27 there was one big number, the nearest deadline, and the
+ * round was small text on the other side of the bar. Chris: the round, the time
+ * into it and the total are what you look up for mid-workout.*
  */
 function tick() {
   const cue = state.cues[state.at];
   const cycle = cycleAt(state.at);
   const now = performance.now();
   const elapsed = state.running ? (now - state.cueStartedAt) / 1000 : state.heldCue ?? 0;
-  const total = state.running ? (now - state.startedAt) / 1000 : state.heldTotal ?? 0;
-  const sectionClock = cycle?.window !== undefined ? cycle.window - cycleElapsed() : undefined;
-  const capClock = state.cap !== undefined ? state.cap - total : undefined;
-  const onClock = sectionClock === undefined ? capClock
-    : capClock === undefined ? sectionClock
-    : Math.min(sectionClock, capClock);
+  const total = totalElapsed();
 
-  let text, sub, waiting = false, overrun = false, aside = '';
-  if (!cue) {
-    text = fmt(total);
-    sub = 'elapsed';
-  } else if (cue.seconds !== undefined) {
-    const left = cue.seconds - elapsed;
-    overrun = left < 0;
-    text = (overrun ? '+' : '') + fmt(Math.abs(left));
-    sub = overrun ? 'over' : 'left';
-    if (onClock !== undefined) aside = `${fmt(Math.max(0, onClock))} on the clock`;
-  } else if (onClock !== undefined) {
-    text = fmt(Math.max(0, onClock));
-    sub = 'left on the clock';
-  } else {
-    waiting = true;
-    text = fmt(elapsed);
-    sub = 'on this';
-  }
-
-  el('clock').textContent = text;
-  el('clock-sub').textContent = [sub, aside, `${fmt(total)} total`].filter(Boolean).join(' · ');
-  bar.classList.toggle('waiting', waiting && !overrun);
-  bar.classList.toggle('overrun', overrun);
+  // Before the start the bar already shows round one with its clocks at zero, so
+  // pressing Start moves nothing.
+  const at = Math.max(0, state.at);
+  const section = cycleAt(at);
+  drawStats(slots({
+    cue: state.cues[at],
+    finished: state.cues.length > 0 && state.at >= state.cues.length,
+    passes: state.passes,
+    timeUp: state.timeUp,
+    rounds: roundsAt(at),
+    anyRounds: state.levels.some((l) => l.length),
+    at,
+    cues: state.cues.length,
+    step: elapsed,
+    total,
+    inRound: (level) => inRounds.round(level, total),
+    inBlock: (level) => inRounds.block(level, total),
+    section: section?.window === undefined ? undefined
+      : section.window - (cycle ? cycleElapsed() : 0),
+    cap: state.cap === undefined ? undefined : state.cap - total,
+    rest: timedLeft(at, elapsed),
+  }));
 
   // The cap ends the whole workout where the cursor stands — spec §5.6 — so it
   // is checked before a section's own clock: the outermost deadline outranks
@@ -436,6 +472,7 @@ function goTo(index) {
     }
   }
   state.at = index;
+  inRounds.enter(roundsAt(index), totalElapsed());
   state.cueStartedAt = performance.now();
   if (!state.running) state.heldCue = 0;
   paint();
@@ -444,6 +481,11 @@ function goTo(index) {
 
 function finish() {
   markSplit();
+  // An AMRAP's answer is how many rounds went round, so the bar goes on saying
+  // it. Only where one section repeats: two would be two answers.
+  const [only, another] = state.cycles;
+  state.passes = !only || another ? undefined
+    : cycleAt(state.at) === only ? state.lap : visited.get(only)?.lap;
   state.at = state.cues.length;
   state.running = false;
   hold();
@@ -581,9 +623,11 @@ function toggle() {
 
 function reset() {
   visited.clear();
+  inRounds.reset();
   clearRecord();
   state.at = -1;
   state.lap = 0;
+  state.passes = undefined;
   state.splits = [];
   state.seen.clear();
   state.running = false;
@@ -951,6 +995,7 @@ function recue() {
 
   state.cues = laid.cues;
   state.cycles = laid.cycles;
+  state.levels = levels(laid.cues, laid.cycles);
   state.cap = laid.cap;
 
   // Errors mean the board is showing something the parser did not fully

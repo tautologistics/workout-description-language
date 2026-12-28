@@ -30,11 +30,14 @@ import type { Timeline, TimelineItem, Pacing, GroupType } from './timeline.ts';
 /** Where a cue sits in the nesting, outermost first. */
 export interface RoundContext {
   label: string;
-  type: GroupType;
+  /** `ladder` is a rep scheme: `21-15-9` is three rounds, one per tier. */
+  type: GroupType | 'ladder';
   /** 1-based. */
   round: number;
   /** Total rounds, when there is a number. Absent for an AMRAP or until-failure. */
   of?: number;
+  /** Seconds from one round's start to the next, in a clock-driven block. */
+  every?: number;
 }
 
 export interface Cue {
@@ -101,6 +104,28 @@ export interface RunOptions {
   maxCues?: number;
 }
 
+/**
+ * `min 1:` / `min 2:` under an EMOM: different work on different intervals
+ * (spec §5.5), so interval three of a pair is `min 1` again and not both.
+ * Nothing when the block is not written that way.
+ *
+ * A `min 3: rest` is the whole of its interval, so it fires on the last one too.
+ */
+function minuteEntries(items: TimelineItem[]) {
+  const minute = (i: TimelineItem) =>
+    i.kind === 'group' ? Number(/^min (\d+)$/.exec(i.label)?.[1] ?? 0) : 0;
+  if (!items.length || !items.every(minute)) return undefined;
+  const length = Math.max(...items.map(minute));
+  return {
+    length,
+    due: (round: number): TimelineItem[] => items
+      .filter((i) => minute(i) === ((round - 1) % length) + 1)
+      .map((i) => (i.kind !== 'group' ? i : {
+        ...i, items: i.items.map((c) => (c.kind === 'rest' ? { ...c, afterLast: true } : c)),
+      })),
+  };
+}
+
 /** Groups that run their contents more than once. */
 const REPEATS: GroupType[] = ['repeat', 'amrap', 'clock', 'attempts', 'build'];
 
@@ -137,7 +162,9 @@ export function run(t: Timeline, opts: RunOptions = {}): Run {
     }
     if (item.kind === 'rest') {
       // A rest that only fires between rounds is not a cue after the last one.
-      const last = rounds[rounds.length - 1];
+      // A rep scheme's tiers are looked past, so its last tier keeps its rest,
+      // as `estimate` counts it (known-debts.md).
+      const last = rounds.findLast((r) => r.type !== 'ladder');
       if (!item.afterLast && last?.of !== undefined && last.round === last.of) return;
       cues.push({
         index: cues.length, kind: 'rest', label: item.label, line: item.line,
@@ -154,7 +181,7 @@ export function run(t: Timeline, opts: RunOptions = {}): Run {
       const of = item.items.length;
       item.items.forEach((one, i) => {
         if (one.kind !== 'group') return;
-        const inner = [...rounds, { label: item.label, type: item.unrolled!, round: i + 1, of }];
+        const inner = [...rounds, { label: item.label, type: item.unrolled!, round: i + 1, of, every: one.every }];
         for (const child of one.items) walk(child, inner, false);
       });
       return;
@@ -174,13 +201,17 @@ export function run(t: Timeline, opts: RunOptions = {}): Run {
       cycles.push({ label: item.label, window: item.window, from: cues.length });
     }
     const startedAt = cues.length;
+    const turns = item.type === 'clock' ? minuteEntries(item.items) : undefined;
+    // With no count there is one pass to show, and it is every entry once.
+    const every = turns && !bounded ? item.every && item.every * turns.length : item.every;
 
     for (let r = 1; r <= passes; r++) {
       const inner = repeats
-        ? [...rounds, { label: item.label, type: item.type, round: r, of: bounded ? item.rounds : undefined }]
+        ? [...rounds, { label: item.label, type: item.type, round: r, of: bounded ? item.rounds : undefined, every }]
         : rounds;
       const onSpine = spine && item.items.length === 1;
-      for (const child of item.items) walk(child, inner, onSpine);
+      const children = turns && bounded ? turns.due(r) : item.items;
+      for (const child of children) walk(child, inner, onSpine);
       // An interrupt is a periodic overlay rather than a position in the order;
       // it is emitted after the round's contents so it appears at all, and the
       // warning from compilation already says an ordered list misrepresents it.
@@ -220,13 +251,14 @@ export function run(t: Timeline, opts: RunOptions = {}): Run {
  * How a round context reads on a display: `round 2/5`, or `round 2` where there
  * is no count.
  *
- * Two cases say nothing and are dropped. A block that runs once is not a round.
+ * Three cases say nothing and are dropped. A block that runs once is not a round.
  * And the single pass emitted for an unbounded block is not "round 1" — an
  * AMRAP has no rounds until you have done some, and the runtime counts those.
+ * A rep scheme's tier is left out because the cue's own count already says it.
  */
 export function roundLabel(rounds: RoundContext[]): string {
   return rounds
-    .filter((r) => r.of !== 1 && !(r.of === undefined && r.round === 1))
+    .filter((r) => r.type !== 'ladder' && r.of !== 1 && !(r.of === undefined && r.round === 1))
     .map((r) => `round ${r.round}${r.of ? `/${r.of}` : ''}`)
     .join(' · ');
 }

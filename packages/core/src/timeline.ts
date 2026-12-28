@@ -114,9 +114,9 @@ export interface TimelineGroup {
    * Set where a repeating block was written out one group per round, because a
    * per-round change makes the rounds differ. It names what the block was, and
    * each item is one round of it, so rounds, between-round rests and duration
-   * read as they would unexpanded.
+   * read as they would unexpanded. `ladder` is a rep scheme, one item per tier.
    */
-  unrolled?: 'repeat' | 'clock';
+  unrolled?: 'repeat' | 'clock' | 'ladder';
   /** True for tally blocks: the items have no prescribed order (§2.5). */
   freeOrder?: boolean;
   /** Team size, for shared/each arithmetic. */
@@ -401,6 +401,7 @@ function compileBlock(b: Block, parent: Ctx, enclosing: { clock?: boolean; cappe
     case 'ladder': {
       // A rep scheme is sugar: expand it into one explicit round per tier.
       group.type = 'sequence';
+      group.unrolled = 'ladder';
       group.label = b.scheme!.join('-') + (b.schemeUnit ? ' ' + b.schemeUnit : '');
       b.scheme!.forEach((reps, i) => {
         const round: TimelineGroup = {

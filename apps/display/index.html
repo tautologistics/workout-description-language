@@ -26,9 +26,24 @@
     <div class="sub" id="now-sub"></div>
   </div>
   <div id="bodymap" class="bodymap small"></div>
-  <div class="clock">
-    <div class="time" id="clock">0:00</div>
-    <div class="sub" id="clock-sub"></div>
+  <!-- Where you are, together: the step's countdown, the round, the time in it,
+       and the workout's clock. Filled by `drawStats`; an unused slot is hidden. -->
+  <div class="stat" id="stat-step" hidden>
+    <div class="name"></div><div class="value"><span class="n"></span></div><div class="note"></div>
+  </div>
+  <div class="stats" id="stats">
+    <div class="stat" id="stat-round" hidden>
+      <div class="name"></div><div class="value"><span><span class="n"></span><span class="of"></span></span></div><div class="note"></div>
+    </div>
+    <div class="stat" id="stat-inner" hidden>
+      <div class="name"></div><div class="value"><span><span class="n"></span><span class="of"></span></span></div><div class="note"></div>
+    </div>
+    <div class="stat" id="stat-lap" hidden>
+      <div class="name"></div><div class="value"><span class="n"></span></div><div class="note"></div>
+    </div>
+    <div class="stat" id="stat-total">
+      <div class="name"></div><div class="value"><span class="n"></span></div><div class="note"></div>
+    </div>
   </div>
 </header>
 

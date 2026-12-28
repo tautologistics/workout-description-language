@@ -61,49 +61,118 @@ body {
 
 /* --- the bar: everything the runtime knows, kept off the board itself ------ */
 
+/*
+ * Two halves: what you are doing on the left, where you are on the right.
+ *
+ * The stats are anchored to the right edge and the workout's clock is always
+ * last, so the round, the time in it and the total stay where the eye learned
+ * them when a step's countdown comes and goes beside them.
+ */
 header {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 2vmin;
+  align-items: center;
+  gap: 2vmin 4vmin;
   padding: 1.6vmin 3vmin;
   border-bottom: 1px solid var(--rule);
   background: #0f1114;
 }
 
+header .now { flex: 1; min-width: 0; }
+
 header .label {
-  font-size: 4.2vmin;
+  font-size: 5vmin;
   font-weight: 650;
-  line-height: 1.15;
+  line-height: 1.12;
   letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
 }
 
 header .sub {
+  margin-top: .5vmin;
   font-size: 1.9vmin;
   color: var(--dim);
   letter-spacing: 0.04em;
   text-transform: lowercase;
 }
 
-header .clock { text-align: right; flex: none; }
+header .bodymap { flex: none; }
 
-header .bodymap { align-self: center; flex: none; }
+.stats { display: flex; flex: none; gap: 4vmin; }
+
+.stat { flex: none; text-align: right; }
+/* The step's countdown belongs to the movement beside it as much as to the rest. */
+#stat-step { margin-right: 2vmin; }
+
+.stat .name, .stat .note {
+  color: var(--dim);
+  font-size: 2.3vmin;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+/* Held open when there is nothing to note, so the numbers keep one baseline. */
+.stat .note { min-height: 1.3em; font-variant-numeric: tabular-nums; }
+
+.stat .value {
+  display: grid;
+  justify-items: end;
+  font-size: 8.4vmin;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+/* The number sits on an unseen copy of its widest reading, so a clock going from
+   9:59 to 10:00 fills space that was already there. */
+.stat .value::after {
+  content: attr(data-room);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.stat .of { color: var(--dim); font-size: .62em; font-weight: 600; }
+
+.stat.live .value { color: var(--now); }
+.stat.over .value { color: var(--warn); }
+
+/* Not wide enough to put both halves side by side: the stats take a row of
+   their own on top, and the step's countdown stays beside the movement. */
+@media (max-aspect-ratio: 8/5) {
+  header { flex-wrap: wrap; }
+  /* As tall as the step's countdown, so a rest coming and going beside the
+     movement does not push the workout up and down. */
+  header .now { min-height: 12vmin; display: flex; flex-direction: column; justify-content: center; }
+  #stat-step { margin-right: 0; }
+  #stat-step .note { display: none; }
+  .stats { order: -1; flex: 1 0 100%; justify-content: space-between; }
+  /* Spread edge to edge: the workout's clock keeps the right one, alone or not. */
+  #stat-total { margin-left: auto; }
+  .stats .stat:not(#stat-total) { text-align: left; }
+  .stats .stat:not(#stat-total) .value { justify-items: start; }
+}
+
 @media (max-width: 700px) {
   header .bodymap { display: none; }   /* the clock and the cursor earn the room first */
 }
 
-header .time {
-  font-size: 6.4vmin;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  letter-spacing: -0.02em;
+/* A phone held upright. `vmin` is a fraction of its short side, so the numbers
+   take a bigger one here to come out readable at arm's length. */
+@media (max-width: 700px) and (max-aspect-ratio: 1/1) {
+  header { gap: 2.5vw 3vw; padding: 2.5vw 4vw; }
+  header .now { min-height: 16.5vw; }
+  header .label { font-size: 5.6vw; }
+  header .sub { font-size: 3.2vw; }
+  .stats { gap: 2.5vw; }
+  .stat .name, .stat .note { font-size: 3.2vw; }
+  .stat .value { font-size: 11.5vw; }
+  /* 92vw of row less the gaps, shared out: `--ems` is how wide the numbers are
+     together, so four of them, or a time past the hour, still fit. */
+  .stats .value { font-size: min(11.5vw, 84vw / var(--ems)); }
+  /* The time in the outer round is the one line there is no room for. */
+  #stat-inner:not([hidden]) ~ #stat-lap .note { display: none; }
 }
-
-/* An athlete-paced cue has no clock of its own; the counter is dimmed rather
-   than hidden so the bar does not change height mid-workout. */
-header.waiting .time { color: var(--dim); }
-header.overrun .time { color: var(--warn); }
 
 /*
  * The preamble strip: the `# title` / `@id` / `@tags` lifted out of the board.
