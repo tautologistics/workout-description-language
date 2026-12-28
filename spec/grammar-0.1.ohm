@@ -71,6 +71,20 @@ WDL {
         | "|"                              -- pipe
         | "/" ~digit                       -- slash
 
+  // Where the next alternative starts. An alternative is a whole step, so what
+  // trails its movement (`10 Curl (each arm) or 10 Row`, `5 Squat x3 or 10 Lunge`)
+  // ends at the `or` as it does at a comma. What follows the *last* one is said of
+  // all of them (spec, "Pick one of"); that is meaning and is in `options.ts`.
+  orBoundary = spaces orSep
+
+  // A target is prose, and prose has an `or` of its own: `@ 95lb or 65lb`, `@ RPE 8
+  // or less`. So a target ends at one only where what follows is plainly another
+  // step: an amount with a movement after it (`@ 24kg or 15 DB Snatch`), or a name
+  // with a target of its own (`@ 24kg or DB Snatch @ 50lb`). Anything else stays in
+  // the target, and `validate` says so (`or-in-target`).
+  nextStep = space+ caseInsensitive<"or"> space+ (leadQuantity movChar | letter namedTarget)
+  namedTarget = (~"@" ~"," ~(space+ orSep) any)+ "@"
+
   oneStep = leadQuantity? altPrefix? movement spacedPart* commaModifier*
 
   spacedPart = spaces stepPart
@@ -90,8 +104,7 @@ WDL {
   // there is a name: a line that is nothing but `400m` still names something.
   // And only after a space, or the `20 reps` of `15-20 reps` is one.
   movement = movChar (~(space+ amountAfter amountAfterEnd) movChar)*
-  amountAfterEnd = partEnd | &orBoundary
-  orBoundary = spaces orSep
+  amountAfterEnd = partEnd
 
   // The separators (`or`, `|`, `/`) and the qualifier words (`each arm`, `first
   // arm`, `shared`, `alt`, `x 5` …) are words of their own, so they only count
@@ -116,8 +129,9 @@ WDL {
   stepPartStart = "@" | qualifiedPart
   qualifiedPart = (laterality | rxSplit | unreadableParen | trailingQualifier | threshold) partEnd
 
-  // What may follow a part: another part, a comma, an `@`, or the end of the line.
-  partEnd = &spacedBoundary | &spacedPart | end
+  // What may follow a part: another part, a comma, an `@`, another alternative, or
+  // the end of the line.
+  partEnd = &spacedBoundary | &spacedPart | &orBoundary | end
   spacedBoundary = spaces ("," | "@")
 
   altPrefix = altWord ~wordChar spaces
@@ -389,7 +403,7 @@ WDL {
   toTail<stop> = spaces caseInsensitive<"to"> spaces targetAtom<stop>
 
   targetAtom<stop> = targetChar<stop>+
-  targetChar<stop> = ~"@" ~"," ~(space+ stop)
+  targetChar<stop> = ~"@" ~"," ~(space+ stop) ~nextStep
                      ~(space+ caseInsensitive<"to"> ~wordChar)
                      ~(space+ (setsAfter | trailingQualifier) partEnd) any
 
@@ -481,7 +495,7 @@ WDL {
            | caseInsensitive<"note:"> spaces quotedOrRest                -- note
            | modFlagWord ~wordChar                                       -- flag
            | noteWord ~wordChar restOfPart                               -- prose
-           | stepRest ~moreOfPart                                        -- rest
+           | stepRest ~(spaces ~"," any)                                 -- rest
            | targetGroup<never>                                          -- target
            | unknown                                                     -- unknown
 
@@ -494,8 +508,8 @@ WDL {
   // A qualifier after a comma is the whole of its part. `5 sets` is a set count in
   // `10 Curl, 5 sets` and is not one in `Curl, 5 sets x 10 reps`; without this the
   // match stopped halfway and took the whole line down as unreadable, where
-  // `unknown` holds the part and says so.
-  moreOfPart = spaces ~"," any
+  // `unknown` holds the part and says so. Another alternative is not more of it.
+  moreOfPart = ~orBoundary spaces ~"," any
 
   // Everything the grammar does not recognize: a production, not a failure and
   // not a guess. Held verbatim, round-trips, means nothing anywhere.

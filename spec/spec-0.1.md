@@ -452,6 +452,8 @@ EMOM 15min:
   min 3: rest
 ```
 
+`min N:` names an *interval* of the cycle, and the cycle is as long as the highest N. So this is fifteen intervals and five times through: sixty calories, fifty snatches. Intervals left over go to the first entries (`EMOM 10min:` over three entries runs `min 1` four times and the others three), and an interval nobody wrote is empty. A line beside the entries that is not one of them happens every interval. *Stated 2026-12-28. Until then every total multiplied each entry by all fifteen.*
+
 **Overrun behaviour must be declared** (corpus finding; review item A4). Default is `carry`, and canonical output always states it. Modifier keywords never take a colon of their own — a block header has exactly one, the one that opens it:
 
 | Mode | Meaning |
@@ -1497,11 +1499,36 @@ place in the order and counts once.
 ```
 
 An alternative that names no amount takes the first one's, because nobody
-writes the minute three times. Each may carry its own where they differ:
+writes the minute three times. It takes the whole amount: the sets of `5x5 Back
+Squat or Front Squat`, the side of `12/leg Lunge or Step-Up`, what a `max` counts,
+and how the count changes each round. Each may carry its own where they differ:
 
 ```
 - 800m Run or 25cal Bike or 20cal Row
+- 5x5 Back Squat or 3x10 Front Squat
 ```
+
+**What follows the last alternative is said of all of them**, unless an earlier one
+says that thing for itself:
+
+```
+- 8 Pull-Up or Ring Row, unscored
+- 10 Deadlift or Kettlebell Swing @ 50lb
+- 20 Kettlebell Swing @ 24kg or 15 Dumbbell Snatch @ 50lb, unscored
+```
+
+Neither pull-ups nor ring rows are scored; the load is 50lb whichever you pick; and
+in the last line each has a load of its own while `unscored` is about both. A modifier
+goes beside an earlier alternative to be about that one alone: `8 Pull-Up, unbroken or
+Ring Row`.
+
+A target is prose and may have an `or` in it (`@ 95lb or 65lb`, `@ RPE 8 or less`), so
+one ends at an `or` only where another step plainly follows: an amount and a movement,
+or a movement with a target of its own. `@ 24kg or Dumbbell Snatch` is neither. It is
+read as one target, and `wdl check` says so.
+
+*Decided 2026-12-28 (DEC-053). Until then an alternative kept its movement and its
+amount, and everything else on it was dropped without a word.*
 
 **As a block**, when that is a mouthful — three options each with their own
 measure, which is what a run becomes when it rains:
@@ -1513,8 +1540,13 @@ choice:
   - 20cal Row
 ```
 
+Here each alternative has a line, and what is on the line is about that one.
+
 Both round-trip in the shape they were written. The block form exists because
-one line was too long; rewriting it inline would undo the reason for it.
+one line was too long; rewriting it inline would undo the reason for it. The one
+exception goes the other way: where a line could not be read back (a chosen
+division turns `Thruster (65lb/95lb) or Burpee` under a rep scheme into `Thruster @
+95lb or Burpee`), `wdl fmt` writes the block.
 
 `/` separates only when it is not between two digits, so `10 3/4 Sit-Up` is one
 movement and `30cal Bike/Row` is two.

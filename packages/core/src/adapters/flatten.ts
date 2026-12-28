@@ -4,7 +4,9 @@
  * rather than silently dropped (roadmap §4: adapters report their lossiness).
  */
 
-import type { Timeline, TimelineItem, TimelineStep, TimelineRest } from '../timeline.ts';
+import {
+  itemsInRound, type Timeline, type TimelineItem, type TimelineStep, type TimelineRest,
+} from '../timeline.ts';
 
 export interface FlatStep {
   movement: string;
@@ -109,10 +111,10 @@ export function flatten(t: Timeline): Flattened {
       warnings.push('interrupt overlay dropped — no target format expresses a periodic interruption');
     }
 
-    let factor = times;
+    let rounds = 1;
     if (item.type === 'repeat' || item.type === 'attempts') {
       if (item.rounds === undefined) { warnings.push('repeat with no round count skipped'); return; }
-      factor = times * item.rounds;
+      rounds = item.rounds;
     } else if (item.type === 'amrap' || item.type === 'build') {
       warnings.push(`${item.type} block exported as a single open segment — its repetition is unbounded`);
       if (item.window) steps.push({ movement: item.label, seconds: item.window, intensity: 'active', label: item.label });
@@ -122,10 +124,12 @@ export function flatten(t: Timeline): Flattened {
         warnings.push('unbounded repeat skipped — the round count is not known until execution');
         return;
       }
-      factor = times * item.rounds;
+      rounds = item.rounds;
     }
 
-    for (let i = 0; i < factor; i++) for (const c of item.items) walk(c, 1);
+    for (let i = 0; i < times; i++) {
+      for (let r = 1; r <= rounds; r++) for (const c of itemsInRound(item, r)) walk(c, 1);
+    }
   };
 
   walk(t.root, 1);

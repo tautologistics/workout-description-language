@@ -17,6 +17,8 @@ import './corpus.test.ts';
 import './corpus2.test.ts';
 import './everyday.test.ts';
 import './timeline.test.ts';
+import './cycles.test.ts';
+import './alternatives.test.ts';
 import './run.test.ts';
 import './board-stats.test.ts';
 import './session.test.ts';

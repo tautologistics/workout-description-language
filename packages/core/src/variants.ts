@@ -34,6 +34,7 @@ import type { Registry, MovementEntry } from './fold.ts';
 import { fold, depluralize } from './fold.ts';
 import { defaultRegistry, canonicalRegistry } from './registry.ts';
 import { has } from './env.ts';
+import { alternatives, mapAlternatives } from './options.ts';
 import { parseTarget } from './units.ts';
 
 export interface ResolveOptions {
@@ -57,7 +58,9 @@ export function divisions(w: Workout): string[] {
   const out: string[] = [];
   const add = (name: string) => { if (!out.includes(name)) out.push(name); };
   for (const name of Object.keys(w.variants ?? {})) add(name);
-  walkSteps(w.body, (s) => { for (const name of Object.keys(s.rx ?? {})) add(name); });
+  walkSteps(w.body, (s) => {
+    for (const alt of alternatives(s)) for (const name of Object.keys(alt.rx ?? {})) add(name);
+  });
   return out;
 }
 
@@ -92,7 +95,8 @@ export function resolve(w: Workout, division: string, opts: ResolveOptions = {})
   const table = w.variants?.[division];
   const look = table ? movementLookup(opts.registry) : undefined;
 
-  const body = w.body.map((n) => mapNode(n, (s) => {
+  // Asked of every alternative: `A (75/105) or B (35/53)` is two loads to choose.
+  const body = w.body.map((n) => mapNode(n, (whole) => mapAlternatives(whole, (s) => {
     let step = s;
 
     // The split first, and only for the division being asked for. A step split
@@ -121,7 +125,7 @@ export function resolve(w: Workout, division: string, opts: ResolveOptions = {})
       }
     }
     return step;
-  }));
+  })));
 
   const { variants: _spent, ...rest } = w;
   return { workout: { ...rest, body } as Workout, diagnostics };

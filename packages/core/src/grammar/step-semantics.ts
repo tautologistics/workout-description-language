@@ -20,22 +20,11 @@
  */
 
 import type { Semantics } from './vendor/ohm.js';
-import type { Step, StepOption, Load, Laterality } from '../ast.ts';
+import type { Step, Load, Laterality } from '../ast.ts';
 import { parseTarget } from '../units.ts';
+import { readAlternatives, readRestFrom, sayingAmount } from '../options.ts';
 import { blankRest } from './rest-semantics.ts';
 import { num, origin, distanceUnit, type Origin } from './lexical-semantics.ts';
-
-/**
- * One alternative of `A or B`. Named only, it shares the first one's measure, and
- * that measure may be a run: `8..1 Burpee or Air Squat` is eight to one of either.
- */
-export function toOption(s: Step, first: Step): StepOption {
-  const from = s.quantity.kind === 'open' ? first : s;
-  return {
-    movement: s.movement, quantity: from.quantity,
-    ...(from.perRound?.to !== undefined ? { perRound: from.perRound } : {}),
-  };
-}
 
 /** `Back Squat 5x5`, split: the text before the amount, and the amount. */
 export interface AmountLast { name: string; amount: string }
@@ -232,19 +221,23 @@ export function installStep(semantics: Semantics): void {
     setsAfter(sets, amount, side) {
       const step = this.args.step;
       if (step.quantity.kind !== 'open' || step.sets) { holdAmount(step, this.sourceString); return; }
-      sets.addTo(step); amount.addTo(step);
-      if (side.numChildren) side.child(0).addTo(step);
+      sayingAmount(step, () => {
+        sets.addTo(step); amount.addTo(step);
+        if (side.numChildren) side.child(0).addTo(step);
+      });
     },
     oneAfter_perSide(amount, side) {
       const step = this.args.step;
       if (step.quantity.kind !== 'open') { holdAmount(step, this.sourceString); return; }
-      amount.addTo(step); side.addTo(step);
+      sayingAmount(step, () => { amount.addTo(step); side.addTo(step); });
     },
     oneAfter_stated(_join, amount, side) {
       const step = this.args.step;
       if (step.quantity.kind !== 'open') { holdAmount(step, this.sourceString); return; }
-      amount.addTo(step);
-      if (side.numChildren) side.child(0).addTo(step);
+      sayingAmount(step, () => {
+        amount.addTo(step);
+        if (side.numChildren) side.child(0).addTo(step);
+      });
     },
     modifier_amount(a) { a.addTo(this.args.step); },
 
@@ -304,7 +297,7 @@ export function installStep(semantics: Semantics): void {
     modifier_note(_note, _s, body) { this.args.step.notes.push(body.noteText()); },
     modifier_flag(word) { this.args.step.flags.push(word.sourceString.toLowerCase()); },
     modifier_prose(_word, _rest) { this.args.step.notes.push(this.sourceString.trim()); },
-    modifier_rest(r) { r.addTo(this.args.step); },
+    modifier_rest(r) { r.addTo(this.args.step); readRestFrom(this.args.step, this.sourceString); },
     stepRest_first(_rest, _s, spec, afterLast) {
       const rest = blankRest({ line: this.args.step.line, comments: [] });
       spec.addToRest(rest);
@@ -337,29 +330,26 @@ export function installStep(semantics: Semantics): void {
 
   semantics.addOperation<Step>('toStep(origin)', {
     step(one, tails) {
-      const first = one.toStep(this.args.origin);
-      if (tails.numChildren === 0) return first;
-
       // `A or B or C` — one step, several ways to do it. The first is the
       // prescription and stays in `movement`/`quantity`, so every consumer that
-      // does not care about the choice is untouched.
-      const parsed = [first, ...tails.children.map((t) => t.child(3).toStep(this.args.origin))];
-      // An alternative that is only a name parses to an open quantity; that is
-      // the shared-measure form, not an open-ended step.
-      first.options = parsed.map((s) => toOption(s, first));
-      first.optionsForm = 'inline';
-      return first;
+      // does not care about the choice is untouched. Which alternative each part
+      // of the line belongs to is `readAlternatives`'s question.
+      const parsed = [one, ...tails.children.map((t) => t.child(3))]
+        .map((s) => s.toStep(this.args.origin) as Step);
+      return readAlternatives(parsed, true);
     },
 
     oneStep(lead, alt, movement, parts, mods) {
       const step = blankStep(origin(this.args.origin));
-      if (lead.numChildren) lead.child(0).addTo(step);
-      if (alt.numChildren) {
-        // `10 alternating DB Snatch` — the word sits before the movement name,
-        // which is how it is written on a whiteboard.
-        step.laterality = 'split';
-        step.notes.push('alternating');
-      }
+      sayingAmount(step, () => {
+        if (lead.numChildren) lead.child(0).addTo(step);
+        if (alt.numChildren) {
+          // `10 alternating DB Snatch` — the word sits before the movement name,
+          // which is how it is written on a whiteboard.
+          step.laterality = 'split';
+          step.notes.push('alternating');
+        }
+      });
       step.movement = movement.sourceString.trim();
       for (const p of parts.children) p.child(1).addTo(step);
       // A comma with nothing after it contributes nothing — the modifier is
@@ -367,24 +357,6 @@ export function installStep(semantics: Semantics): void {
       for (const m of mods.children) {
         const mod = m.child(3);
         if (mod.numChildren) mod.child(0).addTo(step);
-      }
-      // `3x8..1` could be three sets of each round's count or one count a set, so
-      // the run is held rather than guessed at. As with the rest below, the set
-      // count may come on either side of it.
-      const run = runOf(step);
-      if (run && step.sets) {
-        delete step.perRound;
-        step.quantity = { kind: 'open' };
-        (step.unknown ??= []).unshift(run);
-      }
-      // A rest is between sets or it is not on this line. The set count may come
-      // before it or after it, so the question waits until the step is whole.
-      if (step.rest && !(step.sets && step.sets > 1)) {
-        delete step.rest;
-        for (const m of mods.children) {
-          const mod = m.child(3).numChildren ? m.child(3).child(0) : undefined;
-          if (mod?.child(0).ctorName === 'modifier_rest') (step.unknown ??= []).push(mod.sourceString.trim());
-        }
       }
       return step;
     },

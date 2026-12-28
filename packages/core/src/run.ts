@@ -24,10 +24,12 @@
  * same script drive a screen, a watch, and a test.
  */
 
-import type { Unit, Target } from './ast.ts';
+import type { Step, Unit, Target } from './ast.ts';
 import {
-  quantityLabel, readAs, type Timeline, type TimelineItem, type TimelineStep, type Pacing, type GroupType,
+  countName, cycleLength, itemsInRound, nameLabel, sideLabel,
+  type Timeline, type TimelineItem, type TimelineStep, type Pacing, type GroupType,
 } from './timeline.ts';
+import { alternatives, factor } from './options.ts';
 import { applyPerRound } from './units.ts';
 
 /** Where a cue sits in the nesting, outermost first. */
@@ -119,43 +121,18 @@ export interface RunOptions {
   maxCues?: number;
 }
 
-/**
- * `min 1:` / `min 2:` under an EMOM: different work on different intervals
- * (spec §5.5), so interval three of a pair is `min 1` again and not both.
- * Nothing when the block is not written that way.
- *
- * A `min 3: rest` is the whole of its interval, so it fires on the last one too.
- */
-function minuteEntries(items: TimelineItem[]) {
-  const minute = (i: TimelineItem) =>
-    i.kind === 'group' ? Number(/^min (\d+)$/.exec(i.label)?.[1] ?? 0) : 0;
-  if (!items.length || !items.every(minute)) return undefined;
-  const length = Math.max(...items.map(minute));
-  return {
-    length,
-    due: (round: number): TimelineItem[] => items
-      .filter((i) => minute(i) === ((round - 1) % length) + 1)
-      .map((i) => (i.kind !== 'group' ? i : {
-        ...i, items: i.items.map((c) => (c.kind === 'rest' ? { ...c, afterLast: true } : c)),
-      })),
-  };
-}
-
 /** A step as the thing that was done, in the round it was done in. */
 function workOf(s: TimelineStep, round = 1): string {
-  const now = s.perRound && round > 1 ? applyPerRound(s.perRound, round - 1, s.quantity, s.targets)?.quantity : undefined;
-  const quantity = now && !('value' in now && (now.value ?? 1) < 1) ? now : s.quantity;
-  const said = (movement: string, q: Unit) => {
-    const [amount, name] = [quantityLabel(q), readAs(movement, q)];
-    return (q.kind === 'threshold' ? [name, amount] : [amount, name]).filter(Boolean).join(' ');
-  };
-  const alike = JSON.stringify(s.options?.[0]?.quantity);
-  return [said(s.movement, quantity),
-    ...(s.options ?? []).slice(1).map((o) => (JSON.stringify(o.quantity) === alike
-      ? `or ${readAs(o.movement, quantity)}` : `or ${said(o.movement, o.quantity)}`)),
-    s.laterality === 'per-side' ? `each ${s.limb ?? 'side'}` : '',
-    s.side ? `${s.side} ${s.limb ?? 'arm'}` : '',
-  ].filter(Boolean).join(' ');
+  const alts = alternatives({ ...s, node: 'step', comments: [], line: s.line ?? 0 } as Step).map((a): Step => {
+    const now = a.perRound && round > 1
+      ? applyPerRound(a.perRound, round - 1, a.quantity, a.targets)?.quantity : undefined;
+    const quantity = now && !('value' in now && (now.value ?? 1) < 1) ? now : a.quantity;
+    return { ...a, quantity, perRound: undefined };
+  });
+  if (alts.length === 1) return countName(alts[0]) + sideLabel(alts[0]);
+  const { own, shared, nameOnly } = factor(alts);
+  return alts.map((a, i) => (nameOnly[i] ? nameLabel(a) : countName(a)) + sideLabel(own[i])).join(' or ')
+    + sideLabel(shared);
 }
 
 /** Groups that run their contents more than once. */
@@ -235,16 +212,16 @@ export function run(t: Timeline, opts: RunOptions = {}): Run {
       cycles.push({ label: item.label, window: item.window, from: cues.length });
     }
     const startedAt = cues.length;
-    const turns = item.type === 'clock' ? minuteEntries(item.items) : undefined;
+    const length = cycleLength(item);
     // With no count there is one pass to show, and it is every entry once.
-    const every = turns && !bounded ? item.every && item.every * turns.length : item.every;
+    const every = length && !bounded ? item.every && item.every * length : item.every;
 
     for (let r = 1; r <= passes; r++) {
       const inner = repeats
         ? [...rounds, { label: item.label, type: item.type, round: r, of: bounded ? item.rounds : undefined, every }]
         : rounds;
       const onSpine = spine && item.items.length === 1;
-      const children = turns && bounded ? turns.due(r) : item.items;
+      const children = bounded ? itemsInRound(item, r) : item.items;
       for (const child of children) walk(child, inner, onSpine);
       // An interrupt is a periodic overlay rather than a position in the order;
       // it is emitted after the round's contents so it appears at all, and the

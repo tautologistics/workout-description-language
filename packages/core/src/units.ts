@@ -1,6 +1,6 @@
 /** Quantity, load, and target parsing (spec §3). */
 
-import type { Unit, Load, Target, Step, StepOption, PerRound } from './ast.ts';
+import type { Unit, Load, Target, Step, PerRound } from './ast.ts';
 
 /**
  * Expand `1..10..1` into every step between the given waypoints.
@@ -315,14 +315,6 @@ export function formatCount(quantity: Unit, p?: PerRound): string {
   return p?.to !== undefined && quantity.kind === 'reps'
     ? `${quantity.value}..${p.to}` : formatQuantity(quantity);
 }
-
-/**
- * Whether an alternative is measured the way the step's first one is. A change
- * written `±N each round` is the step's own and not an alternative's, so only a
- * run, which is the count itself, is compared.
- */
-export const sameCount = (opt: StepOption, s: Step): boolean =>
-  JSON.stringify(opt.quantity) === JSON.stringify(s.quantity) && opt.perRound?.to === s.perRound?.to;
 
 /** Which field a per-round change moves, from its unit. */
 export function perRoundField(p: PerRound): 'reps' | 'load' | 'distance' | 'duration' {

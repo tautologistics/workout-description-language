@@ -17,7 +17,8 @@ import type { Workout, Node, Step, Block, PerRound, Target, Score } from './ast.
 import { unreadScoreTerms } from './score-vocabulary.ts';
 import { defaultRegistry } from './registry.ts';
 import type { Registry } from './fold.ts';
-import { applyPerRound, hasPerRoundBase, perRoundField, formatPerRound, formatCount, formatQuantity } from './units.ts';
+import { applyPerRound, hasPerRoundBase, perRoundField, formatPerRound, formatCount, formatQuantity, parseTarget } from './units.ts';
+import { alternatives } from './options.ts';
 import { changesEachRound } from './timeline.ts';
 import { wdl } from './grammar/parser.ts';
 
@@ -408,8 +409,29 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
     }
   };
 
+  /**
+   * `20 KB Swing @ 24kg or DB Snatch`: a target runs on, so the second movement is
+   * in the first one's load and nobody is offered it (`nextStep` in the grammar).
+   * Only where the front is a load and the back is no target of any kind:
+   * `@ 95lb or 65lb` and `@ RPE 8 or less` say what they mean.
+   */
+  const swallowedAlternative = (text: string): [string, string] | undefined => {
+    const m = text.match(/^(.*?)\s+or\s+([a-z].*)$/i);
+    if (!m || parseTarget(m[1]).kind === 'raw' || parseTarget(m[2]).kind !== 'raw') return undefined;
+    return [reg, opts.corpus].some((r) => r && r.resolve(m[2]).status !== 'unregistered') ? [m[1], m[2]] : undefined;
+  };
+
   const checkTargets = (targets: Target[], line: number) => {
     for (const t of targets) {
+      const text = t.kind === 'raw' || t.kind === 'pace' || t.kind === 'effort' ? t.text
+        : t.kind === 'load' && t.load.kind === 'percent' ? `${t.load.value}% ${t.load.of ?? ''}` : '';
+      const lost = swallowedAlternative(text);
+      if (lost) {
+        add({ severity: 'warning', code: 'or-in-target', line,
+              message: `\`@ ${text}\` is read as one target, so \`${lost[1]}\` is not offered as a movement. `
+                + `Give it an amount (\`@ ${lost[0]} or 10 ${lost[1]}\`), or put a target they share after the last one` });
+        continue;
+      }
       if (t.kind === 'raw' && SEX_SPLIT.test(t.text)) {
         add({ severity: 'question', code: 'ambiguous-load-split', line,
               message: `\`${t.text}\` has more than one common reading — say which`,

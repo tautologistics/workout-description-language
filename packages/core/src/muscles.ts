@@ -24,7 +24,9 @@
  */
 
 import type { Unit } from './ast.ts';
-import type { Timeline, TimelineItem, TimelineStep } from './timeline.ts';
+import {
+  cycleLength, timesRun, type Timeline, type TimelineGroup, type TimelineItem, type TimelineStep,
+} from './timeline.ts';
 import type { Registry } from './fold.ts';
 import { canonicalRegistry } from './registry.ts';
 import { stepVolume, type MovementVolume } from './volume.ts';
@@ -151,6 +153,14 @@ export interface Exposures {
 /** Groups whose contents run more than once, so their end abuts their start. */
 const REPEATING = new Set(['repeat', 'amrap', 'clock', 'attempts', 'build']);
 
+/**
+ * How many times a group comes round to its own start. For `min 1:` / `min 2:`
+ * under an EMOM that is passes through the cycle and not intervals: three minutes
+ * of three entries end where they end, and nothing follows the last.
+ */
+const passes = (g: TimelineGroup): number | undefined =>
+  g.rounds === undefined ? undefined : Math.ceil(g.rounds / (cycleLength(g) ?? 1));
+
 export function exposures(t: Timeline, opts: AttributionOptions = {}): Exposures {
   const list: Exposure[] = [];
   const unresolved = new Set<string>();
@@ -187,12 +197,13 @@ export function exposures(t: Timeline, opts: AttributionOptions = {}): Exposures
     // you are inside an unordered region, order below it is moot.
     const nowUnordered = item.freeOrder ? unordered ?? path : unordered;
     const inner = item.freeOrder ? undefined
-      : REPEATING.has(item.type) ? { path, rounds: item.rounds }
+      : REPEATING.has(item.type) ? { path, rounds: passes(item) }
       : cycle;
     const bounded = item.rounds !== undefined && !item.untilFailure
       && (item.type === 'repeat' || item.type === 'attempts' || item.type === 'clock');
     const factor = bounded ? rounds * item.rounds! : rounds;
-    item.items.forEach((c, i) => walk(c, [...path, i], inner, nowUnordered, factor));
+    item.items.forEach((c, i) =>
+      walk(c, [...path, i], inner, nowUnordered, bounded ? rounds * timesRun(item, c) : rounds));
     (item.interrupt?.items ?? []).forEach((c, i) => walk(c, [...path, -1 - i], inner, nowUnordered, factor));
   };
 
@@ -339,7 +350,7 @@ export function muscleLoad(t: Timeline, opts: AttributionOptions = {}): MuscleLo
     if (item.kind === 'rest') return;
     if (item.kind === 'step') return step(item, times);
 
-    let factor = times;
+    let repeats = false;
     switch (item.type) {
       case 'repeat':
       case 'attempts':
@@ -348,15 +359,15 @@ export function muscleLoad(t: Timeline, opts: AttributionOptions = {}): MuscleLo
         // many times. Counting the contents once keeps the balance question
         // answerable and makes the total a floor, which `unbounded` announces.
         if (item.rounds === undefined || (item.type === 'clock' && item.untilFailure)) unbounded = true;
-        else factor = times * item.rounds;
+        else repeats = true;
         break;
       case 'amrap':
       case 'build':
         unbounded = true;
         break;
     }
-    for (const c of item.items) walk(c, factor);
-    for (const c of item.interrupt?.items ?? []) walk(c, factor);
+    for (const c of item.items) walk(c, repeats ? times * timesRun(item, c) : times);
+    for (const c of item.interrupt?.items ?? []) walk(c, repeats ? times * item.rounds! : times);
   };
 
   walk(t.root, 1);

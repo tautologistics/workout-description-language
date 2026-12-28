@@ -15,7 +15,9 @@
  * are known to be accepted by the live API.
  */
 
-import type { Timeline, TimelineItem, TimelineGroup, TimelineStep } from '../timeline.ts';
+import {
+  cycleLength, itemsInRound, type Timeline, type TimelineItem, type TimelineGroup, type TimelineStep,
+} from '../timeline.ts';
 import type { ExportResult } from './zwo.ts';
 import { resolveGarminExercise } from './garmin-exercises.ts';
 
@@ -317,13 +319,24 @@ export function exportGarminConnect(t: Timeline, opts: ConnectExportOptions = {}
         warnings.push('unbounded repeat skipped — the round count is not known until execution');
         return [];
       }
-      const at = next();
-      const children = g.items.flatMap(build);
-      const group = repeatGroup(g.rounds, children);
-      group.stepOrder = at;
-      order--;
       warnings.push('a clock-driven block exports as a plain repeat — Connect has no fixed-cadence step');
-      return [group];
+      // One round of the repeat is one time through the cycle: every interval, or
+      // the whole run of `min 1:` / `min 2:` where they differ. Intervals left over
+      // when the cycle does not divide the block follow it, written out.
+      const length = cycleLength(g) ?? 1;
+      const whole = Math.floor(g.rounds / length);
+      const span = (from: number, to: number) =>
+        Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => itemsInRound(g, from + i)).flat();
+      const out: unknown[] = [];
+      if (whole > 0 && (whole > 1 || length === 1)) {
+        const at = next();
+        const group = repeatGroup(whole, span(1, length).flatMap(build));
+        group.stepOrder = at;
+        order--;
+        out.push(group);
+      } else if (whole) out.push(...span(1, length).flatMap(build));
+      out.push(...span(whole * length + 1, g.rounds).flatMap(build));
+      return out;
     }
     if (g.type === 'amrap' || g.type === 'build') {
       warnings.push(`${g.type} block exported as one open step — Connect cannot express an unbounded repeat`);

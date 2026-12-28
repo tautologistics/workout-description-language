@@ -68,7 +68,23 @@ export interface StepOption {
   quantity: Unit;
   /** Set only where this alternative's own count is a run (`4..1 Muscle-Up`). */
   perRound?: PerRound;
+  /**
+   * Everything else this alternative says, set only where it differs from the
+   * step: `20 KB Swing @ 24kg or 15 DB Snatch @ 50lb`. Absent means it is done
+   * the way the step is, which is what `A or B, unscored` means. Read through
+   * `alternatives()` in `options.ts` rather than directly.
+   */
+  parts?: StepParts;
+  /** Own-line comments and unread child lines, in a `choice:` block, where an
+   *  alternative has a line of its own. The first one's are the step's. */
+  comments?: string[];
+  strayLines?: string[];
 }
+
+/** What a step says besides which movement and how much of it. */
+export type StepParts = Partial<Pick<Step,
+  | 'rx' | 'targets' | 'measures' | 'laterality' | 'side' | 'limb' | 'tempo' | 'sets' | 'rest'
+  | 'perRound' | 'team' | 'flags' | 'notes' | 'unknown'>>;
 
 /**
  * How a step changes from one round to the next (spec §8.1).

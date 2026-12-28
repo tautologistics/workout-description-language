@@ -397,6 +397,13 @@ that was written, and a run whose length is not the number of rounds is an error
 Listed here with the other step-line decisions.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-049-a-run-on-a-step-81-burpee-is-1-each-round-with-a-stated-end)
 
+## DEC-053 — In `A or B`, what follows the last alternative is said of all of them
+Status: active, 2026-12-28.
+Unless an earlier alternative says that thing for itself. An alternative with no amount
+takes the first one's whole amount. Each line of a `choice:` block is about that line.
+`packages/core/src/options.ts` is the only place that decides it.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-053-in-a-or-b-what-follows-the-last-alternative-is-said-of-all-of-them)
+
 ## DEC-043 — GitHub is the primary repository
 Status: active. Chris's call, 2026-12-26.
 `tautologistics/workout-description-language` on GitHub is where `main` lives and

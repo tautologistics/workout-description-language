@@ -162,7 +162,7 @@ const UNREAD_TODAY: string[] = [
   '15-20 reps x1',
   'Inch Worms x5',
   'Iron Cross (each side) x8',
-  'Standard Lunges w or 10 Towel',
+  'Standard Lunges w or 3x10 (each side) Towels',
 ];
 
 const read = (line: string) => {

@@ -54,7 +54,7 @@ for time:
 | timed, but count calories | `- 1min Row, count cal` |
 | open-ended (move on when told) | `- Bike @ easy pace`. Don't write `- Bike easy`: the `easy` becomes part of the movement name. (`- Bike, note: "easy"` with no count is misread as a block header and errors.) |
 | end on heart rate / power | `- Bike until HR > 160bpm` · `rest until HR < 130bpm` |
-| pick one of | `- 30cal Bike or Row` · `- 800m Run or 25cal Bike` · or a `choice:` block |
+| pick one of | `- 30cal Bike or Row` · `- 800m Run or 25cal Bike` · or a `choice:` block. What follows the last one is about all: `- 8 Pull-Up or Ring Row, unscored`. Each may have its own load: `- 20 Kettlebell Swing @ 24kg or 15 Dumbbell Snatch @ 50lb` |
 
 ## Load, intensity and other targets (§3, §7, §8.2)
 

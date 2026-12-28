@@ -5,7 +5,8 @@ import type {
 } from './ast.ts';
 import { readLines, expandInline, type Line } from './lines.ts';
 import { wdl } from './grammar/parser.ts';
-import { blankStep, toOption } from './grammar/step-semantics.ts';
+import { blankStep } from './grammar/step-semantics.ts';
+import { alternatives, readAlternatives } from './options.ts';
 
 export interface ParseError { line: number; message: string; text: string; }
 
@@ -227,15 +228,16 @@ class Parser {
     // back to the shape it was written to avoid.
     if (/^choice:$/i.test(text)) {
       const opts = line.children
-        .map((c) => this.parseStep(c.text.replace(/^-\s*/, ''), c))
-        .filter((o) => o.movement);
+        .map((c) => this.holdStray(this.parseStep(c.text.replace(/^-\s*/, ''), c), c))
+        .filter((o) => o.movement)
+        // `- 800m Run or 25cal Bike` under it is two of the choices.
+        .flatMap((o) => (o.options ? alternatives(o) : [o]));
       if (!opts.length) {
         this.errors.push({ line: line.line, message: '`choice:` with nothing to choose between', text: line.text });
         return undefined;
       }
-      const step = opts[0];
-      step.options = opts.map((o) => toOption(o, opts[0]));
-      step.optionsForm = 'block';
+      // The comments over `choice:` are the step's; one over an alternative is its own.
+      const step = readAlternatives(opts, false);
       step.line = line.line;
       step.comments = line.comments;
       return step;

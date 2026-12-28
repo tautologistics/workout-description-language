@@ -23,7 +23,8 @@ import { pluralize } from './fold.ts';
 // The same renderers `fmt` uses. A cue and a canonical line say a target the
 // same way, and until 2026-08-18 they said it in two places that happened to
 // agree — `targetLabel` here was a verbatim copy of `formatTarget`.
-import { formatTarget, formatRx, formatPerRound, formatCount, sameCount, applyPerRound } from './units.ts';
+import { formatTarget, formatRx, formatPerRound, formatCount, applyPerRound } from './units.ts';
+import { alternatives, combine, factor } from './options.ts';
 
 /**
  * A movement reads plural when more than one of it is prescribed — `21
@@ -117,6 +118,12 @@ export interface TimelineGroup {
    * read as they would unexpanded. `ladder` is a rep scheme, one item per tier.
    */
   unrolled?: 'repeat' | 'clock' | 'ladder';
+  /**
+   * `min 2:` under a clock-driven block: which interval of the cycle this is due
+   * on, 1-based (spec §5.5). The block's `rounds` counts *intervals*, so whoever
+   * multiplies by it asks `timesRun` or `itemsInRound` and never reads it alone.
+   */
+  turn?: number;
   /** True for tally blocks: the items have no prescribed order (§2.5). */
   freeOrder?: boolean;
   /** Team size, for shared/each arithmetic. */
@@ -141,6 +148,42 @@ export interface TimelineGroup {
 }
 
 export type TimelineItem = TimelineStep | TimelineRest | TimelineGroup;
+
+// --- different work on different intervals (spec §5.5) ----------------------
+//
+// `EMOM 12min:` over `min 1:` / `min 2:` / `min 3:` is twelve intervals and four
+// times through the cycle. Every walk of a timeline has to know that, and until
+// 2026-12-28 each multiplied by `rounds` for itself and counted every entry
+// twelve times. These are the only three places the rule is written.
+
+/** How many intervals the block's cycle is, or undefined where every interval is alike. */
+export function cycleLength(g: TimelineGroup): number | undefined {
+  if (g.type !== 'clock') return undefined;
+  const turns = g.items.map((i) => (i.kind === 'group' ? i.turn ?? 0 : 0));
+  return Math.max(0, ...turns) || undefined;
+}
+
+/** What one round of a group holds. `round` is 1-based. */
+export function itemsInRound(g: TimelineGroup, round: number): TimelineItem[] {
+  const length = cycleLength(g);
+  if (!length) return g.items;
+  return g.items.filter((i) => i.kind !== 'group' || i.turn === undefined
+    || i.turn === ((round - 1) % length) + 1);
+}
+
+/** How many times one of a group's items runs, where the group states its rounds. */
+export function timesRun(g: TimelineGroup, item: TimelineItem): number {
+  const rounds = g.rounds ?? 1;
+  const length = cycleLength(g);
+  if (!length || item.kind !== 'group' || item.turn === undefined) return rounds;
+  return Math.max(0, Math.floor((rounds - item.turn) / length) + 1);
+}
+
+/** The items of one interval, marked as belonging to it: a `min 3: rest` is the
+ *  whole of its interval, so it fires in the last one too. */
+const asTurns = (items: TimelineItem[]): TimelineItem[] => items.map((i) => (
+  i.kind !== 'group' || i.turn === undefined ? i
+    : { ...i, items: i.items.map((c) => (c.kind === 'rest' ? { ...c, afterLast: true } : c)) }));
 
 export interface Timeline {
   root: TimelineGroup;
@@ -217,7 +260,60 @@ interface Ctx {
 
 /** A step whose count, load, distance or time differs from one round to the next. */
 export const changesEachRound = (n: Node): boolean =>
-  n.node === 'step' && (!!n.perRound || !!n.options?.some((o) => o.perRound));
+  n.node === 'step' && (!!n.perRound || !!n.options?.some((o) => o.perRound || o.parts?.perRound));
+
+/** This step in the round it is being compiled for: its count, its targets with the
+ *  header's under them, and whatever change is still to be said. */
+function atRound(s: Step, ctx: Ctx): Step {
+  // `+N` / `-N each round`, resolved when the round is known. A load change
+  // acts on the merged targets (the step's own, else an inherited header's), so
+  // `5 sets @ 135lb:` over `5 Back Squat, +10lb each round` climbs too. Where the
+  // step has nothing of the kind to change it stays unresolved, rule in label.
+  const targets = mergeTargets(s.targets, ctx.inherited);
+  const r = s.perRound && ctx.round !== undefined
+    ? applyPerRound(s.perRound, ctx.round - 1, s.quantity, targets) : undefined;
+  return r ? { ...s, ...r, perRound: undefined } : { ...s, targets };
+}
+
+/** The movement, reading plural by its own count; a run nothing resolved, by its larger end. */
+export const nameLabel = (s: Step): string => readAs(s.movement, s.perRound?.to !== undefined && s.quantity.kind === 'reps'
+  ? { kind: 'reps', value: Math.max(s.quantity.value, s.perRound.to) } : s.quantity);
+
+/** `21 Thrusters`, or `1..8 Burpees` for a run nothing resolved, as the author wrote it. */
+export function countName(s: Step): string {
+  const q = s.perRound?.to !== undefined ? formatCount(s.quantity, s.perRound) : quantityLabel(s.quantity);
+  // A threshold reads as a condition on the movement, so it trails it.
+  return (s.quantity.kind === 'threshold' ? [nameLabel(s), q] : [q, nameLabel(s)]).filter(Boolean).join(' ');
+}
+
+/** Which side the count is on: ` each arm`, ` left arm`. */
+export const sideLabel = (s: Step): string => (s.laterality === 'per-side' ? ` each ${s.limb ?? 'side'}` : '')
+  + (s.side ? ` ${s.side} ${s.limb ?? 'arm'}` : '');
+
+/** What a cue says after the movement, in the order `fmt` writes it. */
+function partsLabel(s: Step): string {
+  let label = sideLabel(s);
+  // An rx split that nobody has resolved reads as what was written — both
+  // magnitudes, labelled, in the position `fmt` puts them. `resolve()` in
+  // `variants.ts` replaces it with one division's load and leaves nothing here
+  // to render; **with no division chosen the step still has to say a weight**,
+  // and that is the state both apps are permanently in. Until 2026-08-18 this
+  // line did not exist and an rx step reached the board with no load at all.
+  if (s.rx) label += ` (${formatRx(s.rx)})`;
+  for (const t of s.targets) label += ` @ ${formatTarget(t)}`;
+  // A team qualifier trails the target, exactly where `format` writes it (§5.11),
+  // because it qualifies the whole prescription. Spec §5.11 requires it stated
+  // *always* — "40 Burpees" in a team context is what a reader guesses wrong
+  // about — and the board's cue label is the one place a reader sees it, so
+  // dropping it here (as this did until 2026-08-28) defeated the rule. The bare
+  // `each` team word never collides with per-side `each <limb>` laterality: the
+  // grammar consumes `each arm` as the `-- limb` production before `-- team` can
+  // see it, so `s.team` is only ever set by an explicit second word. Written
+  // together (`each arm each`) both render, matching `format` line for line.
+  if (s.team) label += ` ${s.team}`;
+  if (s.perRound && s.perRound.to === undefined) label += `, ${formatPerRound(s.perRound)}`;
+  return label;
+}
 
 function compileStep(s: Step, ctx: Ctx, enclosing: { clock?: boolean; capped?: boolean }): TimelineStep {
   let quantity = s.quantity;
@@ -232,68 +328,27 @@ function compileStep(s: Step, ctx: Ctx, enclosing: { clock?: boolean; capped?: b
       : ctx.schemeReps;
     quantity = schemeQuantity(value, ctx.schemeUnit);
   }
-  // `+N` / `-N each round`, resolved when the round is known. A load change
-  // acts on the merged targets (the step's own, else an inherited header's), so
-  // `5 sets @ 135lb:` over `5 Back Squat, +10lb each round` climbs too. Where the
-  // step has nothing of the kind to change it stays unresolved, rule in label.
-  let resolved = false;
-  let targets = mergeTargets(s.targets, ctx.inherited);
-  if (s.perRound && ctx.round !== undefined) {
-    const r = applyPerRound(s.perRound, ctx.round - 1, quantity, targets);
-    if (r) { quantity = r.quantity; targets = r.targets; resolved = true; }
-  }
-  // An alternative measured as the step is takes this round's measure with it, and
-  // one whose own count is a run steps by its own.
-  const options = s.options?.map((o): StepOption => {
-    if (resolved && sameCount(o, s)) return { movement: o.movement, quantity };
-    if (!o.perRound || ctx.round === undefined) return o;
-    const r = applyPerRound(o.perRound, ctx.round - 1, o.quantity, []);
-    return r ? { movement: o.movement, quantity: r.quantity } : o;
-  });
+  // Each alternative takes the round and the header's targets as the step does, and
+  // steps by its own change where it has one.
+  const alts = alternatives(s)
+    .map((a) => atRound(a.quantity.kind === 'open' ? { ...a, quantity } : a, ctx));
+  const { targets, perRound: pending } = alts[0];
+  quantity = alts[0].quantity;
 
   // Pacing and duration follow the resolved quantity: `1..5..1 min:` makes an
   // otherwise open step a timed one, and the scheme is only known here.
   const pacing = pacingFor(quantity, enclosing);
   const seconds = quantity.kind === 'duration' ? quantity.seconds : undefined;
 
-  // A threshold reads as a condition on the movement, so it trails it.
-  const trailing = quantity.kind === 'threshold';
-  // A run nothing resolved is shown as the author wrote it, `1..8 Burpees`.
-  const countLabel = (u: Unit, p?: PerRound) => (p?.to !== undefined ? formatCount(u, p) : quantityLabel(u));
-  const nameFor = (m: string, u: Unit, p?: PerRound) =>
-    readAs(m, p?.to !== undefined && u.kind === 'reps' ? { kind: 'reps', value: Math.max(u.value, p.to) } : u);
-  const pending = resolved ? undefined : s.perRound;
-  const q = countLabel(quantity, pending);
-  const name = nameFor(s.movement, quantity, pending);
-  let label = (trailing ? [name, q] : [q, name]).filter(Boolean).join(' ');
   // The alternatives belong on the board: the choice is the athlete's, and a
-  // cue naming only the first is a cue that has quietly made it for them.
-  (options ?? []).forEach((opt, i) => {
-    if (i === 0) return;
-    label += ` or ${sameCount(s.options![i], s) ? nameFor(opt.movement, quantity, pending)
-      : [countLabel(opt.quantity, opt.perRound), nameFor(opt.movement, opt.quantity, opt.perRound)].filter(Boolean).join(' ')}`;
-  });
-  if (s.laterality === 'per-side') label += ` each ${s.limb ?? 'side'}`;
-  if (s.side) label += ` ${s.side} ${s.limb ?? 'arm'}`;
-  // An rx split that nobody has resolved reads as what was written — both
-  // magnitudes, labelled, in the position `fmt` puts them. `resolve()` in
-  // `variants.ts` replaces it with one division's load and leaves nothing here
-  // to render; **with no division chosen the step still has to say a weight**,
-  // and that is the state both apps are permanently in. Until 2026-08-18 this
-  // line did not exist and an rx step reached the board with no load at all.
-  if (s.rx) label += ` (${formatRx(s.rx)})`;
-  for (const t of targets) label += ` @ ${formatTarget(t)}`;
-  // A team qualifier trails the target, exactly where `format` writes it (§5.11),
-  // because it qualifies the whole prescription. Spec §5.11 requires it stated
-  // *always* — "40 Burpees" in a team context is what a reader guesses wrong
-  // about — and the board's cue label is the one place a reader sees it, so
-  // dropping it here (as this did until 2026-08-28) defeated the rule. The bare
-  // `each` team word never collides with per-side `each <limb>` laterality: the
-  // grammar consumes `each arm` as the `-- limb` production before `-- team` can
-  // see it, so `s.team` is only ever set by an explicit second word. Written
-  // together (`each arm each`) both render, matching `format` line for line.
-  if (s.team) label += ` ${s.team}`;
-  if (pending && pending.to === undefined) label += `, ${formatPerRound(pending)}`;
+  // cue naming only the first is a cue that has quietly made it for them. What is
+  // one's own stands beside it and what they share stands last, as `fmt` has it.
+  const { own, shared, nameOnly } = factor(alts);
+  const label = alts.length === 1 ? countName(alts[0]) + partsLabel(alts[0])
+    : alts.map((a, i) => {
+      const sets = own[i].sets ? `${own[i].sets}x` : '';
+      return (nameOnly[i] ? nameLabel(a) : sets + countName(a)) + partsLabel(own[i]);
+    }).join(' or ') + partsLabel(shared);
 
   return {
     kind: 'step',
@@ -312,7 +367,7 @@ function compileStep(s: Step, ctx: Ctx, enclosing: { clock?: boolean; capped?: b
     perRound: pending,
     flags: s.flags,
     notes: s.notes,
-    options,
+    options: alts.length > 1 ? combine(alts, s.optionsForm).options : undefined,
     label,
     line: s.line,
   };
@@ -501,6 +556,12 @@ function compileBlock(b: Block, parent: Ctx, enclosing: { clock?: boolean; cappe
             items: compileNodes(children, { ...ctx, round: r }, here),
           });
         }
+        // Each of these is one interval, so it holds what is due in that one.
+        group.items.forEach((one, i) => {
+          if (one.kind !== 'group') return;
+          one.items = itemsInRound({ ...one, items: asTurns(one.items) }, i + 1)
+            .map((c) => (c.kind === 'group' ? { ...c, turn: undefined } : c));
+        });
         return group;
       }
       break;
@@ -561,6 +622,7 @@ function compileBlock(b: Block, parent: Ctx, enclosing: { clock?: boolean; cappe
     case 'cycleEntry':
       group.type = 'sequence';
       group.label = `min ${b.count}`;
+      group.turn = b.count;
       break;
     case 'section':
       group.type = 'sequence';
@@ -572,6 +634,7 @@ function compileBlock(b: Block, parent: Ctx, enclosing: { clock?: boolean; cappe
   }
 
   group.items = compileNodes(children, ctx, here);
+  if (b.type === 'clock') group.items = asTurns(group.items);
   return group;
 }
 
