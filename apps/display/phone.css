@@ -16,7 +16,9 @@ body { font-size: 1.0625rem; line-height: 1.4; -webkit-tap-highlight-color: tran
 button { min-height: 2.75rem; border-color: var(--edge); font-size: 1rem; touch-action: manipulation; }
 :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
-footer { display: none; }
+/* Only once `phone.js` runs: a browser that still holds the script from before a
+   publish has this sheet and no buttons of its own. */
+body[data-phase] footer { display: none; }
 main { position: relative; }
 
 .big {
@@ -63,7 +65,7 @@ main { position: relative; }
 body[data-phase=ready] :is(header, #marks, #glance, #pad-work),
 body[data-phase=work] :is(.meta, #ready-links, #pad-ready),
 body[data-phase=done] :is(.meta, #ready-links, #pad-ready, #marks, #board),
-body:not([data-phase]) :is(header, #marks, #glance, #ready-links, #pad),
+body:not([data-phase]) :is(#marks, #glance, #ready-links, #pad),
 body.recording :is(header, .meta, #marks, #glance, #ready-links, #pad) { display: none; }
 
 .meta { display: block; padding: 1rem 1.25rem .4rem; border: 0; background: none; font-size: 1rem; }
