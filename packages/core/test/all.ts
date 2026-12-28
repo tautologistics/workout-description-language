@@ -43,6 +43,7 @@ import './generate.test.ts';
 import './program.test.ts';
 import './result.test.ts';
 import './set-fragments.test.ts';
+import './edit-history.test.ts';
 // Awaited, so it runs after the imports: it stands in for the browser's globals.
 await import('./listing.test.ts');
 await import('./library-load.test.ts');

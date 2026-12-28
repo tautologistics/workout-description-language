@@ -51,6 +51,7 @@ import { LIBRARIES } from '../shared/libraries.js';
 import * as sets from '../shared/sets.js';
 import * as fragments from '../shared/set-fragments.js';
 import * as goalsStore from '../shared/goals-store.js';
+import { editHistory, changedAt, draftStore } from '../shared/edit-history.js';
 
 const GRAMMAR = '../../spec/grammar-0.1.ohm';
 const REGISTRY = '../../registry/movements.json';
@@ -78,21 +79,65 @@ const START = `# New workout
   - 15 Air Squat
 `;
 
-/** The document, as lines. Everything else is derived. */
-let lines = START.replace(/\n$/, '').split('\n');
+const toLines = (source) => (source || '').replace(/\n$/, '').split('\n');
 
-// A buffer stashed just before a sign-in redirect (see `startSignIn`) — the
-// page navigates to Google and back, so the in-memory document would otherwise
-// be lost. Restored once, here, before the first render; the key is written
-// nowhere else, so a normal reload never triggers this.
-try {
-  const draft = localStorage.getItem('wdl.pb-draft');
-  if (draft != null) {
-    localStorage.removeItem('wdl.pb-draft');
-    lines = draft.replace(/\n$/, '').split('\n');
-    if (!lines.length) lines = [''];
-  }
-} catch { /* private mode */ }
+/** The document, as lines. Everything else is derived. */
+let lines = toLines(START);
+
+/**
+ * Every step that got the document here, and the draft of it kept on this
+ * device (DEC-055). Every edit goes through `change`, and every document that is
+ * opened through `openDocument`, or it can't be undone and isn't kept.
+ */
+const history = editHistory(START);
+const drafts = draftStore({ tab: () => sessionStorage, device: () => localStorage, owner: () => currentUser()?.id });
+
+/** The workout this page's address names, if it does. */
+const wParam = new URLSearchParams(location.search).get('w');
+
+// Back to where this tab was before a reload or a sign-in, or else to the last
+// thing a closed tab left unsaved. An address that names a workout opens that.
+const kept = drafts.reopen();
+const sameTab = !!kept && history.restore(kept.history);
+const pickedUp = !sameTab && !wParam && history.restore(drafts.pickUp());
+if (sameTab || pickedUp) lines = toLines(history.text);
+
+let keeping = null;
+const keepDraft = () => { clearTimeout(keeping); keeping = null; drafts.keep(history, wParam); };
+// A phone may drop a page it has put away without another word to it.
+addEventListener('pagehide', keepDraft);
+document.addEventListener('visibilitychange', () => { if (document.hidden) keepDraft(); });
+
+function showSteps() {
+  el('undo').disabled = !history.canUndo;
+  el('redo').disabled = !history.canRedo;
+}
+showSteps();
+
+function stepsChanged() {
+  showSteps();
+  clearTimeout(keeping);
+  keeping = setTimeout(keepDraft, 250);
+}
+
+/** The document after an edit. `typing` names the place being typed in, if any. */
+function change(next, typing) {
+  lines = next;
+  history.edit(text(), typing);
+  stepsChanged();
+}
+
+/** Open another document in place of this one. `about` is `edit-history.js`'s. */
+function openDocument(source, about) {
+  const unsaved = history.dirty;
+  lines = toLines(source);
+  history.replace(text(), about);
+  focused = null;
+  stepsChanged();
+  render();
+  notice(unsaved ? 'Your unsaved changes are one Undo away.' : '', { undo: unsaved });
+}
+
 /** Which line the caret was on, so a redraw does not steal focus back to the top. */
 let focused = null;
 /** The curated registry, for per-row movement suggestions. Empty until it loads. */
@@ -141,14 +186,72 @@ const previousSibling = (line) => {
   return prev?.line;
 };
 
-const apply = (next, focus) => { lines = next; render(focus); };
+const apply = (next, focus) => { change(next); render(focus); };
 
 const move = (line, dir) => apply(moveLines(lines, line, dir), line);
 const moveTo = (line, target, where) => apply(moveToLine(lines, line, target, where), target);
 const shift = (line, by) => apply(shiftLines(lines, line, by), line);
-const remove = (line) => apply(removeLines(lines, line), Math.min(line, lines.length));
+function remove(line) {
+  const next = removeLines(lines, line);
+  const gone = lines.filter((l) => l.trim()).length - next.filter((l) => l.trim()).length;
+  apply(next, Math.min(line, lines.length));
+  notice(gone > 1 ? `Deleted ${gone} lines.` : 'Deleted a line.', { undo: true });
+}
 const duplicate = (line) => apply(duplicateLines(lines, line), line);
 const insert = (after, content) => apply(insertAfter(lines, after ?? undefined, content), (after ?? lines.length) + 1);
+
+// --- undo --------------------------------------------------------------------
+
+function step(moved) {
+  if (!moved) return;
+  const { from, to } = moved;
+  const { line, end } = changedAt(from.text, to.text);
+  const typing = document.activeElement === el('text');
+  lines = toLines(to.text);
+  stepsChanged();
+  notice('');
+  render(from.doc === to.doc ? line : null);
+  renderMinePanel();
+  if (typing) el('text').setSelectionRange(end, end);
+}
+const undo = () => step(history.undo());
+const redo = () => step(history.redo());
+el('undo').onclick = undo;
+el('redo').onclick = redo;
+
+/**
+ * Whether undo means the workout here. A search box, the goal rules and the
+ * dialogs keep the browser's own. The workout's fields can't: they are redrawn
+ * as you edit, and the browser forgets what it knew of a field that is replaced.
+ */
+const undoesHere = (target) => !document.querySelector('dialog[open]')
+  && (!target.closest?.('input, textarea, select') || !!target.closest('.doc-col'));
+
+addEventListener('keydown', (e) => {
+  if (!(e.metaKey || e.ctrlKey) || e.altKey || e.isComposing || !undoesHere(e.target)) return;
+  const key = e.key.toLowerCase();
+  const back = key === 'z' && !e.shiftKey;
+  if (!back && key !== 'z' && !(key === 'y' && !e.shiftKey)) return;
+  e.preventDefault();
+  if (back) undo(); else redo();
+});
+// The same from the browser's Edit menu, or a phone's keyboard.
+addEventListener('beforeinput', (e) => {
+  if (!/^history(Undo|Redo)$/.test(e.inputType) || !undoesHere(e.target)) return;
+  e.preventDefault();
+  if (e.inputType === 'historyUndo') undo(); else redo();
+});
+
+/** One line at the foot of the page that goes away by itself. */
+let noticeTimer = null;
+function notice(message, { undo: offer = false } = {}) {
+  clearTimeout(noticeTimer);
+  el('notice-text').textContent = message;
+  el('notice-undo').hidden = !offer;
+  el('notice').hidden = !message;
+  if (message) noticeTimer = setTimeout(() => { el('notice').hidden = true; }, 8000);
+}
+el('notice-undo').onclick = undo;
 
 // --- rendering ---------------------------------------------------------------
 
@@ -199,6 +302,16 @@ function paintTextHl() {
   }).join('\n');
   el('text-hl').scrollTop = ta.scrollTop;
   el('text-hl').scrollLeft = ta.scrollLeft;
+}
+
+/** An edit made in an outline row: redraw everything but the row being typed in. */
+function retype(next, typing) {
+  change(next, typing);
+  paintText();
+  renderReading();
+  renderReadsAs();
+  renderFindings();
+  renderBody();
 }
 
 /** Set the textarea value from `lines` and repaint the layer with it — the two
@@ -532,12 +645,7 @@ function renderOutline() {
     input.value = lines[k - 1].trim();
     input.dataset.line = String(k);
     input.addEventListener('input', () => {
-      lines = replaceLogical(lines, k, input.value);
-      paintText();
-      renderReading();
-      renderReadsAs();
-      renderFindings();
-      renderBody();
+      retype(replaceLogical(lines, k, input.value), `row ${k}`);
     });
     input.addEventListener('change', () => render(k));
     input.addEventListener('focus', () => { focused = k; });
@@ -652,12 +760,7 @@ function renderOutline() {
           : '';
         input.value = value.slice(0, prefixLen) + m.title + rest;
         closeSuggestions();
-        lines = replaceLogical(lines, n.line, input.value);
-        paintText();
-        renderReading();
-        renderReadsAs();
-        renderFindings();
-        renderBody();
+        retype(replaceLogical(lines, n.line, input.value));
         const at = prefixLen + m.title.length;
         input.focus();
         input.setSelectionRange(at, at);
@@ -678,12 +781,7 @@ function renderOutline() {
       const pickDirectiveKey = ({ fill }) => {
         input.value = fill;
         closeSuggestions();
-        lines = replaceLogical(lines, n.line, input.value);
-        paintText();
-        renderReading();
-        renderReadsAs();
-        renderFindings();
-        renderBody();
+        retype(replaceLogical(lines, n.line, input.value));
         input.focus();
         input.setSelectionRange(fill.length, fill.length);
       };
@@ -733,12 +831,7 @@ function renderOutline() {
         clearModHint();
         // The indent is structure, and the outline is not where you change it —
         // that is what indent and outdent are for. `replaceLogical` keeps it.
-        lines = replaceLogical(lines, n.line, input.value);
-        paintText();
-        renderReading();
-        renderReadsAs();
-        renderFindings();
-        renderBody();
+        retype(replaceLogical(lines, n.line, input.value), `row ${n.line}`);
         openSuggestions();
       });
       input.addEventListener('change', () => render(n.line));
@@ -842,12 +935,7 @@ function renderOutline() {
         }
         input.value = next;
         closeModifiers();
-        lines = replaceLogical(lines, n.line, next);
-        paintText();
-        renderReading();
-        renderReadsAs();
-        renderFindings();
-        renderBody();
+        retype(replaceLogical(lines, n.line, next));
         input.focus();
         input.setSelectionRange(caretAt, caretAt);
         // The seeded `@ Nx` says how many implements, not a rep count — spell
@@ -980,12 +1068,7 @@ function renderOutline() {
         const next = newHead + tail;
         input.value = next;
         closeBlockPanel();
-        lines = replaceLogical(lines, n.line, next);
-        paintText();
-        renderReading();
-        renderReadsAs();
-        renderFindings();
-        renderBody();
+        retype(replaceLogical(lines, n.line, next));
         input.focus();
         input.setSelectionRange(caretAt, caretAt);
       };
@@ -1736,8 +1819,7 @@ function pickFromPalette(m) {
   const replace = paletteReplaceLine;
   closePalette();
   if (replace != null && lines[replace - 1] !== undefined && !lines[replace - 1].trim()) {
-    lines = replaceLogical(lines, replace, lineFor(m));
-    render(replace);
+    apply(replaceLogical(lines, replace, lineFor(m)), replace);
   } else {
     insert(focused, lineFor(m));
   }
@@ -2139,7 +2221,7 @@ el('movement-new').onclick = () => {
 // --- wiring ------------------------------------------------------------------
 
 el('text').addEventListener('input', () => {
-  lines = el('text').value.replace(/\n$/, '').split('\n');
+  change(toLines(el('text').value), 'text');
   focused = null;
   paintTextHl();
   renderOutline();
@@ -2234,8 +2316,7 @@ el('text').addEventListener('keydown', (e) => {
 // builder earns a reputation for fighting you.
 el('canon').onclick = () => {
   const { workout } = parse(text());
-  lines = format(workout).replace(/\n$/, '').split('\n');
-  render();
+  apply(toLines(format(workout)));
 };
 
 el('download').onclick = () => {
@@ -2249,13 +2330,15 @@ el('download').onclick = () => {
   URL.revokeObjectURL(url);
 };
 
+el('new').onclick = () => { openDocument(START); renderMinePanel(); };
+
 el('open').onclick = () => el('file').click();
 el('file').addEventListener('change', async () => {
   const file = el('file').files?.[0];
+  el('file').value = '';   // or opening the same file again says nothing changed
   if (!file) return;
-  lines = (await file.text()).replace(/\n$/, '').split('\n');
-  detachServerWorkout();
-  render();
+  openDocument(await file.text());
+  renderMinePanel();
 });
 
 for (const b of document.querySelectorAll('[data-add]')) {
@@ -2271,9 +2354,8 @@ addEventListener('drop', async (e) => {
   e.preventDefault();
   const file = e.dataTransfer?.files?.[0];
   if (!file) return;
-  lines = (await file.text()).replace(/\n$/, '').split('\n');
-  detachServerWorkout();
-  render();
+  openDocument(await file.text());
+  renderMinePanel();
 });
 
 
@@ -3468,15 +3550,21 @@ el('goal-drop').onclick = async () => {
 // workout is just its `.wdl` text in a column.
 
 /**
- * The server workout the buffer is currently attached to, or `null` for a
- * local/new buffer. Set by opening one from the list or by the first Save;
- * cleared by Open… a local file, a file drop, or Sign out. Editing the buffer
+ * The saved workout this document is attached to, or `null`: what Save updates.
+ * Set by opening one from the list or by the first Save, and kept with the
+ * document, so undoing back to a workout brings back where it is saved. Editing
  * keeps the attachment, so Save updates the same record rather than forking.
  *
- * `org` is set (the `LIBRARIES` entry) when an admin has an organization's
- * workout open, which is the one time there are two places to save to (DEC-048).
+ * It holds only for the account that opened it, which is why signing out does
+ * not have to clear anything. `org` is set (the `LIBRARIES` entry) when an admin
+ * has an organization's workout open, which is the one time there are two places
+ * to save to (DEC-048).
  */
-let openWorkout = null;
+function opened() {
+  const { open } = history.doc;
+  const user = currentUser();
+  return open && user && open.by === user.id && (!open.org || user.admin) ? open : null;
+}
 /** The signed-in user's workouts, newest edit first. Refreshed after each write. */
 let mineList = [];
 /** A one-line status shown in the panel — the outcome of the last action. */
@@ -3550,37 +3638,37 @@ async function runMineSearch(term) {
 /**
  * Load a fetched workout row into the editor, making the one attach-vs-detach
  * call the builder makes everywhere: a row the signed-in user owns **attaches**
- * (`openWorkout` set, Save updates it), and so does an organization's for an
+ * (`opened()`, Save updates it), and so does an organization's for an
  * admin, who picks at each save between it and a copy (DEC-048); anyone else's —
  * or any row while signed out — opens as a **detached editable copy**
- * (`openWorkout = null`, so the first Save creates a fresh row re-namespaced to the user's handle by
+ * (nothing `opened()`, so the first Save creates a fresh row re-namespaced to the user's handle by
  * `pocketbase.js`, the DEC-021 copy flow, no fork concept). Shared by the
  * *Workouts* panel's search hits (`openFoundWorkout`) and the board's Edit
  * round-trip (`?w=` on load, in the bootstrap).
  */
 function openRecord(rec, mine) {
-  lines = (rec.source || '').replace(/\n$/, '').split('\n');
-  if (!lines.length) lines = [''];
   const org = currentUser()?.admin ? LIBRARIES.find((l) => l.id === rec.owner) : undefined;
-  if (mine || org) attachTo(rec, org);
-  else openWorkout = null;
-  focused = null;
-  mineNote = openWorkout
+  openDocument(rec.source, { row: rec.id, server: rec.source, open: mine || org ? attachment(rec, org) : null });
+  mineNote = opened()
     ? ''
     : `Opened ${rec.wdlId || rec.title || 'workout'} — a read-only copy; Save makes it yours.`;
   el('mine').open = false;
-  render();
   renderMinePanel();
 }
 
+const attachment = (rec, org) =>
+  ({ id: rec.id, title: rec.title, visibility: rec.visibility, wdlId: rec.wdlId, org, by: currentUser()?.id });
+
 /**
- * Attach the buffer to a row just fetched or saved. The search results may hold
- * that row from before a save, and reopening it there must not bring back the
+ * A document was saved as `rec`. It may not be the one on screen any more, and
+ * the text may have moved on while the save was on its way. The search results
+ * may hold that row from before, and reopening it there must not bring back the
  * old text, so they get the new one too.
  */
-function attachTo(rec, org) {
-  openWorkout = { id: rec.id, title: rec.title, visibility: rec.visibility, wdlId: rec.wdlId, org };
+function savedAs(doc, source, rec, org) {
+  Object.assign(doc, { open: attachment(rec, org), row: rec.id, saved: source, server: rec.source });
   for (const hit of mineSearchResults ?? []) if (hit.rec.id === rec.id) hit.rec = rec;
+  stepsChanged();
 }
 
 /**
@@ -3618,7 +3706,7 @@ function renderHitList(hits, emptyMessage) {
   for (const hit of hits) {
     const row = document.createElement('div');
     row.className = 'mine-row';
-    if (openWorkout?.id === hit.rec.id) row.classList.add('current');
+    if (opened()?.id === hit.rec.id) row.classList.add('current');
 
     const open = document.createElement('button');
     open.type = 'button';
@@ -3681,8 +3769,6 @@ function renderLibrariesRow() {
   }
   return row;
 }
-
-const detachServerWorkout = () => { openWorkout = null; renderMinePanel(); };
 
 /** The `#` title the parser reads off the current buffer, if any. */
 const currentTitle = () => parse(text()).workout.title ?? '';
@@ -3748,11 +3834,9 @@ window.addEventListener('wdl-auth-change', () => { renderIdentity(); renderMineP
 
 async function startSignIn() {
   try {
-    // The redirect leaves and re-enters the page; keep the buffer across it.
-    localStorage.setItem('wdl.pb-draft', text());
+    keepDraft();   // the redirect leaves the page and comes back to it
     await beginGoogleSignIn(location.href);
   } catch (e) {
-    localStorage.removeItem('wdl.pb-draft');
     flashMine(`Sign-in could not start: ${e.message}`);
     alert(`Sign-in could not start: ${e.message}`);
   }
@@ -3789,8 +3873,8 @@ function renderIdentity() {
   const out = document.createElement('button');
   out.textContent = 'Sign out';
   out.onclick = () => {
+    keepDraft();   // while it is known whose it is
     signOut();
-    openWorkout = null;
     mineList = [];
     mineNote = '';
     mineSearchResults = null;
@@ -3940,9 +4024,10 @@ function renderMinePanel() {
 
   const actions = document.createElement('div');
   actions.className = 'menu-row';
-  const org = openWorkout?.org;
+  const open = opened();
+  const org = open?.org;
   const save = document.createElement('button');
-  save.textContent = org ? `Save to ${org.label}` : openWorkout ? 'Save' : 'Save to my workouts';
+  save.textContent = org ? `Save to ${org.label}` : open ? 'Save' : 'Save to my workouts';
   save.onclick = () => saveWorkout();
   actions.append(save);
   if (org) {
@@ -3950,7 +4035,7 @@ function renderMinePanel() {
     mine.textContent = 'Save to my workouts';
     mine.onclick = () => saveWorkout(null);
     actions.append(mine);
-  } else if (openWorkout) {
+  } else if (open) {
     const copy = document.createElement('button');
     copy.textContent = 'Save as copy';
     copy.onclick = saveAsCopy;
@@ -3971,7 +4056,7 @@ function renderMinePanel() {
   panel.append(renderLibrariesRow());
 
   if (mineNote) panel.append(hintP(mineNote));
-  if (openWorkout) panel.append(renderShareRow());
+  if (open) panel.append(renderShareRow(open));
 
   if (mineSearchResults !== null) {
     panel.append(renderSearchResults());
@@ -3988,7 +4073,7 @@ function renderMinePanel() {
   panel.append(list);
 }
 
-function renderShareRow() {
+function renderShareRow(open) {
   const row = document.createElement('div');
   row.className = 'menu-row share-row';
 
@@ -4003,12 +4088,12 @@ function renderShareRow() {
     o.textContent = v;
     sel.append(o);
   }
-  sel.value = openWorkout.visibility || 'private';
+  sel.value = open.visibility || 'private';
   sel.onchange = async () => {
     const want = sel.value;
     try {
-      const rec = await pbUpdate(openWorkout.id, { visibility: want });
-      openWorkout.visibility = rec.visibility;
+      const rec = await pbUpdate(open.id, { visibility: want });
+      open.visibility = rec.visibility;
       await refreshMineList();
       flashMine(want === 'private'
         ? 'Now private — the link resolves only for you.'
@@ -4016,7 +4101,7 @@ function renderShareRow() {
           ? 'Now unlisted — anyone with the link can open it.'
           : 'Now public.');
     } catch (e) {
-      sel.value = openWorkout.visibility || 'private';
+      sel.value = open.visibility || 'private';
       flashMine(`Could not change sharing: ${e.message}`);
     }
   };
@@ -4024,7 +4109,7 @@ function renderShareRow() {
   const copy = document.createElement('button');
   copy.textContent = 'Copy link';
   copy.onclick = async () => {
-    const url = shareUrl(openWorkout.id);
+    const url = shareUrl(open.id);
     try {
       await navigator.clipboard.writeText(url);
       flashMine('Link copied to the clipboard.');
@@ -4034,7 +4119,7 @@ function renderShareRow() {
   };
 
   // An admin's edit can't change who sees an organization's workout (DEC-048).
-  if (openWorkout.org) row.append(copy);
+  if (open.org) row.append(copy);
   else row.append(label, sel, copy);
   return row;
 }
@@ -4042,7 +4127,7 @@ function renderShareRow() {
 function renderMineRow(w) {
   const row = document.createElement('div');
   row.className = 'mine-row';
-  if (openWorkout?.id === w.id) row.classList.add('current');
+  if (opened()?.id === w.id) row.classList.add('current');
 
   const open = document.createElement('button');
   open.type = 'button';
@@ -4065,15 +4150,17 @@ function renderMineRow(w) {
  * `null`. They differ only while an admin has an organization's workout open,
  * and then the outcome names the ID it was saved under.
  */
-async function saveWorkout(into = openWorkout) {
+async function saveWorkout(into = opened()) {
   if (!requireAccount('Saving a workout')) return;
-  const title = currentTitle() || openWorkout?.title || 'Untitled workout';
-  const { org, wdlId } = openWorkout ?? {};
+  const { doc } = history;
+  const source = text();
+  const title = currentTitle() || opened()?.title || 'Untitled workout';
+  const { org, wdlId } = opened() ?? {};
   try {
     const rec = into
-      ? await pbUpdate(into.id, { source: text(), title }, into.org)
-      : await pbCreate({ title, source: text() });
-    attachTo(rec, into?.org);
+      ? await pbUpdate(into.id, { source, title }, into.org)
+      : await pbCreate({ title, source });
+    savedAs(doc, source, rec, into?.org);
     await refreshMineList();
     if (!org) flashMine('Saved.');
     else if (!into) flashMine(`Saved to your workouts as ${rec.wdlId}. ${org.label}'s is unchanged.`);
@@ -4087,10 +4174,12 @@ async function saveWorkout(into = openWorkout) {
 
 async function saveAsCopy() {
   if (!requireAccount('Saving a workout')) return;
-  const base = currentTitle() || openWorkout?.title || 'Untitled workout';
+  const { doc } = history;
+  const source = text();
+  const base = currentTitle() || opened()?.title || 'Untitled workout';
   try {
-    const rec = await pbCreate({ title: `${base} (copy)`, source: text() });
-    attachTo(rec);
+    const rec = await pbCreate({ title: `${base} (copy)`, source });
+    savedAs(doc, source, rec);
     await refreshMineList();
     flashMine('Saved as a new copy.');
   } catch (e) {
@@ -4101,15 +4190,7 @@ async function saveAsCopy() {
 
 async function openMine(w) {
   try {
-    const rec = await pbGetById(w.id);
-    lines = (rec.source || '').replace(/\n$/, '').split('\n');
-    if (!lines.length) lines = [''];
-    attachTo(rec);
-    mineNote = '';
-    focused = null;
-    el('mine').open = false;
-    render();
-    renderMinePanel();
+    openRecord(await pbGetById(w.id), true);
   } catch (e) {
     flashMine(`Could not open “${w.title || 'Untitled workout'}”: ${e.message}`);
   }
@@ -4120,7 +4201,8 @@ async function renameMine(w) {
   if (!next || next === w.title) return;
   try {
     const rec = await pbUpdate(w.id, { title: next });
-    if (openWorkout?.id === w.id) openWorkout.title = rec.title;
+    const open = opened();
+    if (open?.id === w.id) { open.title = rec.title; stepsChanged(); }
     await refreshMineList();
     flashMine('Renamed.');
   } catch (e) {
@@ -4132,7 +4214,8 @@ async function deleteMine(w) {
   if (!confirm(`Delete “${w.title || 'Untitled workout'}”? It can be restored by an admin.`)) return;
   try {
     await pbRemove(w.id);
-    if (openWorkout?.id === w.id) openWorkout = null;
+    history.forget(w.id);
+    stepsChanged();
     await refreshMineList();
     flashMine('Deleted.');
   } catch (e) {
@@ -4222,26 +4305,61 @@ Promise.all([analysis.catch(() => {}), goalsReady])
 renderIdentity();
 renderMinePanel();
 
+if (pickedUp) { stepsChanged(); notice('This is the workout you hadn\'t saved. “New” starts another.'); }
+
 // `?w=<id|handle:slug>` — the board's "Edit in builder" round-trip. Load that
 // saved workout into the editor once auth is settled (the attach-vs-detached
 // call needs `currentUser()`), degrading to the default buffer with a warning
 // on a failed fetch the way the registry loads above do. `?w=` is left in the
-// address bar untouched, so a reload re-loads the same row.
-const wParam = new URLSearchParams(location.search).get('w');
+// address bar untouched. A reload keeps what this tab had open instead, which
+// may be that workout with changes, or another one.
+const keepsPlace = sameTab && kept.page === wParam && (history.dirty || history.canUndo || !!history.doc.row);
 
 refreshAuth().then(async (user) => {
   renderIdentity();
+  renderMinePanel();
   if (user) {
     refreshMineList().then(renderMinePanel);
     sets.load().then(renderRepertoire).catch(() => {});
     goalsStore.loadMine().then(() => { renderGoalPicker(); restoreWantedGoal(); }).catch(() => {});
   }
-  if (wParam) {
+  if (wParam && !keepsPlace) {
     try {
       const rec = await getByAnyId(wParam);
       openRecord(rec, rec.owner === currentUser()?.id);
     } catch (e) {
       console.warn(`?w=${wParam}: could not load that workout —`, e.message);
     }
+  } else {
+    await checkSaved();
   }
 });
+
+/**
+ * A kept draft can be days old, or from before a sign-in. Look at the saved
+ * workout it came from again: with no changes of yours, take what is there now.
+ * With changes, Save may go on updating it only if nobody else has since.
+ */
+async function checkSaved() {
+  const { doc } = history;
+  if (!doc.row) return;
+  let rec;
+  try {
+    rec = await getByAnyId(doc.row);
+  } catch (e) {
+    if (e.status !== 404 || !currentUser()) return;   // offline, or not theirs to see signed out
+  }
+  if (history.doc !== doc) return;
+  const mine = !!rec && rec.owner === currentUser()?.id;
+  if (rec && !history.dirty) { openRecord(rec, mine); return; }
+  const org = currentUser()?.admin ? LIBRARIES.find((l) => l.id === rec?.owner) : undefined;
+  const had = opened();
+  const same = !!rec && rec.source === doc.server;
+  doc.open = same && (mine || org) ? attachment(rec, org) : null;
+  if (had && !same) {
+    notice(rec ? 'This workout was changed somewhere else since. Saving makes a new copy of yours.'
+      : 'The saved workout was deleted since. Saving makes a new one.');
+  }
+  stepsChanged();
+  renderMinePanel();
+}

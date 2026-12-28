@@ -233,11 +233,47 @@ body.col-resizing { cursor: col-resize; user-select: none; }
 .editor-tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
 
 .toolbar-btn {
-  margin: .3rem .5rem .3rem auto;
+  margin: .3rem .5rem;
   align-self: center;
   font-size: .75rem;
   padding: .25rem .6rem;
 }
+
+.step-btn {
+  align-self: center;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+}
+#undo { margin-left: auto; }
+.step-btn svg { width: 1.15rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.step-btn:hover:not(:disabled) { background: var(--rule); }
+.step-btn:disabled { opacity: .35; cursor: default; }
+
+/* What just happened, and the way back from it. */
+.notice {
+  position: fixed;
+  z-index: 25;
+  left: 50%;
+  bottom: 1rem;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  padding: .65rem 1rem;
+  border-radius: .5rem;
+  background: var(--ink);
+  color: var(--page);
+  font-size: .9rem;
+}
+.notice[hidden] { display: none; }
+.notice button { flex: none; padding: .25rem 0; border: 0; background: none; color: inherit; font-weight: 600; text-decoration: underline; }
 
 /* One view shows; the other is `display: none` so it reserves no height.
    Each is a flex column so `#outline` (scrolls) and `#text` fill it. */
