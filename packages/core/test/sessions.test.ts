@@ -19,7 +19,7 @@ import { createMockApi } from '../../../scripts/mock-api.mjs';
 // @ts-ignore
 import { sessionStore } from '../../../apps/shared/session-store.js';
 // @ts-ignore
-import { merge, overTime, titleOf, workoutKey } from '../../../apps/shared/session-model.js';
+import { merge, overTime, savedId, titleOf, workoutKey, workoutLink } from '../../../apps/shared/session-model.js';
 // @ts-ignore
 import { lineText, roundTime } from '../../../apps/shared/times-view.js';
 
@@ -256,5 +256,20 @@ describe('sessions — a time that is not one movement’s own says so', () => {
   it('and nothing is left blank or marked with a sign', () => {
     const { lines, rounds } = words('  round 1 of 1:\n    - 5 Burpees in 0:01, skipped\n    - 10 Lunges in 0:20, unfinished\n');
     eq([lines, rounds], [['skipped', '0:20, unfinished'], ['0:21']]);
+  });
+});
+
+describe('sessions — the way to the workout', () => {
+  const of = (head: string) => savedId(parseResult(`${head}\nsnapshot:\n  - 10 Burpees\n`));
+  const row = { id: 'r1', wdlId: 'crossfit:fran', title: 'Fran', source: '# Fran\n- 10 Burpees', owner: 'org0crossfit001', visibility: 'public' };
+  it('an id with its owner in it can be looked up, and no other', () => {
+    eq(['result: crossfit:fran', 'result:', 'result: tuesday', 'result: a b:c'].map(of), ['crossfit:fran', '', '', '']);
+  });
+  it('goes to its page under Browse, where Browse lists it', () => {
+    eq(workoutLink(row, 'crossfit:fran'), { href: '../browse/?w=crossfit:fran', title: 'Fran', from: 'CrossFit' });
+  });
+  it('and to the board where it does not', () => {
+    eq(workoutLink({ ...row, owner: 'me', wdlId: 'sam:legs', title: '' }, 'sam:legs'), { href: '../display/?w=sam%3Alegs', title: 'sam:legs', from: '' });
+    eq(workoutLink({ ...row, visibility: 'private' }, 'r1').href, '../display/?w=r1');
   });
 });

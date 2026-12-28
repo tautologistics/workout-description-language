@@ -3,7 +3,7 @@
  * workout, and how that workout went each time. Pure, and handed what the core
  * made of each record, so `packages/core/test/sessions.test.ts` can run it.
  */
-import { board } from './browse-model.js';
+import { board, toEntries, writeView } from './browse-model.js';
 
 const squash = (s) => String(s ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
 const titleLine = (source) => /^#[ \t]+(\S.*?)[ \t]*$/m.exec(source ?? '')?.[1] ?? '';
@@ -27,6 +27,23 @@ export function titleOf(result) {
 export function workoutKey(result) {
   if (result.workout) return `id ${squash(result.workout)}`;
   return `text ${squash(titleLine(result.snapshot))} ${squash(board(result.snapshot).replace(/\d+(?:[.:]\d+)*/g, '#'))}`;
+}
+
+/**
+ * The id a session can be looked up by, or nothing. A saved workout's always has
+ * its owner in it (`crossfit:fran`), so one without was only ever in a file.
+ */
+export const savedId = (result) => (/^[^\s:]+:[^\s:]+$/.test(result.workout ?? '') ? result.workout : '');
+
+/**
+ * Where a workout that was found opens: its page under Browse where Browse lists
+ * it, else the board. `key` is `linkKey` of the row.
+ */
+export function workoutLink(row, key) {
+  const [listed] = row.visibility === 'public' ? toEntries([row]) : [];
+  return listed
+    ? { href: `../browse/${writeView({ workout: listed.key })}`, title: listed.title, from: listed.library.label }
+    : { href: `../display/?w=${encodeURIComponent(key)}`, title: row.title || row.wdlId || 'Untitled workout', from: '' };
 }
 
 /** Rows of the collection, and what waits on this device, as one list, newest first. */

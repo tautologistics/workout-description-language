@@ -6,10 +6,10 @@
 import { provide } from '../../build/web/core/env.js';
 import { clockText, loadsOf, parseResult, resultData, roundsOf, totalOf } from '../../build/web/core/result.js';
 import {
-  beginGoogleSignIn, currentUser, listSessions, refreshAuth, removeSession, saveSession,
+  beginGoogleSignIn, currentUser, getByAnyId, linkKey, listSessions, refreshAuth, removeSession, saveSession,
 } from '../shared/pocketbase.js';
 import { sessionStore } from '../shared/session-store.js';
-import { merge, overTime, titleOf, workoutKey } from '../shared/session-model.js';
+import { merge, overTime, savedId, titleOf, workoutKey, workoutLink } from '../shared/session-model.js';
 import { board } from '../shared/browse-model.js';
 import { roundName, timesView } from '../shared/times-view.js';
 
@@ -150,12 +150,44 @@ function drawOverTime(open) {
   )] : []));
 }
 
+/** The rows looked up so far, by id. The page is short-lived, and a workout is looked up when it is asked for. */
+const found = new Map();
+
+/**
+ * The workout this session was of, as it is now. What was done is the session's
+ * own copy, further down; this is the way to the one that may have changed since.
+ */
+async function drawSource(s) {
+  const box = el('source');
+  const id = savedId(s.result);
+  box.hidden = true;
+  if (!id) return;
+  if (!found.has(id)) found.set(id, getByAnyId(id));
+  let said;
+  try {
+    const row = await found.get(id);
+    const { href, title, from } = workoutLink(row, linkKey(row));
+    const link = make('a', '', title);
+    link.href = href;
+    said = ['Workout: ', link, from && ` in ${from}`];
+  } catch (e) {
+    if (e.status !== 404) found.delete(id);
+    said = [e.status === 404
+      ? `The workout ${id} can't be opened: it isn't saved here, or it was renamed, deleted or made private.`
+      : `The workout ${id} could not be looked up just now.`];
+  }
+  if (opened() !== s) return;   // another session was opened meanwhile
+  box.replaceChildren(...said.filter(Boolean));
+  box.hidden = false;
+}
+
 function drawSession(s) {
   const { result, data } = s;
   el('title').textContent = s.title;
   el('when').textContent = [when(s), numbers(s), result.division, result.paused ? `paused ${clockText(result.paused)}` : '']
     .filter(Boolean).join(' · ');
   el('unsaved').hidden = !s.waiting;
+  drawSource(s);
   drawOverTime(s);
   el('weights').hidden = !result.loads.length;
   el('weights-list').replaceChildren(...result.loads.map((l) => make('li', '', used(l))));
