@@ -720,6 +720,8 @@ button:hover, .button:hover { border-color: var(--dim); }
    vertical space is the cheap axis here. The two carets stay on the input row,
    over its right padding. */
 @media (max-width: 560px) {
+  .editor-tab { padding-inline: .7rem; }
+  .toolbar-btn { margin-inline: .25rem; }
   .node { flex-wrap: wrap; }
   .node .tools { flex-basis: 100%; justify-content: flex-end; }
 }

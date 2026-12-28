@@ -2,6 +2,10 @@
 
 ## Changes
 
+- **2026-12-28: undo for every edit in the builder, and a draft that stays on the device
+  ([DEC-055](../topics/settled-decisions.md#dec-055-every-edit-in-the-builder-is-a-step-and-the-draft-stays-on-the-device)).** Part 1 of the
+  [editor redesign](../../editor_redesign_plan.md). Also a **New** button, which reloading used to be.
+
 - **2026-12-28: browsers check for a new version of every file they hold ([DEC-054](../topics/settled-decisions.md#dec-054-browsers-check-for-a-new-version-of-every-file-they-hold)).** After the publish of 8ef5548 the live board came up empty in browsers that held older files. New hook `wdl_cache.pb.js` sends `Cache-Control: no-cache` on the site's files, with `pb_hooks.test.mjs`. Tried on a throwaway PocketBase 0.40.1. **Needs `make deploy:db`.**
 
 - **2026-12-28: `make workouts:dump` copies the site's library workouts back into their files ([DEC-052](../topics/settled-decisions.md#dec-052-make-workoutsdump-copies-the-sites-library-workouts-back-into-their-files)).** Run before a load, it keeps edits made in the builder. `--to <folder> --library breakfast-club` for the library kept outside. A load now leaves a git-ignored note, `.wdl-synced.json`, in each folder it reads. `library-dump.test.ts`. No database step.

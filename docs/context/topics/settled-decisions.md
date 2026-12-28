@@ -2969,3 +2969,34 @@ is queued as C1 (tasks/current.md).
 - **Copies taken before the hook have no header**, so they last out their tenth. A hard reload
   replaces them at once.
 - Tests: `pb_hooks.test.mjs`, by itself and, with `WDL_TEST_POCKETBASE`, against a real server.
+
+### DEC-055 Every edit in the builder is a step, and the draft stays on the device
+*Status: built 2026-12-28, part 1 of [the editor redesign](../../editor_redesign_plan.md), which Chris chose whole the same day.*
+
+- **What went wrong.** One press on a block's ✕ deleted the block for good, and a reload or another
+  workout opened by mistake took everything unsaved with it. Only the Text tab had undo, the
+  browser's, and it was gone after any button.
+- **A step is the whole text,** not an inverse for each kind of edit. A workout is a few hundred
+  bytes, and an edit nobody has written yet can be undone the day it is. A hundred steps are kept.
+- **One way in.** Every edit goes through `change()` in `builder.js` and every document through
+  `openDocument()`. A new `lines = …` anywhere else is an edit that can't be undone.
+- **Opening another workout is a step too, so a step knows its document.** Undoing back to a workout
+  brings back which one Save writes to. Without that, undo and then Save would write one workout
+  over another. All steps of a document share one object, because a save or a delete is true of all
+  of them. `opened()` replaces the `openWorkout` variable, and holds only for the account that
+  opened it.
+- **The browser's own undo is replaced in the workout's fields,** not in search boxes, the goal
+  rules or dialogs. The rows are redrawn on every edit, and a browser forgets what it knew of a
+  field that was replaced.
+- **The draft is in two places.** `sessionStorage` has the tab's steps, so a reload and a sign-in
+  change nothing. `localStorage['wdl.drafts']` has each tab's unsaved text, ten at most, and a new
+  tab takes the newest. One slot for all tabs would let two open tabs write over each other. It
+  replaces `wdl.pb-draft`.
+- **A draft belongs to the account it was written in** and isn't offered to another one on the same
+  device, or to a new tab signed out. Same reasoning as DEC-051.
+- **A kept draft is checked against the server before Save may update the saved workout.** If someone
+  changed it since, Save makes a copy, because the draft can be days old.
+- **Not kept:** steps of a tab that was closed, only its last text. A new tab opened while another
+  still has an unsaved draft starts with that same draft, since a page can't tell that the other tab
+  is still there; from then on they are two.
+- Rules and tests are in `apps/shared/edit-history.js` and `edit-history.test.ts`.

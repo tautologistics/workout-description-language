@@ -323,7 +323,7 @@ to queue**: the audit that produced S and G found only `wdl.sets` and
 The `localStorage` audit that produced these: only `wdl.sets` and `wdl.goals`
 held real content, **and both are now PocketBase collections** (S0–S4 and
 G0–G4); `wdl.editor-tab` / `wdl.analysis-tab` / `wdl.right-col-w` are per-device
-UI state and `wdl.pb-auth` / `wdl.pb-oauth` / `wdl.pb-draft` are auth /
+UI state and `wdl.pb-auth` / `wdl.pb-oauth` / `wdl.pb-draft` (since DEC-055 `wdl.drafts`) are auth /
 transient — all correctly local, none promoted. Nothing else remains to move.
 
 Also open, unchanged: the deferred flat-129-row palette browse UX, the
