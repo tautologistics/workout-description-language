@@ -136,7 +136,7 @@ svg{width:1.35rem;height:1.35rem;fill:none;stroke:currentColor;stroke-width:1.9;
 .plain{min-height:2.75rem;padding:0 .9rem;border-radius:.5rem;color:var(--accent);font-weight:600}
 #find{margin:0 1rem;min-height:3rem;padding:0 .9rem;border:1px solid var(--edge);border-radius:.5rem;background:var(--page);font-size:1.0625rem}
 .hint{margin:.4rem 1rem .5rem;color:var(--dim);font-size:.9rem}
-.kinds{display:flex;gap:.4rem;padding:0 1rem .5rem;overflow-x:auto}
+.kinds{display:flex;gap:.4rem;padding:0 1rem .5rem;overflow-x:auto;scrollbar-width:none}
 #found{flex:1;overflow:auto;padding:0 .5rem 1rem}
 #found button{display:block;width:100%;min-height:3rem;padding:.4rem .6rem;border-radius:.5rem;text-align:left;font-family:var(--mono)}
 #found button:hover{background:var(--rule)}#found button.first{background:var(--pick)}
@@ -324,7 +324,7 @@ function row(n) {
     <button type="button" class="line" data-line="${n.id}" aria-pressed="${on}">${show(n)}</button></div>${on && !multi && isWide() ? `<div class="tools">${tools(n)}</div>` : ''}`;
 }
 const node = (n, top) => (n.kids
-  ? `<section class="block" data-block="${n.id}">${row(n)}${n.kids.length ? '' : '<p class="empty">Nothing in this block yet.</p>'}${n.kids.map((k) => node(k)).join('')}<button type="button" class="add" data-add="${n.id}">${icon('add')}Add to this block</button></section>`
+  ? `<section class="block" data-block="${n.id}">${row(n)}${n.kids.length ? '' : '<p class="empty">Nothing in this block yet.</p>'}${n.kids.map((k) => node(k)).join('')}<button type="button" class="add" data-add="${n.id}">${icon('add')}Add to ${esc(n.t)}</button></section>`
   : top ? `<div class="loose">${row(n)}</div>` : row(n));
 
 const act = (a, label, dis) => `<button type="button" class="act ${a === 'del' ? 'del' : ''}" data-act="${a}" ${dis ? 'disabled' : ''}>${icon(a)}${label}</button>`;
@@ -489,7 +489,7 @@ function results() {
   const made = (m) => (sheet.swap ? (() => { const p = parts(find(sheet.swap).n.t); return `${a.q ? `${a.q} ` : p.q}${m}${a.load ? ` @ ${a.load}` : p.rest}`; })() : `${a.q || DEF[m] || 10} ${m}${a.load ? ` @ ${a.load}` : ''}`);
   const list = names.map((m) => [made(m), !k && used.includes(m) ? 'in this workout' : '']);
   if (k && !names.some((m) => fold(m) === k)) list.push([made(a.w), 'as you wrote it']);
-  $('found').innerHTML = list.map(([t, s], i) => `<button type="button" class="${i || !k ? '' : 'first'}" data-take="${esc(t)}">${esc(t)}${s ? `<span>${s}</span>` : ''}</button>`).join('');
+  $('found').innerHTML = list.map(([t, s], i) => `<button type="button" class="${i || !k ? '' : 'first'}" data-take="${esc(t)}">${esc(t)}${s ? ` <span>${s}</span>` : ''}</button>`).join('');
 }
 function take(t) {
   if (sheet.swap) { const id = sheet.swap; change(() => { find(id).n.t = t; }); closeSheet(); return; }
