@@ -42,6 +42,8 @@ import { couldBe, roundsClosed, soon, stay, timesOf, trail } from './session.js'
 import { keep } from './keep.js';
 import { recordPanel } from './record-panel.js';
 import { account } from './account.js';
+import { awake } from './awake.js';
+import { clock } from './clock.js';
 
 // The core is handed its data; it reads no files itself. On Node that is
 // packages/core/node.ts, here it is a fetch.
@@ -132,6 +134,9 @@ const endOf = (c) => c.to ?? state.cues.length;
 
 /** The rounds a cue is in, on the pass of the section the board has reached. */
 const roundsAt = (i) => onPass(state.levels[i], state.lap);
+
+/** Milliseconds, for every clock here. It goes on while the phone sleeps. */
+const now = clock();
 
 /** Every move of the cursor, and when: what the record is made from. */
 const log = trail((i) => state.cues[i]);
@@ -241,7 +246,11 @@ function renderMeta() {
   }
 }
 
+/** From Start until it is paused or over, rests included: the clock runs through those. */
+const stayAwake = awake({ wanted: () => state.running, refused: (is) => { el('sleeps').hidden = !is; } });
+
 function paint() {
+  stayAwake();
   const cue = state.cues[state.at];
   const cycle = cycleAt(state.at);
   const nowLine = cue?.line;
@@ -407,8 +416,7 @@ function drawStats(list) {
 function tick() {
   const cue = state.cues[state.at];
   const cycle = cycleAt(state.at);
-  const now = performance.now();
-  const elapsed = state.running ? (now - state.cueStartedAt) / 1000 : state.heldCue ?? 0;
+  const elapsed = state.running ? (now() - state.cueStartedAt) / 1000 : state.heldCue ?? 0;
   const total = totalElapsed();
 
   // Before the start the bar already shows round one with its clocks at zero, so
@@ -488,7 +496,7 @@ function arrived() {
   const { seconds, pacing } = state.cues[state.at] ?? {};
   let spent = Math.max(0, total - (log.last?.at ?? total));
   if (pacing === 'timed' && spent >= seconds - 0.001) spent = 0;
-  state.cueStartedAt = performance.now() - spent * 1000;
+  state.cueStartedAt = now() - spent * 1000;
   if (!state.running) state.heldCue = spent;
   paint();
   tick();
@@ -574,7 +582,7 @@ function advance(by) {
 const ranOver = () => {
   const { seconds, pacing } = state.cues[state.at] ?? {};
   if (seconds === undefined || pacing !== 'timed') return undefined;
-  const spent = state.running ? (performance.now() - state.cueStartedAt) / 1000 : state.heldCue ?? 0;
+  const spent = state.running ? (now() - state.cueStartedAt) / 1000 : state.heldCue ?? 0;
   return spent >= seconds ? spent - seconds : undefined;
 };
 
@@ -602,7 +610,7 @@ function back() {
     if (end.pressed && since < STILL_GOING) {
       state.running = true;
       state.pausedAt = undefined;
-      state.startedAt = performance.now() - (end.at + since) * 1000;
+      state.startedAt = now() - (end.at + since) * 1000;
       panel.close();
     }
     state.unended = { ...end, touched: totalElapsed() };
@@ -612,15 +620,13 @@ function back() {
 
 /** Freeze the clocks where they are, so pausing does not lose the count. */
 function hold() {
-  const now = performance.now();
-  state.heldCue = (now - state.cueStartedAt) / 1000;
-  state.heldTotal = (now - state.startedAt) / 1000;
+  state.heldCue = (now() - state.cueStartedAt) / 1000;
+  state.heldTotal = (now() - state.startedAt) / 1000;
 }
 
 function resume() {
-  const now = performance.now();
-  state.cueStartedAt = now - (state.heldCue ?? 0) * 1000;
-  state.startedAt = now - (state.heldTotal ?? 0) * 1000;
+  state.cueStartedAt = now() - (state.heldCue ?? 0) * 1000;
+  state.startedAt = now() - (state.heldTotal ?? 0) * 1000;
 }
 
 function toggle() {
@@ -694,7 +700,7 @@ const snapshot = () => ({
   timeUp: state.timeUp,
   running: state.running,
   total: totalElapsed(),
-  cue: state.running ? (performance.now() - state.cueStartedAt) / 1000 : state.heldCue,
+  cue: state.running ? (now() - state.cueStartedAt) / 1000 : state.heldCue,
   marks: log.marks,
   paused: state.paused,
   pausedAt: state.pausedAt,
@@ -705,7 +711,7 @@ const snapshot = () => ({
 let persistedAt = 0;
 function persist() {
   if (state.at < 0 || !state.id) return false;
-  persistedAt = performance.now();
+  persistedAt = now();
   return keep.save(snapshot());
 }
 
@@ -765,7 +771,7 @@ function stamp(d) {
 
 /** Seconds on the workout clock, whether it is running or held. */
 const totalElapsed = () =>
-  (state.running ? (performance.now() - state.startedAt) / 1000 : state.heldTotal ?? 0);
+  (state.running ? (now() - state.startedAt) / 1000 : state.heldTotal ?? 0);
 
 /**
  * What the board is *entitled* to claim it measured.
@@ -1231,7 +1237,7 @@ setInterval(tick, 100);
 saver.flush();
 setInterval(() => {
   panel.update();
-  if (state.running && performance.now() - persistedAt > 900) persist();
+  if (state.running && now() - persistedAt > 900) persist();
 }, 1000);
 // The last moment a page is told about before a phone drops it.
 addEventListener('pagehide', persist);

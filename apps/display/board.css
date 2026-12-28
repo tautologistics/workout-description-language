@@ -451,6 +451,8 @@ footer .spacer { flex: 1; }
   font-variant-numeric: tabular-nums;
 }
 
+.sleeps { color: var(--dim); font-size: .85rem; }
+
 /* Sized like the position readout rather than like a button: a division is
    chosen once and then *read*, so it belongs with what the footer says and not
    with what it does. */

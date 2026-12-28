@@ -53,5 +53,6 @@ import './movement-help.test.ts';
 // and two files that await while imported would swap them under each other.
 await import('./browse.test.ts');
 await import('./sessions.test.ts');
+await import('./awake.test.ts');
 import { report } from './lib.ts';
 process.exit(report());
