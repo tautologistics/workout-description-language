@@ -295,7 +295,7 @@ describe('generate: the pool', () => {
     }
   });
 
-  it('is 137 movements', () => {
+  it('is 139 movements', () => {
     // Pinned so it cannot drift in either direction unnoticed: silently growing
     // is how `Quad Stretch` arrived, and silently shrinking is how a rebuild
     // that forgot `mark-core` would read.
@@ -327,7 +327,10 @@ describe('generate: the pool', () => {
     // `horizontal-push`, load per implement, a muscle claim) and read as core. It
     // absorbed the `DB Floor Press` row Chris created and the duplicate he merged
     // into it. wger's `DB Floor Press (5kg Single Arm)` was dropped separately.
-    eq(pool().length, 137);
+    //
+    // 139 on 2026-12-28: `single-under` and `shoulder-overhead`, each a full
+    // curated record. (`deadhang` gained only an alias, so it stays out.)
+    eq(pool().length, 139);
   });
 
   it('is nothing a reader would have to warm up before', () => {

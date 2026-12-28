@@ -63,6 +63,22 @@ workouts".
 
 ## Closed
 
+- **Single-Under, Shoulder-to-Overhead** — both **new**; **Bar Hang** — alias of
+  `deadhang`. Raised from a workout Chris sent, 2026-12-28 ("Add both").
+  **Closed 2026-12-28** in the committed registry; the live DB still needs them
+  (`make movements:load:dry`, expect 3 created and 0 updated, then
+  `make movements:load`). **Load before the next `make movements:dump`, or the
+  dump drops all three.**
+  - Muscles come from the relatives. Single-under: calves, with hamstrings and
+    glutes, as Garmin's Jump Rope and the merged Double-Under. Shoulder-to-overhead:
+    shoulders and triceps, with quads, glutes and traps, the part Push Press and
+    Jerk agree on.
+  - The id is `shoulder-overhead`, not `shoulder-to-overhead`, so that it is the
+    same id in both registries. The first entry in
+    [known-debts.md](../topics/known-debts.md) says what goes wrong otherwise.
+  - `su` was left out: people also write it for sit-ups and step-ups.
+  - Deadhang has no muscles in any source, so it is recognised but adds nothing
+    to the muscle map.
 - **Box Step-Ups** — alias `Box Step-up` of `step-up`. Raised by
   `crossfit:chad` once `wdl check` began noting unregistered names; the file stays
   as written. **Decided (Chris, 2026-12-04).** Add the alias in the web app
