@@ -71,6 +71,20 @@ WDL {
         | "|"                              -- pipe
         | "/" ~digit                       -- slash
 
+  // Where the next alternative starts. An alternative is a whole step, so what
+  // trails its movement (`10 Curl (each arm) or 10 Row`, `5 Squat x3 or 10 Lunge`)
+  // ends at the `or` as it does at a comma. What follows the *last* one is said of
+  // all of them (spec, "Pick one of"); that is meaning and is in `options.ts`.
+  orBoundary = spaces orSep
+
+  // A target is prose, and prose has an `or` of its own: `@ 95lb or 65lb`, `@ RPE 8
+  // or less`. So a target ends at one only where what follows is plainly another
+  // step: an amount with a movement after it (`@ 24kg or 15 DB Snatch`), or a name
+  // with a target of its own (`@ 24kg or DB Snatch @ 50lb`). Anything else stays in
+  // the target, and `validate` says so (`or-in-target`).
+  nextStep = space+ caseInsensitive<"or"> space+ (leadQuantity movChar | letter namedTarget)
+  namedTarget = (~"@" ~"," ~(space+ orSep) any)+ "@"
+
   oneStep = leadQuantity? altPrefix? movement spacedPart* commaModifier*
 
   spacedPart = spaces stepPart
@@ -90,8 +104,7 @@ WDL {
   // there is a name: a line that is nothing but `400m` still names something.
   // And only after a space, or the `20 reps` of `15-20 reps` is one.
   movement = movChar (~(space+ amountAfter amountAfterEnd) movChar)*
-  amountAfterEnd = partEnd | &orBoundary
-  orBoundary = spaces orSep
+  amountAfterEnd = partEnd
 
   // The separators (`or`, `|`, `/`) and the qualifier words (`each arm`, `first
   // arm`, `shared`, `alt`, `x 5` …) are words of their own, so they only count
@@ -116,8 +129,9 @@ WDL {
   stepPartStart = "@" | qualifiedPart
   qualifiedPart = (laterality | rxSplit | unreadableParen | trailingQualifier | threshold) partEnd
 
-  // What may follow a part: another part, a comma, an `@`, or the end of the line.
-  partEnd = &spacedBoundary | &spacedPart | end
+  // What may follow a part: another part, a comma, an `@`, another alternative, or
+  // the end of the line.
+  partEnd = &spacedBoundary | &spacedPart | &orBoundary | end
   spacedBoundary = spaces ("," | "@")
 
   altPrefix = altWord ~wordChar spaces
@@ -145,7 +159,7 @@ WDL {
                | xReps amountTail             -- xReps
                | amount amountTail            -- amount
 
-  amount = timedMax | maxAmount | unreadableRange | heldScheme | quantityBody
+  amount = timedMax | maxAmount | unreadableRange | repRun | heldScheme | quantityBody
 
   // What may stand between an amount and its movement: which side the count is
   // for (`12/leg Lunge`, `10 per side Lunge`, `10 (each arm) Row`) and the `of`
@@ -223,15 +237,23 @@ WDL {
             | letter+ amountEnd              -- other
   measureWord = calWord | distWord | durWord
 
-  // `- 8..1 Jump Squats`, `- 21-15-9 Thruster` — a rep scheme written where a
-  // step's count goes. A scheme is a *block* header (`8..1:`, spec §5.3) and a
-  // step has no reading for one, so it is caught here for the same reason
+  // `- 8..1 Jump Squats` — a count that moves by one each round, stated by its
+  // two ends (spec §8.1). It says what `8 Jump Squat, -1 each round` says, and
+  // where it stops as well. Two numbers joined by `..` and nothing else: a run
+  // that turns (`1..5..1`) or wears a unit (`8..1 cal`) is `heldScheme`'s, and
+  // two joined by `-` are a rep range (`8-12`), which is one count and not a run.
+  repRun = integer spaces ".." spaces integer (unitGap repWord)? amountEnd
+           ~(spaces "..") ~(unitGap measureWord amountEnd)
+
+  // `- 21-15-9 Thruster`, `- 1..5..1 Pull-Up` — a rep scheme written where a
+  // step's count goes, and not one `repRun` reads. A scheme is a *block* header
+  // (`21-15-9:`, spec §5.3), so it is caught here for the same reason
   // `unreadableRange` is: uncaught, the whole run became the front of the
   // movement name, the step matched no registry entry, and `wdl check` said ok.
   // Held in `Step.unknown` with `quantity: open`; `validate` reports it as a
-  // warning with the two spellings that do read. Two tiers is a rep range
-  // (`8-12`), so a `-` scheme needs three; any `..` run counts, and a unit
-  // after the run (`250-500-750m Row`) is caught with it.
+  // warning with the spellings that do read. Two tiers is a rep range
+  // (`8-12`), so a `-` scheme needs three, and a unit after the run
+  // (`250-500-750m Row`) is caught with it.
   heldScheme = integer runTail+ strayUnit? amountEnd               -- run
              | integer tierTail tierTail+ strayUnit? amountEnd     -- tiers
 
@@ -381,7 +403,7 @@ WDL {
   toTail<stop> = spaces caseInsensitive<"to"> spaces targetAtom<stop>
 
   targetAtom<stop> = targetChar<stop>+
-  targetChar<stop> = ~"@" ~"," ~(space+ stop)
+  targetChar<stop> = ~"@" ~"," ~(space+ stop) ~nextStep
                      ~(space+ caseInsensitive<"to"> ~wordChar)
                      ~(space+ (setsAfter | trailingQualifier) partEnd) any
 
@@ -473,7 +495,7 @@ WDL {
            | caseInsensitive<"note:"> spaces quotedOrRest                -- note
            | modFlagWord ~wordChar                                       -- flag
            | noteWord ~wordChar restOfPart                               -- prose
-           | stepRest ~moreOfPart                                        -- rest
+           | stepRest ~(spaces ~"," any)                                 -- rest
            | targetGroup<never>                                          -- target
            | unknown                                                     -- unknown
 
@@ -486,8 +508,8 @@ WDL {
   // A qualifier after a comma is the whole of its part. `5 sets` is a set count in
   // `10 Curl, 5 sets` and is not one in `Curl, 5 sets x 10 reps`; without this the
   // match stopped halfway and took the whole line down as unreadable, where
-  // `unknown` holds the part and says so.
-  moreOfPart = spaces ~"," any
+  // `unknown` holds the part and says so. Another alternative is not more of it.
+  moreOfPart = ~orBoundary spaces ~"," any
 
   // Everything the grammar does not recognize: a production, not a failure and
   // not a guess. Held verbatim, round-trips, means nothing anywhere.
@@ -505,13 +527,13 @@ WDL {
   // same amount, from the same rules, on the other side of the name. Read, and
   // written back in front of it.
   //
-  // It has to say what it is, by a set count or by a unit. A bare number at the end
+  // It has to say what it is, by a set count, a unit or a run (`Burpee 8..1`). A bare number at the end
   // of a name is as often the name (`Bear Walk 2`, `Kettlebell Figure 8`), and a
   // bare `x 20` is a set count already (`trailingSets`). A target gives way to a set
   // count only: `@ 95% 5k` is a pace and `@ 225lb 5x5` is a load and five sets.
   amountAfter = setsAfter | oneAfter
   setsAfter = setsLead (timedMax | maxAmount | quantityBody) amountSide?
-  oneAfter = lastJoin? (timedMax | statedAmount) amountSide?  -- stated
+  oneAfter = lastJoin? (timedMax | repRun | statedAmount) amountSide?  -- stated
            | bareCount amountSide                             -- perSide
 
   // What is left is the bare number. No rule reachable from `step` reads it; this
@@ -521,7 +543,7 @@ WDL {
   lastAmount = lastJoin? lastBody
   lastJoin = caseInsensitive<"for"> space+  -- for
            | timesSign spaces               -- times
-  lastBody = setsLead? (timedMax | maxAmount | quantityBody) amountSide?
+  lastBody = setsLead? (timedMax | maxAmount | repRun | quantityBody) amountSide?
 
   // ================== the block header ==================
   //

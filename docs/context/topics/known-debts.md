@@ -282,15 +282,22 @@ audit doc only, not filed here.)
   board showed. A choice (`1min Bike or Row`) is recorded as the choice. And someone who
   presses one movement late, every time, has every time off by one, which no rule can tell
   from someone who does not.
-- **The volume of an EMOM with different minutes is counted several times over.**
-  Found 2026-12-27. Under `EMOM 12min:` with `min 1:` / `min 2:` / `min 3:` each entry is
-  due every third minute, but `volume.ts` multiplies every entry by all twelve rounds:
-  `168-muscle-up-emom.wdl` reports 36 muscle-ups and means 12. The timeline, `muscles.ts`
-  and the exporters share that reading of the group (not checked one by one), so goals over
-  such a workout are off as well. `run()` had it too, 36 cues for 12 minutes, and **was
-  fixed** the same day because the board's round number depends on it: `minuteEntries()`.
-  The rest is one decision, probably in `timeline.ts`: write the block out by interval, or
-  give each entry its own count.
+- ~~**The volume of an EMOM with different minutes is counted several times over.**~~
+  **Closed 2026-12-28.** Found 2026-12-27: `168-muscle-up-emom.wdl` reported 36 muscle-ups
+  and means 12. `volume`, `tonnage`, `muscles.ts` (both walks), `flatten` and the Connect
+  export each multiplied every `min N:` entry by the block's intervals. The rule is now
+  written once, in `timeline.ts` (`cycleLength`, `itemsInRound`, `timesRun`), and `run()`
+  uses it too in place of its own `minuteEntries()`. `cycles.test.ts` asks every reading of
+  one timeline for the same number.
+- **`fmt` writes a set count after an RPE where it reads back as an amount.** Found
+  2026-12-28, on `main`, not fixed. `5x5 Back Squat @ RPE 8` formats to `5 Back Squats @ RPE 8
+  x5`, and the second `fmt` reads `8 x5` as an amount: `@ RPE, 8 x5`, sets gone and no error.
+  Any target ending in a bare number does it. The likely fix is to write `x5` before the
+  targets, which moves it in every file that has both.
+- **`@tiebreak` after a comma modifier is lost or an error.** Found 2026-12-28, on `main`,
+  not fixed. `fmt` writes it last, after the modifiers, and nothing reads it there:
+  `10 Row, unbroken @tiebreak` is an unreadable step, and after text the language does not
+  know it becomes part of that text. An `@foo` flag comes back as `, foo`, which is unread.
 - **A rest at the end of a rep scheme's last tier is kept, and one inside rounds is not.**
   Found 2026-12-27, left as it was. §5.3 calls a rep scheme sugar for a repeat, so
   `21-15-9:` with a `rest 1min` should rest twice, and both `run()` and `estimate()` rest
@@ -1264,8 +1271,10 @@ audit doc only, not filed here.)
   alongside the workout and set cases; it is not solved in that epic.
 
 - ~~**A rep run before a step's movement is swallowed silently (found
-  2026-10-27).**~~ **Closed 2026-10-28 — reported, not read (Chris: "Report
-  it").** `heldScheme` in the grammar holds it in `Step.unknown`, the movement
+  2026-10-27).**~~ **Read since 2026-12-27 (Chris; [DEC-049](settled-decisions.md#dec-049-a-run-on-a-step-81-burpee-is-1-each-round-with-a-stated-end)):
+  `8..1` and `1..8` on a step are a change of one each round.** Every other scheme on
+  a step is still held and reported. *First closed 2026-10-28 as "reported, not
+  read" (Chris: "Report it"):* `heldScheme` in the grammar holds it in `Step.unknown`, the movement
   name stays clean, and `validate` warns `step-rep-scheme` with the block form
   and, where it applies, a `±N each round` hint. See recent-changes. *Original
   entry:* `- 8..1 Jump Squats` and `- 1..8 Burpees` inside `8 rounds for
@@ -1277,6 +1286,21 @@ audit doc only, not filed here.)
   the movement name clean) or to read it as a per-round scheme on the step —
   undecided; the `-N each round` change the same day gives an author a working
   spelling meanwhile.
+
+- **Two gaps in `each round`, whichever way it is written (found 2026-12-27, while
+  adding runs).** None is new and none is fixed.
+  - *A step holds one change.* `5 Squat @ 100lb, -1 each round, +10lb each round` keeps
+    the last and drops the first with no word. Beside a run the second is reported
+    (`rep-run-and-change`). Reps down while the load goes up is a real shape
+    (`8..1 Deadlift @ 135lb, +10lb each round`), so the fix is probably a list of changes,
+    one for each field, in `Step.perRound`, `applyPerRound` and `validate`.
+  - *A step inside a superset or a section steps with the rounds around it only when a
+    step directly in those rounds changes too.* `compileBlock` writes a block out round by
+    round when a **direct** child changes. Alone, `3 rounds:` over `superset:` over
+    `- 3..1 Burpee` stays unresolved, and `validate` says so for a run and for a descent.
+    An AMRAP inside such rounds takes the outer round's count, which is likely wrong.
+  - ~~*`choice:` drops an option's `±N each round` in `wdl fmt`.*~~ **Closed 2026-12-28
+    (DEC-053):** an alternative keeps everything it says, in both forms.
 
 - **Everyday lines that still do not read (found 2026-12-26, from the 88 lines in
   `everyday.test.ts`).** Each is a different rule from DEC-040's and none is

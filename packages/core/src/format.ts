@@ -1,8 +1,9 @@
 /** AST -> canonical text (spec §1 rule 2: forgiving on input, strict on output). */
 
 import { pluralize } from './fold.ts';
+import { alternatives, factor } from './options.ts';
 import type { Workout, Node, Step, Rest, Block, Interrupt, Score } from './ast.ts';
-import { formatQuantity, formatDuration, formatTarget, formatRx, formatPerRound } from './units.ts';
+import { formatQuantity, formatCount, formatDuration, formatTarget, formatRx, formatPerRound } from './units.ts';
 import type { Unit } from './ast.ts';
 
 /** Durations may legitimately be absent (`AMRAP:` inside a cap), so never assume. */
@@ -20,6 +21,8 @@ const IND = '  ';
  */
 function countFor(s: Step, scheme?: Scheme): number | undefined {
   const q = s.quantity;
+  // `1..8` ends at eight, so it reads as eight does, whichever end comes first.
+  if (q.kind === 'reps' && s.perRound?.to !== undefined) return Math.max(q.value, s.perRound.to);
   if (q.kind === 'reps' || q.kind === 'floor') return q.value;
   if (q.kind === 'range') return q.max;
   // A scheme in metres or seconds counts distance or time, not repetitions:
@@ -65,29 +68,100 @@ function noteQual(n: string): string {
   return n.includes('"') ? `note: ${n}` : `note: "${n}"`;
 }
 
-function stepText(s: Step, scheme?: Scheme): string {
-  let out = '- ';
+/** How much of what: `21 Thrusters`, `1min max Bike`, `Bike until HR > 160bpm`. */
+function amountText(s: Step, scheme?: Scheme): string {
   // A threshold reads as a condition on the movement, so it trails it —
   // `Bike until HR > 160bpm`, not `until HR > 160bpm Bike`.
-  const trailing = s.quantity.kind === 'threshold';
-  const q = formatQuantity(s.quantity);
-  if (q && !trailing) out += q + ' ';
-  if (s.flags.includes('max') && s.quantity.kind === 'duration') out += 'max ';
-  // A whiteboard says `21 Thrusters`. Identity is unaffected — `fold()`
-  // depluralizes — so this is only how the line reads.
+  const q = formatCount(s.quantity, s.perRound);
+  const name = nameText(s, scheme);
+  if (s.quantity.kind === 'threshold') return `${name} ${q}`;
+  const max = s.flags.includes('max') && s.quantity.kind === 'duration' ? 'max' : '';
+  return [q, max, name].filter(Boolean).join(' ');
+}
+
+/** A whiteboard says `21 Thrusters`. Identity is unaffected — `fold()`
+ *  depluralizes — so this is only how the line reads. */
+function nameText(s: Step, scheme?: Scheme): string {
   const count = countFor(s, scheme);
-  const name = (m: string) => (count !== undefined && count > 1 ? pluralize(m) : m);
-  out += name(s.movement);
-  if (trailing) out += ` ${q}`;
+  return count !== undefined && count > 1 ? pluralize(s.movement) : s.movement;
+}
 
-  // `A or B`. An alternative measured the same way as the first says only its
-  // name — writing `1min Bike or 1min Row` where `1min Bike or Row` was meant is
-  // how a format starts reading like a form.
-  for (const opt of (s.options ?? []).slice(1)) {
-    const same = JSON.stringify(opt.quantity) === JSON.stringify(s.quantity);
-    out += ` or ${same ? name(opt.movement) : `${formatQuantity(opt.quantity)} ${name(opt.movement)}`}`;
+function stepText(s: Step, scheme?: Scheme): string {
+  const alts = alternatives(s);
+  if (alts.length === 1) return `- ${amountText(s, scheme)}${trailText(s)}`;
+
+  // `A or B`. What an alternative says for itself goes beside it, and what they
+  // all say goes last, where the reader (spec, "Pick one of") gives it to all.
+  const { own, nameOnly } = factor(alts);
+  // A rest is kept by the alternatives with sets to go between, and is written
+  // once, after them all: the reader hands it back the same way.
+  const rest = alts.find((a) => a.rest)?.rest;
+  for (const o of own) delete o.rest;
+  let out = '- ';
+  alts.forEach((alt, i) => {
+    if (i === 0) { out += amountText(alt, scheme) + trailText(own[0]); return; }
+    // An alternative measured the same way as the first says only its name —
+    // writing `1min Bike or 1min Row` where `1min Bike or Row` was meant is how a
+    // format starts reading like a form. After a target of the one before, the
+    // amount is what says the target has ended.
+    const bareName = nameOnly[i] && !(own[i - 1].targets.length && !own[i].targets.length);
+    // The last one's parts and everybody's are one run of text, in the usual order.
+    const said = i === alts.length - 1 ? { ...alt, rest } : own[i];
+    const [front, after] = bareName ? ['', said] : ownAmount(own[i], said, alt);
+    out += ` or ${bareName ? nameText(alt, scheme) : front ? `${front}${nameText(alt, scheme)}` : amountText(alt, scheme)}`;
+    out += trailText(after);
+  });
+  return out;
+}
+
+/**
+ * The parts of a later alternative that belong to its amount, written with it:
+ * `or 3x12 (each leg) Lunge`. After the movement they would read as everybody's,
+ * which is what the end of the line means. `s` is what this one says for itself and
+ * `said` what is to be written after it; returns the front, and what is left of `said`.
+ */
+function ownAmount(s: Step, said: Step, whole: Step): [string, Step] {
+  const max = s.quantity.kind === 'duration' && whole.flags.includes('max');
+  const alternating = s.laterality === 'split' && s.notes.includes('alternating');
+  const setsOnly = s.sets && s.quantity.kind === 'open';
+  // With no count and no sets there is no amount to write the side into.
+  if (s.quantity.kind === 'open' ? !setsOnly : !s.sets && !s.laterality && !(max && s.measures)) return ['', said];
+  let front = setsOnly ? `${s.sets} sets ` : `${s.sets ? `${s.sets}x` : ''}${formatCount(s.quantity, s.perRound)} `;
+  if (max) {
+    front += 'max ';
+    if (s.measures === 'calories') front += 'cal ';
+    if (s.measures === 'distance') front += 'distance ';
   }
+  if (alternating) front += 'alternating ';
+  else if (s.laterality) front += `(${s.laterality === 'per-side' ? `each ${s.limb ?? 'side'}` : s.laterality}) `;
+  if (setsOnly) front += 'of ';
+  return [front, {
+    ...said,
+    ...(s.sets ? { sets: undefined } : {}),
+    ...(s.laterality ? { laterality: undefined } : {}),
+    ...(max && s.measures ? { measures: undefined } : {}),
+    ...(alternating ? { notes: said.notes.filter((n) => n !== 'alternating') } : {}),
+  }];
+}
 
+/**
+ * Whether the alternatives fit on one line. A target runs on until something
+ * plainly ends it, and a bare name is not that, so `Thruster @ 75lb or Burpee`
+ * would read back as one load. Those are written as a `choice:` block instead.
+ */
+function fitsInline(s: Step): boolean {
+  const alts = alternatives(s);
+  if (alts.length === 1) return true;
+  const { own } = factor(alts);
+  return own.every((o, i) => i === own.length - 1 || (
+    !(o.targets.length && alts[i + 1].quantity.kind === 'open' && !own[i + 1].targets.length && !own[i + 1].sets)
+    && !o.notes.some((n) => n.includes('"'))))
+    && new Set(alts.flatMap((a) => (a.rest ? [restText(a.rest)] : []))).size < 2;
+}
+
+/** Everything a step says after its movement. */
+function trailText(s: Step): string {
+  let out = '';
   // Laterality and side attach to the movement, so they precede the targets —
   // `10 Dumbbell Curl each arm @ 2x35lb`, not `… @ 2x35lb each arm`. All three
   // counting modes emit in the same position (spec §4).
@@ -114,7 +188,7 @@ function stepText(s: Step, scheme?: Scheme): string {
   if (s.measures === 'calories') quals.push('count cal');
   if (s.measures === 'distance') quals.push('count distance');
   if (s.measures === 'reps' && !s.flags.includes('max')) quals.push('count reps');
-  if (s.perRound) quals.push(formatPerRound(s.perRound));
+  if (s.perRound && s.perRound.to === undefined) quals.push(formatPerRound(s.perRound));
   for (const f of s.flags) if (f !== 'tiebreak' && f !== 'max') quals.push(f);
   if (s.rest) quals.push(restText(s.rest));
   for (const n of s.notes) quals.push(noteQual(n));
@@ -305,14 +379,15 @@ function emit(n: Node, depth: number, out: string[], scheme?: Scheme) {
       // The block form is written back as a block: it was chosen because three
       // measures on one line is a mouthful, and rewriting it inline would undo
       // the reason.
-      if (n.optionsForm === 'block' && n.options && n.options.length > 1) {
+      if ((n.options?.length ?? 0) > 1 && (n.optionsForm === 'block' || !fitsInline(n))) {
         out.push(`${pad}choice:`);
-        for (const o of n.options) {
-          const q = formatQuantity(o.quantity);
-          const count = o.quantity.kind === 'reps' ? o.quantity.value : undefined;
-          const name = count !== undefined && count > 1 ? pluralize(o.movement) : o.movement;
-          out.push(`${pad}${IND}- ${[q, name].filter(Boolean).join(' ')}`);
-        }
+        alternatives({ ...n, optionsForm: 'block' }).forEach((alt, i) => {
+          for (const c of alt.comments) out.push(`${pad}${IND}// ${c}`);
+          // `3 sets of Row` under `10 Curl` says there is no count to take from it.
+          const [front, rest] = i > 0 && alt.quantity.kind === 'open' ? ownAmount(alt, alt, alt) : ['', alt];
+          out.push(`${pad}${IND}${front ? `- ${front}${nameText(alt, scheme)}${trailText(rest)}` : stepText(alt, scheme)}`);
+          for (const l of alt.strayLines ?? []) out.push(`${pad}${IND}${IND}${l}`);
+        });
         return;
       }
       out.push(pad + stepText(n, scheme));
@@ -336,8 +411,9 @@ function emit(n: Node, depth: number, out: string[], scheme?: Scheme) {
     }
     case 'block': {
       // `min 1: 12cal Row` and `work 20s: Burpee` stay on one line
-      if ((n.type === 'cycleEntry' || n.type === 'work') && n.children.length === 1) {
-        const c = n.children[0];
+      const c = n.children[0];
+      if ((n.type === 'cycleEntry' || n.type === 'work') && n.children.length === 1
+        && !(c.node === 'step' && !fitsInline(c))) {
         const inner = c.node === 'step' ? stepText(c, scheme).replace(/^- /, '') : restText(c as Rest);
         out.push(`${pad}${headerText(n).replace(/:$/, '')}: ${inner}`);
         return;

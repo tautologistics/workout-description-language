@@ -4810,7 +4810,157 @@
   "fixpoint": true
  },
  "modifiers :: 8..1 Jump Squat": {
-  "canonical": "for time:\n  - Jump Squat, 8..1",
+  "canonical": "for time:\n  - 8..1 Jump Squats",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Jump Squat",
+       "node": "step",
+       "perRound": {
+        "delta": -1,
+        "to": 1,
+        "unit": "reps"
+       },
+       "quantity": {
+        "kind": "reps",
+        "value": 8
+       }
+      }
+     ],
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "time",
+      "raw": "time"
+     },
+     "type": "sequence"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "modifiers :: 1..8 Goblet Squat @ 53lb": {
+  "canonical": "for time:\n  - 1..8 Goblet Squats @ 53lb",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Goblet Squat",
+       "node": "step",
+       "perRound": {
+        "delta": 1,
+        "to": 8,
+        "unit": "reps"
+       },
+       "quantity": {
+        "kind": "reps",
+        "value": 1
+       },
+       "targets": [
+        {
+         "kind": "load",
+         "load": {
+          "kind": "absolute",
+          "unit": "lb",
+          "value": 53
+         }
+        }
+       ]
+      }
+     ],
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "time",
+      "raw": "time"
+     },
+     "type": "sequence"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "modifiers :: Jump Squat 8..1": {
+  "canonical": "for time:\n  - 8..1 Jump Squats",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Jump Squat",
+       "node": "step",
+       "perRound": {
+        "delta": -1,
+        "to": 1,
+        "unit": "reps"
+       },
+       "quantity": {
+        "kind": "reps",
+        "value": 8
+       }
+      }
+     ],
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "time",
+      "raw": "time"
+     },
+     "type": "sequence"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "modifiers :: 8 .. 1 reps Jump Squat": {
+  "canonical": "for time:\n  - 8..1 Jump Squats",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Jump Squat",
+       "node": "step",
+       "perRound": {
+        "delta": -1,
+        "to": 1,
+        "unit": "reps"
+       },
+       "quantity": {
+        "kind": "reps",
+        "value": 8
+       }
+      }
+     ],
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "time",
+      "raw": "time"
+     },
+     "type": "sequence"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "modifiers :: 3x8..1 Jump Squat": {
+  "canonical": "for time:\n  - Jump Squat x3, 8..1",
   "errors": [],
   "ast": {
    "body": [
@@ -4822,8 +4972,41 @@
        "quantity": {
         "kind": "open"
        },
+       "sets": 3,
        "unknown": [
         "8..1"
+       ]
+      }
+     ],
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "time",
+      "raw": "time"
+     },
+     "type": "sequence"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "modifiers :: 1..5..1 Pull-Up": {
+  "canonical": "for time:\n  - Pull-Up, 1..5..1",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Pull-Up",
+       "node": "step",
+       "quantity": {
+        "kind": "open"
+       },
+       "unknown": [
+        "1..5..1"
        ]
       }
      ],

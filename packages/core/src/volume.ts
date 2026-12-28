@@ -11,7 +11,7 @@
  * wrong tier, or a repeat count applied at the wrong level all change a total.
  */
 
-import type { Timeline, TimelineItem, TimelineStep } from './timeline.ts';
+import { timesRun, type Timeline, type TimelineItem, type TimelineStep } from './timeline.ts';
 import { fold, depluralize } from './fold.ts';
 import { loadKilograms } from './units.ts';
 
@@ -96,12 +96,12 @@ export function volume(t: Timeline, keep?: StepFilter): Volume {
     }
 
     // group
-    let factor = times;
+    let repeats = false;
     switch (item.type) {
       case 'repeat':
       case 'attempts':
         if (item.rounds === undefined) { unbounded = true; return; }
-        factor = times * item.rounds;
+        repeats = true;
         break;
       case 'amrap':
       case 'build':
@@ -109,14 +109,15 @@ export function volume(t: Timeline, keep?: StepFilter): Volume {
         return;                       // contents repeat an unknown number of times
       case 'clock':
         if (item.untilFailure || item.rounds === undefined) { unbounded = true; return; }
-        factor = times * item.rounds;
+        repeats = true;
         break;
       case 'team':
         // Shared totals are the work the team does, not per athlete.
         break;
     }
-    for (const c of item.items) walk(c, factor);
-    for (const c of item.interrupt?.items ?? []) unbounded = true, walk(c, factor);
+    // Asked of each child: a `min 2:` is due in some of the block's intervals.
+    for (const c of item.items) walk(c, repeats ? times * timesRun(item, c) : times);
+    for (const c of item.interrupt?.items ?? []) unbounded = true, walk(c, repeats ? times * item.rounds! : times);
   };
 
   walk(t.root, 1);
@@ -195,14 +196,14 @@ export function tonnage(t: Timeline, amrap?: AmrapProgress): Tonnage {
       }
       return budget - take;
     }
-    let factor = times;
+    let repeats = false;
     switch (item.type) {
       case 'repeat': case 'attempts':
         if (item.rounds === undefined) return budget;
-        factor = times * item.rounds; break;
+        repeats = true; break;
       case 'clock':
         if (item.untilFailure || item.rounds === undefined) return budget;
-        factor = times * item.rounds; break;
+        repeats = true; break;
       case 'amrap': case 'build': {
         if (!amrap) return budget;
         let left = budget;
@@ -213,7 +214,7 @@ export function tonnage(t: Timeline, amrap?: AmrapProgress): Tonnage {
       }
     }
     let left = budget;
-    for (const c of item.items) left = walk(c, factor, left);
+    for (const c of item.items) left = walk(c, repeats ? times * timesRun(item, c) : times, left);
     return left;
   };
   walk(t.root, 1, Infinity);

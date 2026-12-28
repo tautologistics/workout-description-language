@@ -54,7 +54,7 @@ for time:
 | timed, but count calories | `- 1min Row, count cal` |
 | open-ended (move on when told) | `- Bike @ easy pace`. Don't write `- Bike easy`: the `easy` becomes part of the movement name. (`- Bike, note: "easy"` with no count is misread as a block header and errors.) |
 | end on heart rate / power | `- Bike until HR > 160bpm` · `rest until HR < 130bpm` |
-| pick one of | `- 30cal Bike or Row` · `- 800m Run or 25cal Bike` · or a `choice:` block |
+| pick one of | `- 30cal Bike or Row` · `- 800m Run or 25cal Bike` · or a `choice:` block. What follows the last one is about all: `- 8 Pull-Up or Ring Row, unscored`. Each may have its own load: `- 20 Kettlebell Swing @ 24kg or 15 Dumbbell Snatch @ 50lb` |
 
 ## Load, intensity and other targets (§3, §7, §8.2)
 
@@ -90,7 +90,7 @@ side: `, first arm` / `, second arm` / `, right arm`.
 | N rounds for time | `3 rounds for time:` (`3 RFT:` also reads) |
 | for time | `for time:` · capped: `for time, cap 15min:` |
 | ladder / rep scheme | `21-15-9:` · `10..1:` · `1..10..1:`, steps with no count take the tier |
-| ascending vs descending couplet | put `, reversed` on the step that runs the other way |
+| ascending vs descending couplet | put `, reversed` on the step that runs the other way, or give each step its own run: `8 rounds:` + `- 8..1 Toes-to-Bar` + `- 1..8 Goblet Squat` |
 | AMRAP | `AMRAP 12min:` |
 | EMOM / every N | `EMOM 20min:` · `E2MOM 20min:` · `every 90s x 6:` · `every 3min x 5:` |
 | different work each minute | `EMOM 15min:` with `min 1: 12cal Row`, `min 2: …`, `min 3: rest` |
@@ -105,7 +105,7 @@ side: `, first arm` / `, second arm` / `, right arm`.
 | team | `team of 2:` with `shared` / `each` / `synchronized` on the steps |
 | partners swap two stations | `partner rotation:` (exactly two steps) |
 | max-attempt testing | `3 attempts:` + `score: best` |
-| a load or rep per round | `- 1 Burpee, +1 each round` · `- 8 Jump Squat, -1 each round` · `- 5 Back Squat @ 135lb, +10lb each round` · `- 200m Run, +100m each round` · `- 30s Plank, +10s each round` (the unit picks the field; `+5%` is not read) |
+| a load or rep per round | `- 1 Burpee, +1 each round` · `- 8 Jump Squat, -1 each round` · `- 8..1 Jump Squat` (the same, and its length must match the rounds) · `- 5 Back Squat @ 135lb, +10lb each round` · `- 200m Run, +100m each round` · `- 30s Plank, +10s each round` (the unit picks the field; `+5%` is not read) |
 | shared target for every step | put it on the header: `5 rounds for time @ 155lb:` |
 | wearing gear | `for time, wearing 20lb Vest:` |
 

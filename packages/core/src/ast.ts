@@ -66,6 +66,39 @@ export type Laterality = 'both' | 'split' | 'per-side';
 export interface StepOption {
   movement: string;
   quantity: Unit;
+  /** Set only where this alternative's own count is a run (`4..1 Muscle-Up`). */
+  perRound?: PerRound;
+  /**
+   * Everything else this alternative says, set only where it differs from the
+   * step: `20 KB Swing @ 24kg or 15 DB Snatch @ 50lb`. Absent means it is done
+   * the way the step is, which is what `A or B, unscored` means. Read through
+   * `alternatives()` in `options.ts` rather than directly.
+   */
+  parts?: StepParts;
+  /** Own-line comments and unread child lines, in a `choice:` block, where an
+   *  alternative has a line of its own. The first one's are the step's. */
+  comments?: string[];
+  strayLines?: string[];
+}
+
+/** What a step says besides which movement and how much of it. */
+export type StepParts = Partial<Pick<Step,
+  | 'rx' | 'targets' | 'measures' | 'laterality' | 'side' | 'limb' | 'tempo' | 'sets' | 'rest'
+  | 'perRound' | 'team' | 'flags' | 'notes' | 'unknown'>>;
+
+/**
+ * How a step changes from one round to the next (spec §8.1).
+ *
+ * `to` is set only where the change was written as a run, `8..1 Burpee`: the
+ * count the author stated for the last round. A run is `delta: ±1` in reps from
+ * the step's own count, so everything that resolves a change reads both
+ * spellings the same way, and `to` is what lets `fmt` write the run back and
+ * `validate` compare its length with the rounds.
+ */
+export interface PerRound {
+  delta: number;
+  unit: string;
+  to?: number;
 }
 
 export interface Step {
@@ -119,8 +152,8 @@ export interface Step {
    * `rest` line means (spec §5.2): not after the last one unless it says so.
    */
   rest?: Rest;
-  /** Per-round delta, e.g. `+3 each round` or `-1 each round` (spec §8.1). */
-  perRound?: { delta: number; unit: string };
+  /** Per-round change: `+3 each round`, `-1 each round`, or a run, `8..1` (spec §8.1). */
+  perRound?: PerRound;
   team?: 'shared' | 'each' | 'synchronized';
   flags: string[];                                     // unbroken, building, tiebreak…
   notes: string[];

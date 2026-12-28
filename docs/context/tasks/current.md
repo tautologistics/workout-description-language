@@ -1734,15 +1734,15 @@ what catches the resolver direction.*
 
 - **A count of 1 prints a plural name (`1 Jump Squats`, `1 Burpees`).**
   Queued by Chris, 2026-11-29. Cosmetic: the reading is right, only the cue
-  text is wrong. Two places do it:
+  text is wrong. One place does it (the second is gone, see below):
   - **The timeline label.** `readAs()` in `packages/core/src/timeline.ts`
     pluralizes when the count is over 1 and otherwise returns the name *as
     written*, so a name the author wrote in the plural stays plural at a count
     of 1. Seen in `8 rounds for time:` / `- 8 Jump Squats, -1 each round`,
     where round 8 shows `1 Jump Squats`. It shows on the board's cue too.
-  - **The `step-rep-scheme` hint.** `perRoundHint()` in
-    `packages/core/src/validate.ts` writes the step's raw movement next to the
-    first count, so `- 1..8 Burpees` suggests `1 Burpees, +1 each round`.
+  - ~~**The `step-rep-scheme` hint.**~~ *Gone 2026-12-27: `- 1..8 Burpees` reads
+    (DEC-049), so nothing suggests `1 Burpees, +1 each round` for it. The
+    `rep-run-no-rounds` warning can still say it, for a run in an AMRAP.*
   The fix is to read a count of 1 as singular in both places (core already
   folds plurals for matching — `fold()` / settled-decisions "Movement identity
   survives spelling" — but a display singular is a different job from a

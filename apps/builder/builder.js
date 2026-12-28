@@ -29,7 +29,7 @@ import { wdl } from '../../build/web/core/grammar/parser.js';
 import { blockModifierOptions, blockKindCompletions } from '../../build/web/core/block-affordances.js';
 import { format } from '../../build/web/core/format.js';
 import { compile } from '../../build/web/core/timeline.js';
-import { formatQuantity } from '../../build/web/core/units.js';
+import { formatQuantity, formatCount } from '../../build/web/core/units.js';
 import { validate } from '../../build/web/core/validate.js';
 import { run, roundLabel } from '../../build/web/core/run.js';
 import { provide, has } from '../../build/web/core/env.js';
@@ -1182,6 +1182,8 @@ function calorieUnitHints(workout) {
         // never reaches here. A step that already names a load, or already
         // carries a `, count …` measure modifier, has said what it means.
         if (n.quantity?.kind !== 'reps') continue;
+        // A run (`8..1 Row`) has no calorie spelling to suggest: it counts reps.
+        if (n.perRound?.to !== undefined) continue;
         if ((n.targets ?? []).some((t) => t.kind === 'load')) continue;
         if ((n.measures ?? []).length) continue;
         const entry = movementEntry(n.movement);
@@ -1353,7 +1355,7 @@ function renderReading() {
 /** A step as `Movement ×10`, `200m Run`, `20cal Row`, or a bare `Thruster`
  *  when the count is carried by an enclosing scheme. */
 function stepRead(s) {
-  const q = formatQuantity(s.quantity);
+  const q = formatCount(s.quantity, s.perRound);     // `×8..1` for a run
   const k = s.quantity.kind;
   if (k === 'reps' || k === 'range' || k === 'floor') return `${s.movement} ×${q}`;
   if (!q) return s.movement;                        // open / scheme-driven / max

@@ -2567,6 +2567,76 @@ block. Chris did not accept losing the labels.
 *Confirmed by Chris, 2026-12-04:* leave percent unread; it is not a notation they
 use or have seen.
 
+### DEC-049 A run on a step, `8..1 Burpee`, is ±1 each round with a stated end
+*Status: active. Chris, 2026-12-27, asking for `X..1 movement` and `1..X movement` beside `X movement, -1 each round` and `1 movement, +1 each round`. The X is a placeholder for a number (told to Chris), not a variable. DEC-048 is taken by pull request 10. Kept here beside DEC-037, which it extends.*
+
+- **What it replaces.** On 2026-10-28 a run on a step was held and reported, with
+  "read it as a per-round scheme" left undecided. This decides it, for a plain run only.
+- **One mechanism, not a second one.** `8..1` parses to the count `8` and
+  `perRound: { delta: -1, unit: 'reps', to: 1 }`. Everything that resolves a change
+  already read `delta`, so volume, cues, goals and exports needed nothing. A new kind of
+  quantity was the alternative, and every `switch` on a quantity would have had to learn it.
+- **`to` does two jobs:** `fmt` writes the run back, so neither spelling turns into the
+  other (spec §8.1 already promised that for `8..1:` and `-1 each round`), and `validate`
+  knows how many rounds the run has a count for.
+- **A wrong length is an error, `rep-run-length`.** `-1 each round` in too few rounds is
+  fine because it never says where it stops. A run does, so `10..1` in eight rounds
+  contradicts its header, and picking one silently is the misreading to avoid. Each round
+  still takes the count the run states for it. Past the end the step is `open`, not nought
+  and not a guess, so a total says it is a floor.
+- **Unknown rounds are a warning, `rep-run-no-rounds`,** in an AMRAP, `until failure`, a
+  partial window (DEC-031's rule), an overlay, or a block with no rounds. The run stays as
+  written in the label. Same severity as a descent with no round limit.
+- **One change per step.** A `±N each round` beside a run is held and reported
+  (`rep-run-and-change`), whatever its unit. Overwriting is what two plain changes do today,
+  silently (known-debts).
+- **Beside a set count it is held.** `3x8..1` is three sets of each round's count, or one
+  count a set. Both are written; the warning gives the spelling for each.
+- **`..` only.** `8-12` is a rep range and stays one. Loose input reads (`8 .. 1`,
+  `8..1 reps`, `Burpee 8..1`), and `fmt` writes `8..1 Burpees`.
+- **An alternative may have its own run** (`8..1 Burpee or 4..11 Air Squat`), because it is
+  that alternative's count. `StepOption.perRound` is set for runs only.
+- **An uneven scheme on a step is not built.** `21-15-9 Thruster` steps by six, so
+  `21 Thruster, -6 each round` already says it and the warning offers that. `21-12-9` would
+  need the list itself on the step: a third form of `perRound` that indexes by round, the
+  same length check, and `fmt` and labels to match. `heldScheme` already matches the text,
+  and three tiers or more never collide with a range. It waits for Chris to ask.
+- **Not read either:** a run with a unit (`8..1 cal`), and one that turns (`1..5..1`).
+- Tests: `rep-runs.test.ts` writes 12 headers × 12 step shapes × 4 runs both ways and
+  requires equal timelines and equal diagnostics, then compares every export and total.
+
+### DEC-053 In `A or B`, what follows the last alternative is said of all of them
+*Status: active. Built 2026-12-28 on Chris's yes to fixing the dropped text; the rule is the session's reading, stated in the spec under "Pick one of".*
+
+- **What was wrong.** An alternative kept a movement and an amount. Everything else it said
+  was parsed and thrown away, so `8 Pull-Up or Ring Row, unscored` was scored, `check` said
+  ok, and one `fmt` deleted the word. Reported for four modifiers; it was all of them, plus
+  a part on an *earlier* alternative (`10 Curl (each arm) or 10 Row` was a movement called
+  `Curl (each arm)`), the sets and side of `5x5 A or B` after a second `fmt`, and every line
+  of a `choice:` block.
+- **Two rules.** An alternative with no amount takes the first one's whole amount. What
+  trails the last is about all of them, unless an earlier one says that same thing itself.
+  "The same thing" is one question with one answer: a division's loads and a plain load
+  both answer *how heavy*.
+- **Why the end of the line belongs to everyone.** `fmt` already wrote the first
+  alternative's parts there, so canonical text already meant it. And it is how a board
+  reads: `Pull-ups or ring rows, unbroken`.
+- **What is shared is not stored.** `StepOption.parts` is there only when an alternative
+  differs from the step, and `factor()` in `options.ts` finds what they agree on. So a
+  chosen division or a round's change can move one alternative and nothing has to be kept
+  in step with it.
+- **A side or a set count that is one alternative's own is written into its amount**
+  (`or 12 (each leg) Lunges`, `or 3x10 Front Squats`), because after the movement it would
+  read as everybody's.
+- **A target does not end at every `or`.** `@ 95lb or 65lb` and `@ RPE 8 or less` are
+  targets. A word list for `less`, `heavier` and the rest was not wanted, so the grammar asks
+  what follows instead (`nextStep`), and `or-in-target` warns when a registered movement
+  went into a load.
+- **Rejected: reporting the text as unread.** It would have been true and useless: the
+  author wrote something the language has a word for.
+- **Not built:** a result that says which alternative was done. `volume`, muscles and
+  tonnage still count the first, as the spec says.
+
 ### DEC-038 Lines indented under a step are held, written back, and reported as an error
 *Status: active. Settled 2026-12-01 (originally landed as `0913e0a`, which a later force-reset of `main` dropped; re-applied on `claude/fmt-note-child`). The number is kept as first recorded, so DEC-031 to DEC-037 are absent here: they belong to other lost work.*
 
