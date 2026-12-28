@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>WEX editor mockup</title>
+<meta name="claude:search" content="A clickable mockup of a workout editor for phone and computer. Tap a line of the workout to change its numbers, swap the movement, move it, copy it or put it in a block, with undo for everything and the plain text beside it. Also called a workout builder prototype.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* Colours, type and sizes are the browse page's (apps/browse/browse.css). */
+:root{color-scheme:light dark;
+--ink:light-dark(#14161a,#eceef2);--dim:light-dark(#5f6573,#a0a7b5);--page:light-dark(#fbfbfa,#14161a);
+--panel:light-dark(#fff,#1a1d22);--rule:light-dark(#e3e4e8,#2b2f38);--edge:light-dark(#7b8191,#6f7787);
+--accent:light-dark(#1f6feb,#6ea8ff);--on:light-dark(#fff,#0e1116);--pick:light-dark(#e6effd,#1f2c44);
+--bad:light-dark(#b3261e,#ff8a7a);--desk:light-dark(#e9eaee,#0b0c0f);
+--mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;display:flex;flex-direction:column;background:var(--desk);color:var(--ink);font:400 1rem/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:3px solid var(--accent);outline-offset:-2px}
+
+/* the strip that belongs to the mockup, not the app */
+#mock{display:flex;flex-wrap:wrap;align-items:center;gap:0 .9rem;padding:0 1rem;font-size:.875rem;color:var(--dim)}
+#mock>span{flex:1 1 10rem}
+#mock button,#mock summary{min-height:2.5rem;display:inline-flex;align-items:center;color:var(--ink);text-decoration:underline;text-underline-offset:.2em;cursor:pointer}
+#mock button[aria-pressed=true]{font-weight:650;text-decoration:none}
+#mock summary{list-style:none}#mock summary::-webkit-details-marker{display:none}
+#tries{position:relative}
+#tries ol{position:absolute;right:0;z-index:30;width:min(24rem,calc(100vw - 2rem));margin:0;padding:.9rem 1rem .9rem 2.2rem;background:var(--panel);color:var(--ink);border:1px solid var(--edge);border-radius:.75rem;box-shadow:0 .6rem 2rem rgb(0 0 0/.25);font-size:.95rem}
+#tries li+li{margin-top:.35rem}
+
+#stage{flex:1;min-height:0;display:flex;justify-content:center}
+#app{position:relative;width:100%;height:100%;display:flex;flex-direction:column;background:var(--page);overflow:hidden}
+#stage.phone{padding-bottom:1rem}
+#stage.phone #app{width:412px;max-height:800px;border:1px solid var(--edge);border-radius:1.25rem}
+
+/* header */
+header{display:flex;align-items:center;gap:.25rem;padding:.25rem .5rem .25rem 1rem;border-bottom:1px solid var(--rule);background:var(--panel)}
+.mark{font-size:.95rem;font-weight:700;letter-spacing:.06em}
+#where{flex:1;padding-left:.75rem;color:var(--dim);font-size:.875rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon{width:2.75rem;height:2.75rem;display:grid;place-items:center;border-radius:.5rem}
+.icon:disabled{opacity:.35;cursor:default}
+.icon:not(:disabled):hover,.act:hover{background:var(--rule)}
+svg{width:1.35rem;height:1.35rem;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.primary{min-height:2.75rem;padding:0 1.1rem;margin-left:.25rem;border-radius:.5rem;background:var(--accent);color:var(--on);font-weight:600}
+.primary.done{background:none;color:var(--dim);font-weight:400}
+.menu{position:absolute;right:.5rem;top:3.4rem;z-index:20;width:min(19rem,calc(100% - 1rem));padding:.35rem;background:var(--panel);border:1px solid var(--edge);border-radius:.75rem;box-shadow:0 .6rem 2rem rgb(0 0 0/.25)}
+.menu button{display:block;width:100%;min-height:2.75rem;padding:.5rem .75rem;text-align:left;border-radius:.5rem}
+.menu button:hover{background:var(--rule)}
+.menu small{display:block;color:var(--dim);font-size:.875rem;line-height:1.35}
+.menu p{margin:.35rem .75rem;font-size:.95rem}
+
+/* tabs */
+.tabs{display:flex;padding:0 .5rem;border-bottom:1px solid var(--rule);background:var(--panel)}
+.tabs button{min-height:2.75rem;padding:0 .9rem;font-size:.95rem;color:var(--dim)}
+.tabs button[aria-selected=true]{color:var(--ink);font-weight:650;box-shadow:inset 0 -3px var(--accent)}
+
+/* columns */
+#cols{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr)}
+#app.wide #cols{grid-template-columns:minmax(0,1.6fr) minmax(18rem,1fr)}
+#left{position:relative;overflow:auto;padding:1rem 1rem 2rem;overscroll-behavior:contain}
+#app.wide #left{padding:1.5rem 2rem 3rem}
+#right{display:flex;flex-direction:column;min-height:0;background:var(--panel)}
+#app.wide #right{border-left:1px solid var(--rule)}
+.doc{max-width:44rem;margin:0 auto}
+#title{display:block;width:100%;margin:0 0 .75rem;padding:.2rem .35rem;border:1px solid transparent;border-radius:.5rem;background:none;font-size:1.75rem;font-weight:700;line-height:1.2;letter-spacing:-.01em}
+#title:hover{border-color:var(--rule)}
+
+/* the workout */
+.block{margin:0 0 .75rem;border:1px solid var(--rule);border-radius:.75rem;background:var(--panel)}
+.block .block{margin:.25rem .6rem .5rem 1.5rem;background:var(--page)}
+.row{display:flex;align-items:stretch;border-radius:.6rem;font-family:var(--mono);touch-action:pan-y}
+.row.on{background:var(--pick)}
+.row.lift{opacity:.35}
+.grip{flex:none;width:2.75rem;display:grid;place-items:center;color:var(--edge);cursor:grab;touch-action:none}
+.line{flex:1;min-height:3rem;padding:.55rem .75rem .55rem 0;text-align:left;font-size:1.0625rem;line-height:1.45;overflow-wrap:anywhere}
+#app.wide .line{min-height:2.5rem;padding-block:.4rem;font-size:1rem}
+#app.wide .grip{width:2.25rem}
+.head .line{font-weight:700}
+.line b{font-weight:700}.line i{font-style:normal;color:var(--dim)}
+.note .line{color:var(--dim);font-style:italic}
+.tick{flex:none;width:2.75rem;display:grid;place-items:center}
+.tick::before{content:"";width:1.35rem;height:1.35rem;border:2px solid var(--edge);border-radius:.35rem}
+.row.sel{background:var(--pick)}.row.sel .tick::before{background:var(--accent);border-color:var(--accent);box-shadow:inset 0 0 0 3px var(--panel)}
+.loose{margin:0 0 .75rem}
+.add{display:flex;align-items:center;gap:.5rem;width:100%;min-height:2.75rem;padding:0 .75rem;color:var(--accent);font-size:.95rem;border-radius:.6rem}
+.add svg{width:1.2rem;height:1.2rem;margin:0 .1rem 0 0}
+.add:hover{background:var(--pick)}
+.into{box-shadow:0 0 0 2px var(--accent)}
+.empty{margin:.25rem 1rem;color:var(--dim);font-size:.95rem}
+#drop{position:absolute;z-index:5;height:4px;border-radius:2px;background:var(--accent);pointer-events:none}
+#ghost{position:absolute;z-index:15;left:0;max-width:80%;padding:.5rem .9rem;border-radius:.6rem;background:var(--ink);color:var(--page);font:600 1rem/1.4 var(--mono);pointer-events:none;box-shadow:0 .5rem 1.5rem rgb(0 0 0/.3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* what the picked line can do */
+.tools{padding:.6rem .75rem .5rem;background:var(--panel);font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+#dock{border-top:1px solid var(--edge);box-shadow:0 -.4rem 1.2rem rgb(0 0 0/.12);z-index:6}
+.block>.tools,.loose>.tools{margin:0 .5rem .5rem;border:1px solid var(--accent);border-radius:.6rem}
+.edit{display:flex;gap:.25rem}
+.edit input{flex:1;min-height:2.75rem;padding:0 .75rem;border:1px solid var(--edge);border-radius:.5rem;background:var(--page);font:400 1.0625rem var(--mono)}
+.nums{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.5rem}
+.num{display:flex;align-items:center;border:1px solid var(--edge);border-radius:.5rem}
+.num button{width:2.75rem;height:2.75rem;font-size:1.4rem;line-height:1}
+.num button:hover{background:var(--rule)}
+.num output{min-width:3.2rem;padding:0 .25rem;text-align:center;font:700 1.0625rem var(--mono)}
+.chips{display:flex;gap:.4rem;margin-top:.5rem;overflow-x:auto;scrollbar-width:none}
+.chip{flex:none;min-height:2.75rem;padding:0 .9rem;border:1px solid var(--edge);border-radius:1.4rem;font-size:.95rem;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--page)}
+.acts{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin-top:.35rem}
+#app.wide .acts{justify-content:start;grid-auto-columns:5rem}
+.act{display:grid;justify-items:center;align-content:center;gap:.1rem;min-height:3.25rem;border-radius:.5rem;font-size:.8125rem}
+.act:disabled{opacity:.35;cursor:default}
+.act.del{color:var(--bad)}
+.sum{margin:0;font-size:.95rem;font-weight:600}
+
+#status{display:flex;align-items:center;gap:.5rem;width:100%;min-height:2.75rem;padding:0 1rem;border-top:1px solid var(--rule);background:var(--panel);color:var(--dim);font-size:.95rem;text-align:left}
+#status b{color:var(--bad);font-weight:600}
+
+/* text and check */
+.textwrap{position:relative;flex:1;min-height:0;overflow:hidden}
+#text{position:absolute;inset:0;width:100%;height:100%;padding:1rem;border:0;resize:none;background:none;font:400 1rem/1.625rem var(--mono);white-space:pre;overflow:auto}
+#mark{position:absolute;left:0;right:0;height:1.625rem;background:var(--pick);box-shadow:inset 3px 0 var(--accent)}
+.check{padding:1rem;overflow:auto}
+.check dl{display:grid;grid-template-columns:auto 1fr;gap:.35rem 1rem;margin:0 0 1rem}.check dt{color:var(--dim)}.check dd{margin:0}
+.check p{margin:0 0 .75rem}.check .soft{color:var(--dim)}
+.check button{color:var(--accent);text-align:left;min-height:2.75rem}
+
+/* sheets */
+#veil{position:absolute;inset:0;z-index:18;background:rgb(0 0 0/.4)}
+#sheet{position:absolute;z-index:19;left:0;right:0;bottom:0;display:flex;flex-direction:column;height:min(88%,40rem);background:var(--panel);border-radius:1rem 1rem 0 0}
+#app.wide #sheet{left:50%;right:auto;bottom:auto;top:8%;width:34rem;margin-left:-17rem;border-radius:1rem;height:min(80%,36rem)}
+.sheethead{display:flex;align-items:center;gap:.5rem;padding:.75rem .75rem .5rem 1rem}
+.sheethead h2{flex:1;margin:0;font-size:1.125rem}
+.plain{min-height:2.75rem;padding:0 .9rem;border-radius:.5rem;color:var(--accent);font-weight:600}
+#find{margin:0 1rem;min-height:3rem;padding:0 .9rem;border:1px solid var(--edge);border-radius:.5rem;background:var(--page);font-size:1.0625rem}
+.hint{margin:.4rem 1rem .5rem;color:var(--dim);font-size:.9rem}
+.kinds{display:flex;gap:.4rem;padding:0 1rem .5rem;overflow-x:auto}
+#found{flex:1;overflow:auto;padding:0 .5rem 1rem}
+#found button{display:block;width:100%;min-height:3rem;padding:.4rem .6rem;border-radius:.5rem;text-align:left;font-family:var(--mono)}
+#found button:hover{background:var(--rule)}#found button.first{background:var(--pick)}
+#found button span{color:var(--dim);font:400 .875rem ui-sans-serif,system-ui,sans-serif;margin-left:.5rem}
+#toast{position:absolute;z-index:25;left:50%;transform:translateX(-50%);bottom:4.25rem;display:flex;align-items:center;gap:.5rem;max-width:calc(100% - 2rem);padding:.15rem .4rem .15rem 1rem;border-radius:.6rem;background:var(--ink);color:var(--page);box-shadow:0 .5rem 1.5rem rgb(0 0 0/.3)}
+#toast span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#toast button{min-height:2.75rem;padding:0 .75rem;font-weight:700;text-decoration:underline;text-underline-offset:.2em}
+@media(max-width:760px){.size{display:none!important}}
+</style>
+</head>
+<body>
+<div id="mock">
+  <span>Mockup with a made-up workout. Nothing is saved.</span>
+  <button type="button" class="size" data-size="wide" aria-pressed="true">Computer</button>
+  <button type="button" class="size" data-size="phone" aria-pressed="false">Phone</button>
+  <details id="tries"><summary>Things to try</summary>
+    <ol>
+      <li>Tap <strong>15 Air Squat</strong> and press + to make it 16.</li>
+      <li>Drag a line by its dots into another block.</li>
+      <li>Tap a line, then <strong>Group</strong>, and put two lines in rounds.</li>
+      <li>Tap <strong>5 rounds for time</strong> and turn it into an AMRAP.</li>
+      <li>Press <strong>Add</strong> and type <strong>20 wall ball 14lb</strong>.</li>
+      <li>Delete a whole block, then undo it.</li>
+      <li>In the ⋯ menu, open a library workout and press Save.</li>
+    </ol>
+  </details>
+  <button type="button" id="over">Start over</button>
+</div>
+<div id="stage"><div id="app">
+  <header>
+    <span class="mark">WEX</span><span id="where"></span>
+    <button type="button" class="icon" id="undo" aria-label="Undo"></button>
+    <button type="button" class="icon" id="redo" aria-label="Redo"></button>
+    <button type="button" class="icon" id="more" aria-label="More" aria-expanded="false"></button>
+    <button type="button" class="primary" id="save">Save</button>
+  </header>
+  <div class="menu" id="menu" hidden></div>
+  <div class="tabs" id="ptabs" role="tablist"></div>
+  <div id="cols">
+    <div id="left"><div class="doc">
+      <input id="title" aria-label="Workout title" autocomplete="off">
+      <div id="list"></div>
+    </div></div>
+    <div id="right">
+      <div class="tabs" id="stabs" role="tablist"></div>
+      <div class="textwrap" id="textpane"><div id="mark" hidden></div><textarea id="text" aria-label="The workout as text" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea></div>
+      <div class="check" id="checkpane"></div>
+    </div>
+  </div>
+  <button type="button" id="status"></button>
+  <div id="dock" class="tools" hidden></div>
+  <div id="veil" hidden></div>
+  <div id="sheet" role="dialog" aria-label="Add to the workout" hidden>
+    <div class="sheethead"><h2 id="sheettitle"></h2><button type="button" class="plain" id="sheetdone">Done</button></div>
+    <input id="find" type="search" placeholder="20 wall ball 14lb" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="Find a movement">
+    <p class="hint" id="findhint" role="status"></p>
+    <div class="kinds" id="kinds"></div>
+    <div id="found"></div>
+  </div>
+  <div id="toast" role="status" hidden></div>
+</div></div>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const I = {
+  undo: '<path d="M9 7 4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 0 12" transform="translate(0 -5)"/>',
+  redo: '<path d="m15 7 5 5-5 5"/><path d="M20 12H10a6 6 0 0 0 0 12" transform="translate(0 -5)"/>',
+  more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+  grip: '<g fill="currentColor" stroke="none"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></g>',
+  add: '<path d="M12 5v14M5 12h14"/>', x: '<path d="m6 6 12 12M18 6 6 18"/>',
+  swap: '<path d="M4 8h14l-3-3M20 16H6l3 3"/>', up: '<path d="M12 19V5M6 11l6-6 6 6"/>', down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  group: '<path d="M8 4H5v16h3M16 4h3v16h-3M9 9h6M9 15h6"/>', ungroup: '<path d="M8 4H5v16h3" stroke-dasharray="3 3"/><path d="M11 9h8M11 15h8"/>',
+  del: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+};
+const icon = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
+
+const SAMPLE = `# Tuesday Mixer
+
+Warm-up:
+  - 400m Run
+  - 10 Air Squat
+
+5 rounds for time:
+  - 10 Push-Up
+  - 15 Air Squat
+  - 20 KB Swing @ 35lb
+
+rest 3min
+
+EMOM 8min:
+  - 12cal Row
+  - 40s Plank`;
+const FGB = `# Fight Gone Bad
+
+3 rounds:
+  - 1min Wall Ball @ 20lb
+  - 1min Sumo Deadlift High-Pull @ 75lb
+  - 1min Box Jump @ 20in
+  - 1min Push Press @ 75lb
+  - 1min Row, count cal
+  rest 1min`;
+const MOVES = 'Air Squat|Back Squat|Bench Press|Bike|Box Jump|Burpee|Clean and Jerk|Deadlift|Double-Under|Dumbbell Curl|Dumbbell Snatch|Farmers Carry|Front Squat|Goblet Squat|Handstand Push-Up|KB Swing|Lunge|Muscle-Up|Overhead Squat|Plank|Power Clean|Pull-Up|Push Press|Push-Up|Ring Row|Row|Run|Shoulder Press|Sit-Up|SkiErg|Sled Push|Sumo Deadlift High-Pull|Thruster|Toes-to-Bar|Turkish Get-Up|Walking Lunge|Wall Ball'.split('|');
+const DEF = { Run: '400m', Row: '15cal', Bike: '15cal', SkiErg: '15cal', Plank: '30s', 'Farmers Carry': '50m', 'Sled Push': '25m' };
+const KINDS = [['Rounds', /^\d+ rounds?/i, '5 rounds'], ['AMRAP', /^amrap/i, 'AMRAP 12min'], ['EMOM', /^e\d*mom/i, 'EMOM 10min'], ['For time', /^for time/i, 'for time'], ['Rep ladder', /^\d+(-\d+)+/, '21-15-9'], ['Section', /^[a-z -]+$/i, 'Warm-up']];
+
+// ---- the document: a tree, written out as text. Moving is always "this, into
+// that, at this place", so a line can never land where nothing reads it. ----
+let nid = 1;
+const mk = (t, kids) => ({ id: nid++, t, ...(kids ? { kids } : {}) });
+function read(src) {
+  const root = { title: '', kids: [] }; const stack = [{ ind: -1, n: root }];
+  for (const raw of src.split('\n')) {
+    const t = raw.trim(); if (!t) continue;
+    if (t.startsWith('# ') || t === '#') { root.title = t.slice(1).trim(); continue; }
+    const ind = raw.length - raw.trimStart().length;
+    while (stack.length > 1 && stack.at(-1).ind >= ind) stack.pop();
+    const head = t.endsWith(':');
+    const n = mk(head ? t.slice(0, -1) : t.replace(/^-\s+/, ''), head ? [] : undefined);
+    if (head) n.t = n.t.replace(/^-\s+/, '');
+    stack.at(-1).n.kids.push(n); if (head) stack.push({ ind, n });
+  }
+  return root;
+}
+const plain = (t) => /^(rest\b|\/\/)/i.test(t);
+function write(root) {
+  const out = [`# ${root.title}`]; const at = {};
+  const go = (ns, d) => ns.forEach((n) => {
+    if (!d) out.push('');
+    out.push('  '.repeat(d) + (n.kids ? `${n.t}:` : plain(n.t) ? n.t : `- ${n.t}`)); at[n.id] = out.length - 1;
+    if (n.kids) go(n.kids, d + 1);
+  });
+  go(root.kids, 0); return { text: out.join('\n'), at };
+}
+let doc = read(SAMPLE); let from = '';
+let pick = null; let multi = null; let view = 'blocks'; let side = 'text'; let size = 'wide';
+let past = []; let next = []; let saved = false;
+const KEY = 'wex-editor-mockup';
+try { const d = JSON.parse(localStorage.getItem(KEY)); if (d?.text) { doc = read(d.text); from = d.from || ''; } } catch { /* no storage */ }
+
+const find = (id, ns = doc.kids, up = null) => { for (const [i, n] of ns.entries()) { if (n.id === id) return { n, ns, i, up }; if (n.kids) { const f = find(id, n.kids, n); if (f) return f; } } return null; };
+const flat = (ns = doc.kids, out = []) => { for (const n of ns) { out.push(n); if (n.kids) flat(n.kids, out); } return out; };
+const holds = (n, id) => n.id === id || !!n.kids?.some((k) => holds(k, id));
+const snap = () => JSON.stringify(doc);
+let typing = 0;
+function change(fn, { type = false } = {}) {
+  const before = snap(); fn(); if (snap() === before) return render();
+  if (!type || Date.now() - typing > 1200) past.push(before);
+  typing = type ? Date.now() : 0; next = []; saved = false; keep(); render();
+}
+function keep() { try { localStorage.setItem(KEY, JSON.stringify({ text: write(doc).text, from })); } catch { /* no storage */ } }
+function step(a, b) { if (!a.length) return; b.push(snap()); doc = JSON.parse(a.pop()); typing = 0; saved = false; if (pick && !find(pick)) pick = null; keep(); toast(''); render(); }
+
+// ---- one line, in parts ----
+const UNIT = /^(lb|kg|cal|m|km|mi|min|s|in|ft|%)(?![a-z])/i;
+const numsOf = (t) => [...t.matchAll(/\d+(?:\.\d+)?/g)].map((m) => ({ at: m.index, len: m[0].length, v: +m[0], u: t.slice(m.index + m[0].length).match(UNIT)?.[1] ?? '' }));
+const by = ({ v, u }) => (u === 'lb' ? 5 : u === 'kg' ? 2 : u === 's' ? 5 : u === 'm' ? (v >= 200 ? 100 : 10) : 1);
+const nudge = (t, k, dir) => { const n = numsOf(t)[k]; const s = by(n); return t.slice(0, n.at) + Math.max(1, +(n.v + dir * s).toFixed(1)) + t.slice(n.at + n.len); };
+const parts = (t) => { const m = t.match(/^((?:\d\S*|max)\s+)?(.*?)(\s+@.*|\s+\(.*|,.*)?$/i); return { q: m[1] ?? '', name: m[2], rest: m[3] ?? '' }; };
+const show = (n) => { if (n.kids || plain(n.t)) return esc(n.t); const p = parts(n.t); return `<b>${esc(p.q)}</b>${esc(p.name)}<i>${esc(p.rest)}</i>`; };
+
+// ---- moving ----
+const canStep = (id, dir) => { const f = find(id); if (!f) return false; return f.n.kids ? !!f.ns[f.i + dir] : !!(f.ns[f.i + dir] || f.up); };
+function stepMove(id, dir) {
+  const f = find(id); if (!canStep(id, dir)) return;
+  change(() => {
+    const near = f.ns[f.i + dir]; f.ns.splice(f.i, 1);
+    if (near?.kids && !f.n.kids) near.kids.splice(dir > 0 ? 0 : near.kids.length, 0, f.n);       // into the next block
+    else if (near) f.ns.splice(f.i + dir, 0, f.n);
+    else { const u = find(f.up.id); u.ns.splice(u.i + (dir > 0 ? 1 : 0), 0, f.n); }              // out of this one
+  });
+}
+function place(id, parentId, i) {
+  const f = find(id); const to = parentId ? find(parentId).n.kids : doc.kids;
+  change(() => { f.ns.splice(f.i, 1); to.splice(to === f.ns && i > f.i ? i - 1 : i, 0, f.n); });
+}
+
+// ---- drawing ----
+const app = $('app'); const isWide = () => app.classList.contains('wide');
+function row(n) {
+  const on = multi ? multi.has(n.id) : pick === n.id;
+  const cls = ['row', n.kids ? 'head' : '', /^\/\//.test(n.t) ? 'note' : '', on ? (multi ? 'sel' : 'on') : ''].join(' ');
+  return `<div class="${cls}" data-id="${n.id}">${multi ? '<span class="tick"></span>' : `<span class="grip" data-grip="${n.id}">${icon('grip')}</span>`}
+    <button type="button" class="line" data-line="${n.id}" aria-pressed="${on}">${show(n)}</button></div>${on && !multi && isWide() ? `<div class="tools">${tools(n)}</div>` : ''}`;
+}
+const node = (n, top) => (n.kids
+  ? `<section class="block" data-block="${n.id}">${row(n)}${n.kids.length ? '' : '<p class="empty">Nothing in this block yet.</p>'}${n.kids.map((k) => node(k)).join('')}<button type="button" class="add" data-add="${n.id}">${icon('add')}Add to this block</button></section>`
+  : top ? `<div class="loose">${row(n)}</div>` : row(n));
+
+const act = (a, label, dis) => `<button type="button" class="act ${a === 'del' ? 'del' : ''}" data-act="${a}" ${dis ? 'disabled' : ''}>${icon(a)}${label}</button>`;
+function tools(n) {
+  const nums = numsOf(n.t).slice(0, 6).map((x, k) => `<span class="num"><button type="button" data-num="${k}" data-dir="-1" aria-label="Less, ${x.v}${x.u}">−</button><output>${x.v}${x.u}</output><button type="button" data-num="${k}" data-dir="1" aria-label="More, ${x.v}${x.u}">+</button></span>`).join('');
+  let chips = ''; let acts;
+  if (n.kids) {
+    const k = KINDS.find(([, re]) => re.test(n.t));
+    chips = KINDS.map(([label], i) => `<button type="button" class="chip" data-kind="${i}" aria-pressed="${KINDS[i] === k}">${label}</button>`).join('');
+    const extra = [];
+    if (/rounds|^\d+-/i.test(n.t) && !/for time/i.test(n.t)) extra.push([' for time', 'Score it by time']);
+    if (!/cap/i.test(n.t) && !/amrap|mom/i.test(n.t)) extra.push([', cap 20min', 'Add a time cap']);
+    chips += extra.map(([t, l]) => `<button type="button" class="chip" data-put="${t}">${l}</button>`).join('');
+    acts = act('up', 'Up', !canStep(n.id, -1)) + act('down', 'Down', !canStep(n.id, 1)) + act('copy', 'Copy') + act('ungroup', 'Ungroup') + act('del', 'Delete');
+  } else {
+    if (!plain(n.t)) {
+      const e = []; if (!/@/.test(n.t)) e.push([' @ 35lb', 'Add a weight']); if (!/\(/.test(n.t)) e.push([' (each side)', 'Each side']); if (!/, note/.test(n.t)) e.push([', note: ""', 'Add a note']);
+      chips = e.map(([t, l]) => `<button type="button" class="chip" data-put="${esc(t)}">${l}</button>`).join('');
+    }
+    acts = (plain(n.t) ? '' : act('swap', 'Swap')) + act('up', 'Up', !canStep(n.id, -1)) + act('down', 'Down', !canStep(n.id, 1)) + act('copy', 'Copy') + act('group', 'Group') + act('del', 'Delete');
+  }
+  return `<div class="edit"><input id="line" value="${esc(n.t)}" aria-label="This line, as text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><button type="button" class="icon" data-act="close" aria-label="Close">${icon('x')}</button></div>
+    ${nums ? `<div class="nums">${nums}</div>` : ''}${chips ? `<div class="chips">${chips}</div>` : ''}<div class="acts">${acts}</div>`;
+}
+const multiTools = () => `<p class="sum">${multi.size === 1 ? '1 line picked. Tap more lines.' : `${multi.size} lines picked`}</p><div class="chips">${KINDS.slice(0, 5).map(([l], i) => `<button type="button" class="chip" data-wrap="${i}" ${multi.size ? '' : 'disabled'}>${l === 'For time' ? 'Put in a for time block' : `Put in ${{ Rounds: 'rounds', AMRAP: 'an AMRAP', EMOM: 'an EMOM', 'Rep ladder': 'a rep ladder' }[l]}`}</button>`).join('')}</div>
+  <div class="acts">${act('mdel', 'Delete', !multi.size).replace('class="act ', 'class="act del ')}<button type="button" class="act" data-act="mend">${icon('x')}Cancel</button></div>`;
+I.mdel = I.del;
+
+function problems() {
+  const out = []; for (const n of flat()) {
+    if (n.kids && !n.kids.length) out.push([n.id, `“${n.t}” has nothing in it`]);
+    if (!n.kids && !plain(n.t) && !MOVES.some((m) => m.toLowerCase() === parts(n.t).name.replace(/s$/, '').toLowerCase() || m.toLowerCase() === parts(n.t).name.toLowerCase())) out.push([n.id, `“${parts(n.t).name}” isn't a movement we know`]);
+  } return out;
+}
+function render({ text = true } = {}) {
+  const focus = document.activeElement?.id === 'line' ? ['line', document.activeElement.selectionStart] : document.activeElement?.dataset?.line ? ['row'] : document.activeElement?.dataset?.num ? ['num', document.activeElement.dataset.num, document.activeElement.dataset.dir] : document.activeElement?.dataset?.act ? ['act', document.activeElement.dataset.act] : null;
+  if (document.activeElement !== $('title')) $('title').value = doc.title;
+  $('where').textContent = from ? `${from} library` : 'Draft kept on this device';
+  $('list').innerHTML = doc.kids.map((n) => node(n, true)).join('') + `<button type="button" class="add" data-add="0">${icon('add')}Add a block, a rest or a movement</button>`;
+  const w = write(doc);
+  if (text && $('text').value !== w.text) $('text').value = w.text;
+  $('mark').hidden = !(pick in w.at) || !!multi; if (pick in w.at) { $('mark').dataset.n = w.at[pick]; markAt(); }
+  $('undo').disabled = !past.length; $('redo').disabled = !next.length;
+  $('save').textContent = saved ? 'Saved' : 'Save'; $('save').classList.toggle('done', saved);
+  const p = problems(); const all = flat(); const steps = all.filter((n) => !n.kids && !plain(n.t)).length; const blocks = all.filter((n) => n.kids).length;
+  $('status').innerHTML = `${blocks} block${blocks === 1 ? '' : 's'}, ${steps} movement${steps === 1 ? '' : 's'}${p.length ? ` · <b>${p.length} to look at</b>` : ' · Reads fine'}`;
+  $('checkpane').innerHTML = `<dl><dt>Blocks</dt><dd>${blocks}</dd><dt>Movements</dt><dd>${steps}</dd></dl>${p.length ? p.map(([id, m]) => `<button type="button" data-go="${id}">${esc(m)}</button>`).join('<br>') : '<p>Every line reads.</p>'}<p class="soft">Length, score, the muscle map and your goals go here, as they are today. They just stop sitting under your workout on a phone.</p>`;
+  const wide = isWide(); const pv = wide ? 'blocks' : view; const sv = wide ? side : view;
+  $('ptabs').hidden = wide; $('stabs').hidden = !wide;
+  $('ptabs').innerHTML = [['blocks', 'Blocks'], ['text', 'Text'], ['check', 'Check']].map(([v, l]) => `<button type="button" role="tab" data-view="${v}" aria-selected="${view === v}">${l}</button>`).join('');
+  $('stabs').innerHTML = [['text', 'Text'], ['check', 'Check']].map(([v, l]) => `<button type="button" role="tab" data-side="${v}" aria-selected="${side === v}">${l}</button>`).join('');
+  $('left').hidden = pv !== 'blocks'; $('right').hidden = !wide && view === 'blocks'; $('textpane').hidden = sv !== 'text'; $('checkpane').hidden = sv !== 'check';
+  const sel = pick && find(pick)?.n; const dock = pv === 'blocks' && (multi || (sel && !wide));
+  $('dock').hidden = !dock; $('dock').innerHTML = multi ? multiTools() : sel && !wide ? tools(sel) : ''; $('status').hidden = !!dock && !wide;
+  if (focus?.[0] === 'line' && $('line')) { $('line').focus({ preventScroll: true }); $('line').setSelectionRange(focus[1], focus[1]); }
+  else if (focus?.[0] === 'num') document.querySelector(`[data-num="${focus[1]}"][data-dir="${focus[2]}"]`)?.focus({ preventScroll: true });
+  else if (focus?.[0] === 'act' && document.querySelector(`[data-act="${focus[1]}"]:not(:disabled)`)) document.querySelector(`[data-act="${focus[1]}"]`).focus({ preventScroll: true });
+  else if (focus && pick) document.querySelector(`[data-line="${pick}"]`)?.focus({ preventScroll: true });
+}
+const markAt = () => { $('mark').style.top = `calc(1rem + ${$('mark').dataset.n} * 1.625rem - ${$('text').scrollTop}px)`; };
+$('text').addEventListener('scroll', markAt);
+const reveal = () => document.querySelector(`.row[data-id="${pick}"]`)?.scrollIntoView({ block: 'nearest' });
+let tt; function toast(msg, undo) { clearTimeout(tt); $('toast').hidden = !msg; if (!msg) return; $('toast').innerHTML = `<span>${esc(msg)}</span>${undo ? '<button type="button" data-undo>Undo</button>' : ''}`; $('toast').style.bottom = $('dock').hidden ? '4.25rem' : `${$('dock').offsetHeight + 12}px`; tt = setTimeout(() => { $('toast').hidden = true; }, 6000); }
+
+// ---- acting on the picked line ----
+function doAct(a) {
+  const f = find(pick); const n = f?.n;
+  if (a === 'close') { pick = null; return render(); }
+  if (a === 'mend') { multi = null; return render(); }
+  if (a === 'mdel') { const c = multi.size; change(() => { for (const id of multi) { const g = find(id); g?.ns.splice(g.i, 1); } multi = null; pick = null; }); return toast(`Deleted ${c} line${c === 1 ? '' : 's'}`, true); }
+  if (!n) return;
+  if (a === 'up' || a === 'down') { stepMove(pick, a === 'up' ? -1 : 1); return reveal(); }
+  if (a === 'copy') { change(() => { const c = JSON.parse(JSON.stringify(n)); (function re(x) { x.id = nid++; x.kids?.forEach(re); })(c); f.ns.splice(f.i + 1, 0, c); pick = c.id; }); reveal(); return toast(n.kids ? 'Copied the block' : 'Copied the line', true); }
+  if (a === 'del') { const c = n.kids ? flat(n.kids).length : 0; change(() => { f.ns.splice(f.i, 1); pick = null; }); return toast(n.kids && c ? `Deleted the block and its ${c} line${c === 1 ? '' : 's'}` : `Deleted ${n.t}`, true); }
+  if (a === 'ungroup') { change(() => { f.ns.splice(f.i, 1, ...n.kids); pick = null; }); return toast('Took the block away and kept its lines', true); }
+  if (a === 'group') { multi = new Set([pick]); return render(); }
+  if (a === 'swap') return openSheet({ swap: pick });
+}
+function click(e) {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.line) { const id = +d.line; if (multi) { if (find(id).n.kids) return toast('Pick the lines, not the block'); multi.has(id) ? multi.delete(id) : multi.add(id); } else pick = pick === id ? null : id; render(); return reveal(); }
+  if (d.add !== undefined) return openSheet({ into: +d.add });
+  if (d.act) return doAct(d.act);
+  if (d.num) return change(() => { const n = find(pick).n; n.t = nudge(n.t, +d.num, +d.dir); });
+  if (d.kind) return change(() => { const n = find(pick).n; if (!KINDS[d.kind][1].test(n.t)) n.t = KINDS[d.kind][2]; });
+  if (d.put) { change(() => { const n = find(pick).n; if (d.put[1] === '(') { const p = parts(n.t); n.t = p.q + p.name + d.put + p.rest; } else if (d.put[1] === '@' && /,/.test(n.t)) n.t = n.t.replace(',', `${d.put},`); else n.t += d.put; }); if (d.put.includes('note')) { $('line').focus(); const l = $('line').value.length; $('line').setSelectionRange(l - 1, l - 1); } return; }
+  if (d.wrap) { change(() => { const ids = flat().filter((n) => multi.has(n.id)).map((n) => n.id); const first = find(ids[0]); const box = mk(KINDS[d.wrap][2].replace(/^5/, '3'), []); first.ns.splice(first.i, 0, box); for (const id of ids) { const g = find(id); g.ns.splice(g.i, 1); box.kids.push(g.n); } multi = null; pick = box.id; }); return reveal(); }
+}
+$('list').addEventListener('click', click); $('dock').addEventListener('click', click);
+const typeLine = (e) => { if (e.target.id !== 'line') return; change(() => { find(pick).n.t = e.target.value; }, { type: true }); };
+$('list').addEventListener('input', typeLine); $('dock').addEventListener('input', typeLine);
+$('title').addEventListener('input', () => change(() => { doc.title = $('title').value; }, { type: true }));
+$('text').addEventListener('input', () => { const v = $('text').value; change(() => { const o = flat().map((n) => n.id); doc = read(v); flat().forEach((n, i) => { if (o[i]) n.id = o[i]; }); }, { type: true }); if ($('text').value !== v) { const at = $('text').selectionStart; $('text').value = v; $('text').setSelectionRange(at, at); } });
+$('text').addEventListener('blur', () => render());
+$('ptabs').addEventListener('click', (e) => { const v = e.target.dataset.view; if (v) { view = v; render(); } });
+$('stabs').addEventListener('click', (e) => { const v = e.target.dataset.side; if (v) { side = v; render(); } });
+$('status').addEventListener('click', () => { if (isWide()) side = 'check'; else view = 'check'; render(); });
+$('checkpane').addEventListener('click', (e) => { const id = e.target.dataset.go; if (id) { pick = +id; view = 'blocks'; render(); reveal(); } });
+$('toast').addEventListener('click', (e) => { if ('undo' in e.target.dataset) step(past, next); });
+$('undo').onclick = () => step(past, next); $('redo').onclick = () => step(next, past);
+
+// ---- dragging: pointer events, so a finger and a mouse work the same ----
+let drag = null;
+const left = $('left');
+left.addEventListener('pointerdown', (e) => {
+  const g = e.target.closest('[data-grip]'); if (!g || e.button) return; e.preventDefault();
+  const id = +g.dataset.grip; pick = null; render();
+  drag = { id, n: find(id).n, y: e.clientY, to: null };
+  const gh = document.createElement('div'); gh.id = 'ghost'; gh.textContent = drag.n.t + (drag.n.kids?.length ? `  + ${flat(drag.n.kids).length} lines` : ''); app.append(gh);
+  const dr = document.createElement('div'); dr.id = 'drop'; dr.hidden = true; left.append(dr);
+  document.querySelector(`.row[data-id="${id}"]`)?.classList.add('lift'); follow(e); scroller();
+});
+function follow(e) {
+  const a = app.getBoundingClientRect(); const gh = $('ghost'); drag.y = e.clientY; drag.x = e.clientX;
+  gh.style.transform = `translate(${Math.min(e.clientX - a.left + 14, a.width * .3)}px,${e.clientY - a.top - 22}px)`; aim();
+}
+function aim() {
+  const y = drag.y; let best = null; const isBlock = !!drag.n.kids;
+  const offer = (at, parent, i, box) => { const d = Math.abs(at - y); if (!best || d < best.d) best = { d, at, parent, i, box }; };
+  const go = (ns, up) => {
+    const box = (up ? document.querySelector(`[data-block="${up.id}"]`) : $('list')).getBoundingClientRect();
+    ns.forEach((n, i) => {
+      if (n.id === drag.id) return;
+      const el = n.kids ? document.querySelector(`[data-block="${n.id}"]`) : document.querySelector(`.row[data-id="${n.id}"]`); const r = el.getBoundingClientRect();
+      offer(r.top - (up ? 0 : 6), up, i, box);
+      if (i === ns.length - 1) offer(r.bottom + (up ? 0 : 6), up, i + 1, box);
+      if (n.kids && !isBlock) { if (!n.kids.some((k) => k.id !== drag.id)) { const h = el.querySelector('.row').getBoundingClientRect(); offer(h.bottom + 6, n, n.kids.length, el.getBoundingClientRect()); } else go(n.kids, n); }
+    });
+  };
+  go(doc.kids, null); drag.to = best;
+  const L = left.getBoundingClientRect(); const dr = $('drop'); document.querySelectorAll('.into').forEach((x) => x.classList.remove('into'));
+  if (!best) return; dr.hidden = false; dr.style.top = `${best.at - L.top + left.scrollTop - 2}px`; dr.style.left = `${best.box.left - L.left + (best.parent ? 10 : 0)}px`; dr.style.width = `${best.box.width - (best.parent ? 20 : 0)}px`;
+  if (best.parent) document.querySelector(`[data-block="${best.parent.id}"]`).classList.add('into');
+}
+function scroller() { if (!drag) return; const r = left.getBoundingClientRect(); const dy = drag.y < r.top + 60 ? -8 : drag.y > r.bottom - 60 ? 8 : 0; if (dy) { left.scrollTop += dy; aim(); } requestAnimationFrame(scroller); }
+function drop(ok) { if (!drag) return; const { id, to } = drag; drag = null; $('ghost')?.remove(); $('drop')?.remove(); if (ok && to) { pick = id; place(id, to.parent?.id, to.i); } else render(); }
+addEventListener('pointermove', (e) => { if (drag) follow(e); });
+addEventListener('pointerup', () => drop(true)); addEventListener('pointercancel', () => drop(false));
+
+// ---- adding and swapping ----
+let sheet = null;
+function openSheet(s) {
+  sheet = { ...s, count: 0 }; $('veil').hidden = $('sheet').hidden = false; $('find').value = '';
+  const p = s.swap && parts(find(s.swap).n.t); const b = s.into && find(s.into).n;
+  $('sheettitle').textContent = p ? `Swap ${p.name}` : b ? `Add to ${b.t}` : 'Add to the workout';
+  $('sheetdone').textContent = p ? 'Cancel' : 'Done';
+  $('findhint').textContent = p ? 'The count and the weight stay.' : 'Type the count and weight too, if you like. Enter takes the first one.';
+  $('kinds').hidden = !!p;
+  $('kinds').innerHTML = [['rest 1min', 'Rest'], ['// ', 'Note'], ['5 rounds:', 'Rounds'], ['AMRAP 12min:', 'AMRAP'], ['EMOM 10min:', 'EMOM'], ['for time:', 'For time']].map(([t, l]) => `<button type="button" class="chip" data-new="${t}">${l}</button>`).join('');
+  results(); $('find').focus();
+}
+function closeSheet() { sheet = null; $('veil').hidden = $('sheet').hidden = true; if (pick) document.querySelector(`[data-line="${pick}"]`)?.focus({ preventScroll: true }); }
+const fold = (s) => s.toLowerCase().replace(/kettlebell/g, 'kb').replace(/dumbbell|\bdb\b/g, 'db').replace(/[^a-z0-9]/g, '');
+function asked(v) {
+  const m = v.trim().match(/^((?:\d[\w.-]*|max)\s+)?(.*?)(?:\s+@?\s*(\d+(?:\.\d+)?\s*(?:lb|kg|in)))?$/i); return { q: (m[1] ?? '').trim(), w: m[2].replace(/@\s*$/, '').trim(), load: (m[3] ?? '').replace(/\s/g, '') };
+}
+function results() {
+  const v = $('find').value; const a = asked(v); const k = fold(a.w).replace(/s$/, '');
+  const used = [...new Set(flat().filter((n) => !n.kids && !plain(n.t)).map((n) => parts(n.t).name))];
+  let names = k ? MOVES.filter((m) => fold(m).includes(k) || m.split(/[ -]/).map((x) => x[0]).join('').toLowerCase() === k) : [...used, ...MOVES.filter((m) => !used.includes(m))];
+  if (k) names.sort((x, y) => fold(y).startsWith(k) - fold(x).startsWith(k) || x.length - y.length);
+  const made = (m) => (sheet.swap ? (() => { const p = parts(find(sheet.swap).n.t); return `${a.q ? `${a.q} ` : p.q}${m}${a.load ? ` @ ${a.load}` : p.rest}`; })() : `${a.q || DEF[m] || 10} ${m}${a.load ? ` @ ${a.load}` : ''}`);
+  const list = names.map((m) => [made(m), !k && used.includes(m) ? 'in this workout' : '']);
+  if (k && !names.some((m) => fold(m) === k)) list.push([made(a.w), 'as you wrote it']);
+  $('found').innerHTML = list.map(([t, s], i) => `<button type="button" class="${i || !k ? '' : 'first'}" data-take="${esc(t)}">${esc(t)}${s ? `<span>${s}</span>` : ''}</button>`).join('');
+}
+function take(t) {
+  if (sheet.swap) { const id = sheet.swap; change(() => { find(id).n.t = t; }); closeSheet(); return; }
+  const head = t.endsWith(':'); const n = mk(head ? t.slice(0, -1) : t, head ? [] : undefined);
+  change(() => { (sheet.into ? find(sheet.into).n.kids : doc.kids).push(n); }); sheet.count++;
+  if (head || t === '// ') { pick = n.id; closeSheet(); render(); reveal(); if (!head) $('line')?.focus(); return; }
+  $('find').value = ''; results(); $('findhint').textContent = `Added ${t}. Add another, or press Done.`; $('find').focus();
+}
+$('find').addEventListener('input', results);
+$('find').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); const f = $('found').querySelector('.first'); if (f) take(f.dataset.take); else if (!$('find').value.trim()) closeSheet(); } });
+$('found').addEventListener('click', (e) => { const t = e.target.closest('[data-take]'); if (t) take(t.dataset.take); });
+$('kinds').addEventListener('click', (e) => { const t = e.target.dataset.new; if (t) take(t); });
+$('sheetdone').onclick = closeSheet; $('veil').onclick = closeSheet;
+
+// ---- header menus ----
+const menu = $('menu');
+function openMenu(html) { menu.innerHTML = html; menu.hidden = false; }
+$('more').onclick = (e) => { e.stopPropagation(); if (!menu.hidden) { menu.hidden = true; return; } openMenu('<button type="button" data-m="new">New workout</button><button type="button" data-m="lib">Open a library workout<small>Fight Gone Bad, from CrossFit</small></button><button type="button" data-m="no">Start on the board</button><button type="button" data-m="no">Open or download a file</button><button type="button" data-m="no">Tidy up the text<small>Today\'s Canonicalise</small></button>'); };
+$('save').onclick = (e) => { e.stopPropagation(); if (saved) return; if (from) openMenu(`<p>This one is ${esc(from)}'s.</p><button type="button" data-m="mine">Save my own copy</button><button type="button" data-m="org">Change it for everyone<small>Only admins see this</small></button>`); else { saved = true; render(); } };
+menu.addEventListener('click', (e) => {
+  const m = e.target.closest('button')?.dataset.m; if (!m) return; menu.hidden = true;
+  const load = (t, f) => { past.push(snap()); next = []; doc = read(t); from = f; pick = multi = null; saved = false; view = 'blocks'; keep(); render(); left.scrollTop = 0; };
+  if (m === 'new') { load('# New workout', ''); toast('Your last workout is one Undo away', true); }
+  if (m === 'lib') load(FGB, 'CrossFit');
+  if (m === 'mine') { from = ''; saved = true; render(); toast('Saved to your workouts'); }
+  if (m === 'org') { saved = true; render(); toast(`Changed ${from}'s workout for everyone`); }
+  if (m === 'no') toast('That works as it does today, so it\'s not in the mockup');
+});
+addEventListener('click', (e) => { if (!menu.contains(e.target)) menu.hidden = true; if (!$('tries').contains(e.target)) $('tries').open = false; });
+
+// ---- keys, on a computer ----
+addEventListener('keydown', (e) => {
+  const cmd = e.metaKey || e.ctrlKey; const field = /INPUT|TEXTAREA/.test(e.target.tagName);
+  if (cmd && e.key.toLowerCase() === 'z') { e.preventDefault(); return e.shiftKey ? step(next, past) : step(past, next); }
+  if (cmd && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!sheet) openSheet({ into: pick ? (find(pick).n.kids ? pick : find(pick).up?.id ?? 0) : 0 }); return; }
+  if (e.key === 'Escape') { if (drag) return drop(false); if (sheet) return closeSheet(); if (!menu.hidden) { menu.hidden = true; return; } if (multi) multi = null; else if (e.target.id === 'line') { render(); return document.querySelector(`[data-line="${pick}"]`)?.focus(); } else pick = null; return render(); }
+  if (e.target.id === 'line' && e.key === 'Enter') { e.preventDefault(); return document.querySelector(`[data-line="${pick}"]`)?.focus(); }
+  if (field || sheet || multi || !e.target.dataset?.line && e.target !== document.body) return;
+  const all = flat(); const i = all.findIndex((n) => n.id === pick);
+  if (e.altKey && pick && /Arrow(Up|Down)/.test(e.key)) { e.preventDefault(); stepMove(pick, e.key === 'ArrowUp' ? -1 : 1); return reveal(); }
+  if (/Arrow(Up|Down)/.test(e.key) && all.length) { e.preventDefault(); pick = all[Math.max(0, Math.min(all.length - 1, i + (e.key === 'ArrowUp' ? -1 : 1)))].id; render(); document.querySelector(`[data-line="${pick}"]`)?.focus(); return reveal(); }
+  if (pick && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); doAct('del'); }
+  if (pick && e.key === 'Enter') { e.preventDefault(); $('line').focus(); $('line').select(); }
+});
+
+// ---- the mockup's own strip ----
+for (const id of ['undo', 'redo', 'more']) $(id).innerHTML = icon(id);
+function fit() { const phone = size === 'phone' && innerWidth > 760; $('stage').classList.toggle('phone', phone); app.classList.toggle('wide', !phone && innerWidth > 760); document.querySelectorAll('[data-size]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.size === size)); render(); }
+document.querySelectorAll('[data-size]').forEach((b) => { b.onclick = () => { size = b.dataset.size; fit(); }; });
+$('over').onclick = () => { doc = read(SAMPLE); from = ''; past = []; next = []; pick = multi = null; saved = false; view = 'blocks'; keep(); toast(''); render(); };
+addEventListener('resize', fit); fit();
+}
+</script>
+</body>
+</html>
