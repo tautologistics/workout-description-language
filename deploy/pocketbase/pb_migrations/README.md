@@ -332,3 +332,16 @@ Binary and data discarded.
   `users` (DEC-047). Checked on a throwaway v0.40.1 instance: without it a load for that
   library is rejected (`owner` finds no record), with it the workouts load and list signed
   out, the other rows are unchanged, and `down 1` refuses while the account owns workouts.
+
+- `1798500000_create_sessions.js` — the `sessions` collection: what someone did, saved from
+  the board, one `.wdlr` a row (DEC-051). Checked on a throwaway v0.40.1 instance, with this
+  directory alone and with `1798420000_admin_edits_org_workouts.js` and its hooks added: 49
+  probes each, all as meant. The owner saves, lists, opens, changes and soft-deletes a session.
+  Another user, an admin and a guest can't list, open, change or delete it, save one in the
+  owner's name, or reach it by a filter on `@collection.sessions` or by expanding the owner.
+  `owner` can't be reassigned. A second row with the same `sessionId` is refused (the error names
+  both `owner` and `sessionId`), another owner may use the same one, and it is free again after a
+  delete. The apps' own client saves one session from four requests at once as one row and lists
+  past a page. Deleting an account deletes its sessions, and a copy of `data.db` made the way the
+  nightly backup makes it holds them. `down 1` drops the collection **and every saved session**;
+  `up` makes it again, empty.

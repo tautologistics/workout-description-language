@@ -8,8 +8,8 @@ import { describe, it, eq, ok } from './lib.ts';
 import { parse } from '../src/parse.ts';
 import { compile } from '../src/timeline.ts';
 import { run } from '../src/run.ts';
-import { formatResult, parseResult, resultData, totalOf, type Result } from '../src/result.ts';
-import { levels } from '../../../apps/display/stats.js';
+import { clockText, formatResult, parseResult, resultData, totalOf, type Result } from '../src/result.ts';
+import { fmt, levels } from '../../../apps/display/stats.js';
 import { roundsClosed, timesOf, trail } from '../../../apps/display/session.js';
 
 /** The moves of `board.js`, with a clock that only goes when told to. */
@@ -68,9 +68,12 @@ describe('session — a time for every movement, every round', () => {
       'set 1 of 2:  // 3:30', '  - 5 Back Squats in 0:30', '  - rest in 3:00',
       'set 2 of 2:  // 0:28', '  - 5 Back Squats in 0:28'].join('\n'));
   });
-  it('whole seconds still add up to the total', () => {
-    const s = session(COUPLET).done(20.4, 20.4, 20.4, 20.4, 20.4, 20.4);
-    eq(totalOf(s.record()), Math.round(s.total()));
+  it('whole seconds add up to the total the board showed', () => {
+    const s = session(COUPLET).done(20.6, 20.6, 20.6, 20.6, 20.6, 20.6);
+    eq([totalOf(s.record()), clockText(s.total()), fmt(s.total())], [123, '2:03', '2:03']);
+  });
+  it('a sum a hair under its second is that second, on the board and in the record', () => {
+    eq([clockText(19.9999999), fmt(19.9999999)], ['0:20', '0:20']);
   });
   it('keeps rounds inside rounds apart, and a movement outside any', () => {
     eq(session('for time:\n  - 400m Run\n  2 rounds:\n    - 10 Burpee\n    2 rounds:\n      - 5 Pull-Up')

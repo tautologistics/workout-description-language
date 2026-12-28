@@ -31,8 +31,9 @@ const node = (tag, props = {}, ...children) => {
  *   look        registry records for a name
  *   live()      whether the clock is running
  *   changed()   something here is worth keeping
+ *   shown()     what the panel shows has moved on
  */
-export function recordPanel({ measured, rows, look, live, changed }) {
+export function recordPanel({ measured, rows, look, live, changed, shown = () => {} }) {
   const panel = el('record');
   const text = el('record-text');
   const said = (message) => { el('record-said').textContent = message; };
@@ -87,6 +88,7 @@ export function recordPanel({ measured, rows, look, live, changed }) {
     el('record-problem').textContent = broken;
     el('record-problem').hidden = !broken;
     for (const id of ['record-json', 'record-save', 'record-copy']) el(id).disabled = !!broken;
+    shown();
   };
 
   // --- weights ---------------------------------------------------------------
@@ -293,6 +295,9 @@ export function recordPanel({ measured, rows, look, live, changed }) {
 
   const api = {
     get isOpen() { return !panel.hidden; },
+    /** The record as it stands, when it began, and whether the text on the screen can be read. */
+    get now() { return { source: source(), date: record.date, broken: !!broken }; },
+    said,
     open() {
       refresh();
       draw();

@@ -13,7 +13,8 @@
  */
 
 export const fmt = (s) => {
-  const n = Math.max(0, Math.floor(s));
+  // The thousandth is for a timed step that ends a hair under its second.
+  const n = Math.max(0, Math.floor(s + 0.001));
   const h = Math.floor(n / 3600);
   const m = Math.floor((n % 3600) / 60);
   const two = (v) => String(v).padStart(2, '0');
@@ -21,7 +22,7 @@ export const fmt = (s) => {
 };
 
 /** A countdown shows the second it is in, so 20 seconds opens on 0:20 and ends at 0:00. */
-const down = (s) => fmt(Math.ceil(s));
+const down = (s) => fmt(Math.ceil(s - 0.001));
 
 /** The word a gym uses for one time through. */
 function wordFor(context) {

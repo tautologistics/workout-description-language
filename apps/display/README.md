@@ -91,6 +91,10 @@ name, or a weight in the file. A movement with none of those can be given one.
 last second it was seen, and the time away counts as a pause. Reset puts the session
 away and offers it back.
 
+**It can go to your account.** The button in the result signs you in first if it has to
+(`account.js`), and a save that fails waits on the device. What was saved is on the
+[sessions page](../sessions/README.md).
+
 ## Where the work actually happens
 
 Nothing here parses or compiles anything. `@wdl/core` does that, and this file

@@ -47,5 +47,6 @@ import './movement-help.test.ts';
 // Awaited, so it runs after the imports: it stands in for the browser's globals,
 // and two files that await while imported would swap them under each other.
 await import('./browse.test.ts');
+await import('./sessions.test.ts');
 import { report } from './lib.ts';
 process.exit(report());

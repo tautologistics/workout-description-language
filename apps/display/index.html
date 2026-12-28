@@ -6,6 +6,7 @@
 <title>WDL — board</title>
 <link rel="stylesheet" href="board.css">
 <link rel="stylesheet" href="../shared/body-map.css">
+<link rel="stylesheet" href="../shared/times.css">
 </head>
 <body>
 
@@ -126,7 +127,9 @@
 
     <p id="record-problem" class="record-problem" role="alert" hidden></p>
     <div class="record-actions after">
-      <button id="record-json" class="primary" type="button">Save as JSON</button>
+      <button id="record-account" class="primary" type="button" hidden>Save to your account</button>
+      <a id="record-sessions" href="../sessions/" hidden>Your sessions</a>
+      <button id="record-json" type="button">Save as JSON</button>
       <button id="record-save" type="button">Save as .wdlr</button>
       <button id="record-copy" type="button">Copy text</button>
       <span id="record-said" class="said" role="status"></span>

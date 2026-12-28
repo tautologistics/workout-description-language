@@ -23,6 +23,8 @@
  *   GET    /api/collections/movements/records        — list / lookup by movementId (open)
  *   POST   /api/collections/movements/records        — create a global movement (admin)
  *   PATCH  /api/collections/movements/records/:id    — update a global movement (admin)
+ *   GET    /api/collections/sessions/records         — your own sessions, and one by `sessionId`
+ *   POST   /api/collections/sessions/records         — save one; PATCH to change or soft-delete it
  *   GET    /api/collections/{equipment,patterns}/records      — list a vocabulary (open)
  *   POST   /api/collections/{equipment,patterns}/records      — create a global term (admin, V9)
  *
@@ -56,6 +58,7 @@ const USER_RECORDS = '/collections/users/records';
 const RECORDS = '/collections/workouts/records';
 const SETS = '/collections/movement_sets/records';
 const GOALS = '/collections/goals/records';
+const SESSIONS = '/collections/sessions/records';
 const MOVEMENTS = '/collections/movements/records';
 const EQUIPMENT = '/collections/equipment/records';
 const PATTERNS = '/collections/patterns/records';
@@ -113,9 +116,10 @@ export function currentHandle() {
 /**
  * One `fetch` against `/api`. Adds the `Authorization` header when signed in
  * (unless `auth: false`), JSON-encodes a body, and turns a non-2xx into an
- * `Error` carrying `.status` and PocketBase's `.data` field errors.
+ * `Error` carrying `.status` and PocketBase's `.data` field errors. `explain: false`
+ * is for the sign-in check itself: explaining its 401 would ask it again, for ever.
  */
-async function call(path, { method = 'GET', body, auth: useAuth = true } = {}) {
+async function call(path, { method = 'GET', body, auth: useAuth = true, explain = true } = {}) {
   const headers = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (useAuth && auth?.token) headers.Authorization = auth.token;
@@ -130,7 +134,7 @@ async function call(path, { method = 'GET', body, auth: useAuth = true } = {}) {
     const err = new Error(data?.message || `${res.status} ${res.statusText}`);
     err.status = res.status;
     err.fields = data?.data ?? {};
-    if (looksLikeRuleFailure(method, res.status, err.fields)) await explainAuthFailure(err, useAuth);
+    if (explain && looksLikeRuleFailure(method, res.status, err.fields)) await explainAuthFailure(err, useAuth);
     throw err;
   }
   return data;
@@ -174,7 +178,7 @@ async function explainAuthFailure(err, usedAuth) {
     return;
   }
   try {
-    await call(`${USERS}/auth-refresh`, { method: 'POST' });
+    await call(`${USERS}/auth-refresh`, { method: 'POST', explain: false });
   } catch (e) {
     if (e.status === 401 || e.status === 403) {
       writeAuth(null);
@@ -272,7 +276,7 @@ export async function completeSignInFromRedirect() {
 export async function refreshAuth() {
   if (!auth?.token) return null;
   try {
-    const result = await call(`${USERS}/auth-refresh`, { method: 'POST' });
+    const result = await call(`${USERS}/auth-refresh`, { method: 'POST', explain: false });
     const record = { ...result.record, avatarUrl: auth?.record?.avatarUrl || '' };
     writeAuth({ token: result.token, record });
     await ensureHandle();
@@ -281,6 +285,12 @@ export async function refreshAuth() {
     if (e.status === 401 || e.status === 403) writeAuth(null);
     return currentUser();
   }
+}
+
+/** Where the sign-in in progress was started from, for the page that says it failed. */
+export function signInReturnTo() {
+  try { return JSON.parse(localStorage.getItem(PENDING_KEY))?.returnTo ?? ''; }
+  catch { return ''; }
 }
 
 /** Forget the signed-in identity. Local only — PocketBase tokens are stateless. */
@@ -982,6 +992,63 @@ export async function updateGoal(id, patch) {
 /** Soft-delete a goal ruleset — `PATCH` a `deleted` timestamp (DEC-029). */
 export function removeGoal(id) {
   return updateGoal(id, { deleted: deletedNow() });
+}
+
+// --- sessions (DEC-051) ------------------------------------------------------
+// What someone did, saved to their account. A row is the whole `.wdlr` in
+// `source`, and it is its owner's alone. `session-store.js` is what the pages
+// call to save: it keeps the session on the device until this has answered.
+
+/** The signed-in user's sessions, newest first. All of them: progress is read across years. */
+export async function listSessions() {
+  const uid = currentUser()?.id;
+  if (!uid) throw new Error('not signed in');
+  const all = [];
+  for (let page = 1; ; page++) {
+    const q = new URLSearchParams({
+      filter: liveOnly(`owner="${filterValue(uid)}"`), sort: '-at,-id', perPage: '200', page: String(page),
+    });
+    const data = await call(`${SESSIONS}?${q}`);
+    all.push(...(data.items ?? []));
+    if (page >= (data.totalPages ?? 1)) return all;
+  }
+}
+
+/** True for PocketBase saying that a row with this key is there already. */
+const isTaken = (e) => e?.status === 400
+  && Object.values(e.fields ?? {}).some((f) => f?.code === 'validation_not_unique');
+
+/**
+ * Save a session, or the changes to one saved before. `sessionId` says which it
+ * is, so sending the same one twice, from two tabs or after an answer that never
+ * came, leaves one row.
+ */
+export async function saveSession({ sessionId, at, source }) {
+  const uid = currentUser()?.id;
+  if (!uid) {
+    throw Object.assign(new Error('You are not signed in. Sign in to do this.'), { auth: 'signed-out' });
+  }
+  const there = async () => {
+    const q = new URLSearchParams({
+      filter: liveOnly(`owner="${filterValue(uid)}" && sessionId="${filterValue(sessionId)}"`), perPage: '1',
+    });
+    return (await call(`${SESSIONS}?${q}`)).items?.[0];
+  };
+  const change = (rec) => call(`${SESSIONS}/${encodeURIComponent(rec.id)}`, { method: 'PATCH', body: { at, source } });
+  const had = await there();
+  if (had) return change(had);
+  try {
+    return await call(SESSIONS, { method: 'POST', body: { owner: uid, sessionId, at, source } });
+  } catch (e) {
+    const now = isTaken(e) && await there();
+    if (now) return change(now);
+    throw e;
+  }
+}
+
+/** Soft-delete a session: `PATCH` a `deleted` timestamp (DEC-029). */
+export function removeSession(id) {
+  return call(`${SESSIONS}/${encodeURIComponent(id)}`, { method: 'PATCH', body: { deleted: deletedNow() } });
 }
 
 // --- movements (curated layer, DEC-020) --------------------------------------

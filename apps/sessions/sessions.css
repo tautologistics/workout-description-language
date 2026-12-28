@@ -1,0 +1,39 @@
+/* The sessions page, over the browse page's stylesheet. */
+
+.card .numbers { margin: .5rem 0 0; font-size: 1.05rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.card .used { margin: .15rem 0 0; color: var(--dim); font-size: .95rem; }
+.tag, .unsaved { color: var(--ink); font-size: .9rem; font-weight: 600; }
+.tag { margin: .4rem 0 0; }
+
+#session { max-width: 60rem; }
+#session .from { margin: .25rem 0 0; font-size: 1rem; }
+#session section { margin-top: 2rem; }
+#session h2 { margin: 0 0 .5rem; font-size: 1.2rem; line-height: 1.25; }
+#session pre {
+  padding: 1.25rem;
+  border: 1px solid var(--rule);
+  border-radius: .75rem;
+  background: var(--panel);
+  font-size: 1rem;
+  line-height: 1.65;
+}
+#session .actions { margin-top: 2rem; }
+.plain { margin: 0; padding: 0; list-style: none; }
+.plain li { padding: .2rem 0; }
+#notes-text { margin: 0; white-space: pre-line; }
+.hint { margin: .5rem 0 0; color: var(--dim); font-size: .9rem; }
+
+/* Sessions down the side, so a year of them scrolls the way a page does. The
+   date stays put while the columns move under it on a phone. */
+.compare td, .compare thead th { padding-right: 1.25rem; }
+.compare tbody th {
+  position: sticky;
+  left: 0;
+  padding-right: 1rem;
+  background: var(--page);
+}
+.compare tbody th a { display: inline-block; padding: .35rem 0; color: var(--ink); text-underline-offset: .2em; }
+.compare .here th { font-weight: 650; }
+.compare .here td, .compare .here th { box-shadow: inset 0 -2px var(--accent); }
+.compare .load { display: block; font-weight: 600; }
+.compare .took { display: block; color: var(--dim); }

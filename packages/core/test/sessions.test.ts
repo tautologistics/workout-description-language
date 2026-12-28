@@ -1,0 +1,193 @@
+/**
+ * Sessions saved to an account (DEC-051): the store that must never lose one,
+ * the client against the mock `/api`, and what the sessions page makes of them.
+ * The collection's rules are checked against a real PocketBase when their
+ * migration changes (pb_migrations/README.md).
+ */
+import { mkdtempSync, mkdirSync, copyFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, it, eq } from './lib.ts';
+import { parseResult, resultData } from '../src/result.ts';
+// @ts-ignore plain .js and .mjs with no types
+import { createMockApi } from '../../../scripts/mock-api.mjs';
+// @ts-ignore
+import { sessionStore } from '../../../apps/shared/session-store.js';
+// @ts-ignore
+import { merge, overTime, titleOf, workoutKey } from '../../../apps/shared/session-model.js';
+
+// --- the store -------------------------------------------------------------------
+
+const box = (refuse = false) => {
+  const held: Record<string, string> = {};
+  const no = () => { if (refuse) throw new Error('refused'); };
+  return {
+    held,
+    getItem: (k: string) => { no(); return held[k] ?? null; },
+    setItem: (k: string, v: string) => { no(); held[k] = v; },
+    removeItem: (k: string) => { no(); delete held[k]; },
+  };
+};
+const one = { sessionId: 's1', at: '2026-12-27T23:05:00.000Z', source: 'result: x' };
+
+const got: Record<string, unknown> = {};
+{
+  const storage = box();
+  let who = 'ann';
+  let fail: Error | undefined = new Error('offline');
+  const sent: any[] = [];
+  const store = sessionStore({ user: () => who, storage: () => storage, send: async (e: any) => { if (fail) throw fail; sent.push(e); return e; } });
+  got.failed = await store.save(one).catch((e: any) => [e.message, e.kept]);
+  await store.save({ ...one, source: 'result: y' }).catch(() => {});
+  got['one entry, the newest'] = store.waiting().map((e: any) => e.source);
+  fail = undefined;
+  who = 'bob';
+  got['another account sees'] = store.waiting().length;
+  got['another account sends'] = (await store.flush()).sent.length;
+  who = 'ann';
+  got['its owner sends'] = (await store.flush()).sent.length;
+  got['what was sent'] = sent;
+  got['left on the device'] = Object.keys(storage.held);
+
+  // Changed while the first was on its way.
+  let release = () => {};
+  const slow = sessionStore({ user: () => 'ann', storage: () => storage, send: () => new Promise<void>((r) => { release = r; }) });
+  const first = slow.save(one);
+  const letGo = release;
+  slow.save({ ...one, source: 'result: later' });
+  letGo();
+  await first;
+  got['the later change still waits'] = slow.waiting().map((e: any) => e.source);
+
+  const refused = sessionStore({ user: () => 'ann', storage: () => box(true), send: async () => { throw new Error('offline'); } });
+  got['storage refused'] = await refused.save(one).catch((e: any) => e.kept);
+}
+
+// --- the client, against the mock --------------------------------------------------
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../../..');
+const tmp = mkdtempSync(join(tmpdir(), 'wdl-sessions-'));
+mkdirSync(join(tmp, 'fixtures'));
+copyFileSync(join(root, 'fixtures/users.json'), join(tmp, 'fixtures/users.json'));
+const api = createMockApi(tmp);
+const server = createServer(async (req, res) => {
+  if (!await api(req, res, new URL(req.url!, 'http://x'))) { res.writeHead(404); res.end(); }
+});
+await new Promise<void>((r) => server.listen(0, r));
+const base = `http://127.0.0.1:${(server.address() as any).port}`;
+const g = globalThis as any;
+const was = { location: g.location, localStorage: g.localStorage, fetch: g.fetch };
+try {
+  g.location = { origin: base };
+  g.localStorage = box();
+  g.localStorage.setItem('wdl.pb-auth', JSON.stringify({ token: 't', record: { id: 'u_mock_chris_0001', handle: 'sam' } }));
+  g.fetch = (u: string, o: any) => was.fetch(String(u).startsWith('/') ? base + u : u, o);
+  // @ts-ignore a query, so this is a client of its own and not listing.test's
+  const pb: any = await import('../../../apps/shared/pocketbase.js?sessions');
+  const a = await pb.saveSession(one);
+  const b = await pb.saveSession({ ...one, source: 'result: z' });
+  got['saved twice, one row'] = [a.id === b.id, (await pb.listSessions()).map((r: any) => r.source)];
+  await Promise.all([1, 2, 3].map(() => pb.saveSession({ ...one, sessionId: 's2' })));
+  got['three at once, one row'] = (await pb.listSessions()).filter((r: any) => r.sessionId === 's2').length;
+  await pb.removeSession(a.id);
+  got['deleted'] = (await pb.listSessions()).map((r: any) => r.sessionId);
+  for (let i = 0; i < 205; i++) await pb.saveSession({ ...one, sessionId: `many-${i}` });
+  got['more than a page'] = (await pb.listSessions()).length;
+  pb.signOut();
+  got['signed out'] = await pb.saveSession(one).catch((e: any) => e.auth);
+
+  // A sign-in that ran out, as PocketBase answers it: lists are empty, a create is
+  // the bare 400, and the check is a 401. Asked about itself, the check used to
+  // ask itself again without end.
+  for (const act of ['refreshAuth', 'saveSession']) {
+    let asked = 0;
+    g.localStorage.setItem('wdl.pb-auth', JSON.stringify({ token: 'old', record: { id: 'me' } }));
+    g.fetch = async (u: string, o: any) => {
+      if (++asked > 20) throw new Error('asking for ever');
+      const [status, body] = u.includes('auth-refresh') ? [401, { data: {} }]
+        : o.method === 'POST' ? [400, { data: {} }] : [200, { items: [], totalPages: 0 }];
+      return new Response(JSON.stringify(body), { status: status as number });
+    };
+    // @ts-ignore as above
+    const old: any = await import(`../../../apps/shared/pocketbase.js?old-${act}`);
+    const said = await old[act](one).catch((e: any) => e.auth ?? e.message);
+    got[`run out, ${act}`] = [said, old.currentUser(), asked];
+  }
+} finally {
+  Object.assign(g, was);
+  server.close();
+}
+
+describe('sessions — saving one never loses it', () => {
+  it('says what went wrong, and that it is kept', () => eq(got.failed, ['offline', true]));
+  it('keeps the newest of one session', () => eq(got['one entry, the newest'], ['result: y']));
+  it('is not another account’s to see or send', () => eq([got['another account sees'], got['another account sends']], [0, 0]));
+  it('is sent once its owner is back', () => eq([got['its owner sends'], got['what was sent']], [1, [{ ...one, source: 'result: y' }]]));
+  it('leaves the device once it is saved', () => eq(got['left on the device'], []));
+  it('a change made while it was on its way still waits', () => eq(got['the later change still waits'], ['result: later']));
+  it('says when the browser will not keep it', () => eq(got['storage refused'], false));
+});
+
+describe('sessions — the client', () => {
+  it('the same session saved again is the same row', () => eq(got['saved twice, one row'], [true, ['result: z']]));
+  it('and from three tabs at once', () => eq(got['three at once, one row'], 1));
+  it('a deleted one is gone from the list', () => eq(got.deleted, ['s2']));
+  it('the list goes past one page', () => eq(got['more than a page'], 206));
+  it('signed out, it says so', () => eq(got['signed out'], 'signed-out'));
+  it('a sign-in that ran out is asked about once', () => eq(got['run out, refreshAuth'], [null, null, 1]));
+  it('and a save with it says to sign in again', () => eq(got['run out, saveSession'], ['expired', null, 3]));
+});
+
+// --- what the page makes of them ---------------------------------------------------
+
+const record = (body: string, snapshot: string) => parseResult(`${body}\n\nsnapshot:\n${snapshot.split('\n').map((l) => (l ? `  ${l}` : l)).join('\n')}\n`);
+const squat = (n: number) => `# Back squat\n5 sets:\n  - 5 Back Squat @ ${n}lb\n  rest 3min`;
+
+describe('sessions — the same workout, done again', () => {
+  it('an id is enough', () => {
+    eq(workoutKey(record('result: crossfit:fran', '# Fran\n10 Pull-Ups')), workoutKey(record('result: crossfit:fran', '# Fran\n10 Pull-Up')));
+  });
+  it('without one, more weight is still the same workout', () => {
+    eq(workoutKey(record('result:', squat(225))) === workoutKey(record('result:', squat(235))), true);
+  });
+  it('and the same title over other work is not', () => {
+    eq(workoutKey(record('result:', '# WOD\n10 Burpees')) === workoutKey(record('result:', '# WOD\n10 Pull-Ups')), false);
+  });
+  it('is called by its title, its id, or its first line', () => {
+    eq([
+      titleOf(record('result: crossfit:fran', '# Fran\n10 Pull-Ups')),
+      titleOf(parseResult('result: crossfit:fight-gone-bad\n')),
+      titleOf(record('result:', 'AMRAP 10min:\n  - 10 Burpees')),
+    ], ['Fran', 'fight gone bad', 'AMRAP 10min:']);
+  });
+});
+
+describe('sessions — side by side', () => {
+  const fran = (loads: string, times: string) => resultData(parseResult(`result: crossfit:fran\n${loads}times:\n${times}`));
+  const list = [
+    { id: 'b', score: '1:55', data: fran('', '  round 1 of 2:\n    together in 1:00:\n      - 21 Thrusters\n      - 21 Pull-Ups\n  round 2 of 2:\n    - 15 Thrusters in 0:30\n    - 15 Pull-Ups in 0:25\n') },
+    { id: 'a', score: '1:50', data: fran('loads:\n  - Thruster @ 75lb, 65lb\n', '  round 1 of 2:\n    - 21 Thrusters in 0:40\n    - 21 Pull-Ups in 0:20\n  round 2 of 2:\n    - 15 Thrusters in 0:30\n    - 15 Pull-Ups in 0:20\n') },
+  ];
+  const all = overTime(list);
+  it('a column for each movement', () => eq(all.movements, ['Thruster', 'Pull-Up']));
+  it('a movement’s time over the session, and its weight', () => {
+    eq(all.rows[1].movements, [{ used: '75lb, 65lb', seconds: 70, shared: false }, { used: '', seconds: 40, shared: false }]);
+  });
+  it('says when part of it was only timed together', () => {
+    eq(all.rows[0].movements.map((m: any) => [m.seconds, m.shared]), [[30, true], [25, true]]);
+  });
+  it('and a column for each round', () => eq([all.rounds, all.rows.map((r: any) => r.rounds.map((x: any) => x.seconds))], [[1, 2], [[60, 55], [60, 50]]]));
+});
+
+describe('sessions — the list', () => {
+  const row = (id: string, sessionId: string, at: string) => ({ id, sessionId, at, source: `${id}` });
+  it('is newest first, with what waits on the device in its place', () => {
+    const list = merge(
+      [row('r1', 'a', '2026-12-01 10:00:00.000Z'), row('r2', 'b', '2026-12-20 10:00:00.000Z')],
+      [{ sessionId: 'c', at: '2026-12-10T10:00:00.000Z', source: 'new' }, { sessionId: 'a', at: '2026-12-01T10:00:00.000Z', source: 'changed' }],
+    );
+    eq(list.map((s: any) => [s.sessionId, s.id, s.source, s.waiting]), [['b', 'r2', 'r2', false], ['c', '', 'new', true], ['a', 'r1', 'changed', true]]);
+  });
+});

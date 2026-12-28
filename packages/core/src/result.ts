@@ -259,9 +259,13 @@ function clockSeconds(text: string): number | undefined {
   return d?.kind === 'duration' ? d.seconds : undefined;
 }
 
-/** Seconds as a clock reads them, `0:45` and `1:04:19`: how every time in a record is written. */
+/**
+ * Seconds as a clock reads them, `0:45` and `1:04:19`: how every time in a record is
+ * written. Only seconds that have passed count, as on a stopwatch and on the board.
+ * The thousandth is for sums that come out a hair under the second they are.
+ */
 export function clockText(seconds: number): string {
-  const n = Math.max(0, Math.round(seconds));
+  const n = Math.max(0, Math.floor(seconds + 0.001));
   const h = Math.floor(n / 3600);
   const two = (v: number) => String(v).padStart(2, '0');
   return h ? `${h}:${two(Math.floor((n % 3600) / 60))}:${two(n % 60)}`

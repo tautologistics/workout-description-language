@@ -91,6 +91,9 @@ export function roundsClosed(marks, cues, ended) {
   return closed + (ended ? 1 : 0);
 }
 
+/** A mark in whole seconds, as `fmt` in stats.js shows them. */
+const seen = (at) => Math.max(0, Math.floor(at + 0.001));
+
 /**
  * The marks as measured times.
  *
@@ -154,8 +157,9 @@ export function timesOf({ marks, end, cues, levels }) {
     const [first, last] = [g[0], g[g.length - 1]];
     const short = last.cue.seconds === undefined || last.to - last.from < last.cue.seconds - 0.5;
     return {
-      // Each mark is rounded once, so whole seconds still add up to the total.
-      seconds: Math.round(last.to) - Math.round(first.from),
+      // Each mark is read once, as the clock on the board showed it, so whole seconds
+      // add up to the total and the total is the one that was on the screen.
+      seconds: seen(last.to) - seen(first.from),
       work: g.map((x) => x.work),
       ...(cutOff(last) && last.cue.kind !== 'rest' && short ? { unfinished: true } : {}),
       ...(skipped ? { skipped: true } : {}),

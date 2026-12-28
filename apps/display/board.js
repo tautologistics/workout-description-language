@@ -41,6 +41,7 @@ import { levels, onPass, roundClock, slots } from './stats.js';
 import { roundsClosed, timesOf, trail } from './session.js';
 import { keep } from './keep.js';
 import { recordPanel } from './record-panel.js';
+import { account } from './account.js';
 
 // The core is handed its data; it reads no files itself. On Node that is
 // packages/core/node.ts, here it is a fetch.
@@ -642,7 +643,7 @@ function toggle() {
 
 /** Back to the start. Weights set for a session that never began stay set. */
 function reset() {
-  if (state.at >= 0) panel.clear();
+  if (state.at >= 0) { panel.clear(); saver.clear(); }
   visited.clear();
   inRounds.reset();
   log.clear();
@@ -695,13 +696,14 @@ const snapshot = () => ({
   paused: state.paused,
   pausedAt: state.pausedAt,
   record: panel.dump(),
+  account: saver.dump(),
 });
 
 let persistedAt = 0;
 function persist() {
-  if (state.at < 0 || !state.id) return;
+  if (state.at < 0 || !state.id) return false;
   persistedAt = performance.now();
-  keep.save(snapshot());
+  return keep.save(snapshot());
 }
 
 /**
@@ -722,6 +724,7 @@ function restore(kept) {
   inRounds.reset();
   for (const mark of log.marks) inRounds.enter(onPass(state.levels[mark.cue], mark.lap), mark.at);
   panel.restore(kept.record);
+  saver.restore(kept.account);
   paint();
   tick();
   persist();
@@ -841,6 +844,23 @@ const panel = recordPanel({
   look: (name) => records(name),
   live: () => state.running,
   changed: persist,
+  shown: () => saver.draw(),
+});
+
+/** When the record says it began, for ordering. The person may have corrected it. */
+const began = (date) => {
+  const d = new Date((date ?? '').replace(' ', 'T'));
+  return (Number.isNaN(d.getTime()) ? state.began ?? new Date() : d).toISOString();
+};
+const saver = account({
+  button: el('record-account'),
+  link: el('record-sessions'),
+  say: panel.said,
+  session: () => {
+    const { source, date, broken } = panel.now;
+    return { id: state.id, source, at: began(date), ready: state.at >= 0 && !state.running && !broken };
+  },
+  keep: persist,
 });
 
 // --- loading ----------------------------------------------------------------
@@ -1120,8 +1140,9 @@ function load(source, division = '', toUrl = true, pickUp = true) {
   if (!kept) return;
   if (kept.division !== state.division && kept.division) chooseDivision(kept.division);
   restore(kept);
-  if (kept.end) panel.open();
-  else {
+  if (kept.end || kept.account?.want) panel.open();
+  if (saver.resume()) return;
+  if (!kept.end) {
     said(`Picked up where the page closed, at ${clockText(kept.total)}. The clock is stopped until you press Resume.`,
       'Start over', startOver);
   }
@@ -1214,6 +1235,7 @@ addEventListener('hashchange', () => {
 });
 
 setInterval(tick, 100);
+saver.flush();
 setInterval(() => {
   panel.update();
   if (state.running && performance.now() - persistedAt > 900) persist();

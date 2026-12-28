@@ -2461,6 +2461,31 @@ block. Chris did not accept losing the labels.
 - Tests: `truth.test.ts` (sums by hand), `result.test.ts`, `validate.test.ts`;
   golden `vocabulary.json` gained the two `unscored` forms (additions only).
 
+### DEC-051 A session saved to an account is its owner's alone, and is kept on the device until the server answers
+*Status: active. Chris, 2026-12-27: save it "to their account if they're signed in", with the weights, date and time, "so that there can be, you know, like progress recorded over time".*
+
+- **One row is one `.wdlr`** (DEC-050), in `source`. The only fact copied into a column is when it
+  began, which the list is ordered by. *Rejected: columns for the times, the score and the
+  weights.* They would be a second account of the session, out of date at the first correction.
+- **Only the owner reads it.** There is no `visibility`, and admins are not let in either, which
+  sets it apart from workouts, sets and goals. A PocketBase superuser and the backups still hold
+  everything, so the page says "only you can see them" about the app and not about the server.
+- **Saving is a press, not automatic.** The record is shown to be corrected first. After a save the
+  same button offers to save what changed.
+- **It is written to the device before it is sent**, and taken off when the server has answered.
+  A dropped connection, a sign-in that ran out or a closed page leaves it waiting, and the board
+  and the sessions page send it when they next open. What waits belongs to the account it was
+  saved from: *rejected, sending it for whoever signs in next*, because a gym's screen is shared.
+- **`sessionId` is made when Start is pressed** and is unique for each owner, so a save sent twice
+  is one row.
+- **Signing in afterwards** leaves the page, so the wish to save goes into the session the board
+  keeps on the device, and is granted on the way back. A cancelled sign-in saves nothing and
+  loses nothing.
+- **The same workout** is the same `@id`. Without one it is the title and the text with the numbers
+  taken out, so more weight is still the same workout and two called `WOD` are not.
+- **Not covered:** charts, sharing a session, importing a `.wdlr` made by hand, and finding a
+  session by name.
+
 ### DEC-050 One record of a session: the times are in the `.wdlr`, and JSON is printed from it
 *Status: active. Chris, 2026-12-27: "capture all of the metrics or all the stats, like time taken for every movement as it cycles through each round, time for every round, and total time", saved "to like a JSON file or something, or to their account", with "the weight or the scale of the equipment used, along with [...] the date and time".*
 
@@ -2470,7 +2495,8 @@ block. Chris did not accept losing the labels.
   the first time either is corrected, and correcting it is what the panel is for.
 - **Times are gaps between marks, and sums are not stored.** Every move of the cursor is a mark
   on the workout's clock. A round's time and the total are worked out wherever they are shown,
-  and on a heading they are comments. Each mark is rounded once, so whole seconds add up.
+  and on a heading they are comments. Each mark is read once, in the
+  seconds that had passed, so they add up and the total is the one the board showed.
 - **Back removes a mark** instead of adding one. The alternative, summing every visit to a
   cue, turned a mis-tap into a movement of one second and a round that had closed twice.
 - **A time nobody observed is not written.** Movements pressed through at once share one time
