@@ -62,6 +62,11 @@
  * untouched: this script only reads `examples/workouts/`, talks to `/api`, and
  * rewrites the two `fixtures/*.json` files.
  *
+ * **It overwrites edits made on the site** (DEC-048). `make workouts:dump`
+ * (`scripts/workouts-from-db.mjs`, DEC-052) brings those into the files first. For
+ * that, each load notes in the folder what it left in the database
+ * (`.wdl-synced.json`, git-ignored).
+ *
  * **A library whose workouts aren't in this repo** (DEC-047):
  * `--from <folder> --library <handle>` reads the `.wdl` files of one folder
  * outside it instead, as that account's. Nothing under `examples/` is read, no
@@ -71,16 +76,11 @@
  *   node scripts/workouts-to-db.mjs --from <folder> --library <handle> [--dry-run]
  *   make workouts:load                 # same, WDL_PB_URL to point elsewhere
  */
-import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { LIBRARIES } from '../apps/shared/libraries.js';
+import { LIB_DIR, hash, readFolder, regenerateFixtures, unique, writeSynced } from './lib/workout-files.mjs';
 
-/** A library account's handle (a directory under examples/workouts/) -> its `users` row's fixed id. */
-const ORG_IDS = Object.fromEntries(LIBRARIES.map((l) => [l.handle, l.id]));
-
-const LIB_DIR = 'examples/workouts';
 const CMP_FIELDS = ['title', 'source', 'visibility', 'owner'];
-const FIXTURE_TS = '2026-09-01 00:00:00.000Z';
 
 const args = process.argv.slice(2);
 const flag = (name) => {
@@ -105,10 +105,11 @@ async function main() {
   console.log(`  ${existing.size} row(s) already in the collection`);
 
   const tally = { created: 0, updated: 0, unchanged: 0 };
+  const synced = {};
   for (const row of rows) {
-    const have = existing.get(row.wdlId);
+    let have = existing.get(row.wdlId);
     if (!have) {
-      if (!DRY_RUN) await send('POST', COLL, token, createBody(row));
+      if (!DRY_RUN) have = await send('POST', COLL, token, createBody(row));
       tally.created++;
       log('POST  ', row.wdlId);
     } else {
@@ -121,7 +122,9 @@ async function main() {
         log('PATCH ', row.wdlId, `(${Object.keys(patch).join(', ')})`);
       }
     }
+    if (!DRY_RUN) (synced[row.dir] ??= {})[have.id] = { file: row.file, hash: hash(row.source) };
   }
+  for (const [dir, of] of Object.entries(synced)) writeSynced(dir, BASE, of);
 
   console.log(
     `\n${DRY_RUN ? 'would be: ' : 'done: '}` +
@@ -150,64 +153,6 @@ function readLibrary() {
   const root = join(process.cwd(), LIB_DIR);
   const orgs = readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory());
   return unique(orgs.flatMap((d) => readFolder(join(root, d.name), d.name)));
-}
-
-/** Every `.wdl` directly in `dir`, as `handle`'s rows. */
-function readFolder(dir, handle) {
-  const owner = ORG_IDS[handle];
-  if (!owner) throw new Error(`"${handle}" is not a library account (expected one of ${Object.keys(ORG_IDS).join(', ')})`);
-  return readdirSync(dir, { withFileTypes: true })
-    .filter((f) => f.isFile() && f.name.endsWith('.wdl') && !f.name.startsWith('.'))
-    .map((f) => {
-      const body = readFileSync(join(dir, f.name), 'utf8');
-      const slug = slugOfIdValue(readIdValue(body)) || slugify(readTitleLine(body)) || 'untitled';
-      const wdlId = `${handle}:${slug}`;
-      return {
-        wdlId,
-        owner,
-        title: readTitleLine(body) || slug,
-        source: writeIdLine(body, wdlId),
-        visibility: 'public',
-      };
-    });
-}
-
-/** Sorted by `wdlId`, and no two rows with the same one. */
-function unique(out) {
-  out.sort((a, b) => (a.wdlId < b.wdlId ? -1 : a.wdlId > b.wdlId ? 1 : 0));
-  const seen = new Set();
-  for (const r of out) {
-    if (seen.has(r.wdlId)) throw new Error(`two files resolve to the same wdlId: ${r.wdlId}`);
-    seen.add(r.wdlId);
-  }
-  return out;
-}
-
-// --- @id / slug helper (a port of apps/shared/pocketbase.js's block) ---------
-// `@id`'s value is uninterpreted by the grammar (spec §2), so a light regex on
-// the zero-indent preamble line is all this needs — no `packages/core` import.
-
-const slugify = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-const readIdValue = (src) => (String(src ?? '').match(/^@id[ \t]+(\S.*?)[ \t]*$/m) || [, ''])[1];
-const readTitleLine = (src) => (String(src ?? '').match(/^#[ \t]+(\S.*?)[ \t]*$/m) || [, ''])[1];
-const slugOfIdValue = (v) => (v ? slugify(v.includes(':') ? v.slice(v.indexOf(':') + 1) : v) : '');
-
-/** Write (or rewrite) the zero-indent `@id` line of `source` to `id`. */
-function writeIdLine(source, id) {
-  const lines = String(source ?? '').split('\n');
-  const at = lines.findIndex((l) => /^@id(?:\s|$)/.test(l));
-  if (at !== -1) { lines[at] = `@id ${id}`; return lines.join('\n'); }
-  let ins = 0;
-  for (let i = 0; i < lines.length; i++) {
-    const t = lines[i].trim();
-    if ((t === '' || t.startsWith('//')) && i === ins) { ins = i + 1; continue; }
-    if (t.startsWith('#') || /^@[A-Za-z][\w-]*(?:\s|$)/.test(t)) { ins = i + 1; continue; }
-    break;
-  }
-  const chunk = [`@id ${id}`];
-  if (lines[ins] !== undefined && lines[ins].trim() !== '') chunk.push('');
-  lines.splice(ins, 0, ...chunk);
-  return lines.join('\n');
 }
 
 // --- auth (mirrors scripts/movements-to-db.mjs) -----------------------------
@@ -286,94 +231,6 @@ function diff(row, rec) {
     if (String(row[k] ?? '') !== String(rec[k] ?? '')) patch[k] = row[k];
   }
   return patch;
-}
-
-// --- fixture regeneration ------------------------------------------------
-
-function regenerateFixtures(rows) {
-  rewriteWorkoutsFixture(rows);
-  rewriteUsersFixture();
-}
-
-const P = (...p) => join(process.cwd(), ...p);
-
-/** Rewrite `fixtures/workouts.json` iff its content changes. */
-function rewriteWorkoutsFixture(rows) {
-  const path = P('fixtures/workouts.json');
-  const current = readJson(path);
-  const kept = (current.workouts ?? []).filter(
-    (w) => !Object.values(ORG_IDS).includes(w.owner),
-  );
-  const library = rows.map((r) => ({
-    id: fixtureId(r.wdlId),
-    collectionId: 'mock_workouts',
-    collectionName: 'workouts',
-    owner: r.owner,
-    title: r.title,
-    source: r.source,
-    wdlId: r.wdlId,
-    visibility: r.visibility,
-    created: FIXTURE_TS,
-    updated: FIXTURE_TS,
-  }));
-  const next = {
-    $comment: 'Seed rows for the local dev mock /api `workouts` collection (scripts/mock-api.mjs). The library rows (owner = an org row, visibility:public, wdlId set) are regenerated from examples/workouts/**/*.wdl by `make workouts:load` (scripts/workouts-to-db.mjs) — do not hand-edit them; edit the .wdl file and re-run. Rows owned by a non-org user (the mock signed-in user, users[0] in fixtures/users.json) are hand-kept seed data for the builder’s My workouts list and are preserved across regenerations. Runtime create/update/delete land in fixtures/workouts.local.json (git-ignored); delete it to reset. Shape follows deploy/pocketbase/pb_migrations/1756600000_create_workouts.js.',
-    workouts: [...kept, ...library],
-  };
-  writeJsonIfChanged(path, next, 'fixtures/workouts.json');
-}
-
-/** Rewrite `fixtures/users.json` iff its content changes. */
-function rewriteUsersFixture() {
-  const path = P('fixtures/users.json');
-  const current = readJson(path);
-  const users = current.users ?? [];
-  const nonOrg = users.filter((u) => !Object.values(ORG_IDS).includes(u.id));
-  const orgRows = LIBRARIES.map(({ id, handle }) => {
-    const prev = users.find((u) => u.id === id) ?? {};
-    return {
-      id,
-      collectionId: '_pb_users_auth_',
-      collectionName: 'users',
-      email: `${handle}@orgs.wdl.invalid`,
-      emailVisibility: false,
-      verified: true,
-      name: handle,
-      avatar: '',
-      admin: false,
-      org: true,
-      handle,
-      created: prev.created ?? FIXTURE_TS,
-      updated: prev.updated ?? FIXTURE_TS,
-    };
-  });
-  const next = { $comment: current.$comment, users: [...nonOrg, ...orgRows] };
-  if (!next.$comment) delete next.$comment;
-  writeJsonIfChanged(path, next, 'fixtures/users.json');
-}
-
-/** A deterministic 15-char PocketBase-shaped record id for a library row. */
-function fixtureId(wdlId) {
-  let h = 5381;
-  for (let i = 0; i < wdlId.length; i++) h = ((h << 5) + h + wdlId.charCodeAt(i)) >>> 0;
-  return ('wk' + h.toString(36).padStart(13, '0')).slice(0, 15);
-}
-
-function readJson(p) {
-  try { return JSON.parse(readFileSync(p, 'utf8')); }
-  catch { return {}; }
-}
-
-function writeJsonIfChanged(path, obj, label) {
-  const text = JSON.stringify(obj, null, 2) + '\n';
-  let prev = '';
-  try { prev = readFileSync(path, 'utf8'); } catch { /* new file */ }
-  if (prev === text) {
-    console.log(`  ${label}: unchanged`);
-    return;
-  }
-  writeFileSync(path, text);
-  console.log(`  ${label}: rewritten`);
 }
 
 // --- transport (mirrors scripts/movements-to-db.mjs) --------------------

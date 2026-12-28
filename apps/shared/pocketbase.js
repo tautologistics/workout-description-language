@@ -541,23 +541,25 @@ function disambiguateNamespace(handle, base, taken) {
  * skips only *other* records, and `base` is re-derived from the stored `@id`,
  * so a record already carrying `-2` keeps it.
  */
-async function namespacedId(handle, base, excludeId) {
+async function namespacedId(owner, base, excludeId) {
   let taken = new Set();
   try {
-    const mine = await listMine();
-    taken = new Set(mine.filter((w) => w.id !== excludeId && w.wdlId).map((w) => w.wdlId));
+    const siblings = await listOwned(owner.id);
+    taken = new Set(siblings.filter((w) => w.id !== excludeId && w.wdlId).map((w) => w.wdlId));
   } catch { /* not signed in / offline — no siblings to clash with */ }
-  return disambiguateNamespace(handle, base, taken);
+  return disambiguateNamespace(owner.handle, base, taken);
 }
 
 /**
  * Force `source`'s `@id` to `<owner-handle>:<slug>`; returns `{ source, wdlId }`
  * to send. `excludeId` is the record being updated (so it can't clash with
- * itself) — omit it for a create.
+ * itself) — omit it for a create. `owner` is the `{ id, handle }` the workout
+ * belongs to: the signed-in user, unless an admin is saving an organization's
+ * (DEC-048).
  */
-async function forceNamespace(source, excludeId) {
-  const handle = await requireHandle();
-  const wdlId = await namespacedId(handle, baseSlug(source), excludeId);
+async function forceNamespace(source, excludeId, owner) {
+  const who = owner ?? { handle: await requireHandle(), id: currentUser()?.id };
+  const wdlId = await namespacedId(who, baseSlug(source), excludeId);
   return { source: writeIdLine(source, wdlId), wdlId };
 }
 
@@ -608,6 +610,11 @@ export async function forceGoalNamespace(title, excludeId) {
 export async function listMine() {
   const uid = currentUser()?.id;
   if (!uid) throw new Error('not signed in');
+  return listOwned(uid);
+}
+
+/** One account's workouts, newest edit first: all of your own, or another's `public` ones. */
+async function listOwned(uid) {
   const q = new URLSearchParams({
     filter: liveOnly(`owner="${uid}"`),
     sort: '-updated',
@@ -749,11 +756,15 @@ export async function create({ title = '', source, visibility = 'private' }) {
  * `visibility`). When `source` is in the patch it is re-namespaced and `wdlId`
  * is set alongside it (DEC-021, L3); a patch without `source` leaves `wdlId`
  * untouched.
+ *
+ * `org` is the `LIBRARIES` entry that owns the workout, for an admin saving an
+ * organization's: the ID then stays under the organization's handle instead of
+ * moving to the admin's. The server allows it to admins only (DEC-048).
  */
-export async function update(id, patch) {
+export async function update(id, patch, org) {
   let body = patch;
   if (patch && typeof patch.source === 'string') {
-    const ns = await forceNamespace(patch.source, id);
+    const ns = await forceNamespace(patch.source, id, org);
     body = { ...patch, source: ns.source, wdlId: ns.wdlId };
   }
   return call(`${RECORDS}/${encodeURIComponent(id)}`, { method: 'PATCH', body });

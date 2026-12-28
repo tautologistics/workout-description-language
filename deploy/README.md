@@ -354,6 +354,13 @@ the quotes to see what it would do first):
 make workouts:load ARGS="--from <folder> --library breakfast-club"
 ```
 
+Before any later load, copy what was edited on the site back into that folder, or the load
+undoes it:
+
+```sh
+make workouts:dump ARGS="--to <folder> --library breakfast-club"
+```
+
 **After the migration applies, glance at the admin UI**: *Collections →
 `users`* — confirm the three org rows landed with `org` ticked and the right
 `handle`, and that the `handle` field shows a unique-index badge. Nothing to
@@ -409,6 +416,10 @@ index by hand to match the above, then snapshot the schema
   their own `<handle>:`, and only a handle that passes the app's
   `validateHandle()` rules. `make deploy:db` syncs `pb_hooks/` to
   `~/pb/pb_hooks` (with `--delete`), and PocketBase loads it by default.
+- **`1798420000_admin_edits_org_workouts.js`**
+  ([DEC-048](../docs/context/topics/settled-decisions.md#dec-048-an-admin-may-save-over-an-organizations-workout-and-the-builder-asks-which-every-time)):
+  an admin may save over an organization's workout, and its key then stays under the
+  organization's `<handle>:`. Needs the hooks that ship with it; `make deploy:db` syncs both.
 - **`1757800000_guard_ownership_rules.js`** (SEC-3, SEC-6): rows can't be
   handed to another account, and a goal can't be flipped into the global tier
   by its owner.

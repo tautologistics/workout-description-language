@@ -24,6 +24,8 @@ make movements:load:dry  # the same, --dry-run: counts created / updated / uncha
 make movements:dump  # movements-from-db.mjs — dump the movements collection back to registry/movements.json (ARGS=--dry-run / --check)
 make workouts:load   # workouts-to-db.mjs — idempotent upsert of examples/workouts/**/*.wdl into the workouts collection over /api + regenerate fixtures (ARGS=--dry-run)
                      # ARGS="--from <folder> --library breakfast-club" loads a library kept outside the repo, no fixtures (DEC-047)
+make workouts:dump   # workouts-from-db.mjs — the way back: run it before a load, or the load undoes edits made in the builder (ARGS=--dry-run)
+                     # ARGS="--to <folder> --library breakfast-club" for the library kept outside the repo (DEC-052)
 make vocab:load      # vocab-to-db.mjs — idempotent upsert of registry/{equipment,patterns}.json into the equipment + patterns collections over /api (ARGS=--dry-run)
 make deploy      # node scripts/deploy-web.mjs — static apps into pb_public/  (WDL_DEPLOY_SSH defaults to <ssh-alias> — see "## Hosting")
 make deploy:dry  # same, rsync with -n
@@ -224,6 +226,8 @@ the `# Title` line and `source` from the file body, and sets
   absent, `PATCH`es one whose `title` / `source` / `visibility` / `owner`
   changed, and a re-run with nothing changed **writes nothing** and says so
   (prints a `created` / `updated` / `unchanged` tally).
+- **It overwrites edits made in the builder.** An admin can save over an organization's
+  workout (DEC-048), and a load puts the file's version back. Run `make workouts:dump` first.
 - **`--dry-run`** (`make workouts:load ARGS=--dry-run`) reports the planned
   POSTs/PATCHes and writes **nothing** — no HTTP mutation and **no fixture
   rewrite** (`git status` stays clean).
@@ -252,6 +256,21 @@ the `# Title` line and `source` from the file body, and sets
   `WDL_PB_ADMIN_COLLECTION` (defaults to `_superusers` here) exchanged at
   `POST /api/collections/<c>/auth-with-password`. Without creds against a real
   PocketBase the script exits with the list of what to set.
+
+**Copying the site's library workouts back into the files** *(since 2026-12-28,
+[DEC-052](settled-decisions.md#dec-052-make-workoutsdump-copies-the-sites-library-workouts-back-into-their-files))*. `make workouts:dump` (`scripts/workouts-from-db.mjs`)
+reads `/api` as a visitor would, so it needs no credentials, and never writes to the database.
+Target as for the load (`--api` / `WDL_PB_URL`).
+
+- `make workouts:dump`: `examples/workouts/{crossfit,hyrox,tabata}/`, then `fixtures/workouts.json`
+  to match. The git diff is the review.
+- `make workouts:dump ARGS="--to <folder> --library breakfast-club"`: the library kept outside.
+  Refuses a folder inside a checkout of this repo.
+- `--dry-run` lists what would change and writes nothing.
+- It prints a line for every file it doesn't leave as it was, or that differs from the site.
+  `<name>.wdl.old` is your text where the site's replaced it, or a workout gone from the site.
+- **After it, `workouts:load` sends only what you changed in the files.** If it reports workouts
+  you meant to delete as `added`, delete them on the site before the next load, not just the files.
 
 **Ingesting the equipment + pattern vocabularies into the DB** *(since
 2026-09-02, queue task V8, DEC-025)*. `make vocab:load`

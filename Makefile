@@ -44,7 +44,7 @@ WDL_BACKUP_DIR ?= db-backups
 
 .PHONY: help install test test\:deploy build serve registry goldens aliases corpora \
         curation\:sheet curation\:check curation\:apply movements\:load movements\:dump \
-        movements\:load\:dry workouts\:load vocab\:load goals\:load deploy deploy\:dry deploy\:db deploy\:unit backups\:pull backups\:check clean
+        movements\:load\:dry workouts\:load workouts\:dump vocab\:load goals\:load deploy deploy\:dry deploy\:db deploy\:unit backups\:pull backups\:check clean
 
 help: ## List the targets
 	@grep -hE '^[a-z][a-z:\\-]*:.*## ' $(MAKEFILE_LIST) \
@@ -102,6 +102,9 @@ movements\:dump: ## Dump the movements collection -> registry/movements.json ove
 
 workouts\:load: ## Ingest examples/workouts/**/*.wdl -> the workouts collection over /api + regenerate fixtures  (idempotent; ARGS=--dry-run, or --from <folder> --library <handle>; superuser creds for prod)
 	node scripts/workouts-to-db.mjs $(ARGS)
+
+workouts\:dump: ## Copy the live library workouts back into examples/workouts/ over /api, before a load overwrites them  (ARGS=--dry-run, or --to <folder> --library <handle>; no creds)
+	node scripts/workouts-from-db.mjs $(ARGS)
 
 vocab\:load: ## Ingest registry/{equipment,patterns}.json -> the equipment + patterns collections over /api  (idempotent; ARGS=--dry-run; WDL_PB_URL / admin creds for prod)
 	node scripts/vocab-to-db.mjs $(ARGS)

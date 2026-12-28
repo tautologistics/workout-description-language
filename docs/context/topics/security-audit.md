@@ -380,6 +380,7 @@ Recorded so the negative space is on the record.
 | `movement_sets` rules | `1757200000_create_movement_sets.js` | Owner-scoped; `owner` required so no anon `"" = ""` trap (but see L-1). |
 | Soft-delete rule tightening | `1757500000_add_soft_delete.js` | `&& deleted = null` on list/view rules of all four — tombstones hidden from every reader regardless of client `filter=`. Partial unique indexes correct. Sound. |
 | Cross-user `PATCH` of another user's `workouts` / `movement_sets` / `goals` | rule strings | Rejected — write rules test `owner`/`user` = `@request.auth.id`. (Reassigning *your own* row's owner is M-1.) |
+| Admin `PATCH` of an organization's workout (added 2026-12-27, DEC-048) | `1798420000_admin_edits_org_workouts.js` + `wdl_guards.pb.js` | Allowed on purpose, for `title` / `source` / `wdlId` under the organization's handle. `owner`, `visibility` and `deleted` are refused, `owner+` style modifiers included. Other people's rows stay closed to admins. Probed on a real v0.40.1. |
 | Setting `owner` to someone else *on create* | `workouts` / `movement_sets` create rules | Rejected — `owner = @request.auth.id` is in the create rule. |
 | Non-admin writing `movements` / vocab / `global` goals | rule strings | Rejected — admin-only, server-side. |
 | XSS via `source` / `title` / `wdlId` / cue labels | `board.js`, `builder.js`, `body-map.js`, `token-input.js`, `movement-editor.js` | `textContent` / `escapeHtml()` throughout; no interpolated-data `innerHTML`. Clean. |

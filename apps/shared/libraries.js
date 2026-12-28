@@ -8,11 +8,12 @@
  * rule (`id = @request.auth.id`) resolves an org row for nobody. The ids are the
  * ones `1756900000_add_users_handle_and_orgs.js` and
  * `1798400000_add_breakfast_club_org.js` insert, so adding an account means a
- * migration and a line here.
+ * migration and a line here. `outsideRepo` is what stops `make workouts:dump`
+ * from writing that library's workouts into this public repo.
  */
 export const LIBRARIES = [
   { handle: 'crossfit', label: 'CrossFit', id: 'org0crossfit001' },
   { handle: 'hyrox', label: 'HYROX', id: 'org0hyrox000001' },
   { handle: 'tabata', label: 'Tabata', id: 'org0tabata00001' },
-  { handle: 'breakfast-club', label: 'Breakfast Club', id: 'org0breakfast01' },
+  { handle: 'breakfast-club', label: 'Breakfast Club', id: 'org0breakfast01', outsideRepo: true },
 ];

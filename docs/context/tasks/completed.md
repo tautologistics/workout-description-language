@@ -4178,3 +4178,11 @@ Documentation only: spec §2 and §5.1, the skill's `SKILL.md` and cheatsheet,
 `docs/agent-skills.md`. The grammar already behaved this way; a test in
 `validate.test.ts` now pins that a bare step plus two `3 rounds:` blocks checks
 clean and formats to itself. `make test` 2164/2164. Not deployed.
+
+---
+
+**WD1. ~~`make workouts:dump`, so a load can't undo an admin's builder edit.~~ DONE 2026-12-28
+(DEC-052).** Proposed 2026-12-27 with DEC-048, and Chris said yes the next morning.
+`scripts/workouts-from-db.mjs`; the file handling it shares with the load moved to
+`scripts/lib/workout-files.mjs`. `library-dump.test.ts` runs edit, dump and load against the mock
+`/api` with made-up workouts.
