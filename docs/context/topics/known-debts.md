@@ -4,6 +4,21 @@ Things that are wrong, known to be wrong, and left that way for now. Check here
 when something looks odd before treating it as a discovery.
 
 
+## The outline's buttons and the tree disagree (found 2026-12-28)
+
+The outline draws the parsed tree, and its buttons change indentation. Where `lines.ts` reads flat
+lines as inside a block, a button does something other than what the screen shows. Fixed together by
+part 2 of [the editor redesign](../../editor_redesign_plan.md), not one by one:
+
+- ⇥ on an ordinary step, or ⇤ on a middle one, leaves a step that nothing reads. It drops out of the
+  workout, and only the Analysis tab says so.
+- "+ block", "+ movement", "+ block" puts the second block inside the first, and ⇤ can't take it out.
+- Adding with a block's header or the title selected lands outside the block. A drop on a header lands
+  after the whole block.
+- ↓ on a block's last step and ↑ on its first do nothing.
+- Row suggestions fail on an amount with a unit (`400m Run`, `1min Plank`): `movementFragment` strips
+  only digits.
+
 ## Syntax defects found 2026-12-01
 
 - **`- Bike, note: "easy"` (no count) is an error.** A step with no quantity

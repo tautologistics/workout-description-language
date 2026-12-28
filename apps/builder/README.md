@@ -26,6 +26,14 @@ Everything a line *says* stays a line you type, with the movement registry as
 autocomplete and the parser reporting what it made of it. The GUI covers what
 text is bad at and gets out of the way of what it is good at.
 
+## Undo, and the draft
+
+Every edit can be undone, and so can opening another workout: undo brings back both the text and which
+saved workout it belongs to. Undo, redo and Ctrl or ⌘ Z work the same in the outline and the text.
+
+What you haven't saved stays on this device. A reload or a sign-in brings back the tab as it was, and
+a new tab picks up the last unsaved draft of a closed one. **New** starts over. See DEC-055.
+
 ## The palette
 
 The core set — 178 movements — rather than all three thousand. The long tail is

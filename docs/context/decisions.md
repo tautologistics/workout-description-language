@@ -431,6 +431,12 @@ A PocketBase hook sends `Cache-Control: no-cache` on the site's files, so a publ
 a browser with new modules beside old ones. Listed here with the publishing it completes.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-054-browsers-check-for-a-new-version-of-every-file-they-hold)
 
+## DEC-055 — Every edit in the builder is a step, and the draft stays on the device
+Status: built 2026-12-28, part 1 of the editor redesign Chris chose that day.
+Undo covers every edit and every workout opened, and brings back what Save writes to. An unsaved
+draft survives a reload, a sign-in and a closed tab, for the account that wrote it.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-055-every-edit-in-the-builder-is-a-step-and-the-draft-stays-on-the-device)
+
 ## DEC-045 — `public` is listed, `unlisted` opens by its link
 Status: active. Chris agreed, 2026-12-26, and applied it with `make deploy:db` the same day.
 A list or search holds your own rows and `public` ones; a record id also opens an
