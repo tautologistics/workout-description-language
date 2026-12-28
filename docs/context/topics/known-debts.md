@@ -216,6 +216,9 @@ audit doc only, not filed here.)
   of the bytes, and would let the board simply fetch it up front.
   *Touches: `scripts/build-canonical.ts`, `apps/display/board.js`,
   `packages/core/src/registry.ts`.*
+  *Added 2026-12-28: the sessions page and the board's Result panel fetch it too, to find which
+  movement a recorded weight belongs to (250KB on the wire). The curated list alone lost the
+  weight of 42 names. The same name index would serve both.*
   *Correction 2026-08-23: `Ring Row` is a curated record now — queue item 4 wrote
   one so the pool could reach a horizontal pull — so the example above no longer
   reproduces. The debt is unchanged; only the movement that demonstrated it is.*

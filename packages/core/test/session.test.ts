@@ -10,13 +10,13 @@ import { compile } from '../src/timeline.ts';
 import { run } from '../src/run.ts';
 import { clockText, formatResult, parseResult, resultData, totalOf, type Result } from '../src/result.ts';
 import { fmt, levels } from '../../../apps/display/stats.js';
-import { roundsClosed, timesOf, trail } from '../../../apps/display/session.js';
+import { roundsClosed, stay, timesOf, trail } from '../../../apps/display/session.js';
 
 /** The moves of `board.js`, with a clock that only goes when told to. */
 function session(source: string) {
   const laid = run(compile(parse(source).workout));
   const lv = levels(laid.cues, laid.cycles);
-  const t = trail();
+  const t = trail((i: number) => laid.cues[i]);
   let total = 0;
   let end: { at: number; how: string } | undefined;
   const cycle = (i: number) => laid.cycles.find((c) => i >= c.from && i < (c.to ?? laid.cues.length));
@@ -42,6 +42,7 @@ function session(source: string) {
     record: (): Result => ({ ...parseResult('result: x'), times: api.times() }),
     /** The `times:` section, without its heading. */
     text: () => formatResult(api.record()).split('\n').slice(3, -1).map((l) => l.slice(2)).join('\n'),
+    stay: () => stay(laid.cycles[0], t.marks),
     closed: () => roundsClosed(t.marks, laid.cues, !!end),
     total: () => total,
   };
@@ -136,6 +137,30 @@ describe('session — taking a tap back', () => {
     eq(session(COUPLET).done(95).wait(45).back().wait(1).done(0).wait(20).text(),
       'round 1 of 3:  // 2:41\n  - 21 Thrusters in 1:35\n  - 21 Pull-Ups in 1:06, unfinished');
   });
+  it('a tap too many is not put back, however soon the real one comes', () => {
+    const s = session('2 rounds:\n  - 8 Push-Up\n  - 1 Toes-to-Bar\n  - 10 Air Squat').done(30, 0.3).wait(0.7).back().done(2, 27);
+    eq(s.text(), [
+      'round 1 of 2:  // 1:00', '  - 8 Push-Ups in 0:30', '  - 1 Toes-to-Bar in 0:03', '  - 10 Air Squats in 0:27',
+      'round 2 of 2:  // 0:00', '  - 8 Push-Ups in 0:00, unfinished'].join('\n'));
+    eq(totalOf(s.record()), 60);
+  });
+  it('nor is the one before it, with Back pressed twice', () => {
+    eq(session(COUPLET).done(95, 0.3, 0.3).back().back().wait(1).done(59, 60).wait(5).text(), [
+      'round 1 of 3:  // 2:35', '  - 21 Thrusters in 1:35', '  - 21 Pull-Ups in 1:00',
+      'round 2 of 3:  // 1:05', '  - 15 Thrusters in 1:00', '  - 15 Pull-Ups in 0:05, unfinished'].join('\n'));
+  });
+  it('a section\'s clock and passes are read off the marks, so they follow it', () => {
+    const s = session('for time:\n  - 400m Run\n  AMRAP 2min:\n    - 5 Pull-Up\n    - 10 Push-Up\n  - 400m Run').done(60);
+    eq(s.stay(), { from: 60, lap: 0 });
+    s.wait(10).back();
+    eq(s.stay(), undefined, 'gone back over its start');
+    s.done(25, 30, 40);
+    eq(s.stay(), { from: 95, lap: 1 }, 'and entered when it was really reached');
+    s.wait(9).sectionEnds();
+    eq(s.stay(), { from: 95, to: 174, lap: 1 }, 'left');
+    s.wait(5).back();
+    eq(s.stay(), { from: 95, lap: 1 }, 'and back in, with its clock still going');
+  });
   it('goes back over the end of a round of an AMRAP', () => {
     eq(session('AMRAP 5min:\n  - 5 Pull-Up\n  - 10 Push-Up').done(30, 10).wait(4).back().done(10, 20).wait(5).text(), [
       'round 1:  // 0:54', '  - 5 Pull-Ups in 0:30', '  - 10 Push-Ups in 0:24',
@@ -165,6 +190,14 @@ describe('session — the marker caught up, which is not a time', () => {
   it('a stay too short for the reps is a press, however slow the finger', () => {
     ok(/together in 1:35:/.test(session(COUPLET).done(90, 5).text()), 'five seconds for 21 pull-ups');
     ok(!/together/.test(session('2 rounds:\n  - 1 Snatch\n  - 1 Burpee').done(3, 3, 3, 3).text()));
+  });
+  it('one quick rep is a time of its own, and a tap is not', () => {
+    const s = (gap: number) => session('for time:\n  - 8 Push-Up\n  - 1 Toes-to-Bar\n  - 10 Air Squat').done(30, gap, 27).text();
+    eq(s(1.5), '- 8 Push-Ups in 0:30\n- 1 Toes-to-Bar in 0:01\n- 10 Air Squats in 0:27');
+    eq(s(0.4), 'together in 0:30:\n  - 8 Push-Ups\n  - 1 Toes-to-Bar\n- 10 Air Squats in 0:27');
+  });
+  it('a rest or a timed step passed in a second was not taken', () => {
+    ok(/together/.test(session('for time:\n  - 10 Burpee\n  - 1min Plank\n  - 10 Push-Up').done(40, 1.5, 30).text()));
   });
   it('presses made ahead of the work join what follows', () => {
     eq(session(COUPLET).done(0.5, 0.5, 170).text().split('\n')[0], 'together in 2:51:');

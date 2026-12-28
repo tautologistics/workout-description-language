@@ -13,6 +13,10 @@ open http://localhost:8081/apps/sessions/
   `packages/core/test/sessions.test.ts`.
 - **`?s=<id>` is one session.** Where the workout was done more than once, every time is set
   side by side: the weights and time for each movement, and each round.
+- **It links to the workout** where the session holds an id, after looking it up: the browse page
+  if it is listed there, else the board. One that can't be opened is named, with the reason.
+- **Both movement lists are loaded**, because a weight can be under a name that only the merged
+  one has.
 - **Saving goes through [`../shared/session-store.js`](../shared/session-store.js)**, which keeps
   a session on the device until the server has answered. What is still waiting shows in the list
   and is sent when the page opens.

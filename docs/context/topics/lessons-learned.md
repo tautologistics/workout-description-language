@@ -61,6 +61,16 @@ again, which handed out a fresh ten minutes. Stepping over a boundary and back
 is how a mis-tap is undone, so what a section has already taken is kept against
 the section, not against the cursor. The same shape as the rest: *elapsed
 belongs to the thing being timed, not to the way you got there.*
+*Correction 2026-12-28: keeping a tally per section still lost seconds when a section was
+entered or left by a slip. The board now keeps no tally: a section's clock, a round's and a
+movement's are all read off the one list of marks, and Back takes a mark away. Several
+running totals of one thing will disagree; derive them.*
+
+**A clock that stops while the phone sleeps is not a clock either.** `performance.now()` stands
+still during sleep on most systems, so a session on a phone came back short by the time it had
+slept, and nothing looked wrong. Its virtue, never jumping when the device's time is set, is
+real, so `apps/display/clock.js` runs on it and adds what the wall clock says it missed. A
+desk browser never shows this: test a clock with the page asleep.
 
 **A caveat is not a finding.** "The amounts are floors" is true of every AMRAP
 ever written and says how to *read* the results; "quads: 2 movements, at most 1"

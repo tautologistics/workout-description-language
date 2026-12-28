@@ -4,7 +4,8 @@
  *
  * Takes what `resultData` makes of a record, so it needs nothing from the core
  * and shows exactly what the saved file says. A time that belongs to several
- * movements together is one cell across them, never a number in each.
+ * movements together is one cell across them, or said once and pointed at in
+ * words by every other line it covers. Nothing with a time missing is left blank.
  */
 
 export const clock = (seconds) => {
@@ -30,6 +31,25 @@ export const timeText = (m) => (m.skipped ? 'skipped'
   : m.together ? `${clock(m.together.seconds)} together`
   : clock(m.seconds) + (m.finished ? '' : ', unfinished'));
 
+/** The same for a line of the list: the first line of a shared time gives it, the others say they are in it. */
+export function lineText(m, data, first) {
+  if (!m.together || m.skipped) return timeText(m);
+  if (!first) return `part of the ${clock(m.together.seconds)}`;
+  const count = data.movements.filter((x) => x.together?.group === m.together.group).length;
+  return `${clock(m.together.seconds)} for ${count} together`;
+}
+
+/** What a round's time says. One that was not timed by itself says which shared times it is in. */
+export function roundTime(index, data) {
+  const { seconds } = data.rounds[index];
+  if (seconds !== null) return clock(seconds);
+  const inside = data.movements.filter((m) => m.rounds.some((r) => r.index === index));
+  if (inside.every((m) => m.skipped)) return 'skipped';
+  const groups = new Map(inside.filter((m) => m.together && !m.skipped).map((m) => [m.together.group, m.together.seconds]));
+  const times = [...groups.values()].map((s) => `the ${clock(s)}`).join(' and ');
+  return `${inside.every((m) => m.together) ? 'part of' : 'partly in'} ${times}`;
+}
+
 /**
  * The movements split into runs: each stretch of outermost rounds that follow
  * each other, and each movement in no round.
@@ -52,7 +72,7 @@ function sections(data) {
 
 /** The columns every round of a stretch fits, or nothing where they are too unlike. */
 function columns(rounds) {
-  const flat = rounds.every((r) => r.movements.every((m) => m.rounds.length === 1));
+  const flat = rounds.every((r) => r.is.seconds !== null && r.movements.every((m) => m.rounds.length === 1));
   if (!flat || rounds.length < 2) return undefined;
   const longest = rounds.reduce((a, b) => (b.movements.length > a.movements.length ? b : a)).movements;
   if (longest.length > 6) return undefined;
@@ -123,20 +143,20 @@ function list(movements, all) {
   const line = (depth, name, time, cls) => {
     const li = node('li', undefined, cls);
     li.style.setProperty('--depth', depth);
-    li.append(node('span', name), node('span', time ?? '', 'time'));
+    li.append(node('span', name), node('span', time, 'time'));
     ul.append(li);
   };
   let group;
   for (const m of movements) {
     m.rounds.forEach((r, i) => {
       if (open[i]?.index === r.index) return;
-      const { seconds } = all.rounds[r.index];
-      line(i, roundName(r) + (r.of ? ` of ${r.of}` : ''), seconds === null ? '' : clock(seconds), 'round');
+      const cls = all.rounds[r.index].seconds === null ? 'round untimed' : 'round';
+      line(i, roundName(r) + (r.of ? ` of ${r.of}` : ''), roundTime(r.index, all), cls);
     });
     open = m.rounds;
-    const again = m.together && m.together.group === group;
+    const first = m.together?.group !== group;
     group = m.together?.group;
-    line(m.rounds.length, cap(m.text), again ? '〃' : timeText(m), !m.finished || m.skipped ? 'partial' : '');
+    line(m.rounds.length, cap(m.text), lineText(m, all, first), !m.finished || m.skipped ? 'partial' : m.together && !first ? 'shared' : '');
   }
   return ul;
 }
@@ -151,5 +171,11 @@ export function timesView(data) {
     if (cols) { flush(); box.append(table(s.rounds, cols)); } else loose.push(...(s.loose ? [s.loose] : s.rounds.flatMap((r) => r.movements)));
   }
   flush();
+  const why = (text) => box.append(node('p', text, 'hint'));
+  if (data.movements.some((m) => m.together && !m.skipped)) {
+    why('Movements timed together were moved past at once, so only their time together is known, and a round they '
+      + 'run across has no time of its own. On the board, press Next as you finish each one to time it alone.');
+  }
+  if (data.movements.some((m) => m.skipped)) why('Skipped means the board was moved straight past it.');
   return box;
 }

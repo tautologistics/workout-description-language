@@ -192,9 +192,9 @@ over the end of a round, and then neither of those rounds has a time.
 | `, unfinished` | the clock or the athlete stopped the session, or its section, partway through this |
 | `, skipped` | the board was moved straight past it, so its second or two is not how long it took |
 
-**When the board joins them.** A stay shorter than two seconds is the marker being caught
-up, and so is one too short for the work: under a third of a second a rep, or faster
-than 20 metres a second. Joined work goes with what came before it, whose own end was
+**When the board joins them.** A stay shorter than one second is the marker being caught
+up (two seconds, for a rest or a timed step), and so is one too short for the work: under
+a third of a second a rep, or faster than 20 metres a second. Joined work goes with what came before it, whose own end was
 not observed either. It goes with what follows where nothing came before, or where what
 came before ended by the clock or was a rest that was really taken.
 

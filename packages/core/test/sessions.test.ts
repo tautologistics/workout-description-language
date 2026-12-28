@@ -4,19 +4,24 @@
  * The collection's rules are checked against a real PocketBase when their
  * migration changes (pb_migrations/README.md).
  */
-import { mkdtempSync, mkdirSync, copyFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, copyFileSync, readdirSync, readFileSync, existsSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, it, eq } from './lib.ts';
+import { describe, it, eq, ok } from './lib.ts';
 import { parseResult, resultData } from '../src/result.ts';
+import { movementRecords } from '../src/weights.ts';
+import { movementLookup, sameMovement } from '../src/variants.ts';
+import { canonicalRegistry, defaultRegistry } from '../src/registry.ts';
 // @ts-ignore plain .js and .mjs with no types
 import { createMockApi } from '../../../scripts/mock-api.mjs';
 // @ts-ignore
 import { sessionStore } from '../../../apps/shared/session-store.js';
 // @ts-ignore
-import { merge, overTime, titleOf, workoutKey } from '../../../apps/shared/session-model.js';
+import { merge, overTime, savedId, titleOf, workoutKey, workoutLink } from '../../../apps/shared/session-model.js';
+// @ts-ignore
+import { lineText, roundTime } from '../../../apps/shared/times-view.js';
 
 // --- the store -------------------------------------------------------------------
 
@@ -173,10 +178,14 @@ describe('sessions — side by side', () => {
   const all = overTime(list);
   it('a column for each movement', () => eq(all.movements, ['Thruster', 'Pull-Up']));
   it('a movement’s time over the session, and its weight', () => {
-    eq(all.rows[1].movements, [{ used: '75lb, 65lb', seconds: 70, shared: false }, { used: '', seconds: 40, shared: false }]);
+    eq(all.rows[1].movements, [{ used: '75lb, 65lb', seconds: 70, shared: false, skipped: false }, { used: '', seconds: 40, shared: false, skipped: false }]);
   });
   it('says when part of it was only timed together', () => {
     eq(all.rows[0].movements.map((m: any) => [m.seconds, m.shared]), [[30, true], [25, true]]);
+  });
+  it('and tells what was skipped from what was timed together', () => {
+    const [row] = overTime([{ id: 'c', score: '', data: fran('', '  together in 0:02, skipped:\n    round 1 of 2:\n      - 21 Thrusters\n      - 21 Pull-Ups\n  round 2 of 2:\n    - 15 Thrusters in 0:30\n    - 15 Pull-Ups in 0:01, skipped\n') }]).rows;
+    eq([row.movements.map((m: any) => [m.shared, m.skipped]), row.rounds.map((r: any) => r.skipped)], [[[false, false], [false, true]], [true, false]]);
   });
   it('and a column for each round', () => eq([all.rounds, all.rows.map((r: any) => r.rounds.map((x: any) => x.seconds))], [[1, 2], [[60, 55], [60, 50]]]));
 });
@@ -189,5 +198,82 @@ describe('sessions — the list', () => {
       [{ sessionId: 'c', at: '2026-12-10T10:00:00.000Z', source: 'new' }, { sessionId: 'a', at: '2026-12-01T10:00:00.000Z', source: 'changed' }],
     );
     eq(list.map((s: any) => [s.sessionId, s.id, s.source, s.waiting]), [['b', 'r2', 'r2', false], ['c', '', 'new', true], ['a', 'r1', 'changed', true]]);
+  });
+});
+
+// --- a weight and its movement ------------------------------------------------------
+
+// The board writes a weight under the movement's own name, and the name can be in
+// either list. Read back with one of them, it was found nowhere, and said nothing.
+describe('sessions — a weight finds its movement again', () => {
+  const look = movementRecords();
+  const lookup = movementLookup();
+  it('whatever name the workout used', () => {
+    const lost: string[] = [];
+    for (const e of [...defaultRegistry().entries, ...canonicalRegistry().entries]) {
+      for (const name of [e.title, ...(e.aliases ?? [])]) {
+        const kept = look(name)[0]?.title ?? name;
+        if (!sameMovement(kept, name, lookup)) lost.push(`${name} -> ${kept}`);
+      }
+    }
+    eq(lost, []);
+  });
+  it('and is on its line of the data', () => {
+    const { movements } = resultData(parseResult('result: x\nloads:\n  - Kettlebell Deadlift @ 53lb\ntimes:\n  - 10 KB Deadlifts in 0:40\n  - 5 Burpees in 0:20\n'));
+    eq(movements.map((m) => m.used?.weight ?? null), [53, null]);
+  });
+  it('every page that works a record out loads both lists', () => {
+    const apps = join(root, 'apps');
+    const pages = readdirSync(apps).filter((d) => existsSync(join(apps, d, 'index.html'))).map((d) => ({
+      name: d, code: readdirSync(join(apps, d)).filter((f) => f.endsWith('.js')).map((f) => readFileSync(join(apps, d, f), 'utf8')).join('\n'),
+    })).filter((p) => /\bresultData\(/.test(p.code));
+    eq(pages.map((p) => p.name), ['display', 'sessions']);
+    for (const p of pages) {
+      for (const list of ['registry/movements.json', 'registry/movements.canonical.json']) ok(p.code.includes(`'../../${list}'`), `${p.name} loads ${list}`);
+    }
+  });
+});
+
+// --- the times, in words --------------------------------------------------------------
+
+describe('sessions — a time that is not one movement’s own says so', () => {
+  const words = (times: string) => {
+    const data = resultData(parseResult(`result: x\ntimes:\n${times}`));
+    let group: unknown;
+    return {
+      lines: data.movements.map((m) => { const first = m.together?.group !== group; group = m.together?.group; return lineText(m, data, first); }),
+      rounds: data.rounds.map((_, i) => roundTime(i, data)),
+    };
+  };
+  it('given once, and pointed at by the lines and the round inside it', () => {
+    eq(words('  round 1 of 2:\n    - 10 Lunges in 0:30\n    together in 0:50:\n      - 10 Sit-Ups\n      - 5 Burpees\n'),
+      { lines: ['0:30', '0:50 for 2 together', 'part of the 0:50'], rounds: ['1:20'] });
+  });
+  it('a round it runs across says which times it is in', () => {
+    eq(words('  together in 0:12:\n    round 1 of 3:\n      - 10 Lunges\n      - 5 Burpees\n    round 2 of 3:\n      - 10 Lunges\n'
+      + '  together in 0:17:\n    round 2 of 3:\n      - 5 Burpees\n    round 3 of 3:\n      - 10 Lunges\n'
+      + '  round 3 of 3:\n    - 5 Burpees in 0:20\n'), {
+      lines: ['0:12 for 3 together', 'part of the 0:12', 'part of the 0:12', '0:17 for 2 together', 'part of the 0:17', '0:20'],
+      rounds: ['part of the 0:12', 'part of the 0:12 and the 0:17', 'partly in the 0:17'],
+    });
+  });
+  it('and nothing is left blank or marked with a sign', () => {
+    const { lines, rounds } = words('  round 1 of 1:\n    - 5 Burpees in 0:01, skipped\n    - 10 Lunges in 0:20, unfinished\n');
+    eq([lines, rounds], [['skipped', '0:20, unfinished'], ['0:21']]);
+  });
+});
+
+describe('sessions — the way to the workout', () => {
+  const of = (head: string) => savedId(parseResult(`${head}\nsnapshot:\n  - 10 Burpees\n`));
+  const row = { id: 'r1', wdlId: 'crossfit:fran', title: 'Fran', source: '# Fran\n- 10 Burpees', owner: 'org0crossfit001', visibility: 'public' };
+  it('an id with its owner in it can be looked up, and no other', () => {
+    eq(['result: crossfit:fran', 'result:', 'result: tuesday', 'result: a b:c'].map(of), ['crossfit:fran', '', '', '']);
+  });
+  it('goes to its page under Browse, where Browse lists it', () => {
+    eq(workoutLink(row, 'crossfit:fran'), { href: '../browse/?w=crossfit:fran', title: 'Fran', from: 'CrossFit' });
+  });
+  it('and to the board where it does not', () => {
+    eq(workoutLink({ ...row, owner: 'me', wdlId: 'sam:legs', title: '' }, 'sam:legs'), { href: '../display/?w=sam%3Alegs', title: 'sam:legs', from: '' });
+    eq(workoutLink({ ...row, visibility: 'private' }, 'r1').href, '../display/?w=r1');
   });
 });

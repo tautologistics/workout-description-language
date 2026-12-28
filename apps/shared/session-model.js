@@ -3,7 +3,7 @@
  * workout, and how that workout went each time. Pure, and handed what the core
  * made of each record, so `packages/core/test/sessions.test.ts` can run it.
  */
-import { board } from './browse-model.js';
+import { board, toEntries, writeView } from './browse-model.js';
 
 const squash = (s) => String(s ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
 const titleLine = (source) => /^#[ \t]+(\S.*?)[ \t]*$/m.exec(source ?? '')?.[1] ?? '';
@@ -29,6 +29,23 @@ export function workoutKey(result) {
   return `text ${squash(titleLine(result.snapshot))} ${squash(board(result.snapshot).replace(/\d+(?:[.:]\d+)*/g, '#'))}`;
 }
 
+/**
+ * The id a session can be looked up by, or nothing. A saved workout's always has
+ * its owner in it (`crossfit:fran`), so one without was only ever in a file.
+ */
+export const savedId = (result) => (/^[^\s:]+:[^\s:]+$/.test(result.workout ?? '') ? result.workout : '');
+
+/**
+ * Where a workout that was found opens: its page under Browse where Browse lists
+ * it, else the board. `key` is `linkKey` of the row.
+ */
+export function workoutLink(row, key) {
+  const [listed] = row.visibility === 'public' ? toEntries([row]) : [];
+  return listed
+    ? { href: `../browse/${writeView({ workout: listed.key })}`, title: listed.title, from: listed.library.label }
+    : { href: `../display/?w=${encodeURIComponent(key)}`, title: row.title || row.wdlId || 'Untitled workout', from: '' };
+}
+
 /** Rows of the collection, and what waits on this device, as one list, newest first. */
 export function merge(rows, waiting) {
   const held = new Map(waiting.map((w) => [w.sessionId, w]));
@@ -44,14 +61,16 @@ export function merge(rows, waiting) {
 
 /**
  * How long each movement took over the whole session. Where part of it was only
- * timed together with others, `shared` says the seconds are not all of it.
+ * timed together with others, `shared` says the seconds are not all of it, and
+ * `skipped` that the board was moved past it every time.
  */
 function perMovement(data) {
   const out = new Map();
   for (const m of data.movements) {
     if (m.kind === 'rest') continue;
-    const e = out.get(m.movement) ?? { seconds: 0, shared: false };
-    if (m.together) e.shared = true;
+    const e = out.get(m.movement) ?? { seconds: 0, shared: false, skipped: true };
+    if (!m.skipped) e.skipped = false;
+    if (m.together && !m.skipped) e.shared = true;
     e.seconds += m.seconds ?? 0;
     out.set(m.movement, e);
   }
@@ -70,7 +89,9 @@ export function overTime(list) {
     total: data.totalSeconds,
     times: perMovement(data),
     used: new Map(data.used.map((u) => [u.movement, u.each.map((e) => e.text).join(', ')])),
-    rounds: data.rounds.filter((r) => !r.within.length),
+    rounds: data.rounds
+      .map((r, i) => ({ ...r, skipped: data.movements.filter((m) => m.rounds.some((x) => x.index === i)).every((m) => m.skipped) }))
+      .filter((r) => !r.within.length),
   }));
   const movements = [...new Set(rows.flatMap((r) => [...r.times.keys(), ...r.used.keys()]))];
   // Rounds line up by number only where there is one run of them.
@@ -82,7 +103,7 @@ export function overTime(list) {
     word: rows.find((r) => r.rounds.length)?.rounds[0].name ?? 'round',
     rows: rows.map((r) => ({
       ...r,
-      movements: movements.map((name) => ({ used: r.used.get(name) ?? '', ...(r.times.get(name) ?? { seconds: null, shared: false }) })),
+      movements: movements.map((name) => ({ used: r.used.get(name) ?? '', ...(r.times.get(name) ?? { seconds: null, shared: false, skipped: false }) })),
     })),
   };
 }

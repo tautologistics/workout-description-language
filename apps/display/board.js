@@ -38,10 +38,12 @@ import { exposures, musclesFor } from '../../build/web/core/muscles.js';
 import { mountBody, paintBody, aggregateStates, highlightStates, attachZoom } from '../shared/body-map.js';
 import { getByAnyId as pbGetByAnyId, linkKey } from '../shared/pocketbase.js';
 import { levels, onPass, roundClock, slots } from './stats.js';
-import { roundsClosed, timesOf, trail } from './session.js';
+import { couldBe, roundsClosed, soon, stay, timesOf, trail } from './session.js';
 import { keep } from './keep.js';
 import { recordPanel } from './record-panel.js';
 import { account } from './account.js';
+import { awake } from './awake.js';
+import { clock } from './clock.js';
 
 // The core is handed its data; it reads no files itself. On Node that is
 // packages/core/node.ts, here it is a fetch.
@@ -108,12 +110,13 @@ const state = {
   at: -1,            // -1 is "not started"
   startedAt: 0,      // ms, for the whole workout
   cueStartedAt: 0,   // ms, for the current cue
-  cycleStartedAt: 0, // ms, for the section that repeats
   running: false,
   lap: 0,            // completed passes of the section the cursor is in
   id: '',            // this session, to tell it from another tab's
   began: undefined,  // when Start was pressed, by the wall clock
-  end: undefined,    // `{ at, how }` once it is over; see `timesOf`
+  end: undefined,    // `{ at, how, pressed }` once it is over; see `timesOf`. `pressed`:
+                     // by a press, with the clock going
+  unended: undefined, // the end that Back took away, in case Back was the slip
   paused: 0,         // seconds the clock stood still
   pausedAt: undefined, // ms, by the wall clock, while it does
 };
@@ -132,8 +135,11 @@ const endOf = (c) => c.to ?? state.cues.length;
 /** The rounds a cue is in, on the pass of the section the board has reached. */
 const roundsAt = (i) => onPass(state.levels[i], state.lap);
 
+/** Milliseconds, for every clock here. It goes on while the phone sleeps. */
+const now = clock();
+
 /** Every move of the cursor, and when: what the record is made from. */
-const log = trail();
+const log = trail((i) => state.cues[i]);
 
 /** Seconds spent in each round, on the workout's clock. */
 const inRounds = roundClock();
@@ -240,7 +246,11 @@ function renderMeta() {
   }
 }
 
+/** From Start until it is paused or over, rests included: the clock runs through those. */
+const stayAwake = awake({ wanted: () => state.running, refused: (is) => { el('sleeps').hidden = !is; } });
+
 function paint() {
+  stayAwake();
   const cue = state.cues[state.at];
   const cycle = cycleAt(state.at);
   const nowLine = cue?.line;
@@ -301,8 +311,9 @@ function paint() {
   el('position').textContent = state.cues.length
     ? `${Math.min(Math.max(0, state.at + 1), state.cues.length)} / ${state.cues.length}${cycle ? '+' : ''}`
     : '';
-  el('prev').disabled = state.at <= 0 || timeUp;
-  el('next').disabled = !state.cues.length || finished || timeUp;
+  // By the marks and not the cue: the second round of an AMRAP opens on cue 0 too.
+  el('prev').disabled = timeUp || !(state.end || log.marks.length > 1);
+  el('next').disabled = !state.cues.length || state.at < 0 || finished || timeUp;
   // A section with no clock ends when the athlete says so, and there has to be
   // something to say it with. Shown only where it means something — and once
   // the cap has ended the workout there is nothing left to leave.
@@ -325,8 +336,8 @@ function paint() {
 
 /** Seconds spent in the section the cursor is in, frozen while paused. */
 function cycleElapsed() {
-  const now = performance.now();
-  return state.running ? (now - state.cycleStartedAt) / 1000 : state.heldCycle ?? 0;
+  const cycle = cycleAt(state.at);
+  return cycle ? totalElapsed() - stay(cycle, log.marks).from : 0;
 }
 
 /** True when a section's own clock has run out. A section with none never has. */
@@ -405,8 +416,7 @@ function drawStats(list) {
 function tick() {
   const cue = state.cues[state.at];
   const cycle = cycleAt(state.at);
-  const now = performance.now();
-  const elapsed = state.running ? (now - state.cueStartedAt) / 1000 : state.heldCue ?? 0;
+  const elapsed = state.running ? (now() - state.cueStartedAt) / 1000 : state.heldCue ?? 0;
   const total = totalElapsed();
 
   // Before the start the bar already shows round one with its clocks at zero, so
@@ -453,9 +463,6 @@ function tick() {
 
 // --- moving through the workout ---------------------------------------------
 
-/** What each section has already taken, and how many passes, while away from it. */
-const visited = new Map();
-
 /**
  * Move the cursor, and start whatever clocks the move starts.
  *
@@ -463,44 +470,33 @@ const visited = new Map();
  * a buy-in and a buy-out is on twenty minutes of its own, and they begin when
  * you reach it — not when the workout did.
  *
- * Arriving *back* in one does not restart it. Stepping over the line and back
- * is how a mis-tap is undone, and a board that answered that with a fresh
- * twenty minutes would be a way to cheat the clock by pressing Back.
+ * That clock is read off the marks (`stay`), like the rounds'. So Back over the
+ * end of a section finds its clock still going, as if it had not been left, and
+ * Back over the start gives the seconds to the work before it: the section begins
+ * when it is really reached, with all of its time. *Until 2026-12-28 it kept what
+ * it had taken, so a tap ten seconds early cost an AMRAP ten seconds.*
  */
 function goTo(index, by, at = totalElapsed()) {
-  enter(index);
+  if (cycleAt(index) !== cycleAt(state.at)) state.lap = 0;
+  state.at = index;
+  state.unended = undefined;
   log.add(index, state.lap, at, by);
   arrived();
 }
 
-/** Put the cursor on a cue, with the clock of the section it is in. */
-function enter(index) {
-  const from = cycleAt(state.at);
-  const into = cycleAt(index);
-  if (into !== from) {
-    if (from) visited.set(from, { elapsed: cycleElapsed(), lap: state.lap });
-    if (into) {
-      const seen = visited.get(into) ?? { elapsed: 0, lap: 0 };
-      state.lap = seen.lap;
-      state.heldCycle = seen.elapsed;
-      state.cycleStartedAt = performance.now() - seen.elapsed * 1000;
-    }
-  }
-  state.at = index;
-}
-
 /**
  * The clocks of the cue and the rounds, read off the marks, so what is on the
- * screen is what goes in the record. Going back to a timed cue starts its
- * countdown again: it had run out, or it was being skipped.
+ * screen is what goes in the record. Going back to a timed cue finds what is left
+ * of its countdown, and starts it again only when none is.
  */
-function arrived(again = false) {
+function arrived() {
   const total = totalElapsed();
   inRounds.reset();
   for (const mark of log.marks) inRounds.enter(onPass(state.levels[mark.cue], mark.lap), mark.at);
-  const timed = state.cues[state.at]?.seconds !== undefined;
-  const spent = again && timed ? 0 : Math.max(0, total - (log.last?.at ?? total));
-  state.cueStartedAt = performance.now() - spent * 1000;
+  const { seconds, pacing } = state.cues[state.at] ?? {};
+  let spent = Math.max(0, total - (log.last?.at ?? total));
+  if (pacing === 'timed' && spent >= seconds - 0.001) spent = 0;
+  state.cueStartedAt = now() - spent * 1000;
   if (!state.running) state.heldCue = spent;
   paint();
   tick();
@@ -513,21 +509,20 @@ function arrived(again = false) {
  * certify the athlete reached the end of what was written, only that the clock
  * did (spec §5.6), so there it stays where it stands.
  */
-function over(how, at, past = true) {
-  const cycle = cycleAt(state.at);
-  if (cycle) visited.set(cycle, { elapsed: cycleElapsed(), lap: state.lap });
+function over(how, at, { past = true, pressed = false } = {}) {
   // An AMRAP's answer is how many rounds went round, so the bar goes on saying
   // it. Only where one section repeats: two would be two answers.
   const [only, another] = state.cycles;
   if (past) {
-    state.passes = !only || another ? undefined : visited.get(only)?.lap;
+    state.passes = !only || another ? undefined : stay(only, log.marks)?.lap;
     state.at = state.cues.length;
   }
+  state.end = { at, how, pressed: pressed && state.running };
+  state.unended = undefined;
   if (state.running) hold();
   state.running = false;
   state.pausedAt ??= Date.now();
   state.heldTotal = at;
-  state.end = { at, how };
   paint();
   tick();
   persist();
@@ -538,7 +533,7 @@ function over(how, at, past = true) {
 /** The cap ran out: the workout ends where the cursor stands, at the cap and not when it was noticed. */
 function capOut() {
   state.timeUp = true;
-  over('cut', state.cap, false);
+  over('cut', state.cap, { past: false });
 }
 
 /**
@@ -552,12 +547,13 @@ function leave() {
   const late = cycle.window === undefined ? 0 : Math.max(0, cycleElapsed() - cycle.window);
   const at = totalElapsed() - late;
   const to = endOf(cycle);
-  if (to >= state.cues.length) over('cut', at); else goTo(to, 'cut', at);
+  if (to >= state.cues.length) over('cut', at, { pressed: !expired(cycle) }); else goTo(to, 'cut', at);
 }
 
 function advance(by) {
   if (by < 0) { back(); return; }
-  if (state.end) return;
+  // Before Start there is no session to move: one made here had no date and no id.
+  if (state.end || state.at < 0) return;
   // A timed cue that ran out ended when its time did, not at the tick that noticed:
   // so a long set of intervals does not drift, and a phone that slept catches up.
   const late = ranOver();
@@ -574,46 +570,63 @@ function advance(by) {
     goTo(cycle.from, how, at);
     return;
   }
-  if (next >= state.cues.length) over('done', at);
-  else goTo(next, how, at);
+  if (next < state.cues.length) { goTo(next, how, at); return; }
+  // Finished, Back by mistake, and finished again: it ended when it first did.
+  const was = state.unended;
+  const { cue, at: began } = log.last;
+  const slip = was?.how === 'done' && soon(at - was.touched) && couldBe(state.cues[cue], was.at - began);
+  over('done', slip ? was.at : at, { pressed: how === 'press' });
 }
 
 /** Seconds since this cue's own clock ran out, where it has one that did. */
 const ranOver = () => {
   const { seconds, pacing } = state.cues[state.at] ?? {};
   if (seconds === undefined || pacing !== 'timed') return undefined;
-  const spent = state.running ? (performance.now() - state.cueStartedAt) / 1000 : state.heldCue ?? 0;
+  const spent = state.running ? (now() - state.cueStartedAt) / 1000 : state.heldCue ?? 0;
   return spent >= seconds ? spent - seconds : undefined;
 };
+
+/** Seconds after the finish that Back still means the press was a slip, and not a look at the last step. */
+const STILL_GOING = 60;
 
 /**
  * Take the last move back, as if it had not been made: over the end of a round
  * of an AMRAP too, and out of the finish.
+ *
+ * A finish pressed too soon stopped a clock that should have gone on, so Back
+ * soon after it goes on with the seconds since counted. Later, or where a clock
+ * made the finish, the time stands where it stopped until Resume.
  */
 function back() {
   if (state.timeUp || state.at < 0) return;
-  if (state.end) state.end = undefined;
-  else if (!log.undo(totalElapsed())) return;
+  const { end } = state;
+  if (!end && !log.undo(totalElapsed())) return;
+  state.end = undefined;
+  state.unended = undefined;
   const { cue, lap } = log.last;
-  enter(cue);
-  state.lap = lap;
-  state.passes = undefined;
-  arrived(true);
+  Object.assign(state, { at: cue, lap, passes: undefined });
+  if (end) {
+    const since = (Date.now() - state.pausedAt) / 1000;
+    if (end.pressed && since < STILL_GOING) {
+      state.running = true;
+      state.pausedAt = undefined;
+      state.startedAt = now() - (end.at + since) * 1000;
+      panel.close();
+    }
+    state.unended = { ...end, touched: totalElapsed() };
+  }
+  arrived();
 }
 
 /** Freeze the clocks where they are, so pausing does not lose the count. */
 function hold() {
-  const now = performance.now();
-  state.heldCue = (now - state.cueStartedAt) / 1000;
-  state.heldTotal = (now - state.startedAt) / 1000;
-  state.heldCycle = cycleAt(state.at) ? (now - state.cycleStartedAt) / 1000 : 0;
+  state.heldCue = (now() - state.cueStartedAt) / 1000;
+  state.heldTotal = (now() - state.startedAt) / 1000;
 }
 
 function resume() {
-  const now = performance.now();
-  state.cueStartedAt = now - (state.heldCue ?? 0) * 1000;
-  state.startedAt = now - (state.heldTotal ?? 0) * 1000;
-  state.cycleStartedAt = now - (state.heldCycle ?? 0) * 1000;
+  state.cueStartedAt = now() - (state.heldCue ?? 0) * 1000;
+  state.startedAt = now() - (state.heldTotal ?? 0) * 1000;
 }
 
 function toggle() {
@@ -623,7 +636,6 @@ function toggle() {
   if (starting) {
     state.heldCue = 0;
     state.heldTotal = 0;
-    state.heldCycle = 0;
     state.began = new Date();
     state.id = `${state.began.getTime()}-${Math.random().toString(36).slice(2, 8)}`;
   }
@@ -644,7 +656,6 @@ function toggle() {
 /** Back to the start. Weights set for a session that never began stay set. */
 function reset() {
   if (state.at >= 0) { panel.clear(); saver.clear(); }
-  visited.clear();
   inRounds.reset();
   log.clear();
   state.at = -1;
@@ -654,9 +665,9 @@ function reset() {
   state.timeUp = false;
   state.heldCue = 0;
   state.heldTotal = 0;
-  state.heldCycle = 0;
   state.began = undefined;
   state.end = undefined;
+  state.unended = undefined;
   state.paused = 0;
   state.pausedAt = undefined;
   paint();
@@ -689,9 +700,7 @@ const snapshot = () => ({
   timeUp: state.timeUp,
   running: state.running,
   total: totalElapsed(),
-  cue: state.running ? (performance.now() - state.cueStartedAt) / 1000 : state.heldCue,
-  cycle: cycleAt(state.at) ? cycleElapsed() : 0,
-  visited: [...visited].map(([c, seen]) => [state.cycles.indexOf(c), seen]),
+  cue: state.running ? (now() - state.cueStartedAt) / 1000 : state.heldCue,
   marks: log.marks,
   paused: state.paused,
   pausedAt: state.pausedAt,
@@ -702,7 +711,7 @@ const snapshot = () => ({
 let persistedAt = 0;
 function persist() {
   if (state.at < 0 || !state.id) return false;
-  persistedAt = performance.now();
+  persistedAt = now();
   return keep.save(snapshot());
 }
 
@@ -714,11 +723,10 @@ function persist() {
 function restore(kept) {
   state.id = kept.id;
   state.began = new Date(kept.began);
-  for (const [i, seen] of kept.visited) if (state.cycles[i]) visited.set(state.cycles[i], seen);
   for (const m of kept.marks) log.add(m.cue, m.lap, m.at, m.by);
   Object.assign(state, {
     at: kept.at, lap: kept.lap, passes: kept.passes, end: kept.end, timeUp: kept.timeUp, running: false,
-    heldTotal: kept.total, heldCue: kept.cue, heldCycle: kept.cycle, paused: kept.paused,
+    heldTotal: kept.total, heldCue: kept.cue, paused: kept.paused,
     pausedAt: kept.pausedAt ?? kept.savedAt,
   });
   inRounds.reset();
@@ -763,7 +771,7 @@ function stamp(d) {
 
 /** Seconds on the workout clock, whether it is running or held. */
 const totalElapsed = () =>
-  (state.running ? (performance.now() - state.startedAt) / 1000 : state.heldTotal ?? 0);
+  (state.running ? (now() - state.startedAt) / 1000 : state.heldTotal ?? 0);
 
 /**
  * What the board is *entitled* to claim it measured.
@@ -791,7 +799,7 @@ function measuredScore() {
     // the cursor came back to a line it had been on.
     const [only] = state.cycles;
     const passes = !only ? roundsClosed(log.marks, state.cues, state.end?.how === 'done')
-      : cycleAt(state.at) ? state.lap : visited.get(only)?.lap ?? 0;
+      : stay(only, log.marks)?.lap ?? 0;
     return {
       score: String(passes),
       note: primary === 'rounds + reps'
@@ -843,6 +851,7 @@ const panel = recordPanel({
   rows: () => weightRows(steps(), records),
   look: (name) => records(name),
   live: () => state.running,
+  lists: () => Promise.allSettled([curated, corpus]),
   changed: persist,
   shown: () => saver.draw(),
 });
@@ -1065,16 +1074,7 @@ function recue() {
   state.exposures = has('muscles') && has('canonicalMovements') ? exposures(timeline).list : [];
 
   // Resolving changes what a step prescribes, never how the workout is shaped,
-  // so the cue ranges come back identical — but the objects are new and
-  // `visited` is keyed by identity. Carry it across by range, or a section left
-  // before the switch and returned to after it loses its clock and its passes.
-  const carried = [...visited].flatMap(([was, seen]) => {
-    const now = laid.cycles.find((c) => c.from === was.from && c.to === was.to);
-    return now ? [[now, seen]] : [];
-  });
-  visited.clear();
-  for (const [cycle, seen] of carried) visited.set(cycle, seen);
-
+  // so the marks, which are cue numbers, still say where the session has been.
   state.cues = laid.cues;
   state.cycles = laid.cycles;
   state.levels = levels(laid.cues, laid.cycles);
@@ -1125,7 +1125,6 @@ function load(source, division = '', toUrl = true, pickUp = true) {
   state.errors = parsed.errors;
 
   offerDivisions();
-  visited.clear();
   recue();
 
   bar.hidden = false;
@@ -1238,7 +1237,7 @@ setInterval(tick, 100);
 saver.flush();
 setInterval(() => {
   panel.update();
-  if (state.running && performance.now() - persistedAt > 900) persist();
+  if (state.running && now() - persistedAt > 900) persist();
 }, 1000);
 // The last moment a page is told about before a phone drops it.
 addEventListener('pagehide', persist);
@@ -1246,7 +1245,7 @@ addEventListener('visibilitychange', () => { if (document.visibilityState === 'h
 
 // The registry is only needed for validation hints, so a board still works
 // without it. Say what was lost rather than failing to start.
-fetch(new URL(REGISTRY, location.href))
+const curated = fetch(new URL(REGISTRY, location.href))
   .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status}`))))
   .then((data) => { provide({ movements: () => data.movements }); records = movementRecords(); })
   .catch((e) => console.warn('no movement registry, validation hints are off:', e.message))
@@ -1278,10 +1277,12 @@ const wantMuscles = () => (has('canonicalMovements')
   : fetch(new URL(CANONICAL, location.href)).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status}`))))
     .then((data) => { provide({ canonicalMovements: () => data.movements }); records = movementRecords(); }));
 
+const corpus = wantMuscles();
+
 Promise.all([
   fetch(new URL(MUSCLES, location.href)).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status}`))))
     .then((data) => provide({ muscles: () => data.muscles })),
-  wantMuscles(),
+  corpus,
 ])
   .then(() => { if (state.workout) { recue(); paint(); } })
   .catch((e) => console.warn('no muscle data, the body map stays blank:', e.message));

@@ -1226,7 +1226,8 @@ timed a round at all.
   timed*): workout time spent with the cursor in it. Back over the line and forward again
   resumes the round. *Since the record (DEC-050) it is read off the marks: Back undoes the
   move, so the seconds since the tap belong to the round it went back to, and Next within
-  three seconds puts the mark back.*
+  three seconds puts the mark back, unless it had ended a movement sooner than anyone could
+  have done it (2026-12-28).*
 - **An EMOM's interval is held to the block's schedule**, not to when you pressed. Finishing
   round two early shows when round three starts, and the count does not drift from the wall
   clock. The board still waits for you to press Next. It does not move on by itself at the

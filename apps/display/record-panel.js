@@ -30,10 +30,11 @@ const node = (tag, props = {}, ...children) => {
  *   rows()      the rows of `weightRows` for this session
  *   look        registry records for a name
  *   live()      whether the clock is running
+ *   lists()     settles when the movement lists are in, or are not coming
  *   changed()   something here is worth keeping
  *   shown()     what the panel shows has moved on
  */
-export function recordPanel({ measured, rows, look, live, changed, shown = () => {} }) {
+export function recordPanel({ measured, rows, look, live, lists, changed, shown = () => {} }) {
   const panel = el('record');
   const text = el('record-text');
   const said = (message) => { el('record-said').textContent = message; };
@@ -247,8 +248,6 @@ export function recordPanel({ measured, rows, look, live, changed, shown = () =>
     el('record-score-note').textContent = note ?? '';
     if (document.activeElement !== el('record-notes')) el('record-notes').value = record.notes.join('\n');
     el('times').replaceChildren(timesView(data));
-    el('times-shared').hidden = !data.movements.some((m) => m.together);
-    el('times-skipped').hidden = !data.movements.some((m) => m.skipped);
     text.readOnly = live();
     if (document.activeElement !== text) text.value = source();
     problem();
@@ -287,7 +286,11 @@ export function recordPanel({ measured, rows, look, live, changed, shown = () =>
     URL.revokeObjectURL(a.href);
     said(`Saved ${a.download}`);
   };
-  el('record-json').onclick = () => download(`${JSON.stringify(resultData(record), null, 2)}\n`, 'application/json', 'json');
+  // The weights are matched to their movements by name, which takes the movement lists.
+  el('record-json').onclick = async () => {
+    await lists();
+    download(`${JSON.stringify(resultData(record), null, 2)}\n`, 'application/json', 'json');
+  };
   el('record-save').onclick = () => download(source(), 'text/plain', 'wdlr');
   el('record-copy').onclick = async () => {
     try { await navigator.clipboard.writeText(source()); said('Copied'); } catch (e) { said(`Could not copy: ${e.message}`); }
