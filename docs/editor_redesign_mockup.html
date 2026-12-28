@@ -362,7 +362,7 @@ function problems() {
 function render({ text = true } = {}) {
   const focus = document.activeElement?.id === 'line' ? ['line', document.activeElement.selectionStart] : document.activeElement?.dataset?.line ? ['row'] : document.activeElement?.dataset?.num ? ['num', document.activeElement.dataset.num, document.activeElement.dataset.dir] : document.activeElement?.dataset?.act ? ['act', document.activeElement.dataset.act] : null;
   if (document.activeElement !== $('title')) $('title').value = doc.title;
-  $('where').textContent = from ? `${from} library` : 'Draft kept on this device';
+  $('where').textContent = from ? (isWide() ? `${from} library` : from) : isWide() ? 'Draft kept on this device' : 'Draft';
   $('list').innerHTML = doc.kids.map((n) => node(n, true)).join('') + `<button type="button" class="add" data-add="0">${icon('add')}Add a block, a rest or a movement</button>`;
   const w = write(doc);
   if (text && $('text').value !== w.text) $('text').value = w.text;
@@ -431,7 +431,7 @@ let drag = null;
 const left = $('left');
 left.addEventListener('pointerdown', (e) => {
   const g = e.target.closest('[data-grip]'); if (!g || e.button) return; e.preventDefault();
-  const id = +g.dataset.grip; pick = null; render();
+  const id = +g.dataset.grip; g.setPointerCapture?.(e.pointerId); $('dock').hidden = true;   // no redraw here: a finger's drag dies with the element it started on
   drag = { id, n: find(id).n, y: e.clientY, to: null };
   const gh = document.createElement('div'); gh.id = 'ghost'; gh.textContent = drag.n.t + (drag.n.kids?.length ? `  + ${flat(drag.n.kids).length} lines` : ''); app.append(gh);
   const dr = document.createElement('div'); dr.id = 'drop'; dr.hidden = true; left.append(dr);
