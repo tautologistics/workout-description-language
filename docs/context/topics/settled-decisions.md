@@ -2945,3 +2945,27 @@ is queued as C1 (tasks/current.md).
   text's `# Title` line. A load takes the title from the text.
 - **Tried against the mock `/api` only**, with the real Breakfast Club folder outside the repo
   too (48 loaded, 48 unchanged after). Not run against the live site: that is Chris's.
+
+### DEC-054 Browsers check for a new version of every file they hold
+*Status: active, on Chris's yes, 2026-12-28 ("Yes, write the fix"). Needs `make deploy:db`. Replaces item 19's "accept that as-is; add nothing" in `deploy/README.md` §10.*
+
+- **What went wrong.** A publish replaces every file at once on the server. A browser ages each
+  copy by itself, and with no `Cache-Control` may use one for a tenth of the file's age without
+  asking. After 8ef5548 went live, returning browsers had the new `board.js` and old core
+  modules without the names it imports. A module graph with one missing export doesn't run, so
+  the board was an empty page with no message. The builder was open to the same.
+- **The fix.** `pb_hooks/wdl_cache.pb.js`: a `routerUse` that sets `no-cache` on every path but
+  `/api/` and `/_/`. `no-cache` means ask first, not don't keep, so an unchanged file is a 304
+  with no body, the 1.7MB registry included. *Cost:* one small request per file on each load,
+  about forty for the board.
+- **It is on redirects and on the stand-in front page too.** PocketBase answers a missing file
+  with `index.html` and 200, so a page asked for just before it was published would otherwise be
+  remembered as the front page. `/apps/sessions/` did that on the day.
+- **Not new addresses for the files at each publish** (`board.<hash>.js`). It needs no database
+  step, but the page that names the addresses is kept by browsers as well, so an old page would
+  ask for files that are gone. It would need this header anyway, and a build step.
+- **Not in `check-site.mjs`.** The deploy would then fail and roll back until the hook is on the
+  server. A push that changes hooks already carries the "DATABASE CHANGES NOT APPLIED" warning.
+- **Copies taken before the hook have no header**, so they last out their tenth. A hard reload
+  replaces them at once.
+- Tests: `pb_hooks.test.mjs`, by itself and, with `WDL_TEST_POCKETBASE`, against a real server.
