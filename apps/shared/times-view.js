@@ -1,0 +1,155 @@
+/**
+ * The times of a session, drawn: a table with a line for each round where the
+ * rounds are alike, and a list where they are not.
+ *
+ * Takes what `resultData` makes of a record, so it needs nothing from the core
+ * and shows exactly what the saved file says. A time that belongs to several
+ * movements together is one cell across them, never a number in each.
+ */
+
+export const clock = (seconds) => {
+  const n = Math.max(0, Math.round(seconds));
+  const h = Math.floor(n / 3600);
+  const two = (v) => String(v).padStart(2, '0');
+  return h ? `${h}:${two(Math.floor((n % 3600) / 60))}:${two(n % 60)}` : `${Math.floor(n / 60)}:${two(n % 60)}`;
+};
+
+const cap = (t) => t[0].toUpperCase() + t.slice(1);
+export const roundName = (r) => `${cap(r.name)} ${r.round}`;
+const nameOf = (m) => (m.kind === 'rest' ? 'Rest' : m.movement);
+
+const node = (tag, text, cls) => {
+  const e = document.createElement(tag);
+  if (text !== undefined) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+};
+
+/** What a movement's own time says, with the word that qualifies it. */
+export const timeText = (m) => (m.skipped ? 'skipped'
+  : m.together ? `${clock(m.together.seconds)} together`
+  : clock(m.seconds) + (m.finished ? '' : ', unfinished'));
+
+/**
+ * The movements split into runs: each stretch of outermost rounds that follow
+ * each other, and each movement in no round.
+ */
+function sections(data) {
+  const out = [];
+  let was;
+  for (const m of data.movements) {
+    const r = m.rounds[0];
+    if (!r) { out.push({ loose: m }); was = undefined; continue; }
+    const same = was?.index === r.index;
+    if (!same && !(was && r.round === was.round + 1 && r.name === was.name && r.of === was.of)) out.push({ rounds: [] });
+    const rounds = out[out.length - 1].rounds;
+    if (!same) rounds.push({ is: data.rounds[r.index], movements: [] });
+    rounds[rounds.length - 1].movements.push(m);
+    was = r;
+  }
+  return out;
+}
+
+/** The columns every round of a stretch fits, or nothing where they are too unlike. */
+function columns(rounds) {
+  const flat = rounds.every((r) => r.movements.every((m) => m.rounds.length === 1));
+  if (!flat || rounds.length < 2) return undefined;
+  const longest = rounds.reduce((a, b) => (b.movements.length > a.movements.length ? b : a)).movements;
+  if (longest.length > 6) return undefined;
+  const cols = longest.map((m) => ({ name: nameOf(m) }));
+  const groups = new Map();
+  for (const r of rounds) {
+    let at = 0;
+    r.cells = [];
+    for (const m of r.movements) {
+      const col = cols.findIndex((c, i) => i >= at && c.name === nameOf(m));
+      if (col === -1) return undefined;
+      if (m.together) {
+        // One time over the end of a round has no row to go in.
+        if ((groups.get(m.together.group) ?? r) !== r) return undefined;
+        groups.set(m.together.group, r);
+      }
+      r.cells[col] = m;
+      at = col + 1;
+    }
+  }
+  cols.forEach((c, i) => {
+    const texts = new Set(rounds.map((r) => r.cells[i]).filter(Boolean).map((m) => m.text));
+    // `5 Pull-Ups` over a column where it never changes; the amount goes in the cell where it does.
+    if (texts.size === 1) c.name = cap([...texts][0]); else c.varies = true;
+  });
+  return cols;
+}
+
+const amount = (m) => (m.text.match(/^[\d:]+\S*(?=\s)/)?.[0] ?? '');
+
+function table(rounds, cols) {
+  const t = node('table', undefined, 'times-table');
+  const head = t.createTHead().insertRow();
+  for (const text of ['', 'Time', ...cols.map((c) => c.name)]) head.append(Object.assign(node('th', text), { scope: 'col' }));
+  const body = t.createTBody();
+  for (const r of rounds) {
+    const row = body.insertRow();
+    row.append(Object.assign(node('th', roundName(r.is)), { scope: 'row' }));
+    row.append(node('td', clock(r.is.seconds) + (r.is.finished ? '' : '…'), 'sum'));
+    for (let i = 0; i < cols.length; i++) {
+      const m = r.cells[i];
+      const cell = row.insertCell();
+      if (!m) { cell.textContent = ''; continue; }
+      if (m.together) {
+        let end = i;
+        while (r.cells[end + 1]?.together?.group === m.together.group) end++;
+        cell.colSpan = end - i + 1;
+        cell.className = 'together';
+        i = end;
+      }
+      if (cols[i].varies && !m.together && amount(m)) cell.append(node('span', `${amount(m)} in `, 'amount'));
+      cell.append(m.skipped || m.together ? timeText(m) : clock(m.seconds) + (m.finished ? '' : '…'));
+      if (!m.finished || m.skipped) cell.classList.add('partial');
+    }
+  }
+  if (rounds.some((r) => !r.is.finished)) {
+    t.append(node('caption', '… is where the session stopped, partway through.'));
+  }
+  const wrap = node('div', undefined, 'times-scroll');
+  wrap.append(t);
+  return wrap;
+}
+
+/** One line a movement, with each round it goes into named as it opens. */
+function list(movements, all) {
+  const ul = node('ul', undefined, 'times-list');
+  let open = [];
+  const line = (depth, name, time, cls) => {
+    const li = node('li', undefined, cls);
+    li.style.setProperty('--depth', depth);
+    li.append(node('span', name), node('span', time ?? '', 'time'));
+    ul.append(li);
+  };
+  let group;
+  for (const m of movements) {
+    m.rounds.forEach((r, i) => {
+      if (open[i]?.index === r.index) return;
+      const { seconds } = all.rounds[r.index];
+      line(i, roundName(r) + (r.of ? ` of ${r.of}` : ''), seconds === null ? '' : clock(seconds), 'round');
+    });
+    open = m.rounds;
+    const again = m.together && m.together.group === group;
+    group = m.together?.group;
+    line(m.rounds.length, cap(m.text), again ? '〃' : timeText(m), !m.finished || m.skipped ? 'partial' : '');
+  }
+  return ul;
+}
+
+/** Everything the clock saw, for a page. */
+export function timesView(data) {
+  const box = document.createDocumentFragment();
+  let loose = [];
+  const flush = () => { if (loose.length) box.append(list(loose, data)); loose = []; };
+  for (const s of sections(data)) {
+    const cols = s.rounds && columns(s.rounds);
+    if (cols) { flush(); box.append(table(s.rounds, cols)); } else loose.push(...(s.loose ? [s.loose] : s.rounds.flatMap((r) => r.movements)));
+  }
+  flush();
+  return box;
+}

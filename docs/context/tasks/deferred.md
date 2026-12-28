@@ -18,7 +18,10 @@ ready to start, with what it touches, is in [current.md](current.md).
   last three months", and neither app knows a `.wdlr` exists once it has been
   downloaded.
 
-- **Board: record the actual target values at setup.** *Captured 2026-09-02
+- ~~**Board: record the actual target values at setup.**~~ **Landed 2026-12-27
+  ([DEC-050](../topics/settled-decisions.md#dec-050-one-record-of-a-session-the-times-are-in-the-wdlr-and-json-is-printed-from-it)):
+  the board's Weights panel, before the start or after.** Weights and sizes only;
+  calories are not asked for. *Captured 2026-09-02
   (Chris).* When a board is loaded and the workout has targets or a scaled /
   division prescription, an **individual** running the board for themselves
   (not a class) should be able to enter the **actual** loads / calories / values

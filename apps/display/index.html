@@ -26,9 +26,24 @@
     <div class="sub" id="now-sub"></div>
   </div>
   <div id="bodymap" class="bodymap small"></div>
-  <div class="clock">
-    <div class="time" id="clock">0:00</div>
-    <div class="sub" id="clock-sub"></div>
+  <!-- Where you are, together: the step's countdown, the round, the time in it,
+       and the workout's clock. Filled by `drawStats`; an unused slot is hidden. -->
+  <div class="stat" id="stat-step" hidden>
+    <div class="name"></div><div class="value"><span class="n"></span></div><div class="note"></div>
+  </div>
+  <div class="stats" id="stats">
+    <div class="stat" id="stat-round" hidden>
+      <div class="name"></div><div class="value"><span><span class="n"></span><span class="of"></span></span></div><div class="note"></div>
+    </div>
+    <div class="stat" id="stat-inner" hidden>
+      <div class="name"></div><div class="value"><span><span class="n"></span><span class="of"></span></span></div><div class="note"></div>
+    </div>
+    <div class="stat" id="stat-lap" hidden>
+      <div class="name"></div><div class="value"><span class="n"></span></div><div class="note"></div>
+    </div>
+    <div class="stat" id="stat-total">
+      <div class="name"></div><div class="value"><span class="n"></span></div><div class="note"></div>
+    </div>
   </div>
 </header>
 
@@ -54,26 +69,66 @@
     </div>
   </section>
   <p id="problems" class="problems" hidden></p>
+  <!-- A session put away by Reset, or picked up after a reload. -->
+  <p id="kept" class="kept" role="status" hidden><span id="kept-text"></span> <button id="kept-open" type="button"></button></p>
 
   <!--
     What you just did, written down.
 
     The board is the only thing in this project that knows how a session
     actually went — it held the clock and the cursor — so it is the only thing
-    that can write the record. What it writes is *editable text*, in the format
-    itself, because a result that reads on a whiteboard is the same constraint
-    the workout is under: you should be able to see what is being claimed about
-    you before you keep it.
+    that can write the record. What it measured is shown before it is kept, and
+    everything it could not see is yours to add. Before the start the same panel
+    holds only the weights, to be set while the bar is being loaded.
   -->
-  <section id="record" class="record" hidden>
-    <h2>Result</h2>
-    <p class="hint">What the board measured. Everything it could not — what you
-      lifted, how it felt — is yours to add.</p>
-    <textarea id="record-text" spellcheck="false"></textarea>
-    <div class="record-actions">
-      <button id="record-save" class="primary">Download</button>
-      <button id="record-copy">Copy</button>
-      <button id="record-close">Close</button>
+  <section id="record" class="record" aria-labelledby="record-title" hidden>
+    <div class="record-head">
+      <div>
+        <h2 id="record-title">Result</h2>
+        <p class="hint" id="record-when"></p>
+      </div>
+      <button id="record-close" type="button">Close</button>
+    </div>
+
+    <div class="record-part after">
+      <label class="record-field">Score
+        <input id="record-score" autocomplete="off">
+      </label>
+      <p class="hint" id="record-score-note"></p>
+    </div>
+
+    <div class="record-part" id="weights-part">
+      <div class="part-head">
+        <h3>Weights used</h3>
+        <button id="weights-as-written" type="button" hidden>Used the weights as written</button>
+      </div>
+      <div id="weights"></div>
+      <select id="weight-add" aria-label="Add a weight to another movement"></select>
+    </div>
+
+    <div class="record-part after">
+      <h3>Times</h3>
+      <div id="times"></div>
+      <p class="hint" id="times-shared" hidden>Movements marked together were moved past at once, so only their time together is known. Press Next as you finish each one to time it alone.</p>
+      <p class="hint" id="times-skipped" hidden>Skipped means the board was moved straight past it.</p>
+    </div>
+
+    <div class="record-part after">
+      <label class="record-field">Notes
+        <textarea id="record-notes" rows="2"></textarea>
+      </label>
+    </div>
+
+    <details class="record-part after">
+      <summary>As text</summary>
+      <textarea id="record-text" spellcheck="false" aria-label="The result as text"></textarea>
+    </details>
+
+    <p id="record-problem" class="record-problem" role="alert" hidden></p>
+    <div class="record-actions after">
+      <button id="record-json" class="primary" type="button">Save as JSON</button>
+      <button id="record-save" type="button">Save as .wdlr</button>
+      <button id="record-copy" type="button">Copy text</button>
       <span id="record-said" class="said" role="status"></span>
     </div>
   </section>
@@ -93,6 +148,8 @@
   <!-- Shown once a session has begun: a workout you stopped halfway is still
        something that happened, and Reset is right there waiting to erase it. -->
   <button id="record-open" hidden>Result</button>
+  <!-- And before one has: what is on the bar, while it is being loaded. -->
+  <button id="weights-open" hidden>Weights</button>
   <span class="spacer"></span>
   <!-- Only shown by a workout that offers a division. Choosing one is a
        *reader's* action: it changes which weights the bar above calls out, and

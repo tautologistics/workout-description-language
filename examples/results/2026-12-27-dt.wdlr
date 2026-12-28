@@ -1,0 +1,46 @@
+// What the board writes: every movement in every round, and the weight for each
+// round where it changed. Round four's last two were moved past together, so only
+// their time together is known. The totals after `//` are worked out, not read.
+
+result: crossfit:dt
+date: 2026-12-27 18:05
+athlete: sam
+score: 10:00
+
+loads:
+  - Deadlift @ 155lb
+  - Hang Power Clean @ 155lb, 155lb, 135lb
+  - Push Jerk @ 155lb, 155lb, 135lb
+
+times:  // 10:00 in all
+  round 1 of 5:  // 1:46
+    - 12 Deadlifts in 0:41
+    - 9 Hang Power Cleans in 0:38
+    - 6 Push Jerks in 0:27
+  round 2 of 5:  // 2:00
+    - 12 Deadlifts in 0:46
+    - 9 Hang Power Cleans in 0:44
+    - 6 Push Jerks in 0:30
+  round 3 of 5:  // 2:15
+    - 12 Deadlifts in 0:52
+    - 9 Hang Power Cleans in 0:50
+    - 6 Push Jerks in 0:33
+  round 4 of 5:  // 2:08
+    - 12 Deadlifts in 0:49
+    together in 1:19:
+      - 9 Hang Power Cleans
+      - 6 Push Jerks
+  round 5 of 5:  // 1:51
+    - 12 Deadlifts in 0:44
+    - 9 Hang Power Cleans in 0:42
+    - 6 Push Jerks in 0:25
+
+snapshot:
+  @id crossfit:dt
+
+  # DT
+
+  5 rounds for time @ 155lb:
+    - 12 Deadlifts
+    - 9 Hang Power Cleans
+    - 6 Push Jerks
