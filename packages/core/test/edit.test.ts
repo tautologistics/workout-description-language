@@ -12,9 +12,18 @@ import { fileURLToPath } from 'node:url';
 import { describe, it, eq, ok } from './lib.ts';
 import { parse } from '../src/parse.ts';
 import { format } from '../src/format.ts';
-import {
-  spans, move, moveTo, shift, remove, duplicate, insertAfter, logicalText, replaceLogical, logicalEnd,
-} from '../src/edit.ts';
+import { readLines } from '../src/lines.ts';
+import * as edit from '../src/edit.ts';
+import { spans, logicalText, replaceLogical, logicalEnd } from '../src/edit.ts';
+
+// Most of what follows asks what became of the text. Where the thing went is
+// asked by name, further down.
+const move = (l: string[], line: number, dir: -1 | 1) => edit.move(l, line, dir).lines;
+const moveTo = (l: string[], what: number | string | string[], target: number | null, where?: 'before' | 'after') => edit.moveTo(l, what, target, where).lines;
+const nest = (l: string[], line: number, dir: -1 | 1) => edit.nest(l, line, dir).lines;
+const remove = (l: string[], line: number) => edit.remove(l, line).lines;
+const duplicate = (l: string[], line: number) => edit.duplicate(l, line).lines;
+const add = (l: string[], near: number | null, content: string | string[]) => edit.add(l, near, content).lines;
 
 const L = (s: string) => s.replace(/\n$/, '').split('\n');
 const T = (l: string[]) => `${l.join('\n')}\n`;
@@ -80,47 +89,44 @@ describe('edit: moving', () => {
   });
 
   it('does nothing at the ends', () => {
-    eq(move(NESTED, 4, -1), NESTED, 'nothing above it');
-    eq(move(NESTED, 12, 1), NESTED, 'nothing below it');
+    eq(move(NESTED, 1, -1), NESTED, 'nothing above it');
+    eq(move(NESTED, 2, -1), NESTED, 'only the title above it');
+    eq(move(NESTED, 2, 1), NESTED, 'nothing below it');
   });
 
-  it('will not move a thing past its parent', () => {
-    // Siblings are siblings; a step inside one block has no business swapping
-    // with a step inside another.
-    const out = move(NESTED, 5, 1);
-    eq(out, NESTED);
+  it('takes a thing out of its block at the edge, and leaves the block a line', () => {
+    // *Changed 2026-12-28.* It used to do nothing, so a step could not leave its
+    // block with the buttons at all.
+    eq(move(NESTED, 5, 1).slice(2, 7), ['  // the buy-in', '  sequence:', '    -', '', '  - 800m Run']);
   });
 });
 
 describe('edit: indenting, duplicating, deleting', () => {
-  it('re-indents a block with everything under it', () => {
-    const out = shift(NESTED, 7, 2);
-    eq(out.slice(6, 9), ['    21-15-9:', '      - Thruster @ 95lb', '      - Pull-Up']);
+  it('puts a block in the one above it, with everything under it', () => {
+    const out = nest(NESTED, 7, 1);
+    eq(out.slice(3, 9), ['  sequence:', '    - 800m Run', '    21-15-9:', '      - Thruster @ 95lb', '      - Pull-Up', '']);
   });
 
-  it('leaves blank lines unindented, since trailing spaces are not structure', () => {
-    eq(shift(NESTED, 7, 2)[9], '');
+  it('takes a thing out of its block, to stand after it', () => {
+    const src = L('5 rounds:\n  - 10 Push-Up\n  - 15 Air Squat\n  - 5 Pull-Up\n');
+    eq(nest(src, 3, -1), ['5 rounds:', '  - 10 Push-Up', '  - 5 Pull-Up', '', '- 15 Air Squat']);
   });
 
-  it('refuses to outdent past the margin', () => {
-    eq(shift(NESTED, 2, -2), NESTED);
+  it('puts nothing under a step, which would drop it from the workout', () => {
+    const src = L('5 rounds:\n  - 10 Push-Up\n  - 15 Air Squat\n');
+    eq(nest(src, 3, 1), src);
   });
 
-  it('refuses to indent a line with no preceding sibling to become its parent', () => {
-    // Line 1 (the title) is the first line in the document — indenting it
-    // would orphan it, a child with nothing above it to be a child of.
-    eq(shift(NESTED, 1, 2), NESTED);
-  });
-
-  it('still refuses when the orphan would be a first child rather than the first line', () => {
-    // Line 4 is the first child of `for time:` — no sibling above it either.
-    eq(shift(NESTED, 4, 2), NESTED);
+  it('leaves a thing with nothing above it, or nothing around it', () => {
+    eq(nest(NESTED, 4, 1), NESTED);
+    eq(nest(NESTED, 2, -1), NESTED);
+    eq(nest(NESTED, 1, 1), NESTED);
   });
 
   it('duplicates a block below itself', () => {
     const out = duplicate(NESTED, 7);
     eq(out.length, NESTED.length + 4);
-    eq(out.slice(10, 13), ['  21-15-9:', '    - Thruster @ 95lb', '    - Pull-Up']);
+    eq(out.slice(9, 13), ['', '  21-15-9:', '    - Thruster @ 95lb', '    - Pull-Up']);
   });
 
   it('deletes a block and its contents', () => {
@@ -134,7 +140,7 @@ describe('edit: indenting, duplicating, deleting', () => {
   });
 
   it('inserts at the indent of what it follows', () => {
-    const out = insertAfter(NESTED, 5, '- 400m Run');
+    const out = add(NESTED, 5, '- 400m Run');
     eq(out[5], '    - 400m Run');
   });
 });
@@ -218,7 +224,7 @@ for time:
   });
 
   it('inserts after a comment at the comment’s indent', () => {
-    eq(insertAfter(DOC, 3, '- 400m Row')[3], '  - 400m Row');
+    eq(add(DOC, 3, '- 400m Row')[3], '  - 400m Row');
   });
 
   it('moves a comment down past the next step', () => {
@@ -246,11 +252,6 @@ for time:
   it('moves a comment past a whole block, contents and all', () => {
     const src = L('// note\n5 rounds:\n  - 10 Push-Up\n  - 15 Air Squat\n- 400m Run\n');
     eq(move(src, 1, 1), ['5 rounds:', '  - 10 Push-Up', '  - 15 Air Squat', '// note', '- 400m Run']);
-  });
-
-  it('re-indents a comment and refuses to outdent past the margin', () => {
-    eq(shift(DOC, 3, 2)[2], '    // the buy-in');
-    eq(shift(DOC, 8, -2), DOC, 'already at the margin');
   });
 
   it('drags a comment onto another row, re-indenting to match', () => {
@@ -290,14 +291,19 @@ describe('moveTo: dragging a thing somewhere else', () => {
     eq(moveTo(src, 3, 2, 'after'), ['5 rounds:', '  - 10 Push-Ups', '  - 400m Run']);
     // And back out again, by dropping it before the block rather than after it.
     eq(moveTo(['5 rounds:', '  - 10 Push-Ups', '  - 400m Run'], 3, 1, 'before'),
-       ['- 400m Run', '5 rounds:', '  - 10 Push-Ups']);
+       ['- 400m Run', '', '5 rounds:', '  - 10 Push-Ups']);
   });
 
-  it('drops after a block, meaning after everything in it', () => {
-    // A block owns its contents, so landing "after" one is landing past them.
-    // Dropping *into* a block is dropping after the last thing already in it.
+  it('drops under a block\u2019s own line, meaning the top of the block', () => {
+    // *Changed 2026-12-28.* It used to mean past everything in the block, while
+    // the editor drew the drop line directly under the header.
     const src = ['5 rounds:', '  - 10 Push-Ups', '- 400m Run'];
-    eq(moveTo(src, 3, 1, 'after'), ['5 rounds:', '  - 10 Push-Ups', '- 400m Run']);
+    eq(moveTo(src, 3, 1, 'after'), ['5 rounds:', '  - 400m Run', '  - 10 Push-Ups']);
+  });
+
+  it('drops at the end of the workout, above what is said of the whole of it', () => {
+    const src = ['5 rounds:', '  - 10 Push-Ups', '  - 400m Run', '', 'score: time'];
+    eq(moveTo(src, 2, null), ['5 rounds:', '  - 400m Run', '', '- 10 Push-Ups', '', 'score: time']);
   });
 
   it('carries a block and everything under it', () => {
@@ -315,5 +321,141 @@ describe('moveTo: dragging a thing somewhere else', () => {
   it('is an identity when the thing is put back', () => {
     const once = moveTo(doc, 3, 5, 'after');
     eq(moveTo(once, 5, 2, 'before'), doc);
+  });
+});
+
+describe('edit: what is written reads back as what was meant', () => {
+  const FLAT = L('warmup:\n- 400m Run\n- 10 Air Squat\nconditioning:\nAMRAP 12min:\n- 5 Pull-Up\n- 10 Push-Up\nscore: rounds\n');
+
+  it('keeps a flat file flat where that still says it', () => {
+    eq(move(FLAT, 2, 1).slice(0, 3), ['warmup:', '- 10 Air Squat', '- 400m Run']);
+    eq(add(FLAT, 2, '- 20 Lunge').slice(0, 4), ['warmup:', '- 400m Run', '- 20 Lunge', '- 10 Air Squat']);
+  });
+
+  it('writes the spacing out where flat would be read as something else', () => {
+    // Flat, a step after the AMRAP is in it. And once `conditioning:` indents
+    // its body, a flat `warmup:` above would take the whole of it in.
+    const out = nest(FLAT, 7, -1);
+    eq(out, ['warmup:', '  - 400m Run', '  - 10 Air Squat', 'conditioning:', '  AMRAP 12min:', '    - 5 Pull-Up', '  - 10 Push-Up', 'score: rounds']);
+  });
+
+  it('never leaves a block empty, because it would take in what follows', () => {
+    const src = L('5 rounds:\n  - 10 Push-Up\n\nAMRAP 5min:\n  - 5 Row\n');
+    eq(remove(src, 2), ['5 rounds:', '  -', '', 'AMRAP 5min:', '  - 5 Row']);
+    eq(edit.remove(src, 2).line, 2, 'and it is the one to type in');
+    eq(remove(remove(src, 2), 2), ['AMRAP 5min:', '  - 5 Row'], 'and without that line there is no block');
+    eq(add(remove(src, 2), 1, '- 9 Burpee'), ['5 rounds:', '  - 9 Burpee', '', 'AMRAP 5min:', '  - 5 Row'], 'filled in');
+  });
+
+  it('keeps the title on top', () => {
+    const src = L('# T\n@id a:b\n\n- 10 Push-Up\n- 5 Row\n');
+    eq(move(src, 4, -1), src);
+    eq(moveTo(src, 5, 1, 'before'), ['# T', '@id a:b', '', '- 5 Row', '- 10 Push-Up']);
+    eq(move(src, 1, 1).slice(0, 2), ['@id a:b', '# T']);
+  });
+
+  it('leaves the blank lines where they are when two things change places', () => {
+    const src = L('for time:\n  - 10 Push-Up\n  - 5 Row\n\nscore: time\n');
+    eq(move(src, 2, 1), ['for time:', '  - 5 Row', '  - 10 Push-Up', '', 'score: time']);
+  });
+
+  it('keeps work out of the variants, and the variants out of the work', () => {
+    const src = L('for time:\n  - 10 Push-Up\n\nvariants:\n  women:\n    load: 65lb\n');
+    eq(nest(src, 4, 1), src);
+    eq(moveTo(src, 2, 4, 'after'), src);
+    eq(moveTo(src, 6, 2, 'after'), src);
+    eq(add(src, 6, '- 5 Row').slice(0, 3), ['for time:', '  - 10 Push-Up', '  - 5 Row']);
+  });
+
+  it('does not part `on cap:` from its score', () => {
+    const src = L('for time, cap 9min:\n  - 10 Push-Up\n\nscore: time\non cap: reps\n');
+    eq(move(src, 4, 1), src);
+    eq(move(src, 5, -1), src);
+  });
+});
+
+describe('edit: adding', () => {
+  const NEW = L('# New\n');
+
+  it('makes two blocks in a row with block, step, block, step', () => {
+    let at = edit.add(NEW, null, '5 rounds:');
+    eq(at.lines, ['# New', '', '5 rounds:', '  -']);
+    at = edit.add(at.lines, at.line, '- 10 Push-Up');
+    eq(at, { lines: ['# New', '', '5 rounds:', '  - 10 Push-Up'], line: 4 });
+    at = edit.add(at.lines, at.line, '3 rounds:');
+    at = edit.add(at.lines, at.line, '- 5 Row');
+    eq(at.lines, ['# New', '', '5 rounds:', '  - 10 Push-Up', '', '3 rounds:', '  - 5 Row']);
+  });
+
+  it('puts a step in the block that is picked, or the last one', () => {
+    const src = L('# T\n\n5 rounds:\n  - 10 Push-Up\n\nconditioning:\n  AMRAP 5min:\n    - 5 Row\n\nscore: reps\n');
+    eq(add(src, 3, '- 1 Burpee')[4], '  - 1 Burpee');
+    for (const near of [null, 1, 10]) eq(add(src, near, '- 1 Burpee')[8], '    - 1 Burpee', String(near));
+    eq(add(src, 10, '3 rounds:').slice(8), ['', '3 rounds:', '  -', '', 'score: reps'], 'a block goes above the score');
+  });
+
+  it('adds several lines in order', () => {
+    eq(edit.add(['5 rounds:', '  - 10 Push-Up'], 2, ['- 1 Burpee', '- 2 Row']),
+      { lines: ['5 rounds:', '  - 10 Push-Up', '  - 1 Burpee', '  - 2 Row'], line: 3 });
+  });
+
+  it('adds a comment beside a row without touching the rest', () => {
+    eq(add(['5 rounds:', '  - 10 Push-Up'], 1, '// steady'), ['5 rounds:', '  // steady', '  - 10 Push-Up']);
+  });
+});
+
+describe('edit: every move of every library workout', () => {
+  // The rule these edits exist to keep: nothing is lost, and nothing ends up
+  // where the parser doesn't read it. Tried on each workout as written and with
+  // its indentation taken off, which is where the old edits went wrong.
+  const files = ['crossfit', 'hyrox', 'tabata'].flatMap((d) => {
+    const dir = join(corpus, '../workouts', d);
+    return readdirSync(dir).filter((f) => f.endsWith('.wdl')).map((f) => join(dir, f));
+  });
+  const words = (l: string[]) => l.map((x) => x.trim()).filter((x) => x && x !== '-').sort();
+  const errors = (l: string[]) => parse(T(l)).errors.length;
+  /** Each line's text with its parent's and the one before it, off the tree. */
+  const around = (l: string[], line: number) => {
+    let found: string[] | null = null;
+    const walk = (nodes: any[], up: string) => nodes.forEach((n, i) => {
+      if (n.line === line) found = [up, nodes[i - 1]?.text ?? '', nodes[i + 1]?.text ?? ''];
+      walk(n.children, n.text);
+    });
+    walk(readLines(T(l)), '');
+    return found!;
+  };
+
+  it('loses nothing, and lands where it was put', () => {
+    let tried = 0;
+    const wrong = new Set<string>();
+    for (const f of files) for (const flat of [false, true]) {
+      const lines = L(readFileSync(f, 'utf8')).map((l) => (flat ? l.trimStart() : l));
+      const [was, bad] = [words(lines), errors(lines)];
+      const map = spans(lines);
+      const rows = [...map.keys()];
+      const text = (n: number) => lines[n - 1].trim();
+      const check = (what: string, a: number, out: edit.Placed) => {
+        tried++;
+        const ok = String(words(out.lines)) === String(was) && errors(out.lines) <= bad && out.lines[out.line - 1].trim() === text(a);
+        if (!ok) wrong.add(`${f.split('/').pop()}${flat ? ' flat' : ''}: ${what} ${text(a)}`);
+      };
+      for (const a of rows) {
+        for (const dir of [-1, 1] as const) {
+          check('move', a, edit.move(lines, a, dir));
+          check('nest', a, edit.nest(lines, a, dir));
+        }
+        if (rows.length > 8) continue;
+        for (const b of rows) {
+          const out = edit.moveTo(lines, a, b, 'before');
+          check(`before ${text(b)}:`, a, out);
+          const inside = (() => { const s = map.get(a)!; return b >= s.from && b <= s.to; })();
+          const plain = [a, b].every((n) => !/^(?:[#@]|\/\/|score|on cap|tiebreak)/.test(text(n)));
+          if (plain && !inside && !new Set(lines.map((l) => l.trim())).has('variants:')
+            && around(out.lines, out.line)[2] !== text(b).replace(/\s+\/\/.*$/, '')) wrong.add(`${f.split('/').pop()}: ${text(a)} is not before ${text(b)}`);
+        }
+      }
+    }
+    ok(tried > 3000, `${tried} moves`);
+    eq([...wrong], []);
   });
 });

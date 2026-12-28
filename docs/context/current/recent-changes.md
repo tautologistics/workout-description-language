@@ -2,6 +2,9 @@
 
 ## Changes
 
+- **2026-12-28: moving and adding in the builder can't lose a step ([DEC-056](../topics/settled-decisions.md#dec-056-an-edit-in-the-outline-is-a-move-in-the-tree-and-it-is-read-back)).** Part 2 of the
+  [editor redesign](../../editor_redesign_plan.md). `edit.ts` has `nest`, `add` and one `put` under all of them, and no `shift` or `insertAfter`; every edit returns the new lines and where the thing is. Drop at the end of the workout, movement suggestions after `400m` and `1min` with the closest name first, and a new diagnostic, `empty-step`.
+
 - **2026-12-28: undo for every edit in the builder, and a draft that stays on the device
   ([DEC-055](../topics/settled-decisions.md#dec-055-every-edit-in-the-builder-is-a-step-and-the-draft-stays-on-the-device)).** Part 1 of the
   [editor redesign](../../editor_redesign_plan.md). Also a **New** button, which reloading used to be.

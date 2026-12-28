@@ -4,20 +4,13 @@ Things that are wrong, known to be wrong, and left that way for now. Check here
 when something looks odd before treating it as a discovery.
 
 
-## The outline's buttons and the tree disagree (found 2026-12-28)
+## ~~The outline's buttons and the tree disagree~~ (found and closed 2026-12-28)
 
-The outline draws the parsed tree, and its buttons change indentation. Where `lines.ts` reads flat
-lines as inside a block, a button does something other than what the screen shows. Fixed together by
-part 2 of [the editor redesign](../../editor_redesign_plan.md), not one by one:
-
-- ⇥ on an ordinary step, or ⇤ on a middle one, leaves a step that nothing reads. It drops out of the
-  workout, and only the Analysis tab says so.
-- "+ block", "+ movement", "+ block" puts the second block inside the first, and ⇤ can't take it out.
-- Adding with a block's header or the title selected lands outside the block. A drop on a header lands
-  after the whole block.
-- ↓ on a block's last step and ↑ on its first do nothing.
-- Row suggestions fail on an amount with a unit (`400m Run`, `1min Plank`): `movementFragment` strips
-  only digits.
+Closed by [DEC-056](settled-decisions.md#dec-056-an-edit-in-the-outline-is-a-move-in-the-tree-and-it-is-read-back):
+steps that dropped out of the workout, a second block inside the first, adds and drops outside the
+block, dead ↑ and ↓, and no suggestions after an amount with a unit. **What is left:** the `-` line of
+an empty block shows on the board as a step called "-", and `fmt` writes it as `- -`. The Analysis
+tab says that the line is empty.
 
 ## Syntax defects found 2026-12-01
 

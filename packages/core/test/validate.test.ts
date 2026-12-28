@@ -198,6 +198,10 @@ describe('validation: warnings', () => {
     eq(codes('for time:\n  - 15cal Row').includes('no-calorie-readout'), false);
   });
 
+  it('says that a line is empty, and nothing else about it', () => {
+    eq(codes('5 rounds:\n  -\n\n- 10 Push-Up'), ['empty-step']);
+  });
+
   it('warns when a rep scheme has no effect', () => {
     ok(codes('for time:\n  21-15-9:\n    - 10 Thruster @ 95lb').includes('scheme-unused'));
   });
