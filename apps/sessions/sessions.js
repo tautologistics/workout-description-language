@@ -14,7 +14,10 @@ import { board } from '../shared/browse-model.js';
 import { roundName, timesView } from '../shared/times-view.js';
 
 const GRAMMAR = '../../spec/grammar-0.1.ohm';
+// Both lists, as on the board: a weight is kept under the name either one gives its
+// movement, and with one list missing it is matched to nothing, with no word said.
 const REGISTRY = '../../registry/movements.json';
+const CANONICAL = '../../registry/movements.canonical.json';
 
 const el = (id) => document.getElementById(id);
 const make = (tag, className, text) => {
@@ -141,7 +144,8 @@ function drawOverTime(open) {
     ['', ...all.rounds.map((n) => roundName({ name: all.word, round: n }))],
     all.rows.map((r) => row(r, all.rounds.map((_, i) => {
       const x = r.rounds[i];
-      return !x || x.seconds === null ? '' : clockText(x.seconds) + (x.finished ? '' : '…');
+      if (!x) return '';
+      return x.seconds === null ? make('span', 'took', 'timed together') : clockText(x.seconds) + (x.finished ? '' : '…');
     }))),
   )] : []));
 }
@@ -238,6 +242,8 @@ const reading = Promise.all([
     .then((text) => provide({ grammar: () => text })),
   fetch(new URL(REGISTRY, location.href)).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status}`))))
     .then((data) => provide({ movements: () => data.movements })),
+  fetch(new URL(CANONICAL, location.href)).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status}`))))
+    .then((data) => provide({ canonicalMovements: () => data.movements })),
 ]);
 reading.catch(() => {});   // `load` says so
 

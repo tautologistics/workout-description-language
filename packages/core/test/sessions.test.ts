@@ -4,19 +4,24 @@
  * The collection's rules are checked against a real PocketBase when their
  * migration changes (pb_migrations/README.md).
  */
-import { mkdtempSync, mkdirSync, copyFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, copyFileSync, readdirSync, readFileSync, existsSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, it, eq } from './lib.ts';
+import { describe, it, eq, ok } from './lib.ts';
 import { parseResult, resultData } from '../src/result.ts';
+import { movementRecords } from '../src/weights.ts';
+import { movementLookup, sameMovement } from '../src/variants.ts';
+import { canonicalRegistry, defaultRegistry } from '../src/registry.ts';
 // @ts-ignore plain .js and .mjs with no types
 import { createMockApi } from '../../../scripts/mock-api.mjs';
 // @ts-ignore
 import { sessionStore } from '../../../apps/shared/session-store.js';
 // @ts-ignore
 import { merge, overTime, titleOf, workoutKey } from '../../../apps/shared/session-model.js';
+// @ts-ignore
+import { lineText, roundTime } from '../../../apps/shared/times-view.js';
 
 // --- the store -------------------------------------------------------------------
 
@@ -189,5 +194,67 @@ describe('sessions — the list', () => {
       [{ sessionId: 'c', at: '2026-12-10T10:00:00.000Z', source: 'new' }, { sessionId: 'a', at: '2026-12-01T10:00:00.000Z', source: 'changed' }],
     );
     eq(list.map((s: any) => [s.sessionId, s.id, s.source, s.waiting]), [['b', 'r2', 'r2', false], ['c', '', 'new', true], ['a', 'r1', 'changed', true]]);
+  });
+});
+
+// --- a weight and its movement ------------------------------------------------------
+
+// The board writes a weight under the movement's own name, and the name can be in
+// either list. Read back with one of them, it was found nowhere, and said nothing.
+describe('sessions — a weight finds its movement again', () => {
+  const look = movementRecords();
+  const lookup = movementLookup();
+  it('whatever name the workout used', () => {
+    const lost: string[] = [];
+    for (const e of [...defaultRegistry().entries, ...canonicalRegistry().entries]) {
+      for (const name of [e.title, ...(e.aliases ?? [])]) {
+        const kept = look(name)[0]?.title ?? name;
+        if (!sameMovement(kept, name, lookup)) lost.push(`${name} -> ${kept}`);
+      }
+    }
+    eq(lost, []);
+  });
+  it('and is on its line of the data', () => {
+    const { movements } = resultData(parseResult('result: x\nloads:\n  - Kettlebell Deadlift @ 53lb\ntimes:\n  - 10 KB Deadlifts in 0:40\n  - 5 Burpees in 0:20\n'));
+    eq(movements.map((m) => m.used?.weight ?? null), [53, null]);
+  });
+  it('every page that works a record out loads both lists', () => {
+    const apps = join(root, 'apps');
+    const pages = readdirSync(apps).filter((d) => existsSync(join(apps, d, 'index.html'))).map((d) => ({
+      name: d, code: readdirSync(join(apps, d)).filter((f) => f.endsWith('.js')).map((f) => readFileSync(join(apps, d, f), 'utf8')).join('\n'),
+    })).filter((p) => /\bresultData\(/.test(p.code));
+    eq(pages.map((p) => p.name), ['display', 'sessions']);
+    for (const p of pages) {
+      for (const list of ['registry/movements.json', 'registry/movements.canonical.json']) ok(p.code.includes(`'../../${list}'`), `${p.name} loads ${list}`);
+    }
+  });
+});
+
+// --- the times, in words --------------------------------------------------------------
+
+describe('sessions — a time that is not one movement’s own says so', () => {
+  const words = (times: string) => {
+    const data = resultData(parseResult(`result: x\ntimes:\n${times}`));
+    let group: unknown;
+    return {
+      lines: data.movements.map((m) => { const first = m.together?.group !== group; group = m.together?.group; return lineText(m, data, first); }),
+      rounds: data.rounds.map((_, i) => roundTime(i, data)),
+    };
+  };
+  it('given once, and pointed at by the lines and the round inside it', () => {
+    eq(words('  round 1 of 2:\n    - 10 Lunges in 0:30\n    together in 0:50:\n      - 10 Sit-Ups\n      - 5 Burpees\n'),
+      { lines: ['0:30', '0:50 for 2 together', 'in the 0:50 together'], rounds: ['1:20'] });
+  });
+  it('a round it runs across says which times it is in', () => {
+    eq(words('  together in 0:12:\n    round 1 of 3:\n      - 10 Lunges\n      - 5 Burpees\n    round 2 of 3:\n      - 10 Lunges\n'
+      + '  together in 0:17:\n    round 2 of 3:\n      - 5 Burpees\n    round 3 of 3:\n      - 10 Lunges\n'
+      + '  round 3 of 3:\n    - 5 Burpees in 0:20\n'), {
+      lines: ['0:12 for 3 together', 'in the 0:12 together', 'in the 0:12 together', '0:17 for 2 together', 'in the 0:17 together', '0:20'],
+      rounds: ['in the 0:12 together', 'in the 0:12 and the 0:17 together', 'partly in the 0:17 together'],
+    });
+  });
+  it('and nothing is left blank or marked with a sign', () => {
+    const { lines, rounds } = words('  round 1 of 1:\n    - 5 Burpees in 0:01, skipped\n    - 10 Lunges in 0:20, unfinished\n');
+    eq([lines, rounds], [['skipped', '0:20, unfinished'], ['0:21']]);
   });
 });

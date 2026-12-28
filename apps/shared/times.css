@@ -26,4 +26,5 @@
   border-bottom: 1px solid var(--rule);
 }
 .times-list .round { font-weight: 650; }
-.times-list .time { white-space: nowrap; }
+.times-list .time { flex: none; max-width: 60%; text-align: right; }
+.times-list .shared .time, .times-list .untimed .time { color: var(--dim); font-weight: 400; }

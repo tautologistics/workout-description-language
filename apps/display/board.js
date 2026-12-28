@@ -843,6 +843,7 @@ const panel = recordPanel({
   rows: () => weightRows(steps(), records),
   look: (name) => records(name),
   live: () => state.running,
+  lists: () => Promise.allSettled([curated, corpus]),
   changed: persist,
   shown: () => saver.draw(),
 });
@@ -1246,7 +1247,7 @@ addEventListener('visibilitychange', () => { if (document.visibilityState === 'h
 
 // The registry is only needed for validation hints, so a board still works
 // without it. Say what was lost rather than failing to start.
-fetch(new URL(REGISTRY, location.href))
+const curated = fetch(new URL(REGISTRY, location.href))
   .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status}`))))
   .then((data) => { provide({ movements: () => data.movements }); records = movementRecords(); })
   .catch((e) => console.warn('no movement registry, validation hints are off:', e.message))
@@ -1278,10 +1279,12 @@ const wantMuscles = () => (has('canonicalMovements')
   : fetch(new URL(CANONICAL, location.href)).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status}`))))
     .then((data) => { provide({ canonicalMovements: () => data.movements }); records = movementRecords(); }));
 
+const corpus = wantMuscles();
+
 Promise.all([
   fetch(new URL(MUSCLES, location.href)).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status}`))))
     .then((data) => provide({ muscles: () => data.muscles })),
-  wantMuscles(),
+  corpus,
 ])
   .then(() => { if (state.workout) { recue(); paint(); } })
   .catch((e) => console.warn('no muscle data, the body map stays blank:', e.message));
