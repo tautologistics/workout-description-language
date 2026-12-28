@@ -7,6 +7,7 @@
 
 #session { max-width: 60rem; }
 #session .from { margin: .25rem 0 0; font-size: 1rem; }
+#session .from a { color: var(--ink); text-underline-offset: .2em; }
 #session section { margin-top: 2rem; }
 #session h2 { margin: 0 0 .5rem; font-size: 1.2rem; line-height: 1.25; }
 #session pre {

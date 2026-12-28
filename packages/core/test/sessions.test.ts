@@ -243,14 +243,14 @@ describe('sessions — a time that is not one movement’s own says so', () => {
   };
   it('given once, and pointed at by the lines and the round inside it', () => {
     eq(words('  round 1 of 2:\n    - 10 Lunges in 0:30\n    together in 0:50:\n      - 10 Sit-Ups\n      - 5 Burpees\n'),
-      { lines: ['0:30', '0:50 for 2 together', 'in the 0:50 together'], rounds: ['1:20'] });
+      { lines: ['0:30', '0:50 for 2 together', 'part of the 0:50'], rounds: ['1:20'] });
   });
   it('a round it runs across says which times it is in', () => {
     eq(words('  together in 0:12:\n    round 1 of 3:\n      - 10 Lunges\n      - 5 Burpees\n    round 2 of 3:\n      - 10 Lunges\n'
       + '  together in 0:17:\n    round 2 of 3:\n      - 5 Burpees\n    round 3 of 3:\n      - 10 Lunges\n'
       + '  round 3 of 3:\n    - 5 Burpees in 0:20\n'), {
-      lines: ['0:12 for 3 together', 'in the 0:12 together', 'in the 0:12 together', '0:17 for 2 together', 'in the 0:17 together', '0:20'],
-      rounds: ['in the 0:12 together', 'in the 0:12 and the 0:17 together', 'partly in the 0:17 together'],
+      lines: ['0:12 for 3 together', 'part of the 0:12', 'part of the 0:12', '0:17 for 2 together', 'part of the 0:17', '0:20'],
+      rounds: ['part of the 0:12', 'part of the 0:12 and the 0:17', 'partly in the 0:17'],
     });
   });
   it('and nothing is left blank or marked with a sign', () => {

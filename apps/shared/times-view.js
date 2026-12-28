@@ -34,7 +34,7 @@ export const timeText = (m) => (m.skipped ? 'skipped'
 /** The same for a line of the list: the first line of a shared time gives it, the others say they are in it. */
 export function lineText(m, data, first) {
   if (!m.together || m.skipped) return timeText(m);
-  if (!first) return `in the ${clock(m.together.seconds)} together`;
+  if (!first) return `part of the ${clock(m.together.seconds)}`;
   const count = data.movements.filter((x) => x.together?.group === m.together.group).length;
   return `${clock(m.together.seconds)} for ${count} together`;
 }
@@ -47,7 +47,7 @@ export function roundTime(index, data) {
   if (inside.every((m) => m.skipped)) return 'skipped';
   const groups = new Map(inside.filter((m) => m.together && !m.skipped).map((m) => [m.together.group, m.together.seconds]));
   const times = [...groups.values()].map((s) => `the ${clock(s)}`).join(' and ');
-  return `${inside.every((m) => m.together) ? '' : 'partly '}in ${times} together`;
+  return `${inside.every((m) => m.together) ? 'part of' : 'partly in'} ${times}`;
 }
 
 /**
