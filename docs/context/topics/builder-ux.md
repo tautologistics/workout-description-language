@@ -1195,6 +1195,16 @@ matter:
 
 ## The board
 
+**The board has a layout of its own on a phone (2026-12-28,
+[DEC-057](settled-decisions.md#dec-057-on-a-phone-the-board-shows-one-thing-at-a-time-and-the-steps-are-the-button)).**
+What it does is in `apps/display/README.md`, "On a phone". Seen in a real browser at 412×757, 412×600,
+360×640 and 840×330, and with text 1.3 times the size: some forty states of ten workouts, none
+with a script error, sideways scroll or text under 15px. Larger screens were compared with the board before it, element by element, at five
+sizes from 701px to 1920px: the same place, size and color for all of them. The tap was tried with real clicks:
+one, a quick pair, a drag over the list, right after Back, paused, on a timed step, and a quick pair on the
+last movement. **Not yet tried on a real phone:** full screen, which the test browser refuses (the workout went on), a
+flick through the list, and the keyboard over the weight fields.
+
 **The round, the time in it and the total are one group, and large (2026-12-27).**
 Chris, with a screenshot of `round 6/8` in small gray text on the far side from the clock:
 the round "should be a lot more prominent, or all the active stats should be in one spot
@@ -1236,7 +1246,8 @@ timed a round at all.
   unseen copy of its widest reading, and the bar keeps its height when a countdown comes and
   goes. One exception: a time passing the hour takes more room, once.
 - **On a narrow or square screen the stats are a row on top**, and on a phone the type is sized
-  to fit the numbers there are. Four numbers past the hour fit at 390px.
+  to fit the numbers there are. Four numbers past the hour fit at 390px. *Since DEC-057 a phone's
+  row is one line above the movement, and the step's clock is the large number itself.*
 - **The other layout considered** was a full-width strip of stats under the movement. It allows
   bigger numbers, and takes its height from the workout.
 - **Seen in a real browser** at 1920×992, 1440×800, 1366×650, 1024×700, 844×390 and 390 wide,

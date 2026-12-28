@@ -1,0 +1,267 @@
+/**
+ * The board on a phone.
+ *
+ * Nothing here knows how a workout runs. `board.js` holds the clock and the cursor
+ * and says where they are; this puts that on a small screen, and its buttons call
+ * what the big board's buttons call. What to say is worked out in `glance.js`, how
+ * it looks is `phone.css`, and the query on that stylesheet's link is the one
+ * place that says what a phone is.
+ *
+ * The board shows the workout as written and marks a line in it. A phone does that
+ * too, behind **Workout**, and by default shows the marked line alone at the size
+ * of the screen, because a phone at arm's length has no room for both.
+ */
+import { byItself, coming, marks, parts, roundOf, said, tapped } from './glance.js';
+
+const LOOK = 'wdl.look';
+const el = (id) => document.getElementById(id);
+const put = (id, text) => { const e = el(id); if (e.textContent !== text) e.textContent = text; };
+
+export const query = matchMedia(el('phone-css').media);
+
+/**
+ *   view()   where the board stands; the fields are the ones `draw` reads
+ *   act      what the buttons do: `toggle`, `next`, `back`, `leave`, `reset`,
+ *            `result`, `weights`, `edit`, `division(name)`, `hideProblems`
+ */
+export function phone({ view, act }) {
+  const body = document.body;
+  const box = el('glance');
+  let look = 'glance';
+  try { look = localStorage.getItem(LOOK) || look; } catch { /* refused */ }
+  let v;             // the view as last drawn
+  let drawn = '';    // what the glance last held, so that a tick only moves the count
+  let line;          // the line of the workout last brought into sight
+  let waiting = false; // the step on now is ended by a press, and by nothing else
+  let turned = -Infinity; // when the screen last became another one, in ms
+
+  // --- drawing ---------------------------------------------------------------
+
+  /** Every division as a button, where there are any to choose from. */
+  function choice(id) {
+    const group = el(id);
+    group.hidden = !v.divisions.length;
+    group.replaceChildren(...(v.divisions.length ? ['', ...v.divisions] : []).map((name) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = name || 'as written';
+      b.setAttribute('aria-pressed', String(name === v.division));
+      b.onclick = () => act.division(name);
+      return b;
+    }));
+  }
+
+  /** The cursor moved, or the session changed state. */
+  function draw() {
+    if (!query.matches) return;
+    const was = v?.phase;
+    v = view();
+    if (was && v.phase !== was) turned = performance.now();
+    if (v.phase !== was && v.phase !== 'work') leaveFull();
+    body.dataset.phase = v.phase;
+    body.dataset.look = look;
+    body.classList.toggle('paused', v.phase === 'work' && !v.running);
+    body.classList.toggle('capped', v.capped);
+    if (v.phase !== 'work') { line = undefined; waiting = false; }
+
+    if (v.phase === 'ready') {
+      choice('pad-division');
+      const { all, set } = v.weights;
+      el('pad-weights').hidden = !all;
+      put('pad-weights-n', set ? `${set} of ${all} set` : `${all} to set, now or after`);
+      body.classList.remove('resting');
+      return;
+    }
+    if (v.phase === 'empty') return;
+
+    const work = v.phase === 'work';
+    el('pad-back').disabled = !v.canBack;
+    el('pad-pause').disabled = !work;
+    el('pad-pause').setAttribute('aria-pressed', String(work && !v.running));
+    el('pad-look').setAttribute('aria-pressed', String(look === 'list'));
+    // A part with no clock is ended by the person and by nobody else, so there the
+    // way to do it is in sight. Where a clock will end it, it is under More.
+    el('pad-leave').hidden = !(work && v.running && v.cycle && v.cycle.window === undefined);
+
+    el('marks').replaceChildren(...(work ? marks(v) : []).map((is) => {
+      const i = document.createElement('i');
+      i.className = is;
+      return i;
+    }));
+
+    const next = work ? coming(v) : undefined;
+    el('then').hidden = !work;
+    put('then-when', next?.opens ? `Next, ${next.opens}` : 'Next');
+    put('then-what', next ? said(next.cue, next.round) : 'Nothing, this is the last one');
+    drawn = '';
+
+    const row = document.querySelector('.row.now');
+    if (work && look === 'list' && row && row.dataset.line !== line) row.scrollIntoView({ block: 'center', behavior: line ? 'smooth' : 'auto' });
+    line = look === 'list' ? row?.dataset.line : undefined;
+  }
+
+  /** The clock moved. `list` is what `slots` says, and the bar above already shows it. */
+  function tick(list) {
+    if (!query.matches || !v || (v.phase !== 'work' && v.phase !== 'done')) return;
+    const { cue } = v;
+    const slot = (id) => list.find((s) => s.id === id);
+    const timed = cue?.seconds !== undefined && v.phase === 'work';
+    const early = v.phase === 'work' && slot('lap')?.early;
+    const glancing = look === 'glance' && v.phase === 'work';
+    // The number that is large in the middle is not also small on top.
+    body.classList.toggle('big-step', glancing && timed && !early);
+    body.classList.toggle('big-lap', !!(glancing && early));
+    body.classList.toggle('resting', v.phase === 'work' && !!(cue.kind === 'rest' || early));
+    const shown = list.filter((s) => !(glancing && ((timed && !early && s.id === 'step') || (early && s.id === 'lap'))));
+    // Over what `drawStats` put there, which counts a row without the step in it.
+    for (const id of ['bar', 'stats']) el(id).style.setProperty('--ems', ems(shown).toFixed(2));
+
+    const p = cue && v.phase === 'work' ? parts(cue, roundOf(v.rounds)) : undefined;
+    const last = p && !coming(v);
+    const count = early ? slot('lap').value : timed ? slot('step').value : p?.amount ?? '';
+    const words = !p ? [v.timeUp ? 'Time' : 'Done', '', v.timeUp ? 'cap reached' : ''] : [
+      early ? `${p.amount}${p.unit} ${p.name}`.trim() : p.name,
+      early ? `${v.rounds.findLast((l) => l.every).word} ${roundOf(v.rounds)} starts in` : '',
+      p.load,
+    ];
+    const now = JSON.stringify([words, count.length, timed || early, p?.unit, look]);
+    if (now !== drawn) {
+      drawn = now;
+      const [name, what, load] = words;
+      put('glance-name', name);
+      put('glance-what', what);
+      put('glance-load', load);
+      el('glance-what').hidden = !what;
+      el('glance-load').hidden = !load;
+      el('glance-count').hidden = !count;
+      el('glance-count').className = slot('step')?.tone === 'over' && timed ? 'over' : '';
+      el('glance-count').replaceChildren(count);
+      if (!timed && !early && p?.unit) el('glance-count').append(Object.assign(document.createElement('small'), { textContent: p.unit }));
+      fit();
+    } else if (count && (timed || early)) put('glance-count', count);
+
+    const b = el('pad-next');
+    const clocked = !!p && byItself(cue, early);
+    waiting = !!p && v.running && !clocked;
+    b.textContent = !p ? 'See the result' : !v.running ? 'Resume'
+      : cue.kind === 'rest' ? (clocked ? 'Skip the rest' : 'Done resting')
+      : clocked ? 'Skip ahead' : last ? 'Finish' : 'Next';
+    // Yellow is the board waiting for you. Where a clock moves it on, it is not.
+    b.classList.toggle('by-itself', clocked && v.running);
+  }
+
+  /** How wide the numbers are together, as in `drawStats`, with the gaps between them. */
+  const wide = (text) => [...text].reduce((n, c) => n + (/\d/.test(c) ? 0.62 : 0.34), 0);
+  const ems = (list) => list.reduce((n, s) => n + Math.max(wide(s.value + (s.of ? `/${s.of}` : '')), wide(s.room)) + 0.35, 0);
+
+  /** The movement as large as its space allows, with every word whole. */
+  function fit() {
+    if (!box.offsetParent) return;
+    let [low, high] = [18, 66];
+    while (high - low > 1) {
+      const size = (low + high) / 2;
+      box.style.fontSize = `${size}px`;
+      const fits = box.scrollHeight <= box.clientHeight
+        && [...box.children].every((c) => c.scrollWidth <= c.clientWidth + 1);
+      if (fits) low = size; else high = size;
+    }
+    box.style.fontSize = `${low}px`;
+  }
+  new ResizeObserver(fit).observe(box);
+
+  // --- the whole screen --------------------------------------------------------
+
+  // A browser's own bars take a fifth of a phone. It gives them up only to a press,
+  // so Start is where to ask, and it may say no.
+  const whole = () => !!document.fullscreenElement;
+  const goFull = () => document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {});
+  const leaveFull = () => { if (whole()) document.exitFullscreen().catch(() => {}); };
+
+  // --- a tap on the steps --------------------------------------------------------
+
+  // Mid-workout nobody aims, so the steps are as good as Next: the movement you are
+  // on, the one after it, and the list. Only while the board is waiting for a press.
+  // A clock that is running down is not cut short by a brush of the hand, and a
+  // paused workout stays paused. It listens on the document, and only to a finger or
+  // a mouse, so the steps are still text to a screen reader and Next is the button.
+  const steps = [document.querySelector('main'), el('then')];
+  let down;
+  // A list still running from a flick is stopped by a finger, and that is no tap
+  // either. The browser says `pointercancel` when it takes a touch for scrolling.
+  let flicked = false;
+  let ranAt = 0;
+  el('board').addEventListener('scroll', () => { ranAt = performance.now(); }, { passive: true });
+  document.addEventListener('pointercancel', () => { down = undefined; flicked = true; });
+  document.addEventListener('pointerdown', (e) => {
+    const stopping = flicked && performance.now() - ranAt < 120;
+    down = e.isPrimary && e.button === 0 && !stopping ? { x: e.clientX, y: e.clientY } : undefined;
+    if (!stopping) flicked = false;
+  }, { passive: true });
+  document.addEventListener('click', (e) => {
+    const from = down;
+    down = undefined;
+    if (!query.matches || !waiting || body.classList.contains('recording')) return;
+    if (!steps.some((s) => s.contains(e.target)) || e.target.closest('a, button, .kept, .problems')) return;
+    if (!tapped(from, { x: e.clientX, y: e.clientY })) return;
+    for (const s of steps) s.animate([{ backgroundColor: '#6b5a14' }, { backgroundColor: 'transparent' }], 450);
+    act.next();
+  });
+
+  // The second half of a double tap lands on whatever the first one brought up: a
+  // weight's plus button, or Save. So for a moment a new screen takes no press.
+  for (const kind of ['mousedown', 'click']) {
+    document.addEventListener(kind, (e) => {
+      if (!query.matches || !(e.detail > 0) || performance.now() - turned > 400) return;
+      e.preventDefault();
+      e.stopPropagation();
+    }, true);
+  }
+
+  // --- the buttons -------------------------------------------------------------
+
+  const more = el('more');
+  const on = (id, run) => { el(id).onclick = run; };
+  /** From the sheet: put it away first, so what comes next is not behind it. */
+  const pick = (id, run) => on(id, () => { more.close(); run(); });
+
+  on('pad-start', () => { if (matchMedia('(pointer: coarse)').matches) goFull(); act.toggle(); });
+  on('pad-weights', act.weights);
+  on('pad-next', () => {
+    if (v.phase === 'done') act.result();
+    else if (!v.running) act.toggle();
+    else act.next();
+  });
+  on('pad-back', act.back);
+  on('pad-pause', act.toggle);
+  on('pad-leave', act.leave);
+  on('problems-hide', act.hideProblems);
+  on('pad-look', () => {
+    look = look === 'list' ? 'glance' : 'list';
+    try { localStorage.setItem(LOOK, look); } catch { /* refused */ }
+    act.redraw();
+  });
+
+  on('pad-more', () => {
+    el('more-stop').hidden = v.phase === 'done';
+    el('more-leave').hidden = v.phase === 'done' || !v.cycle;
+    el('more-weights').hidden = v.phase === 'done';
+    choice('more-division');
+    el('more-full').hidden = !document.fullscreenEnabled;
+    el('more-full').textContent = whole() ? 'Leave full screen' : 'Full screen';
+    el('more-edit').hidden = !v.canEdit;
+    more.showModal();
+  });
+  on('more-close', () => more.close());
+  more.addEventListener('click', (e) => { if (e.target === more) more.close(); });
+  pick('more-stop', () => { if (v.running) act.toggle(); act.result(); });
+  pick('more-leave', act.leave);
+  pick('more-weights', act.weights);
+  pick('more-full', () => (whole() ? leaveFull() : goFull()));
+  pick('more-edit', act.edit);
+  pick('more-reset', act.reset);
+  el('more-division').addEventListener('click', () => more.close());
+
+  query.addEventListener('change', () => { if (more.open) more.close(); act.redraw(); });
+
+  return { draw, tick, get on() { return query.matches; } };
+}

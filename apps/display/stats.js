@@ -187,6 +187,7 @@ export function slots(s) {
       room: '00:00',
       note: `every ${fmt(clocked.every)}`,
       tone: left < 0 ? 'over' : undefined,
+      ...(early ? { early } : {}),   // up before its time: what is on is the wait
     });
   } else if (round) {
     out.push({

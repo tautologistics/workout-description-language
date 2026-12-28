@@ -1,0 +1,328 @@
+/*
+ * The board on a phone, upright or on its side. Loaded by the query on its link in
+ * `index.html`; nothing here applies anywhere else.
+ *
+ * Read from standing and pressed by someone out of breath, so the movement takes the
+ * size its space allows (`fit` in phone.js), nothing is under 15px, and nothing you
+ * press is under 44px. Type is in rem, so it follows the size set on the phone.
+ *
+ * Two colours mean something. Yellow is the step you are on and the button that is
+ * waiting for you. A blue screen is time to rest.
+ */
+
+:root { --dim: #adb3bf; --deep: #0e1013; --panel: #1f232b; --edge: #596172; --blue: #12406b; }
+
+body { font-size: 1.0625rem; line-height: 1.4; -webkit-tap-highlight-color: transparent; }
+button { min-height: 2.75rem; border-color: var(--edge); font-size: 1rem; touch-action: manipulation; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+/* Only once `phone.js` runs: a browser that still holds the script from before a
+   publish has this sheet and no buttons of its own. */
+body[data-phase] footer { display: none; }
+main { position: relative; }
+
+.big {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 4.5rem;
+  border: 0;
+  border-radius: 1rem;
+  background: var(--now);
+  color: #14161a;
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+.big:active { filter: brightness(.88); }
+
+.choice { display: flex; flex-wrap: wrap; gap: .25rem; padding: .25rem; border-radius: .85rem; background: var(--panel); }
+.choice button { flex: 1; border: 0; border-radius: .65rem; font-weight: 600; }
+.choice button::first-letter { text-transform: uppercase; }
+.choice button[aria-pressed=true] { background: var(--ink); color: #14161a; }
+
+/* --- the workout as written ----------------------------------------------- */
+
+.board { padding: .5rem 1rem .5rem 0; font-size: 1.125rem; line-height: 1.35; }
+.row { gap: .4rem; padding: .28em 0; border-left: 6px solid transparent; }
+.row .mark { display: none; }
+/* The spaces a line opens with stay in it, so it hangs from its own first letter. */
+.row .text { padding-left: calc(var(--in) * 1ch + 2.6ch); text-indent: calc(var(--in) * -1ch - 2ch); overflow-wrap: anywhere; }
+.row.head:not(.now) .text { padding-left: calc(var(--in) * 1ch + .6ch); text-indent: calc(var(--in) * -1ch); color: var(--dim); }
+.row.done .text { color: #7b8290; }
+.row.now { border-left-color: var(--now); background: #33301f; }
+.row.now[data-count] .text::after {
+  content: 'now ' attr(data-count);
+  margin-left: .6ch;
+  padding: .05em .45em;
+  border-radius: .4em;
+  background: var(--now);
+  color: #14161a;
+  white-space: nowrap;
+}
+
+/* --- before the start -------------------------------------------------------- */
+
+body[data-phase=ready] :is(header, #marks, #glance, #pad-work),
+body[data-phase=work] :is(.meta, #ready-links, #pad-ready),
+body[data-phase=done] :is(.meta, #ready-links, #pad-ready, #marks, #board),
+body:not([data-phase]) :is(#marks, #glance, #ready-links, #pad),
+body.recording :is(header, .meta, #marks, #glance, #ready-links, #pad) { display: none; }
+
+.meta { display: block; padding: 1rem 1.25rem .4rem; border: 0; background: none; font-size: 1rem; }
+.meta .title { display: block; font-size: 2.25rem; line-height: 1.08; overflow-wrap: anywhere; }
+.meta .id { display: block; font-family: inherit; letter-spacing: 0; overflow-wrap: anywhere; }
+.meta .chips { margin-top: .5rem; gap: .4rem; }
+.meta .chip { font-size: .9375rem; }
+
+body[data-phase=ready]:not(.recording) main { display: block; overflow-y: auto; }
+body[data-phase=ready] .board { overflow: visible; }
+#ready-links { display: flex; flex-wrap: wrap; gap: 0 1.4rem; margin: 0; padding: .3rem 1.25rem 1rem; }
+#ready-links :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+
+#pad { display: block; }
+#pad-ready { display: grid; gap: .65rem; padding: .75rem 1rem 1rem; border-top: 1px solid var(--rule); background: var(--deep); }
+#pad-weights { display: flex; justify-content: space-between; align-items: center; min-height: 3.25rem; padding: 0 1.1rem; border-radius: .8rem; font-weight: 600; }
+#pad-weights-n { color: var(--dim); font-weight: 400; }
+
+/* --- during ------------------------------------------------------------------ */
+
+body { transition: background-color .2s; }
+body.resting { --dim: #c4d8ec; --rule: #2d608f; --edge: #6fa5d4; --panel: #0d2f50; background: var(--blue); }
+
+/* The slots of the bar in one row. The step's own clock comes to stand among them,
+   unless it is the large number in the middle. */
+header { gap: 0 .6rem; justify-content: space-between; align-items: flex-start; padding: .7rem 1.1rem 0; border: 0; background: none; }
+header :is(.now, .bodymap) { display: none; }
+.stats { display: contents; }
+#stat-round { order: 1; } #stat-inner { order: 2; } #stat-step { order: 3; margin: 0; } #stat-lap { order: 4; } #stat-total { order: 5; }
+.stat { text-align: left; }
+#stat-total { margin-left: auto; text-align: right; }
+.stat .name { font-size: .9375rem; }
+.stat .value { justify-items: start; font-size: min(2.75rem, 90vw / var(--ems)); }
+#stat-total .value { justify-items: end; }
+.stat .note { display: none; }
+/* What is left of a cap is a deadline, so it stays. */
+body.capped #stat-total .note { display: block; font-size: .9375rem; }
+.big-step #stat-step, .big-lap #stat-lap { display: none; }
+.resting .stat.live .value { color: var(--ink); }
+
+#marks { display: flex; gap: 4px; padding: .65rem 1.1rem 0; }
+#marks:empty { display: none; }
+#marks i { flex: 1; height: 8px; border-radius: 4px; background: #3a404c; }
+#marks .done { background: var(--ink); }
+#marks .now { background: var(--now); }
+.resting #marks i { background: #2d608f; }
+.resting #marks .done { background: var(--ink); }
+.resting #marks .now { background: #8fd0ff; }
+
+#glance {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+  padding: .4rem 1.1rem;
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -.02em;
+}
+#glance-count { color: var(--now); font-size: 2.3em; line-height: .95; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#glance-count small { margin-left: .06em; font-size: .5em; }
+#glance-count.over { color: var(--warn); }
+#glance-what { margin-bottom: .25em; color: var(--dim); font-size: .6em; font-weight: 600; }
+#glance-load { margin-top: .22em; font-size: .72em; font-weight: 600; }
+.resting #glance-count { color: #fff; }
+
+body[data-phase=work][data-look=glance] #board, body[data-look=list][data-phase=work] :is(#glance, #then) { display: none; }
+body[data-phase=work] .board { padding-block: .3rem; font-size: 1.25rem; }
+body[data-phase=work] .row { padding-block: .38em; }
+.resting .row.now { border-left-color: #8fd0ff; background: #0d2f50; }
+.resting .row.now .text { color: #fff; }
+.resting .row.done .text { color: #a9c3dc; }
+
+.paused :is(header .value, #glance, #board) { opacity: .5; }
+
+#then { display: flex; flex-direction: column; justify-content: center; min-height: 5.4rem; padding: .7rem 1.1rem; border-top: 1.5px solid var(--rule); }
+#then-when { color: var(--dim); font-size: 1rem; }
+#then-what {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 1.625rem;
+  font-weight: 650;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+/* These take a tap for Next, so a quick pair of them is not a zoom or a selection. */
+body[data-phase=work]:not(.recording) :is(main, #then) { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+
+#pad-sleeps { margin: 0; padding: 0 1.1rem .4rem; color: var(--dim); font-size: .9375rem; }
+
+.act { display: flex; gap: .6rem; padding: .25rem .8rem 0; }
+#pad-next { height: clamp(6rem, 21dvh, 11rem); flex: 2; font-size: 2.25rem; }
+#pad-next.by-itself { border: 2px solid var(--edge); background: none; color: var(--ink); font-size: 1.5rem; }
+#pad-leave { flex: 1; border-width: 2px; border-radius: 1rem; font-size: 1.125rem; font-weight: 650; }
+
+.row-of-four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .3rem; padding: 1rem .6rem .6rem; }
+.row-of-four button { display: grid; justify-items: center; align-content: center; gap: .2rem; min-height: 4rem; padding: 0; border: 0; border-radius: .8rem; font-size: .9375rem; font-weight: 600; }
+.row-of-four button:active { background: var(--panel); }
+.row-of-four button[aria-pressed=true] { background: var(--ink); color: #14161a; }
+.row-of-four svg { width: 1.7rem; height: 1.7rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* --- the strips under the workout ------------------------------------------- */
+
+.kept { padding: .6rem 1.1rem; font-size: 1rem; }
+.kept button { margin: .4rem 0 0; }
+/* Before the start the workout may be longer than the screen, and this is not to be under it. */
+body[data-phase=ready] .kept { position: sticky; bottom: 0; border-top: 1px solid var(--rule); background: var(--panel); }
+.problems { flex: none; max-height: 30dvh; overflow-y: auto; padding: .6rem 1.1rem; font-size: 1rem; overflow-wrap: anywhere; }
+#problems:not([hidden]) + #problems-hide { display: block; width: 100%; border-width: 0; border-radius: 0; background: #24140f; text-decoration: underline; text-underline-offset: .25em; }
+
+/* --- More --------------------------------------------------------------------- */
+
+#more[open] {
+  position: fixed;
+  inset: auto 0 0;
+  display: grid;
+  gap: .6rem;
+  width: 100%;
+  max-width: 34rem;
+  max-height: 92dvh;
+  margin: 0 auto;
+  overflow-y: auto;
+  padding: 1rem 1.1rem 1.2rem;
+  border: 0;
+  border-radius: 1.4rem 1.4rem 0 0;
+  background: #1a1d23;
+  color: var(--ink);
+}
+#more::backdrop { background: rgb(0 0 0 / .66); }
+#more > button { min-height: 3.25rem; padding: 0 1.1rem; border-radius: .8rem; font-size: 1.0625rem; font-weight: 600; text-align: left; }
+.more-head { display: flex; align-items: center; justify-content: space-between; }
+.more-head h2 { margin: 0; font-size: 1.375rem; }
+#more-reset { margin-top: 1.4rem; color: var(--warn); }
+
+/* --- the result ----------------------------------------------------------------- */
+
+.record { padding: .8rem 1.25rem 1.5rem; background: var(--board); }
+.record-head { flex-wrap: wrap; align-items: center; gap: .5rem; }
+.record-head > div { order: 1; flex: 1 0 100%; }
+#record-undo { display: block; }
+#record-close { margin-left: auto; }
+.before #record-undo { display: none; }
+.record h2 { font-size: 1.25rem; }
+.record h3 { font-size: 1.25rem; }
+.record .hint { font-size: 1rem; }
+.record > details > summary { padding: .75rem 0; }
+.record-part { margin-top: 1.7rem; }
+.record h2 + .hint, .record-head + .record-part { margin-top: .2rem; }
+
+.record-field:has(#record-score) { color: var(--dim); font-size: 1rem; font-weight: 600; }
+#record-score {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0 .1em;
+  border-color: transparent;
+  background: none;
+  color: var(--now);
+  font-size: min(5rem, 20vw);
+  font-weight: 750;
+  line-height: 1.15;
+  letter-spacing: -.03em;
+}
+#record-score:is(:focus, :placeholder-shown) { border-color: var(--edge); background: var(--deep); }
+#record-score::placeholder { font-size: 1.75rem; letter-spacing: 0; }
+
+.nudge { display: block; min-width: 3.25rem; height: 3.25rem; padding: 0; border-radius: .8rem; background: var(--panel); font-size: 1.75rem; line-height: 1; user-select: none; -webkit-user-select: none; }
+.stepper { display: flex; gap: .4rem; }
+#record-reps { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: .8rem; }
+#record-reps .stepper { flex: none; }
+#record-reps output { display: grid; place-items: center; min-width: 3.25rem; border: 1px solid var(--edge); border-radius: .8rem; background: var(--deep); font-size: 1.375rem; font-weight: 650; }
+
+.part-head { flex-wrap: wrap; }
+.weight { display: block; padding: .9rem 0; }
+.weight-name { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0; font-size: 1.125rem; font-weight: 600; }
+.weight-state { flex: none; font-size: 1rem; font-weight: 400; }
+.weight-values { margin-top: .6rem; }
+.weight-value { flex-wrap: wrap; gap: .4rem; }
+.weight-value .where { flex: 1 0 100%; font-size: 1rem; }
+.value-fields { flex: 1; }
+.value-fields :is(input, select) { height: 3.25rem; border-color: var(--edge); border-radius: .8rem; background: var(--deep); font-size: 1.125rem; }
+.value-fields .stepper { flex: 1 1 11rem; }
+.value-fields .stepper input { flex: 1; width: 0; min-width: 0; text-align: center; font-size: 1.5rem; font-weight: 650; }
+.value-fields .of-what { font-size: 1rem; }
+.weight > .quiet { margin-top: .3rem; font-size: 1rem; }
+#weight-add { width: 100%; min-height: 3.25rem; border-color: var(--edge); }
+
+#times details { border-bottom: 1px solid var(--rule); }
+#times summary { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr) auto; align-items: center; gap: .7rem; min-height: 2.9rem; font-weight: 400; font-variant-numeric: tabular-nums; list-style: none; }
+#times summary::-webkit-details-marker { display: none; }
+#times summary.untimed { grid-template-columns: 5.6rem minmax(0, 1fr); }
+#times .bar { display: block; height: .9rem; border-radius: .3rem; background: var(--now); }
+#times b { font-weight: 650; font-size: 1.125rem; }
+#times .untimed b { color: var(--dim); font-weight: 400; font-size: 1rem; }
+#times .times-list { margin: 0 0 .6rem; }
+#times details .times-list { padding-left: .9rem; border-left: 3px solid var(--edge); }
+#times .times-list li:last-child { border-bottom: 0; }
+
+#record-done { display: none; margin-top: 1.4rem; }
+.record.before #record-done { display: grid; }
+
+.record-actions { margin: 1.7rem -1.25rem -1.5rem; gap: .5rem; padding: .75rem 1rem 1rem; background: var(--deep); }
+.record-actions > :is(button, a) { flex: 1 1 100%; min-height: 3.25rem; border-radius: .8rem; font-size: 1.0625rem; font-weight: 600; }
+.record-actions > a { display: grid; place-items: center; }
+.record-actions > .primary { min-height: 4.25rem; border-radius: 1rem; font-size: 1.5rem; font-weight: 700; }
+.record-actions .said { font-size: 1rem; }
+.record-actions .said:empty { display: none; }
+#record-ways { display: block; }
+.record:not(.all-ways) :is(#record-json, #record-save, #record-copy) { display: none; }
+
+.empty { padding: 1.5rem 1.25rem; }
+.samples button { padding: 0 1rem; border-color: var(--edge); color: var(--ink); font-size: 1rem; }
+#paste { font-size: 1rem; }
+
+/* --- on its side: the movement on the left, what you press on the right ---------- */
+
+@media (min-aspect-ratio: 5/4) {
+  body[data-phase]:not(.recording) {
+    display: grid;
+    grid-template: auto auto auto minmax(0, 1fr) / minmax(0, 1fr) min(42vw, 24rem);
+    column-gap: .5rem;
+  }
+  header, #marks, .meta, main { grid-column: 1; }
+  header { grid-row: 1; } #marks { grid-row: 2; } .meta { grid-row: 3; } main { grid-row: 4; }
+  #pad { grid-area: 1 / 2 / 5 / 3; display: flex; flex-direction: column; min-height: 0; }
+  #pad-ready { flex: 1; align-content: end; border-top: 0; border-left: 1px solid var(--rule); }
+  #pad-work { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .stat .value { font-size: min(2.25rem, 48vw / var(--ems)); }
+  #then { flex: 1; min-height: 0; border-top: 0; border-bottom: 1.5px solid var(--rule); }
+  #then-what { font-size: 1.375rem; }
+  #pad-sleeps { padding-top: .3rem; }
+  .act { flex: 1.25; min-height: 0; padding-top: .5rem; }
+  #pad-next { height: auto; min-height: 0; }
+  .row-of-four { padding: .3rem .4rem; }
+  .row-of-four button { min-height: 3.4rem; }
+  .meta .title { font-size: 1.75rem; }
+  .record { padding-inline: max(1.25rem, 12vw); }
+  .record-actions { flex-wrap: nowrap; }
+  .record-actions > :is(button, a) { flex: 1; }
+  .all-ways .record-actions { flex-wrap: wrap; }
+  .all-ways .record-actions > button { flex: 1 1 30%; }
+  .record-actions > .primary { min-height: 3.25rem; font-size: 1.125rem; }
+}
+
+@media (prefers-reduced-motion: reduce) { body { transition: none; } }

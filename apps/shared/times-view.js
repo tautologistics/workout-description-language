@@ -136,8 +136,11 @@ function table(rounds, cols) {
   return wrap;
 }
 
-/** One line a movement, with each round it goes into named as it opens. */
-function list(movements, all) {
+/**
+ * One line a movement, with each round it goes into named as it opens. `skip` leaves
+ * out that many of the outer ones, for a page that has already named them.
+ */
+export function timesList(movements, all, skip = 0) {
   const ul = node('ul', undefined, 'times-list');
   let open = [];
   const line = (depth, name, time, cls) => {
@@ -148,34 +151,42 @@ function list(movements, all) {
   };
   let group;
   for (const m of movements) {
-    m.rounds.forEach((r, i) => {
+    const rounds = m.rounds.slice(skip);
+    rounds.forEach((r, i) => {
       if (open[i]?.index === r.index) return;
       const cls = all.rounds[r.index].seconds === null ? 'round untimed' : 'round';
       line(i, roundName(r) + (r.of ? ` of ${r.of}` : ''), roundTime(r.index, all), cls);
     });
-    open = m.rounds;
+    open = rounds;
     const first = m.together?.group !== group;
     group = m.together?.group;
-    line(m.rounds.length, cap(m.text), lineText(m, all, first), !m.finished || m.skipped ? 'partial' : m.together && !first ? 'shared' : '');
+    line(rounds.length, cap(m.text), lineText(m, all, first), !m.finished || m.skipped ? 'partial' : m.together && !first ? 'shared' : '');
   }
   return ul;
 }
 
-/** Everything the clock saw, for a page. */
-export function timesView(data) {
+/** What the words in the times mean, where any of them are there. */
+export function timesHints(data) {
   const box = document.createDocumentFragment();
-  let loose = [];
-  const flush = () => { if (loose.length) box.append(list(loose, data)); loose = []; };
-  for (const s of sections(data)) {
-    const cols = s.rounds && columns(s.rounds);
-    if (cols) { flush(); box.append(table(s.rounds, cols)); } else loose.push(...(s.loose ? [s.loose] : s.rounds.flatMap((r) => r.movements)));
-  }
-  flush();
   const why = (text) => box.append(node('p', text, 'hint'));
   if (data.movements.some((m) => m.together && !m.skipped)) {
     why('Movements timed together were moved past at once, so only their time together is known, and a round they '
       + 'run across has no time of its own. On the board, press Next as you finish each one to time it alone.');
   }
   if (data.movements.some((m) => m.skipped)) why('Skipped means the board was moved straight past it.');
+  return box;
+}
+
+/** Everything the clock saw, for a page. */
+export function timesView(data) {
+  const box = document.createDocumentFragment();
+  let loose = [];
+  const flush = () => { if (loose.length) box.append(timesList(loose, data)); loose = []; };
+  for (const s of sections(data)) {
+    const cols = s.rounds && columns(s.rounds);
+    if (cols) { flush(); box.append(table(s.rounds, cols)); } else loose.push(...(s.loose ? [s.loose] : s.rounds.flatMap((r) => r.movements)));
+  }
+  flush();
+  box.append(timesHints(data));
   return box;
 }

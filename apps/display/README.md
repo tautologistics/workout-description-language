@@ -101,6 +101,37 @@ away and offers it back.
 (`account.js`), and a save that fails waits on the device. What was saved is on the
 [sessions page](../sessions/README.md).
 
+## On a phone
+
+A phone has no room for the whole workout at a size you can read from standing, so it is
+laid out on its own: `phone.css` for how it looks, `phone.js` for what fills it, and
+`glance.js` for the words. The query on the stylesheet's link in `index.html` is the one
+place that says what a phone is, either way up. Nothing here has a clock or a cursor: every
+button calls what the big board's buttons call.
+
+**One thing fills the screen.** Before the start it is the workout, whole, with Start under
+it. During, it is the movement you are on, as large as its space allows, with the one after it
+named below. After, it is the result. **Workout** shows the text as written with the line
+marked, and the choice is remembered.
+
+**Two colors mean something.** Yellow is the step you are on and the button that is waiting
+for you. A blue screen is time to rest. Where a clock moves the board on, the button is an outline.
+
+**A tap on the steps is Next**, anywhere on the movement, the one after it or the list. Only
+while the board waits for a press: a rest or a step with a clock, and a paused workout, need the
+button. A drag or a scroll never counts. The steps flash when a tap has. To a screen reader and a
+keyboard the button is the only way, so nothing is announced as pressable that is only text.
+For the first 0.4 seconds a new screen takes no press, because the second half of a double tap
+would land on a weight's plus button.
+
+**Start asks for the whole screen**, which a browser gives only to a press. It may refuse, and
+Back leaves it: the board fits either way and the workout goes on. **More** has it too, with Stop
+here, the weights, the division and Start over. Start over is there so that no stray press finds it.
+
+**In the result** a weight has less and more beside it, the reps of an AMRAP's last round are
+counted with two buttons, and the times are a bar for each round (`rounds-view.js`) that
+opens into its movements.
+
 ## Where the work actually happens
 
 Nothing here parses or compiles anything. `@wdl/core` does that, and this file

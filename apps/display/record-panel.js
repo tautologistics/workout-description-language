@@ -15,6 +15,7 @@ import {
   asWritten, compose, fields, join, recorded, withLoad,
 } from '../../build/web/core/weights.js';
 import { timesView } from '../shared/times-view.js';
+import { roundsView } from './rounds-view.js';
 
 const UNIT = 'wdl.unit';
 const el = (id) => document.getElementById(id);
@@ -25,16 +26,20 @@ const node = (tag, props = {}, ...children) => {
 };
 
 /**
- *   measured()  `{ fields, note, scored }`: what the board observed, as fields of a
- *               `Result`, what it could not tell, and what the workout is scored by
+ *   measured()  `{ fields, note, scoredBy, partway }`: what the board observed, as fields
+ *               of a `Result`, what it could not tell, what the workout is scored by, and
+ *               the full rounds and the movement it was left on, where reps are left to count
  *   rows()      the rows of `weightRows` for this session
  *   look        registry records for a name
  *   live()      whether the clock is running
+ *   small()     whether this is a phone, where the times are drawn a round at a time
+ *   undo()      what takes the finish back, where there is one to take back
  *   lists()     settles when the movement lists are in, or are not coming
  *   changed()   something here is worth keeping
  *   shown()     what the panel shows has moved on
+ *   closed()    it was put away by the person
  */
-export function recordPanel({ measured, rows, look, live, lists, changed, shown = () => {} }) {
+export function recordPanel({ measured, rows, look, live, small, undo, lists, changed, shown = () => {}, closed = () => {} }) {
   const panel = el('record');
   const text = el('record-text');
   const said = (message) => { el('record-said').textContent = message; };
@@ -134,7 +139,8 @@ export function recordPanel({ measured, rows, look, live, lists, changed, shown 
       const u = is.unit ?? asked.unit ?? usual;
       parts.unit = pick(['lb', 'kg', ...(['lb', 'kg'].includes(u) ? [] : [u])].map((x) => [x, x]), u, `${name}, unit`,
         () => { keepUnit(parts.unit.value); onchange(); });
-      box.append(parts.weight = type('weight', asked.weight, 'weight'), parts.unit);
+      parts.weight = type('weight', asked.weight, 'weight');
+      box.append(stepper(parts.weight, name, () => heavier(parts.unit.value, Number(parts.weight.value)), onchange), parts.unit);
     }
     if (row.sizes.height) {
       const u = is.heightUnit ?? asked.heightUnit ?? (usual === 'kg' ? 'cm' : 'in');
@@ -153,9 +159,47 @@ export function recordPanel({ measured, rows, look, live, lists, changed, shown 
     };
   }
 
+  /** A plate or the next bell along: the least that is worth a press. */
+  const heavier = (unit, now) => (unit !== 'kg' ? 5 : now < 30 ? 1 : 2.5);
+
+  /**
+   * A field with less and more beside it, for a hand that should not have to type.
+   * The first press takes the weight that stands in the empty field, if one does;
+   * holding goes on. Only a phone shows the two buttons.
+   */
+  function stepper(input, name, by, onchange) {
+    const nudge = (sign) => {
+      const [now, asked] = [parseFloat(input.value), parseFloat(input.placeholder)];
+      const to = !Number.isNaN(now) ? now + sign * by() : !Number.isNaN(asked) ? asked : sign > 0 ? by() : NaN;
+      if (Number.isNaN(to)) return;
+      input.value = to > 0 ? String(Math.round(to * 100) / 100) : '';
+      onchange();
+    };
+    const button = (sign, text, label) => {
+      const b = node('button', { type: 'button', className: 'phone nudge', textContent: text });
+      b.setAttribute('aria-label', `${name}, ${label}`);
+      let held;
+      let ran = false;   // letting go of a held button clicks it too
+      const stop = () => { clearTimeout(held); clearInterval(held); };
+      b.onpointerdown = () => {
+        stop();
+        ran = false;
+        held = setTimeout(() => { ran = true; held = setInterval(() => nudge(sign), 120); }, 450);
+      };
+      b.onpointerup = b.onpointerleave = b.onpointercancel = stop;
+      b.oncontextmenu = (e) => e.preventDefault();
+      b.onclick = () => { if (!ran) nudge(sign); ran = false; };
+      return b;
+    };
+    return node('span', { className: 'stepper' }, button(-1, '−', 'less'), input, button(1, '+', 'more'));
+  }
+
+  /** The rows with something to choose, and those with a weight given anyway. */
+  const showing = (all) => all.filter((r) => r.sized || added.has(r.key) || recorded(record.loads, r, look));
+
   function weights() {
     const all = rows();
-    const shown = all.filter((r) => r.sized || added.has(r.key) || recorded(record.loads, r, look))
+    const shown = showing(all)
       .map((r) => (r.sized ? r : { ...r, sizes: { ...r.sizes, weight: true } }));
     const usual = usualUnit(all);
     const box = el('weights');
@@ -231,8 +275,26 @@ export function recordPanel({ measured, rows, look, live, lists, changed, shown 
 
   // --- drawing ---------------------------------------------------------------
 
+  /** The rounds are the board's to count; the reps of the last one are asked for, by a phone's buttons. */
+  let reps;
+  function drawReps(partway) {
+    const typed = partway && /^(\d+)(?:\s*\+\s*(\d+))?$/.exec(record.score ?? '');
+    const n = typed && typed[1] === partway.rounds ? Number(typed[2] ?? 0) : undefined;
+    el('record-reps').hidden = n === undefined;
+    if (n === undefined) return;
+    el('record-reps-where').textContent = `Reps in round ${Number(partway.rounds) + 1}, where you got to ${partway.at}`;
+    el('record-reps-n').textContent = String(n);
+    reps = (by) => {
+      const to = Math.max(0, n + by);
+      record = { ...record, score: to ? `${partway.rounds} + ${to}` : partway.rounds };
+      edited();
+      draw();
+    };
+  }
+  for (const b of el('record-reps').querySelectorAll('.nudge')) b.onclick = () => reps(Number(b.dataset.by));
+
   function draw() {
-    const { note, scoredBy } = measured();
+    const { note, scoredBy, partway } = measured();
     const data = resultData(record);
     const begun = record.times.length > 0;
     panel.classList.toggle('before', !begun);
@@ -246,8 +308,10 @@ export function recordPanel({ measured, rows, look, live, lists, changed, shown 
     if (document.activeElement !== el('record-score')) el('record-score').value = record.score ?? '';
     el('record-score').placeholder = scoredBy ?? '';
     el('record-score-note').textContent = note ?? '';
+    drawReps(partway);
+    el('record-undo').hidden = !undo();
     if (document.activeElement !== el('record-notes')) el('record-notes').value = record.notes.join('\n');
-    el('times').replaceChildren(timesView(data));
+    el('times').replaceChildren(small() ? roundsView(data, el('times')) : timesView(data));
     text.readOnly = live();
     if (document.activeElement !== text) text.value = source();
     problem();
@@ -301,13 +365,16 @@ export function recordPanel({ measured, rows, look, live, lists, changed, shown 
     /** The record as it stands, when it began, and whether the text on the screen can be read. */
     get now() { return { source: source(), date: record.date, broken: !!broken }; },
     said,
-    open() {
+    /** `at` is the part to show first, by id. */
+    open(at) {
       refresh();
       draw();
       weights();
       said('');
       panel.hidden = false;
       document.body.classList.add('recording');
+      ways(false);
+      if (at) el(at).scrollIntoView(); else panel.scrollTop = 0;
     },
     close() {
       panel.hidden = true;
@@ -319,6 +386,13 @@ export function recordPanel({ measured, rows, look, live, lists, changed, shown 
       refresh();
       if (seen !== drawn) draw();
       if (shape !== shapeOf(rows()) && !el('weights').contains(document.activeElement)) weights();
+    },
+    /** The screen turned into a phone's, or out of one. */
+    redraw() { if (!panel.hidden) draw(); },
+    /** How many movements take a weight, and how many have one. */
+    tally() {
+      const list = showing(rows());
+      return { all: list.length, set: list.filter((r) => recorded(record.loads, r, look)).length };
     },
     clear() { empty(); api.close(); },
     /** The record as text, for keeping. Broken text is not kept; the last that read is. */
@@ -333,6 +407,13 @@ export function recordPanel({ measured, rows, look, live, lists, changed, shown 
       raw = formatResult(read) === kept ? undefined : kept;
     },
   };
-  el('record-close').onclick = api.close;
+  /** On a phone the files wait behind one button, under the way that needs no file. */
+  function ways(shown) {
+    panel.classList.toggle('all-ways', shown);
+    el('record-ways').setAttribute('aria-expanded', String(shown));
+  }
+  el('record-ways').onclick = () => ways(!panel.classList.contains('all-ways'));
+  el('record-undo').onclick = () => { api.close(); undo()?.(); };
+  el('record-close').onclick = el('record-done').onclick = () => { api.close(); closed(); };
   return api;
 }
