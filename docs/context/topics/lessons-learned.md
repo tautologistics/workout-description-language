@@ -681,7 +681,9 @@ AMRAP with one rule. *When a field's name matches the question, check what fills
 it before believing it answers it.* Found by running Fran on the board, which is
 the only place it could have been found. Recorded 2026-08-23. *Since 2026-12-27 `run`
 does fill it for a rep scheme, one context per tier (`type: 'ladder'`), because the
-board's stats show the round. Splits still go by the line.*
+board's stats show the round. Splits still go by the line. Since the board writes `times:`
+(DEC-050) its rounds are the stats' rounds, and the line rule only counts rounds for a
+score.*
 
 **A new check can re-create the noise an old mechanism exists to suppress.**
 `progress` was made to report a series where it saw no load at all, since two

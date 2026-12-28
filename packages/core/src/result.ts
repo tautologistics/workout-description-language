@@ -42,6 +42,11 @@
  *     loads:
  *       - Thruster @ 95lb
  *
+ *     times:
+ *       round 1 of 3:
+ *         - 21 Thrusters in 1:35
+ *         - 21 Pull-Ups in 1:15
+ *
  *     snapshot:
  *       # Fran
  *       for time:
@@ -56,15 +61,53 @@ import type { SeriesEntry } from './goals.ts';
 import { readLines, type Line } from './lines.ts';
 import { parse } from './parse.ts';
 import { compile } from './timeline.ts';
-import { parseDuration, parseTarget } from './units.ts';
+import { loadKilograms, parseDuration, parseTarget } from './units.ts';
 import { resolve, movementLookup, sameMovement, withTargets, type ResolveOptions } from './variants.ts';
 
 /** One movement and what it actually weighed, keyed the way a `variants:` entry is. */
 export interface ResultLoad {
   movement: string;
-  /** As written, after the `@`. Read by the same code a `variants:` value is. */
+  /**
+   * As written, after the `@`: one weight, or one for each time the movement came
+   * round, `60kg, 80kg, 100kg`. Each is read by the same code a `variants:` value
+   * is; `loadsOf` splits them.
+   */
   value: string;
   line: number;
+}
+
+/** One time through something, as the record names it: `round 2 of 5`. */
+export interface ResultRound {
+  /** What it is called: `round`, `set`, `attempt`. */
+  word: string;
+  round: number;
+  /** How many there were to be, where the workout says. */
+  of?: number;
+}
+
+/** One movement that was done, or a rest, and the rounds it was in, outermost first. */
+export interface ResultWork {
+  /** The amount and the movement, `21 Thrusters`. A rest is `rest`. */
+  text: string;
+  /** Everything in one round holds the *same object*, so two rounds that read alike stay two. */
+  rounds: ResultRound[];
+}
+
+/**
+ * One measured time, and what was done in it.
+ *
+ * Almost always one movement. More than one says that only their time together is
+ * known: the athlete moved the board on past several at once, so where one ended
+ * and the next began was never observed, and dividing the time between them would
+ * be making it up.
+ */
+export interface ResultTime {
+  seconds: number;
+  work: ResultWork[];
+  /** The clock or the athlete stopped the session while this was being done. */
+  unfinished?: true;
+  /** The board was moved straight past this, so the time says nothing about the work. */
+  skipped?: true;
 }
 
 export interface Result {
@@ -91,6 +134,14 @@ export interface Result {
   /** Per-round or per-checkpoint times, as written. */
   splits: string[];
   loads: ResultLoad[];
+  /**
+   * What the clock saw, in the order it happened. The times follow each other with
+   * no gap, so they add up to the session: a round's time and the total are sums
+   * of these and are never held beside them.
+   */
+  times: ResultTime[];
+  /** Seconds the clock stood still, which the times leave out. */
+  paused?: number;
   notes: string[];
   /**
    * The workout text as it was on the day, held **verbatim**.
@@ -105,7 +156,7 @@ export interface Result {
   errors: { line: number; message: string }[];
 }
 
-const empty = (): Result => ({ splits: [], loads: [], notes: [], errors: [] });
+const empty = (): Result => ({ splits: [], loads: [], times: [], notes: [], errors: [] });
 
 const DATE = /^\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2})?$/;
 
@@ -153,6 +204,15 @@ export function parseResult(source: string): Result {
       case 'splits':
         r.splits.push(...value.split(',').map((s) => s.trim()).filter(Boolean));
         return;
+      case 'paused': {
+        const at = clockSeconds(value);
+        if (at === undefined) fail(node.line, `paused: expected a time like 1:30, got "${value}"`);
+        else r.paused = at;
+        return;
+      }
+      case 'times':
+        r.times.push(...readTimes(node.children, fail));
+        return;
       case 'notes':
       case 'note':
         if (value) r.notes.push(value.replace(/^"|"$/g, ''));
@@ -193,6 +253,177 @@ export function parseResult(source: string): Result {
   return r;
 }
 
+/** `1:35`, `0:45`, `1:04:19`. */
+function clockSeconds(text: string): number | undefined {
+  const d = /^\d/.test(text.trim()) ? parseDuration(text.trim()) : null;
+  return d?.kind === 'duration' ? d.seconds : undefined;
+}
+
+/** Seconds as a clock reads them, `0:45` and `1:04:19`: how every time in a record is written. */
+export function clockText(seconds: number): string {
+  const n = Math.max(0, Math.round(seconds));
+  const h = Math.floor(n / 3600);
+  const two = (v: number) => String(v).padStart(2, '0');
+  return h ? `${h}:${two(Math.floor((n % 3600) / 60))}:${two(n % 60)}`
+    : `${Math.floor(n / 60)}:${two(n % 60)}`;
+}
+
+const ROUND = /^([a-z]+) (\d+)(?: of (\d+))?:$/i;
+const FLAGS = ['unfinished', 'skipped'] as const;
+
+/** `21 Thrusters in 1:35, unfinished`, taken apart. Read from the end, where the time is. */
+function timed(text: string): { what: string; seconds: number; flags: string[] } | undefined {
+  const m = /^(.+)\sin\s+(\d\S*?)((?:\s*,\s*(?:unfinished|skipped))*)$/.exec(text);
+  const seconds = m ? clockSeconds(m[2]) : undefined;
+  if (!m || seconds === undefined) return undefined;
+  return { what: m[1].trim(), seconds, flags: m[3].split(',').map((f) => f.trim()).filter(Boolean) };
+}
+
+/**
+ * The `times:` section: rounds as headers, one line for each movement, and
+ * `together in 2:50:` over the ones that share a time.
+ *
+ * A round that a shared time cuts across is written twice, once outside
+ * `together` and once in it. Those are one round, so a header met straight after
+ * the same header across that edge is read as the round already open.
+ */
+function readTimes(lines: Line[], fail: (line: number, message: string) => void): ResultTime[] {
+  const out: ResultTime[] = [];
+  let edge = false;
+  let last: ResultRound[] = [];
+
+  const walk = (nodes: Line[], rounds: ResultRound[], into?: ResultTime) => {
+    for (const node of nodes) {
+      const header = ROUND.exec(node.text);
+      if (header) {
+        const open = last[rounds.length];
+        const [word, round, of] = [header[1].toLowerCase(), Number(header[2]), header[3] ? Number(header[3]) : undefined];
+        const same = edge && open && open.word === word && open.round === round && open.of === of;
+        walk(node.children, [...rounds, same ? open : { word, round, ...(of !== undefined ? { of } : {}) }], into);
+        continue;
+      }
+      if (!into && node.text.endsWith(':')) {
+        const shared = timed(node.text.slice(0, -1));
+        if (shared?.what.toLowerCase() === 'together') {
+          const entry: ResultTime = { seconds: shared.seconds, work: [], ...flagged(shared.flags) };
+          edge = true;
+          walk(node.children, rounds, entry);
+          edge = true;
+          if (entry.work.length) out.push(entry);
+          else fail(node.line, 'times: `together` needs what was done indented under it');
+          continue;
+        }
+      }
+      const text = node.text.replace(/^-\s*/, '');
+      const one = into ? undefined : timed(text);
+      if (into ? timed(text) || text.endsWith(':') : !one) {
+        fail(node.line, into
+          ? `times: "${text}" is under \`together\`, which already has the time`
+          : `times: expected "<movement> in <time>", got "${text}"`);
+        continue;
+      }
+      if (into) into.work.push({ text, rounds });
+      else out.push({ seconds: one!.seconds, work: [{ text: one!.what, rounds }], ...flagged(one!.flags) });
+      edge = false;
+      last = rounds;
+    }
+  };
+  walk(lines, []);
+  return out;
+}
+
+const flagged = (flags: string[]) =>
+  Object.fromEntries(FLAGS.filter((f) => flags.includes(f)).map((f) => [f, true as const]));
+
+/** The rounds two pieces of work share, from the outside in. */
+const common = (a: ResultRound[], b: ResultRound[]) => {
+  let n = 0;
+  while (n < a.length && a[n] === b[n]) n++;
+  return a.slice(0, n);
+};
+
+/** The `times:` section as lines. The totals are comments: worked out, and never read back. */
+function writeTimes(r: Result): string[] {
+  const seconds = new Map(roundsOf(r).map((s) => [s.is, s.seconds]));
+  const out = [`times:  // ${clockText(totalOf(r)!)} in all`];
+  let open: ResultRound[] = [];
+  const pad = (depth: number) => '  '.repeat(depth + 1);
+  /** Write the headers that are not open yet. */
+  const to = (rounds: ResultRound[], depth: number, open: ResultRound[], total: boolean) => {
+    for (let i = common(open, rounds).length; i < rounds.length; i++) {
+      const at = rounds[i];
+      const spent = total ? seconds.get(at) : undefined;
+      out.push(`${pad(depth + i)}${roundText(at)}:${spent === undefined ? '' : `  // ${clockText(spent)}`}`);
+    }
+  };
+  const tail = (t: ResultTime) => FLAGS.filter((f) => t[f]).map((f) => `, ${f}`).join('');
+
+  for (const t of r.times) {
+    const shared = t.work.map((w) => w.rounds).reduce(common);
+    to(shared, 0, open, true);
+    if (t.work.length === 1) {
+      out.push(`${pad(shared.length)}- ${t.work[0].text} in ${clockText(t.seconds)}${tail(t)}`);
+      open = shared;
+      continue;
+    }
+    out.push(`${pad(shared.length)}together in ${clockText(t.seconds)}${tail(t)}:`);
+    let within = shared;
+    for (const w of t.work) {
+      to(w.rounds, 1, within, false);
+      out.push(`${pad(w.rounds.length + 1)}- ${w.text}`);
+      within = w.rounds;
+    }
+    open = shared;
+  }
+  return out;
+}
+
+/** `round 2 of 5`, or `round 2` where nobody said how many. */
+export const roundText = (r: ResultRound) => `${r.word} ${r.round}${r.of ? ` of ${r.of}` : ''}`;
+
+/** The whole session, from its times. Undefined where the record has none. */
+export function totalOf(r: Result): number | undefined {
+  return r.times.length ? r.times.reduce((n, t) => n + t.seconds, 0) : undefined;
+}
+
+export interface RoundTotal {
+  is: ResultRound;
+  /** The rounds it is itself in, outermost first. */
+  within: ResultRound[];
+  /** Undefined where a shared time runs across its edge, so nobody knows. */
+  seconds?: number;
+  unfinished?: true;
+}
+
+/** Every round the times name, in order, with how long it took. */
+export function roundsOf(r: Result): RoundTotal[] {
+  const out = new Map<ResultRound, RoundTotal>();
+  const unknown = new Set<ResultRound>();
+  for (const t of r.times) {
+    const met = new Set(t.work.flatMap((w) => w.rounds));
+    const whole = new Set(t.work.map((w) => w.rounds).reduce(common));
+    for (const w of t.work) {
+      w.rounds.forEach((is, i) => { if (!out.has(is)) out.set(is, { is, within: w.rounds.slice(0, i), seconds: 0 }); });
+    }
+    for (const is of met) {
+      const total = out.get(is)!;
+      if (whole.has(is)) total.seconds! += t.seconds; else unknown.add(is);
+      if (t.unfinished) total.unfinished = true;
+    }
+  }
+  for (const is of unknown) delete out.get(is)!.seconds;
+  return [...out.values()];
+}
+
+/** What a `loads:` entry says, one value for each time the movement came round. */
+export const loadsOf = (l: ResultLoad): string[] => l.value.split(',').map((v) => v.trim()).filter(Boolean);
+
+/** The value for the nth time round. The last one written holds for the rest. */
+export const loadAt = (l: ResultLoad, n: number): string | undefined => {
+  const all = loadsOf(l);
+  return all[Math.min(n, all.length - 1)];
+};
+
 /**
  * The raw lines indented under a header, dedented, with nothing normalized.
  *
@@ -224,12 +455,14 @@ export function formatResult(r: Result): string {
   line('division', r.division);
   line('slot', r.slot);
   line('score', r.score);
+  if (r.paused) line('paused', clockText(r.paused));
   if (r.splits.length) out.push(`splits: ${r.splits.join(', ')}`);
   for (const n of r.notes) out.push(`notes: ${n}`);
   if (r.loads.length) {
     out.push('', 'loads:');
     for (const l of r.loads) out.push(`  - ${l.movement} @ ${l.value}`);
   }
+  if (r.times.length) out.push('', ...writeTimes(r));
   if (r.snapshot !== undefined) {
     out.push('', 'snapshot:');
     for (const l of r.snapshot.split('\n')) out.push(l.trim() ? `  ${l}` : '');
@@ -274,24 +507,46 @@ export function instantiate(w: Workout, r: Result, opts: ResolveOptions = {}): I
 
   const look = movementLookup(opts.registry);
   const used = new Set<ResultLoad>();
+  const seen = new Map<ResultLoad, number>();
+  const unread = new Set<string>();
+  // How many lines of the workout each entry speaks for. Several weights over as
+  // many lines are one each, in order; over fewer lines, a line that comes round
+  // more than once has room for one weight, and it is the heaviest, which is what
+  // `measure: load` asks of a session.
+  const lines = new Map<ResultLoad, number>();
+  for (const n of workout.body) {
+    mapStep(n, (step) => {
+      for (const entry of r.loads) {
+        if (sameMovement(entry.movement, step.movement, look)) lines.set(entry, (lines.get(entry) ?? 0) + 1);
+      }
+      return step;
+    });
+  }
   const body = workout.body.map((n) => mapStep(n, (step) => {
     let out = step;
     for (const entry of r.loads) {
       if (!sameMovement(entry.movement, step.movement, look)) continue;
+      const read = loadsOf(entry).map((value) => ({ value, targets: readLoad(value) }));
+      for (const { value } of read.filter((v) => !v.targets)) unread.add(`${entry.line}:${value}`);
+      const nth = used.has(entry) ? seen.get(entry)! + 1 : 0;
       used.add(entry);
-      const targets = readLoad(entry.value);
-      if (!targets) {
-        diagnostics.push({
-          severity: 'note', code: 'result-load-unread', line: entry.line,
-          message: `\`${entry.movement} @ ${entry.value}\` is not a load or a height — `
-            + 'the step is unchanged',
-        });
-        continue;
-      }
-      out = withTargets(out, targets);
+      seen.set(entry, nth);
+      const targets = read.length > 1 && read.length === lines.get(entry)
+        ? read[nth].targets : heaviestOf(read.flatMap((v) => (v.targets ? [v.targets] : [])));
+      if (targets) out = withTargets(out, targets);
     }
     return out;
   }));
+  for (const entry of r.loads) {
+    for (const value of loadsOf(entry)) {
+      if (!unread.has(`${entry.line}:${value}`) || isBand(value)) continue;
+      diagnostics.push({
+        severity: 'note', code: 'result-load-unread', line: entry.line,
+        message: `\`${entry.movement} @ ${value}\` is not a load or a height — `
+          + 'the step is unchanged',
+      });
+    }
+  }
 
   for (const entry of r.loads) {
     if (used.has(entry)) continue;
@@ -315,9 +570,19 @@ export function instantiate(w: Workout, r: Result, opts: ResolveOptions = {}): I
  * those want structure or free text is still open (roadmap §3.2, open question).
  * Reading one here would settle it by accident.
  */
-function readLoad(value: string): Target[] | null {
+export function readLoad(value: string): Target[] | null {
   const parts = value.split(/\s+to\s+/i).map((t) => parseTarget(t.trim()));
   return parts.length && parts.every((t) => t.kind === 'load' || t.kind === 'height') ? parts : null;
+}
+
+/** `green band`: a size in the only words a band has. Recorded, and no weight. */
+const isBand = (value: string) => /\bbands?$/i.test(value);
+
+/** The heaviest of several, or the first where none of them weighs anything. */
+function heaviestOf(all: Target[][]): Target[] | undefined {
+  const kg = (targets: Target[]) => Math.max(-1, ...targets.map((t) =>
+    (t.kind === 'load' ? loadKilograms(t.load) ?? -1 : -1)));
+  return all.reduce<Target[] | undefined>((best, t) => (!best || kg(t) > kg(best) ? t : best), undefined);
 }
 
 function mapStep(n: Node, f: (s: Step) => Step): Node {
@@ -374,6 +639,7 @@ export function checkResult(r: Result, opts: ResolveOptions = {}): ResultCheck {
   const { workout: instance, diagnostics: applied } = instantiate(workout, r, opts);
   diagnostics.push(...applied);
   diagnostics.push(...checkScore(r, workout));
+  diagnostics.push(...checkTimes(r, workout));
 
   return { diagnostics, workout, instance };
 }
@@ -443,6 +709,133 @@ function checkScore(r: Result, w: Workout): Diagnostic[] {
   if (!known.length || known.some((reads) => reads(r.score!))) return [];
   return [{ severity: 'warning', code: 'result-score-shape',
     message: `the workout is scored by \`${primary}\` and \`${r.score}\` does not read as one` }];
+}
+
+/**
+ * The two places a record could say a time twice, checked against each other.
+ *
+ * The board writes `times:` and leaves the sums out, so nothing it writes can
+ * disagree with itself. A person correcting one number can.
+ */
+function checkTimes(r: Result, w: Workout): Diagnostic[] {
+  const total = totalOf(r);
+  if (total === undefined) return [];
+  const out: Diagnostic[] = [];
+  const score = /^time$/.test(declaredScore(w) ?? '') && r.score ? clockSeconds(r.score) : undefined;
+  if (score !== undefined && score !== total) {
+    out.push({ severity: 'note', code: 'result-score-times',
+      message: `the score is ${r.score} and the times add up to ${clockText(total)}` });
+  }
+  if (r.splits.length) {
+    out.push({ severity: 'note', code: 'result-splits-times',
+      message: '`splits:` and `times:` both say how long the rounds took — `times:` is the one that is read' });
+  }
+  return out;
+}
+
+// --- as data ----------------------------------------------------------------
+
+/**
+ * The record as plain data, for a spreadsheet or another program.
+ *
+ * Made from the record every time and never read back, so there is one account of
+ * a session and this is a print of it. What is worked out here (each round's time,
+ * the total, which weight went with which round) is worked out from that account.
+ *
+ * `seconds` is null where a movement or a round was not timed by itself. The time
+ * that is known is then in `together`, with everything that shares it, so a
+ * program adding up `seconds` never adds a number nobody measured.
+ */
+export function resultData(r: Result, opts: ResolveOptions = {}) {
+  const look = movementLookup(opts.registry);
+  const named = memo((name: string) => look(name)?.title ?? name);
+  const readWork = memo((text: string) => {
+    const step = parse(`- ${text}`).workout.body[0];
+    return step?.node === 'step' ? step : undefined;
+  });
+  const rounds = roundsOf(r);
+  // `index` is the round's place in `rounds`, which tells apart two that read alike.
+  const index = new Map(rounds.map((x, i) => [x.is, i]));
+  const place = (list: ResultRound[]) =>
+    list.map((x) => ({ name: x.word, round: x.round, of: x.of ?? null, index: index.get(x)! }));
+  const measure = (value: string) => ({ text: value, ...sizesIn(value) });
+  const times = new Map<ResultLoad, number>();
+  let startsAt = 0;
+  let group = 0;
+
+  const movements = r.times.flatMap((t) => {
+    const shared = t.work.length > 1 ? { group: ++group, startsAt, seconds: t.seconds } : null;
+    const from = startsAt;
+    startsAt += t.seconds;
+    return t.work.map((w) => {
+      const rest = w.text === 'rest';
+      const step = rest ? undefined : readWork(w.text);
+      const names = step ? (step.options?.map((o) => o.movement) ?? [step.movement]).map(named) : [];
+      const load = names.length === 1
+        ? r.loads.find((l) => sameMovement(l.movement, names[0], look)) : undefined;
+      const nth = load ? times.get(load) ?? 0 : 0;
+      if (load) times.set(load, nth + 1);
+      const used = load && loadAt(load, nth);
+      return {
+        kind: rest ? 'rest' : 'movement',
+        text: w.text,
+        movement: rest ? null : names.join(' or ') || w.text,
+        quantity: step?.quantity ?? null,
+        rounds: place(w.rounds),
+        startsAt: shared ? null : from,
+        seconds: shared || t.skipped ? null : t.seconds,
+        together: shared,
+        finished: !t.unfinished,
+        skipped: !!t.skipped,
+        used: used ? measure(used) : null,
+      };
+    });
+  });
+
+  return {
+    format: 'wdl-result/1',
+    workout: r.workout ?? null,
+    title: r.snapshot === undefined ? null : parse(r.snapshot).workout.title ?? null,
+    date: r.date?.replace(' ', 'T') ?? null,
+    athlete: r.athlete ?? null,
+    division: r.division ?? null,
+    slot: r.slot ?? null,
+    score: r.score ?? null,
+    totalSeconds: totalOf(r) ?? null,
+    pausedSeconds: r.paused ?? 0,
+    rounds: rounds.map((x) => ({
+      name: x.is.word, round: x.is.round, of: x.is.of ?? null, within: place(x.within),
+      seconds: x.seconds ?? null, finished: !x.unfinished,
+    })),
+    movements,
+    used: r.loads.map((l) => ({ movement: named(l.movement), each: loadsOf(l).map(measure) })),
+    splits: r.splits,
+    notes: r.notes,
+    snapshot: r.snapshot ?? null,
+  };
+}
+
+/** A recorded weight or size, in numbers where it has them. */
+function sizesIn(value: string) {
+  const out: { weight?: number; unit?: string; count?: number; kilograms?: number; height?: number; heightUnit?: string } = {};
+  for (const t of readLoad(value) ?? []) {
+    if (t.kind === 'height') { out.height = t.value; out.heightUnit = t.unit; }
+    if (t.kind !== 'load' || t.load.kind !== 'absolute') continue;
+    out.weight = t.load.value;
+    if (t.load.unit) out.unit = t.load.unit;
+    out.count = t.load.implements ?? 1;
+    const kg = loadKilograms(t.load);
+    if (kg !== undefined) out.kilograms = kg;
+  }
+  return out;
+}
+
+function memo<T>(f: (key: string) => T): (key: string) => T {
+  const held = new Map<string, T>();
+  return (key) => {
+    if (!held.has(key)) held.set(key, f(key));
+    return held.get(key)!;
+  };
 }
 
 // --- a series of executions -------------------------------------------------

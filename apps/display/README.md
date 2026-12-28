@@ -33,9 +33,10 @@ it. An AMRAP's round has a number and no total. A slot that means nothing is lef
 out: a buy-in has no round, so it shows the time on the step instead. Every
 number keeps room for its widest reading, so nothing moves as it ticks.
 
-**Time in a round is workout time spent with the cursor in it.** That is the
-section clock's rule, so a pause stops it, and a tap too many, taken back, costs
-the seconds it took and never restarts the round.
+**Time in a round runs from the mark the round began on.** Every move of the cursor
+leaves a mark at a second of the workout's own clock, so a pause stops it. Back takes
+the last mark away, as if the tap had not happened, and Back followed at once by
+Next puts it where it was.
 
 **A line dims only when nothing still to come points at it.** In `21-15-9` the
 pull-up is behind you three times and finished only the last. Dimming it after
@@ -63,25 +64,32 @@ no clock ends when the athlete says so, which is what `End section` is for.
 Stepping back into a section does not restart its clock; that is how a mis-tap
 is undone, not a way to buy another twenty minutes.
 
-**When it is over, the board writes down what happened.** It held the clock and
-it held the cursor, so it is the only thing in this project that can — and what
-it writes is the result format's own text, editable before you keep it, because
-a claim about your session should be readable by you first. Download it as a
-`.wdlr`, or copy it.
+**When it is over, the board writes down what happened.** It held the clock and it
+held the cursor, so it is the only thing in this project that can. The Result panel
+shows the time of every movement in every round, each round and the whole, takes the
+weights, a score and notes, and saves it as JSON or as a `.wdlr`. There is one record
+behind all of it (`record-panel.js`): the table, the form, the text and both files are
+drawn from the same `Result`, and editing the text edits the record.
 
-It records **only what it observed**: the time, the splits, and — where the
-workout is scored by rounds — how many closed. What no clock can see — the weight you used, the reps in
-the last partial round — is left as a line to type, with the loads the file
-states offered as commented-out hints. Filling one in with a plausible number
-would be the board making something up about your training.
+It records **only what it observed**. What no clock can see, the reps in the last
+partial round, is left to be typed.
 
-**A split is a line you have already been on.** `Cue.rounds` looks like the
-answer and was not: `run` filled it only for a block that *repeats*, and `21-15-9`
-does not repeat — the timeline expands a rep scheme into three explicit tiers, so
-every cue in Fran carried an empty round list. (Since 2026-12-27 a tier is a round
-there too, for the stats. Splits keep the rule below, which needs no field.) Returning to a line you passed
-since the last split is what going round again *is*, and one rule covers a
-ladder, a `5 sets:` and a pass of an AMRAP alike.
+**Movement times need Next at the end of each movement.** Three presses at once after
+three movements say when the three were over and not how long each took, so they are
+recorded as one time, *together*. The rules are in `session.js` and
+[results-0.1.md](../../spec/results-0.1.md), "Times".
+
+**Weights are offered and not assumed.** Every movement with something to pick up, a box
+or a band has a row, before the start behind **Weights** and afterwards in the result.
+What the file asks for stands in the empty field, and *Used the weights as written*
+takes it. One weight, or one for each round. `packages/core/src/weights.ts` decides who
+gets a row: equipment in either registry, a load the registry counts, the movement's own
+name, or a weight in the file. A movement with none of those can be given one.
+
+**A session outlives the page.** The board keeps itself on the device as it goes
+(`keep.js`). A reload within two hours stands where it stood, with the clock held at the
+last second it was seen, and the time away counts as a pause. Reset puts the session
+away and offers it back.
 
 ## Where the work actually happens
 

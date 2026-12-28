@@ -362,6 +362,12 @@ natural key; `workouts.wdlId` is already non-unique. `equipment` / `patterns`
 deferred. D1–D6 implement it.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-029-soft-delete-is-a-nullable-deleted-timestamp-hidden-by-server-rules-hard-delete-is-retired)
 
+## DEC-050 — One record of a session: the times are in the `.wdlr`, and JSON is printed from it
+Status: active. Chris asked for every timing, the weights and a JSON file, 2026-12-27; the shape is ours.
+`times:` holds how long each movement took each time it came round, totals are sums and
+never stored, and a time nobody observed is recorded over the movements that share it.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-050-one-record-of-a-session-the-times-are-in-the-wdlr-and-json-is-printed-from-it)
+
 ## DEC-040 — A set count goes in front of any amount, and a unit is one word however it is attached
 Status: active. Settled 2026-12-26.
 `3x8-12`, `3x30s`, `4 x 500m`, `3 sets of 10` and `3xmax` are one rule: a set

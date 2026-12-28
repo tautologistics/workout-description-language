@@ -31,7 +31,7 @@ import { formatTarget, formatRx, formatPerRound, applyPerRound } from './units.t
  * distance or time is one continuous effort, so `400m Run` and `2min Plank`
  * stay as they are.
  */
-function readAs(movement: string, q: Unit): string {
+export function readAs(movement: string, q: Unit): string {
   const count = q.kind === 'reps' || q.kind === 'floor' ? q.value
     : q.kind === 'range' ? q.max ?? q.min
     : undefined;
@@ -165,7 +165,7 @@ export interface Timeline {
 
 const secondsOf = (u?: Unit) => (u && u.kind === 'duration' ? u.seconds : undefined);
 
-function quantityLabel(u: Unit): string {
+export function quantityLabel(u: Unit): string {
   switch (u.kind) {
     case 'reps': return `${u.value}`;
     case 'distance': return `${u.value}${u.unit}`;

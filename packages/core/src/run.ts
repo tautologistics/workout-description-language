@@ -24,8 +24,11 @@
  * same script drive a screen, a watch, and a test.
  */
 
-import type { Unit } from './ast.ts';
-import type { Timeline, TimelineItem, Pacing, GroupType } from './timeline.ts';
+import type { Unit, Target } from './ast.ts';
+import {
+  quantityLabel, readAs, type Timeline, type TimelineItem, type TimelineStep, type Pacing, type GroupType,
+} from './timeline.ts';
+import { applyPerRound } from './units.ts';
 
 /** Where a cue sits in the nesting, outermost first. */
 export interface RoundContext {
@@ -51,6 +54,18 @@ export interface Cue {
   seconds?: number;
   movement?: string;
   quantity?: Unit;
+  /**
+   * The amount and the movement, and nothing prescribed about them: `21 Thrusters`
+   * where the label is `21 Thrusters @ 95lb`, or `rest`. What a record of a session
+   * writes beside a time, since the weight a file asks for is not one anybody lifted.
+   */
+  work?: string;
+  /** The same for the nth round, where the count changes each round and nobody knows how many there are. */
+  workAt?: (round: number) => string;
+  /** What the step prescribes, for a reader that wants the weight and not the text. */
+  targets?: Target[];
+  /** Every movement the athlete may pick between, where the step offers a choice. */
+  choices?: string[];
   rounds: RoundContext[];
 }
 
@@ -126,6 +141,23 @@ function minuteEntries(items: TimelineItem[]) {
   };
 }
 
+/** A step as the thing that was done, in the round it was done in. */
+function workOf(s: TimelineStep, round = 1): string {
+  const now = s.perRound && round > 1 ? applyPerRound(s.perRound, round - 1, s.quantity, s.targets)?.quantity : undefined;
+  const quantity = now && !('value' in now && (now.value ?? 1) < 1) ? now : s.quantity;
+  const said = (movement: string, q: Unit) => {
+    const [amount, name] = [quantityLabel(q), readAs(movement, q)];
+    return (q.kind === 'threshold' ? [name, amount] : [amount, name]).filter(Boolean).join(' ');
+  };
+  const alike = JSON.stringify(s.options?.[0]?.quantity);
+  return [said(s.movement, quantity),
+    ...(s.options ?? []).slice(1).map((o) => (JSON.stringify(o.quantity) === alike
+      ? `or ${readAs(o.movement, quantity)}` : `or ${said(o.movement, o.quantity)}`)),
+    s.laterality === 'per-side' ? `each ${s.limb ?? 'side'}` : '',
+    s.side ? `${s.side} ${s.limb ?? 'arm'}` : '',
+  ].filter(Boolean).join(' ');
+}
+
 /** Groups that run their contents more than once. */
 const REPEATS: GroupType[] = ['repeat', 'amrap', 'clock', 'attempts', 'build'];
 
@@ -156,7 +188,9 @@ export function run(t: Timeline, opts: RunOptions = {}): Run {
       cues.push({
         index: cues.length, kind: 'step', label: item.label, line: item.line,
         pacing: item.pacing, seconds: item.seconds,
-        movement: item.movement, quantity: item.quantity, rounds,
+        movement: item.movement, quantity: item.quantity, work: workOf(item), targets: item.targets,
+        ...(item.perRound ? { workAt: (n: number) => workOf(item, n) } : {}),
+        choices: item.options?.map((o) => o.movement), rounds,
       });
       return;
     }
@@ -168,7 +202,7 @@ export function run(t: Timeline, opts: RunOptions = {}): Run {
       if (!item.afterLast && last?.of !== undefined && last.round === last.of) return;
       cues.push({
         index: cues.length, kind: 'rest', label: item.label, line: item.line,
-        pacing: item.pacing, seconds: item.seconds, rounds,
+        pacing: item.pacing, seconds: item.seconds, work: 'rest', rounds,
       });
       return;
     }

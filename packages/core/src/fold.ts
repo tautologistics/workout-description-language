@@ -147,6 +147,8 @@ export interface MovementEntry {
   /** Advisory validation hints. None is required to parse a file. */
   implements?: number;
   load?: 'total' | 'per-implement';
+  /** What it takes, in the words of the source it came from. Most records leave some of it out. */
+  equipment?: string[];
   /** Equipment-derived readouts. Reps and duration need no declaration. */
   measures?: ('distance' | 'calories')[];
   /** Counting modes this movement admits (registry §6). */

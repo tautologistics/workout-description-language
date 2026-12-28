@@ -21,8 +21,14 @@ export {
 } from './variants.ts';
 export {
   parseResult, formatResult, instantiate, checkResult, resultSeries, declaredScore,
-  type Result, type ResultLoad, type Instantiated, type ResultCheck,
+  resultData, roundsOf, totalOf, roundText, clockText, loadsOf, loadAt, readLoad,
+  type Result, type ResultLoad, type ResultTime, type ResultWork, type ResultRound, type RoundTotal,
+  type Instantiated, type ResultCheck,
 } from './result.ts';
+export {
+  movementRecords, weightRows, sizesOf, asWritten, fields, compose, join, recorded, withLoad, movementKey,
+  type WeightRow, type WeightFields, type Sizes, type Look,
+} from './weights.ts';
 export { importZwo, zwoDurationSeconds } from './adapters/zwo.ts';
 export { volume, tonnage, repsOf, atOrAbove, stepVolume, type Volume, type MovementVolume, type StepFilter, type Tonnage, type AmrapProgress } from './volume.ts';
 export {

@@ -2461,6 +2461,34 @@ block. Chris did not accept losing the labels.
 - Tests: `truth.test.ts` (sums by hand), `result.test.ts`, `validate.test.ts`;
   golden `vocabulary.json` gained the two `unscored` forms (additions only).
 
+### DEC-050 One record of a session: the times are in the `.wdlr`, and JSON is printed from it
+*Status: active. Chris, 2026-12-27: "capture all of the metrics or all the stats, like time taken for every movement as it cycles through each round, time for every round, and total time", saved "to like a JSON file or something, or to their account", with "the weight or the scale of the equipment used, along with [...] the date and time".*
+
+- **The `.wdlr` is the record, and it gained what it lacked** (`times:`, `paused:`, a weight for
+  each round). The JSON is `resultData()` over it, written each time and never read back.
+  *Rejected: a JSON format of its own beside the `.wdlr`.* Two accounts of one session disagree
+  the first time either is corrected, and correcting it is what the panel is for.
+- **Times are gaps between marks, and sums are not stored.** Every move of the cursor is a mark
+  on the workout's clock. A round's time and the total are worked out wherever they are shown,
+  and on a heading they are comments. Each mark is rounded once, so whole seconds add up.
+- **Back removes a mark** instead of adding one. The alternative, summing every visit to a
+  cue, turned a mis-tap into a movement of one second and a round that had closed twice.
+- **A time nobody observed is not written.** Movements pressed through at once share one time
+  (`together`), and where that runs over the end of a round, neither round has a time. In the
+  JSON their `seconds` is `null`. *Rejected: splitting the time by reps*, which is a guess that
+  looks measured. *Also rejected: writing the 0:01s*, which is what the first draft would have
+  done. The test for "too short" is two seconds, or a pace nobody could hold.
+- **The prescribed weight is offered, not filled in.** It stands in the empty field, and one
+  press takes it. An absent field is not a claim (`results-0.1.md`), so a session where nobody
+  touched the weights says nothing about them.
+- **A list of weights goes by time round**, `Back Squat @ 60kg, 80kg`, not by line or by round
+  number. It reads as people write it, needs no `times:` beside it, and the last value holds,
+  so a workout with twenty rounds and one drop is two or three values.
+- **The board stopped writing `splits:`.** `times:` says it. The field stays for records kept by
+  hand, and `wdl result` notes a record that has both.
+- **Not covered:** reps done in a movement that was cut off are still typed into the score, and a
+  block done in any order is timed in the order it is written.
+
 ### DEC-037 A per-round change with a unit: the unit picks the field that changes
 *Status: active. Settled 2026-12-01, closing G2 (`f06bde1`).*
 
