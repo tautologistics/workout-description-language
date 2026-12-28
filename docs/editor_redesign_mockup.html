@@ -418,7 +418,8 @@ const typeLine = (e) => { if (e.target.id !== 'line') return; change(() => { fin
 $('list').addEventListener('input', typeLine); $('dock').addEventListener('input', typeLine);
 $('title').addEventListener('input', () => change(() => { doc.title = $('title').value; }, { type: true }));
 $('text').addEventListener('input', () => { const v = $('text').value; change(() => { const o = flat().map((n) => n.id); doc = read(v); flat().forEach((n, i) => { if (o[i]) n.id = o[i]; }); }, { type: true }); if ($('text').value !== v) { const at = $('text').selectionStart; $('text').value = v; $('text').setSelectionRange(at, at); } });
-$('text').addEventListener('blur', () => render());
+// Leaving the box only tidies its own text: a redraw here would swallow the tap that left it.
+$('text').addEventListener('blur', () => { const w = write(doc); if ($('text').value !== w.text) $('text').value = w.text; });
 $('ptabs').addEventListener('click', (e) => { const v = e.target.dataset.view; if (v) { view = v; render(); } });
 $('stabs').addEventListener('click', (e) => { const v = e.target.dataset.side; if (v) { side = v; render(); } });
 $('status').addEventListener('click', () => { if (isWide()) side = 'check'; else view = 'check'; render(); });
@@ -470,8 +471,8 @@ function openSheet(s) {
   sheet = { ...s, count: 0 }; $('veil').hidden = $('sheet').hidden = false; $('find').value = '';
   const p = s.swap && parts(find(s.swap).n.t); const b = s.into && find(s.into).n;
   $('sheettitle').textContent = p ? `Swap ${p.name}` : b ? `Add to ${b.t}` : 'Add to the workout';
-  $('sheetdone').textContent = p ? 'Cancel' : 'Done';
-  $('findhint').textContent = p ? 'The count and the weight stay.' : 'Type the count and weight too, if you like. Enter takes the first one.';
+  $('find').placeholder = p ? 'goblet squat' : '20 wall ball 14lb'; $('sheetdone').textContent = p ? 'Cancel' : 'Done';
+  $('findhint').textContent = p ? 'What you pick takes its place. The count and the weight stay as they are.' : 'Type the count and weight too, if you like. Enter takes the first one.';
   $('kinds').hidden = !!p;
   $('kinds').innerHTML = [['rest 1min', 'Rest'], ['// ', 'Note'], ['5 rounds:', 'Rounds'], ['AMRAP 12min:', 'AMRAP'], ['EMOM 10min:', 'EMOM'], ['for time:', 'For time']].map(([t, l]) => `<button type="button" class="chip" data-new="${t}">${l}</button>`).join('');
   results(); $('find').focus();
@@ -484,12 +485,14 @@ function asked(v) {
 function results() {
   const v = $('find').value; const a = asked(v); const k = fold(a.w).replace(/s$/, '');
   const used = [...new Set(flat().filter((n) => !n.kids && !plain(n.t)).map((n) => parts(n.t).name))];
+  const old = sheet.swap && parts(find(sheet.swap).n.t).name;
   let names = k ? MOVES.filter((m) => fold(m).includes(k) || m.split(/[ -]/).map((x) => x[0]).join('').toLowerCase() === k) : [...used, ...MOVES.filter((m) => !used.includes(m))];
+  names = names.filter((m) => m !== old);
   if (k) names.sort((x, y) => fold(y).startsWith(k) - fold(x).startsWith(k) || x.length - y.length);
   const made = (m) => (sheet.swap ? (() => { const p = parts(find(sheet.swap).n.t); return `${a.q ? `${a.q} ` : p.q}${m}${a.load ? ` @ ${a.load}` : p.rest}`; })() : `${a.q || DEF[m] || 10} ${m}${a.load ? ` @ ${a.load}` : ''}`);
-  const list = names.map((m) => [made(m), !k && used.includes(m) ? 'in this workout' : '']);
-  if (k && !names.some((m) => fold(m) === k)) list.push([made(a.w), 'as you wrote it']);
-  $('found').innerHTML = list.map(([t, s], i) => `<button type="button" class="${i || !k ? '' : 'first'}" data-take="${esc(t)}">${esc(t)}${s ? ` <span>${s}</span>` : ''}</button>`).join('');
+  const list = names.map((m) => [made(m), !k && used.includes(m) ? 'in this workout' : '', m]);
+  if (k && !names.some((m) => fold(m) === k)) list.push([made(a.w), 'as you wrote it', a.w]);
+  $('found').innerHTML = list.map(([t, s, m], i) => `<button type="button" class="${i || !k ? '' : 'first'}" data-take="${esc(t)}">${esc(sheet.swap && !a.q && !a.load ? m : t)}${s ? ` <span>${s}</span>` : ''}</button>`).join('');
 }
 function take(t) {
   if (sheet.swap) { const id = sheet.swap; change(() => { find(id).n.t = t; }); closeSheet(); return; }
