@@ -15,7 +15,8 @@
  * **Back takes the last mark away.** It is how a tap too many is undone, so the
  * record reads as if the tap had not happened, rather than showing a movement
  * visited twice. Pressing Back is a slip too, sometimes: forward again straight
- * away puts the mark back where it was.
+ * away puts the mark back where it was, unless that mark was the slip, ending a
+ * movement sooner than anyone could have done it.
  *
  * **Not every gap is a time.** Someone who does three movements and then presses
  * Next three times leaves gaps of 2:50, 0:01 and 0:01. None of those is how long
@@ -25,8 +26,8 @@
 
 import { onPass } from './stats.js';
 
-/** Shorter than this and a move is the marker being caught up, whatever it was on. */
-const SETTLE = 2;
+/** Shorter than this and a move is the marker being caught up: work can be one quick rep, a rest cannot. */
+const SETTLE = { work: 1, rest: 2 };
 
 /** Back and then forward again inside this many seconds, and Back was the slip. */
 const REDO = 3;
@@ -38,11 +39,18 @@ function least(cue) {
     : q.kind === 'reps' || q.kind === 'calories' ? q.value / 3
     : q.kind === 'distance' ? (q.value * ({ km: 1000, mi: 1609, ft: 0.3, yd: 0.9 }[q.unit] ?? 1)) / 20
     : 0;
-  return Math.max(SETTLE, work);
+  return Math.max(cue.kind === 'rest' || q?.kind === 'duration' ? SETTLE.rest : SETTLE.work, work);
 }
 
-export function trail(from = []) {
-  let marks = [...from];
+/** Whether a movement could have been done in this many seconds. */
+export const couldBe = (cue, seconds) => seconds >= least(cue);
+
+/** Whether forward again so soon after Back means that Back was the slip. */
+export const soon = (seconds) => seconds < REDO;
+
+/** `cueOf(i)` is a cue by its place, for how long its work takes at the least. */
+export function trail(cueOf) {
+  let marks = [];
   // Moves taken back, newest last, in case taking them back was the slip.
   let undone = [];
   let touched = 0;
@@ -54,7 +62,8 @@ export function trail(from = []) {
     /** Never earlier than the mark before it: a deadline is put where it fell, not where it was noticed. */
     add(cue, lap, at, by) {
       const back = undone.pop();
-      if (back && back.cue === cue && back.lap === lap && at - touched < REDO) {
+      if (back && back.cue === cue && back.lap === lap && soon(at - touched)
+        && (back.by !== 'press' || couldBe(cueOf(last().cue), back.at - last().at))) {
         marks.push(back);
         touched = at;
         return;
@@ -70,6 +79,20 @@ export function trail(from = []) {
       return last();
     },
   };
+}
+
+/**
+ * The stay in a section that repeats, the last one: when it began, when it was
+ * left if it has been, and on which pass. Read off the marks, so its clock and its
+ * count follow a Back the way every other time does.
+ */
+export function stay(section, marks) {
+  const inside = (mark) => mark.cue >= section.from && mark.cue < (section.to ?? Infinity);
+  const last = marks.findLastIndex(inside);
+  if (last < 0) return undefined;
+  let first = last;
+  while (first > 0 && inside(marks[first - 1])) first--;
+  return { from: marks[first].at, to: marks[last + 1]?.at, lap: marks[last].lap };
 }
 
 /**
@@ -181,5 +204,5 @@ function waited(marks, i, gap, levels) {
   if (!level || level.round === 1 || (i > 0 && at(i - 1).some((l) => l.key === level.key))) return undefined;
   const first = marks.findIndex((_, k) => at(k).some((l) => l.block === level.block));
   const due = marks[first].at + (level.round - 1) * level.every;
-  return gap.from + SETTLE <= due && due < gap.to ? due : undefined;
+  return gap.from + SETTLE.rest <= due && due < gap.to ? due : undefined;
 }
