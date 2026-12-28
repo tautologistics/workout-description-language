@@ -2817,3 +2817,33 @@ is queued as C1 (tasks/current.md).
   and rolling back would delete them.
 - **Tried on a throwaway PocketBase 0.40.1** with this repo's migrations: the load fails
   cleanly without the migration, adds the folder with it, and changes nothing the second time.
+
+### DEC-048 An admin may save over an organization's workout, and the builder asks which every time
+*Status: built 2026-12-27, live once Chris runs `make deploy:db`. Chris: "for admins, it should be an option when loading an organization workout into the builder, or at least on saving, whether the save rewrites the prefix or keeps the organization like namespace."*
+
+- **Two buttons, no setting.** The Workouts menu shows `Save to <organization>` and `Save
+  to my workouts`, with a line on what each does. A mode picked at load and forgotten by
+  Save is how a public workout gets overwritten by accident. After a copy the buffer
+  belongs to the copy, so the plain `Save` that follows can't reach the organization's.
+- **The button decides the prefix, not the text.** As DEC-021 has it for your own: whatever
+  prefix the `@id` line carries is rewritten to the owner's. So pasting a text that
+  says `crossfit:fran` into a new buffer still saves your own copy.
+- **Title and slug behave as on your own workout.** A new title leaves the ID alone. An
+  edited `@id` slug changes the ID (with `-2` if the organization already has it), and the
+  builder says so, because `?w=<old id>` links stop working.
+- **The rule is the boundary** (`1798420000_admin_edits_org_workouts.js`): `users.admin`, on a
+  row whose owner has `users.org`. Neither flag can be set from a client. It admits
+  `title`, `source` and `wdlId`, and no change to `owner`, `visibility` or `deleted`: an admin
+  can't read a private or removed row, so either would take the workout away from the
+  person editing it as well. Hiding or removing one stays in the PocketBase admin UI.
+- **The hook binds an updated ID to the row's owner's handle**, which used to be the same thing as
+  the writer's. An admin can't move a workout under another prefix.
+- **Not widened:** other people's workouts, public or not; creating or deleting for an
+  organization; organizations' movement sets.
+- **The loader still wins.** See [known-debts.md](known-debts.md), "A load overwrites what an
+  admin edited in the builder".
+- **Order:** the rule and the hook only add a case, so they can go live before the apps. The other
+  way round, `Save to <organization>` is refused until the rule is there, with nothing lost.
+- **Tried on a real PocketBase 0.40.1** with this repo's migrations and hooks: 68 direct API
+  calls as an admin, a regular user, a guest and a bad token, and the builder's own code
+  against it under jsdom. Details in `pb_migrations/README.md`. Not seen in a real browser.

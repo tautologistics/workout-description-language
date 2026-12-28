@@ -34,12 +34,23 @@ function keyIsBound(collectionName, record) {
   return true;
 }
 
-/** null when `key` may be written by an account with `handle`, otherwise why not. */
+/** null when `key` may be written under `handle`, otherwise why not. */
 function keyError(field, key, handle) {
   if (key === "") return null;
   if (handle === "") return `Set a handle before saving a ${field}.`;
-  if (key.indexOf(handle + ":") !== 0) return `${field} must start with your handle, "${handle}:".`;
+  if (key.indexOf(handle + ":") !== 0) return `${field} must start with "${handle}:", its owner's handle.`;
   return null;
 }
 
-module.exports = { handleError, keyError, keyIsBound, KEY_FIELD };
+/**
+ * The handle an update's key must start with: the row's owner's. That is the
+ * writer, except when an admin saves an organization's workout (DEC-048). `goals`
+ * has no `owner` field, so its keys stay bound to the writer.
+ */
+function boundHandle(app, auth, record) {
+  const owner = record.original().getString("owner");
+  if (owner === "" || (auth && auth.id === owner)) return auth ? auth.getString("handle") : "";
+  return app.findRecordById("users", owner).getString("handle");
+}
+
+module.exports = { handleError, keyError, keyIsBound, boundHandle, KEY_FIELD };

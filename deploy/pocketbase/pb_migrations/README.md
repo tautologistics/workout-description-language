@@ -333,13 +333,22 @@ Binary and data discarded.
   library is rejected (`owner` finds no record), with it the workouts load and list signed
   out, the other rows are unchanged, and `down 1` refuses while the account owns workouts.
 
+- `1798420000_admin_edits_org_workouts.js` — an admin may update an organization's workout:
+  title, text and ID, not `owner`, `visibility` or `deleted` (DEC-048). Goes with
+  `boundHandle` in `../pb_hooks/lib/guards.js`, which keeps the ID under the row's
+  owner's handle. Checked on a throwaway v0.40.1 instance with the hooks, 68 direct API calls:
+  an admin saves an organization's row and can't re-prefix, reassign, hide, remove or restore it,
+  by plain field, `owner+` / `owner-` modifier, array or form; an admin gets nothing on other people's
+  rows; a user, a guest and a bad token get nothing new; own rows, movement sets and goals behave as before.
+  With the previous rule and hook the same calls leave organizations' rows untouched. `down 1` / `up` is clean.
+
 - `1798500000_create_sessions.js` — the `sessions` collection: what someone did, saved from
   the board, one `.wdlr` a row (DEC-051). Checked on a throwaway v0.40.1 instance, with this
-  directory alone and with `1798420000_admin_edits_org_workouts.js` and its hooks added: 49
+  directory alone and with `1798420000_admin_edits_org_workouts.js` and its hooks added: 58
   probes each, all as meant. The owner saves, lists, opens, changes and soft-deletes a session.
   Another user, an admin and a guest can't list, open, change or delete it, save one in the
   owner's name, or reach it by a filter on `@collection.sessions` or by expanding the owner.
-  `owner` can't be reassigned. A second row with the same `sessionId` is refused (the error names
+  `owner` can't be reassigned, by plain field, `owner+` / `owner-` or array. A second row with the same `sessionId` is refused (the error names
   both `owner` and `sessionId`), another owner may use the same one, and it is free again after a
   delete. The apps' own client saves one session from four requests at once as one row and lists
   past a page. Deleting an account deletes its sessions, and a copy of `data.db` made the way the
