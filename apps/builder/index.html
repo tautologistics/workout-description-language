@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>WDL — builder</title>
 <link rel="stylesheet" href="builder.css">
 <link rel="stylesheet" href="../shared/body-map.css">
@@ -16,7 +16,7 @@
   (Outline / Text as two tabs) is the document column, and a tabbed margin on the
   right holds the analysis. A sticky summary band spans the top of the margin.
   The movement palette is a summoned modal (`#palette-modal`) — ⌘K, or
-  "+ movement" / Enter on a blank outline row — that inserts at the caret.
+  "+ movement" — that adds after the picked line.
 
   The text is the document. The outline edits it in place rather than
   regenerating it, so comments, blank lines and your own spacing survive being
@@ -25,7 +25,7 @@
 
 <header>
   <span class="mark">WDL</span>
-  <a class="button" href="../browse/" target="_blank" rel="noopener">Browse ↗</a>
+  <a id="browse" class="button" href="../browse/" target="_blank" rel="noopener">Browse ↗</a>
   <span id="doc-title" class="doc-title"></span>
   <div class="file-cluster">
     <button id="new">New</button>
@@ -33,6 +33,11 @@
     <button id="download">Download .wdl</button>
     <a id="board" class="button" target="_blank" rel="noopener">Open on the board ↗</a>
   </div>
+  <!-- On a phone the links, the file buttons and the account are in here. -->
+  <details id="more" class="menu" hidden>
+    <summary aria-label="More">More</summary>
+    <div id="more-panel" class="menu-panel"></div>
+  </details>
   <details id="mine" class="menu" hidden>
     <summary>Workouts</summary>
     <div id="mine-panel" class="menu-panel"></div>
@@ -133,6 +138,23 @@
 
   </div>
 </main>
+
+<!-- Where the picked line's tools go on a phone. On a computer they are moved
+     under the line itself. One of each, whatever is picked. -->
+<div id="dock" class="dock">
+  <div id="line-tools" class="line-tools" role="group" aria-label="This line" hidden>
+    <div class="line-edit">
+      <input id="line-text" aria-label="This line, as text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="done">
+      <div id="line-suggestions" class="suggestions" hidden></div>
+      <button type="button" id="line-close" class="line-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    </div>
+    <p id="line-hint" class="line-hint" hidden></p>
+    <p id="line-error" class="line-error" hidden></p>
+    <div id="line-numbers" class="nums"></div>
+    <div id="line-chips" class="line-chips"></div>
+    <div id="line-acts" class="acts"></div>
+  </div>
+</div>
 
 <dialog id="palette-modal" class="palette-modal" aria-label="Movements">
   <h2>Movements <button type="button" id="palette-close" class="palette-close" title="Close">✕</button></h2>

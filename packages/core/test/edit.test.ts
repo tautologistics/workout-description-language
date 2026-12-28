@@ -19,7 +19,7 @@ import { spans, logicalText, replaceLogical, logicalEnd } from '../src/edit.ts';
 // Most of what follows asks what became of the text. Where the thing went is
 // asked by name, further down.
 const move = (l: string[], line: number, dir: -1 | 1) => edit.move(l, line, dir).lines;
-const moveTo = (l: string[], what: number | string | string[], target: number | null, where?: 'before' | 'after') => edit.moveTo(l, what, target, where).lines;
+const moveTo = (l: string[], what: number | string | string[], target: number | null, where?: 'before' | 'after' | 'end') => edit.moveTo(l, what, target, where).lines;
 const nest = (l: string[], line: number, dir: -1 | 1) => edit.nest(l, line, dir).lines;
 const remove = (l: string[], line: number) => edit.remove(l, line).lines;
 const duplicate = (l: string[], line: number) => edit.duplicate(l, line).lines;
@@ -304,6 +304,19 @@ describe('moveTo: dragging a thing somewhere else', () => {
   it('drops at the end of the workout, above what is said of the whole of it', () => {
     const src = ['5 rounds:', '  - 10 Push-Ups', '  - 400m Run', '', 'score: time'];
     eq(moveTo(src, 2, null), ['5 rounds:', '  - 400m Run', '', '- 10 Push-Ups', '', 'score: time']);
+  });
+
+  it('drops at the end of a block, below a block inside it', () => {
+    const src = ['conditioning:', '  5 rounds:', '    - 10 Push-Ups', '    - 5 Row', '', '- 400m Run'];
+    eq(moveTo(src, 3, 1, 'end'), ['conditioning:', '  5 rounds:', '    - 5 Row', '  - 10 Push-Ups', '', '- 400m Run']);
+    eq(moveTo(src, 6, 2, 'end').slice(3), ['    - 5 Row', '    - 400m Run']);
+    eq(moveTo(['5 rounds:', '  -', '', '- 5 Row'], 4, 1, 'end'), ['5 rounds:', '  - 5 Row'], 'in place of an empty line');
+  });
+
+  it('drops a comment at the end of the workout, and at the end of no block', () => {
+    const src = ['5 rounds:', '  // easy', '  - 10 Push-Ups'];
+    eq(edit.moveTo(src, 2, null), { lines: ['5 rounds:', '  - 10 Push-Ups', '// easy'], line: 3 });
+    eq(moveTo(src, 2, 1, 'end'), src);
   });
 
   it('carries a block and everything under it', () => {

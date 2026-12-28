@@ -431,6 +431,13 @@ A PocketBase hook sends `Cache-Control: no-cache` on the site's files, so a publ
 a browser with new modules beside old ones. Listed here with the publishing it completes.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-054-browsers-check-for-a-new-version-of-every-file-they-hold)
 
+## DEC-058 — One line's tools at a time, and its numbers come from its text
+Status: built 2026-12-28, part 3 of the editor redesign.
+Rows are plain text on one line each. Picking one opens its tools, under it or docked at the foot of
+a phone's screen: the text, − and + on every number in it, what it can take, and where it goes.
+Rows drag by their dots with pointer events, so a finger works.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-058-one-lines-tools-at-a-time-and-its-numbers-come-from-its-text)
+
 ## DEC-057 — On a phone the board shows one thing at a time, and the steps are the button
 Status: built 2026-12-28 on Chris's yes to a mockup.
 The movement you are on fills the screen, with the one after it named under it. A tap anywhere

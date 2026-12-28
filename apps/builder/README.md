@@ -20,11 +20,24 @@ would always lag the grammar, and the grammar is the interesting part —
 a widget, and the day the spec grows another the builder silently cannot express
 it.
 
-So the outline gives you **shape**: order, nesting, duplication, deletion, with
-buttons, because those are genuinely fiddly to do by hand in a text file.
-Everything a line *says* stays a line you type, with the movement registry as
-autocomplete and the parser reporting what it made of it. The GUI covers what
-text is bad at and gets out of the way of what it is good at.
+So the outline gives you **shape**: order, nesting, copies, deletion, because
+those are genuinely fiddly to do by hand in a text file. Everything a line *says*
+stays a line you type, with the movement registry as autocomplete and the parser
+reporting what it made of it. What there is to press beside it is read off the
+line, the registry and the grammar, never off a list of properties.
+
+## Changing a line
+
+Pick a line and its tools open: under it on a computer, at the foot of the screen
+on a phone. They hold the line as text, − and + for every number in it, what else
+the line can take, and Up, Down, Copy and Delete. See DEC-058.
+
+A row drags by its dots, with a finger or a mouse, and a mouse can take it
+anywhere. The mark shows the gap it will land in, and the block it will land in
+is outlined.
+
+With a keyboard: ↑ and ↓ go from line to line, Enter starts and ends typing,
+Alt with ↑ or ↓ moves the line, Delete deletes it, and Escape closes the tools.
 
 ## Undo, and the draft
 
@@ -42,11 +55,8 @@ have to fight is not a palette. Search reaches the whole registry, and matches
 on pattern, equipment and muscle as well as name, so `kettlebell` and `squat`
 and `lats` all find things.
 
-Click adds where you were last working. Dragging says where explicitly, and the
-line lands at the edge you dropped it on: under a block's own line is the top of
-that block, and under the last row is the end of the workout. Rows in the
-outline drag too: the drop indicator sits on the edge the thing will land
-against, so what you are aiming at is the gap rather than the row.
+A click adds after the picked line, or at the end of the block whose **Add** you
+pressed.
 
 **Muscles** filter by what a movement works, and picking more than one is an
 `and`: lats gives 22 of the core set, lats *and* biceps gives 10, and adding

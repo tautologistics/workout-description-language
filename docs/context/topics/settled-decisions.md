@@ -3079,3 +3079,33 @@ is queued as C1 (tasks/current.md).
   indentation taken off: nothing lost, no new parse error, and the thing is where it was put.
 - **Until part 3**, ⇥ and ⇤ stay on the row as "Put in the block above" and "Take out of its block".
   Tab in a row moves to the next field like anywhere else.
+
+### DEC-058 One line's tools at a time, and its numbers come from its text
+*Status: built 2026-12-28, part 3 of [the editor redesign](../../editor_redesign_plan.md).*
+
+- **What went wrong.** Every row had up to eight buttons. On a phone they wrapped onto a second line
+  under each row, which took half the height, and 3½ rows of a workout were in view. Chris, on a
+  Pixel 10: "the controls and everything else blow out the lines and things are like double wrapping".
+- **One set of tools for the picked line.** `#line-tools` is one element that moves: after the row, or
+  into `#dock` at 820 px and under. A picked line stays picked through edits, undo included.
+- **− and + are read off the text** (`packages/core/src/line-numbers.ts`), not off a list of
+  properties, so the "field per property" non-goal in [goals.md](../goals.md) stands: an amount the
+  grammar learns tomorrow has its buttons already. The unit only says how big a step is. A number in a
+  movement's name, a note or a comment has none.
+- **What a line can take** comes from the registry for a step and from the grammar for a header, as
+  the » panel did.
+- **A mouse starts typing at once, a finger doesn't.** Picking a line on a computer puts the caret in
+  its text. On a phone that would open the keyboard over the workout every time.
+- **Pointer events and not HTML drag and drop,** which a finger can't start. `apps/builder/row-drag.js`
+  aims at gaps: before a thing, or at the end of a block or of the workout. Dragging a movement from
+  the movement list into the outline is gone. It had not worked since the list became a dialog, which
+  lets nothing under it take a drop.
+- **Typing doesn't redraw the rows.** Only the row being typed in changes, and all of them a moment
+  after leaving the field, because a redraw under a press loses the press.
+- **Gone:** the button strip, the ▾ and » carets, Enter opening the movement list, ⇥ and ⇤. Tab
+  still indents in the Text tab.
+- **For admins only now:** "Edit movement" and "New movement from this", which everyone saw and only
+  admins could use.
+- **On a phone the header fits:** the file buttons, the link to the browse page and the account are in
+  a More menu, and the page scrolls as one instead of the outline scrolling in half of it.
+

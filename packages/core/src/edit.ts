@@ -467,7 +467,7 @@ const whole = (item: Item) => item.loose || item.table;
 const workEnd = (doc: Doc) => doc.kids.findLastIndex((k) => !whole(k)) + 1;
 
 /** Beside a row: before it, or after it, which for a block's own line is into the block. */
-function beside(doc: Doc, target: number, where: 'before' | 'after'): Spot | null {
+function beside(doc: Doc, target: number, where: 'before' | 'after' | 'end'): Spot | null {
   const { at, above } = index(doc);
   const comment = above.get(target);
   if (comment) {
@@ -479,6 +479,7 @@ function beside(doc: Doc, target: number, where: 'before' | 'after'): Spot | nul
   }
   const here = at.get(target);
   if (!here) return null;
+  if (where === 'end') return { into: here.item, before: here.item.kids.length };
   if (where === 'after' && opens(here.item)) return { into: here.item, before: 0 };
   return { into: here.parent, before: here.index + (where === 'after' ? 1 : 0) };
 }
@@ -522,23 +523,28 @@ export function nest(lines: string[], line: number, dir: -1 | 1): Placed {
 
 /**
  * Put a thing before or after a row: one that is in the file, by its line, or
- * new lines. After a block's own line is the top of the block. After the whole
- * block is before the next thing, or `null`, the end of the workout.
+ * new lines. After a block's own line is the top of the block, and at its `end`
+ * is below everything in it. After the whole block is before the next thing, or
+ * `null`, the end of the workout.
  *
  * Dropping something into itself is not a move, and one that would change
  * nothing leaves the file alone.
  */
 export function moveTo(
-  lines: string[], what: number | string | string[], target: number | null, where: 'before' | 'after' = 'after',
+  lines: string[], what: number | string | string[], target: number | null, where: 'before' | 'after' | 'end' = 'after',
 ): Placed {
   const none = { lines, line: typeof what === 'number' ? what : target ?? 0 };
   if (what === target) return none;
-  if (target !== null && typeof what === 'number' && isComment(lines, what)) {
+  if (typeof what === 'number' && isComment(lines, what)) {
     const rest = [...lines.slice(0, what - 1), ...lines.slice(what)];
+    // A comment reads as about what comes after it, so it has no end of a block
+    // to stand at, only of the workout.
+    if (where === 'end') return none;
+    if (target === null) return { lines: [...rest, lines[what - 1].trim()], line: lines.length };
     const placed = commentAt(rest, lines[what - 1].trim(), target > what ? target - 1 : target, where);
     return placed.lines.join('\n') === lines.join('\n') ? none : placed;
   }
-  if (target !== null && typeof what === 'string' && COMMENT.test(what)) return commentAt(lines, what, target, where);
+  if (target !== null && where !== 'end' && typeof what === 'string' && COMMENT.test(what)) return commentAt(lines, what, target, where);
   const doc = toDoc(lines);
   const here = typeof what === 'number' ? index(doc).at.get(what) : undefined;
   if (typeof what === 'number' && !here) return none;
