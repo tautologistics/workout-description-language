@@ -2481,6 +2481,11 @@ block. Chris did not accept losing the labels.
 - **Signing in afterwards** leaves the page, so the wish to save goes into the session the board
   keeps on the device, and is granted on the way back. A cancelled sign-in saves nothing and
   loses nothing.
+- **A session links to its workout** where it holds an `@id` (Chris, 2026-12-28): to the browse
+  page where the workout is listed there, and otherwise to the board, both by `?w=`. The address
+  is looked up first, so a workout that was renamed, deleted or made private says so instead of
+  opening nothing. What the session shows is still its own snapshot, since the workout may have
+  been edited since.
 - **The same workout** is the same `@id`. Without one it is the title and the text with the numbers
   taken out, so more weight is still the same workout and two called `WOD` are not.
 - **Not covered:** charts, sharing a session, importing a `.wdlr` made by hand, and finding a
@@ -2499,11 +2504,26 @@ block. Chris did not accept losing the labels.
   seconds that had passed, so they add up and the total is the one the board showed.
 - **Back removes a mark** instead of adding one. The alternative, summing every visit to a
   cue, turned a mis-tap into a movement of one second and a round that had closed twice.
+  *Since 2026-12-28, after Chris asked that Back "does the right thing as far as aggregates and
+  time of the movement":*
+  - Next within three seconds of Back puts the old mark back, because Back was the slip. It does
+    not where the old mark ended a movement sooner than anyone could have done it, because then
+    that mark was the slip.
+  - Every clock is read off the marks, a section's included, so Back over a section's start or
+    end leaves none of them with seconds that are not theirs.
+  - A timed step gone back to carries on with what it had left, and starts again only if it had
+    nothing left.
+  - Back out of a finish that was pressed carries on as if it had not been, the time since
+    included, for a minute. After that the finish is held and the clock waits for Resume,
+    because the session is being corrected and not continued.
 - **A time nobody observed is not written.** Movements pressed through at once share one time
   (`together`), and where that runs over the end of a round, neither round has a time. In the
   JSON their `seconds` is `null`. *Rejected: splitting the time by reps*, which is a guess that
   looks measured. *Also rejected: writing the 0:01s*, which is what the first draft would have
-  done. The test for "too short" is two seconds, or a pace nobody could hold.
+  done. The test for "too short" is one second, or a pace nobody could hold; for a rest or a
+  timed step it is two seconds. *It was two for everything until 2026-12-28. One rep can be
+  done in a second and a half, and Chris pointed out that a tap too many is not final: "There's
+  always the back button, so a double tap is not irreversible."*
 - **The prescribed weight is offered, not filled in.** It stands in the empty field, and one
   press takes it. An absent field is not a claim (`results-0.1.md`), so a session where nobody
   touched the weights says nothing about them.

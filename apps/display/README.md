@@ -36,7 +36,13 @@ number keeps room for its widest reading, so nothing moves as it ticks.
 **Time in a round runs from the mark the round began on.** Every move of the cursor
 leaves a mark at a second of the workout's own clock, so a pause stops it. Back takes
 the last mark away, as if the tap had not happened, and Back followed at once by
-Next puts it where it was.
+Next puts it where it was, unless that tap was itself too soon to be real. Back out of a
+finish pressed too soon carries on with the clock, for a minute after it.
+
+**The screen stays on while the clock runs.** `awake.js` asks the browser for that, from
+Start to a pause or the end, and asks again when the page comes back. Where the browser
+refuses, as on low battery, the footer says that the screen may go to sleep. If it does, the clock
+has gone on when it wakes (`clock.js`).
 
 **A line dims only when nothing still to come points at it.** In `21-15-9` the
 pull-up is behind you three times and finished only the last. Dimming it after
@@ -76,7 +82,7 @@ partial round, is left to be typed.
 
 **Movement times need Next at the end of each movement.** Three presses at once after
 three movements say when the three were over and not how long each took, so they are
-recorded as one time, *together*. The rules are in `session.js` and
+recorded as one time, *together*. A second is the least that counts as a time. The rules are in `session.js` and
 [results-0.1.md](../../spec/results-0.1.md), "Times".
 
 **Weights are offered and not assumed.** Every movement with something to pick up, a box
