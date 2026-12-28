@@ -354,6 +354,13 @@ the quotes to see what it would do first):
 make workouts:load ARGS="--from <folder> --library breakfast-club"
 ```
 
+Before any later load, copy what was edited on the site back into that folder, or the load
+undoes it:
+
+```sh
+make workouts:dump ARGS="--to <folder> --library breakfast-club"
+```
+
 **After the migration applies, glance at the admin UI**: *Collections →
 `users`* — confirm the three org rows landed with `org` ticked and the right
 `handle`, and that the `handle` field shows a unique-index badge. Nothing to

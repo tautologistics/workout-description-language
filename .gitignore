@@ -25,5 +25,10 @@ fixtures/patterns.local.json
 fixtures/movement-sets.local.json
 fixtures/goals.local.json
 
+# make workouts:load / workouts:dump: what the files and a database last agreed
+# on, and your version of a file that the site's replaced
+.wdl-synced.json
+*.wdl.old*
+
 # Locally built binaries (e.g. the Pake-wrapped WEX.dmg); not versioned for now.
 binaries/

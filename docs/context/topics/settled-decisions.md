@@ -2786,10 +2786,38 @@ is queued as C1 (tasks/current.md).
   the writer's. An admin can't move a workout under another prefix.
 - **Not widened:** other people's workouts, public or not; creating or deleting for an
   organization; organizations' movement sets.
-- **The loader still wins.** See [known-debts.md](known-debts.md), "A load overwrites what an
-  admin edited in the builder".
+- **The loader still wins.** `make workouts:dump` brings such an edit into the files first
+  ([DEC-052](#dec-052-make-workoutsdump-copies-the-sites-library-workouts-back-into-their-files)).
 - **Order:** the rule and the hook only add a case, so they can go live before the apps. The other
   way round, `Save to <organization>` is refused until the rule is there, with nothing lost.
 - **Tried on a real PocketBase 0.40.1** with this repo's migrations and hooks: 68 direct API
   calls as an admin, a regular user, a guest and a bad token, and the builder's own code
   against it under jsdom. Details in `pb_migrations/README.md`. Not seen in a real browser.
+
+### DEC-052 `make workouts:dump` copies the site's library workouts back into their files
+*Status: built 2026-12-28. Chris said yes to "a command that copies live workouts back into your files", since without it the next load overwrites edits made in the builder.*
+
+- **Three texts, not two.** The file and the site differing doesn't say who edited. So each
+  load and each dump leaves a note in the folder, `.wdl-synced.json`: per database, per row,
+  which file it was in and a hash of the text both had. Compared with that, a change on one
+  side only is taken or left without asking. `movements:dump` gets by without one because it
+  covers one file, always in git; the Breakfast Club folder is in no repository.
+- **Not timestamps.** A file's date moves with a checkout, a copy or an unzip.
+- **When both changed, the site's text wins and yours is kept** as `<name>.wdl.old`, which a
+  load doesn't read. The command exists so that a load can't undo the site, and the other
+  default would leave exactly that trap. Nothing written in a file is lost either way. With no
+  note (the first run on a folder) a file that differs counts as changed in both.
+- **Matched by record, then by ID.** The note holds the record's own id, so a workout renamed on
+  the site renames its file instead of appearing twice after the next load.
+- **Gone from the site means out of the folder**, as `.old`, because a load would bring it back.
+  A file that was never loaded from there is only listed: it may be new. If the site
+  lists none of a library it had, the command stops.
+- **It can't put an outside library in this repo** (DEC-047). `outsideRepo` in
+  `apps/shared/libraries.js` keeps Breakfast Club out of the plain run, and `--to` refuses any
+  folder inside a checkout of this repo, links resolved.
+- **It reads as a visitor,** so it needs no sign-in, and a hidden workout counts as gone. A load
+  would make it public again.
+- **What it doesn't carry:** a title changed in the PocketBase admin UI without changing the
+  text's `# Title` line. A load takes the title from the text.
+- **Tried against the mock `/api` only**, with the real Breakfast Club folder outside the repo
+  too (48 loaded, 48 unchanged after). Not run against the live site: that is Chris's.

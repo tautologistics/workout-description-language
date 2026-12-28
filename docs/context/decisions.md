@@ -427,5 +427,13 @@ Status: built 2026-12-27 on Chris's ask; needs `make deploy:db`.
 With an organization's workout open, an admin has two save buttons: one updates it and
 keeps its ID under the organization's handle, one makes a copy of their own, as before.
 The server allows the first for `users.admin` on rows whose owner is an `org`, and only
-for the title, text and ID. `make workouts:load` still overwrites such an edit.
+for the title, text and ID. `make workouts:load` still overwrites such an edit unless
+`make workouts:dump` is run first (DEC-052).
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-048-an-admin-may-save-over-an-organizations-workout-and-the-builder-asks-which-every-time)
+
+## DEC-052 — `make workouts:dump` copies the site's library workouts back into their files
+Status: built 2026-12-28 on Chris's yes.
+Run it before a load, and edits made in the builder are in the files. A note in each folder says
+what both sides last agreed on; when both changed, the site's text wins and yours is kept as
+`.wdl.old`. It can't write the outside library into this repo.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-052-make-workoutsdump-copies-the-sites-library-workouts-back-into-their-files)
