@@ -420,6 +420,8 @@ index by hand to match the above, then snapshot the schema
   ([DEC-048](../docs/context/topics/settled-decisions.md#dec-048-an-admin-may-save-over-an-organizations-workout-and-the-builder-asks-which-every-time)):
   an admin may save over an organization's workout, and its key then stays under the
   organization's `<handle>:`. Needs the hooks that ship with it; `make deploy:db` syncs both.
+- **`pb_hooks/wdl_cache.pb.js`** isn't a guard: it has browsers check the site's files for
+  a new version (§10, "Cache headers").
 - **`1757800000_guard_ownership_rules.js`** (SEC-3, SEC-6): rows can't be
   handed to another account, and a goal can't be flipped into the global tier
   by its owner.
@@ -973,22 +975,25 @@ config — nothing needed.
 
 ### Cache headers
 
-`http.ServeContent` sends **`Last-Modified`** and honours `If-Modified-Since`
-(and `Range`); it sets **no `Cache-Control`** and **no `ETag`** for `pb_public`
-(the `max-age=1209600` line in PocketBase is scoped to the `/_/` admin UI only).
-So the browser revalidates against `Last-Modified`, with a heuristic-freshness
-window in between.
+PocketBase sends **`Last-Modified`** for `pb_public` and answers `If-Modified-Since`
+with a 304. By itself it sends **no `Cache-Control`** and **no `ETag`** (its
+`max-age=1209600` is for the `/_/` admin UI only), and without one a browser may use its
+copy for about a tenth of the file's age before it asks.
 
-**Decision: accept that as-is; add nothing.** The staleness item 19 worried
-about — `spec/grammar-0.1.ohm` / `registry/*.json` drifting against a freshly
-built `build/web/core/` — cannot happen through a normal deploy: one `rsync`
-rewrites all of them together, every mtime bumps together, and nothing here is
-content-hash-pinned to an old filename. The only residual is a returning user
-whose browser still holds a heuristically-fresh *pre-deploy* copy of one file;
-for a handful of users it resolves on the next hard reload / heuristic expiry.
-**If** that is ever observed biting, the escalation (documented, not shipped) is
-a `deploy/pocketbase/pb_hooks/` middleware setting `Cache-Control: no-cache` on
-`pb_public` responses — reversible, ~10 lines, and out of scope for ~5 users.
+**`pocketbase/pb_hooks/wdl_cache.pb.js` adds `Cache-Control: no-cache`**
+([DEC-054](../docs/context/topics/settled-decisions.md#dec-054-browsers-check-for-a-new-version-of-every-file-they-hold)),
+since 2026-12-28. The browser keeps its copy and asks each time: a 304 with no body when
+nothing changed. It covers pages, modules, the grammar, the registry, redirects and the
+front page that stands in for a missing file, and leaves `/api/` and `/_/` alone. It is a
+hook, so `make deploy:db` puts it on the server and a push to `main` does not.
+
+To see it: `curl -sI https://wex.androidempathy.com/apps/display/ | grep -i cache-control`.
+
+*Corrected 2026-12-28.* This section used to say to accept the old behaviour and add
+nothing, since one deploy replaces every file together. It does on the server. It doesn't
+in a browser, where each file has its own clock: after the publish of 8ef5548 the live
+board came up empty in browsers that had been there before. New modules imported names
+that their old copies of other modules don't export, and one of those stops the page.
 
 ---
 

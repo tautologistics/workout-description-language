@@ -30,7 +30,7 @@ make vocab:load      # vocab-to-db.mjs — idempotent upsert of registry/{equipm
 make deploy      # node scripts/deploy-web.mjs — static apps into pb_public/  (WDL_DEPLOY_SSH defaults to <ssh-alias> — see "## Hosting")
 make deploy:dry  # same, rsync with -n
 make deploy:db   # rsync deploy/pocketbase/pb_migrations/*.js and pb_hooks/ to the VPS + restart PocketBase to apply
-make test:deploy # the two scripts that run on the VPS, deploy.sh and backup-to-s3.mjs, against a pretend one (Linux, with age installed; ~30s)
+make test:deploy # the two scripts that run on the VPS, deploy.sh and backup-to-s3.mjs, against a pretend one, and the cache hook (Linux, with age installed; ~30s). WDL_TEST_POCKETBASE=<binary> also asks a real PocketBase about the hook
 make deploy:unit # install deploy/pocketbase/pocketbase.user.service on the VPS, daemon-reload, restart (since 2026-11-21, SEC-7)
 make backups:pull  # rsync the VPS DB backups off the box into db-backups/ (WDL_BACKUP_DIR; no --delete)
 make backups:check # is a downloaded snapshot fit to restore? FILE=path, default the newest in db-backups/

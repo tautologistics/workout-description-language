@@ -51,7 +51,8 @@ docs/                  product_vision_and_roadmap.md, prior art, design notes.
 deploy/                hosting the public instance: the PocketBase process unit (user
                        systemd — pocketbase.user.service — plus a system unit and a
                        cron keepalive as alternatives), the workouts collection as a
-                       pb_migrations/ JS migration, pb_hooks/ server-side write guards (SEC-2/4), nginx/wdl.conf (reference only —
+                       pb_migrations/ JS migration, pb_hooks/ server-side write guards (SEC-2/4) and the
+                       site's cache header (DEC-054), nginx/wdl.conf (reference only —
                        DreamHost's panel proxies instead), and README.md, the runbook
                        (its "## 10. Static apps" covers item 19's pb_public/ deploy).
                        dreamhost/deploy.sh publishes origin/main on the VPS, called by
