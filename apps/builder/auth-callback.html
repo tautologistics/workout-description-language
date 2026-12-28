@@ -28,9 +28,11 @@
 <p id="msg">Completing sign-in…</p>
 
 <script type="module">
-import { completeSignInFromRedirect } from '../shared/pocketbase.js';
+import { completeSignInFromRedirect, signInReturnTo } from '../shared/pocketbase.js';
 
 const msg = document.getElementById('msg');
+// Read first: finishing the sign-in, or failing to, clears it.
+const from = signInReturnTo();
 try {
   const { returnTo } = await completeSignInFromRedirect();
   location.replace(returnTo || '/apps/builder/');
@@ -39,8 +41,8 @@ try {
   msg.className = 'err';
   const p = document.createElement('p');
   const a = document.createElement('a');
-  a.href = '/apps/builder/';
-  a.textContent = '← Back to the builder';
+  a.href = from || '/apps/builder/';
+  a.textContent = from ? '← Back to where you were' : '← Back to the builder';
   p.append(a);
   document.body.append(p);
 }

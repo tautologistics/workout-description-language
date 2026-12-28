@@ -2461,6 +2461,60 @@ block. Chris did not accept losing the labels.
 - Tests: `truth.test.ts` (sums by hand), `result.test.ts`, `validate.test.ts`;
   golden `vocabulary.json` gained the two `unscored` forms (additions only).
 
+### DEC-051 A session saved to an account is its owner's alone, and is kept on the device until the server answers
+*Status: active. Chris, 2026-12-27: save it "to their account if they're signed in", with the weights, date and time, "so that there can be, you know, like progress recorded over time".*
+
+- **One row is one `.wdlr`** (DEC-050), in `source`. The only fact copied into a column is when it
+  began, which the list is ordered by. *Rejected: columns for the times, the score and the
+  weights.* They would be a second account of the session, out of date at the first correction.
+- **Only the owner reads it.** There is no `visibility`, and admins are not let in either, which
+  sets it apart from workouts, sets and goals. A PocketBase superuser and the backups still hold
+  everything, so the page says "only you can see them" about the app and not about the server.
+- **Saving is a press, not automatic.** The record is shown to be corrected first. After a save the
+  same button offers to save what changed.
+- **It is written to the device before it is sent**, and taken off when the server has answered.
+  A dropped connection, a sign-in that ran out or a closed page leaves it waiting, and the board
+  and the sessions page send it when they next open. What waits belongs to the account it was
+  saved from: *rejected, sending it for whoever signs in next*, because a gym's screen is shared.
+- **`sessionId` is made when Start is pressed** and is unique for each owner, so a save sent twice
+  is one row.
+- **Signing in afterwards** leaves the page, so the wish to save goes into the session the board
+  keeps on the device, and is granted on the way back. A cancelled sign-in saves nothing and
+  loses nothing.
+- **The same workout** is the same `@id`. Without one it is the title and the text with the numbers
+  taken out, so more weight is still the same workout and two called `WOD` are not.
+- **Not covered:** charts, sharing a session, importing a `.wdlr` made by hand, and finding a
+  session by name.
+
+### DEC-050 One record of a session: the times are in the `.wdlr`, and JSON is printed from it
+*Status: active. Chris, 2026-12-27: "capture all of the metrics or all the stats, like time taken for every movement as it cycles through each round, time for every round, and total time", saved "to like a JSON file or something, or to their account", with "the weight or the scale of the equipment used, along with [...] the date and time".*
+
+- **The `.wdlr` is the record, and it gained what it lacked** (`times:`, `paused:`, a weight for
+  each round). The JSON is `resultData()` over it, written each time and never read back.
+  *Rejected: a JSON format of its own beside the `.wdlr`.* Two accounts of one session disagree
+  the first time either is corrected, and correcting it is what the panel is for.
+- **Times are gaps between marks, and sums are not stored.** Every move of the cursor is a mark
+  on the workout's clock. A round's time and the total are worked out wherever they are shown,
+  and on a heading they are comments. Each mark is read once, in the
+  seconds that had passed, so they add up and the total is the one the board showed.
+- **Back removes a mark** instead of adding one. The alternative, summing every visit to a
+  cue, turned a mis-tap into a movement of one second and a round that had closed twice.
+- **A time nobody observed is not written.** Movements pressed through at once share one time
+  (`together`), and where that runs over the end of a round, neither round has a time. In the
+  JSON their `seconds` is `null`. *Rejected: splitting the time by reps*, which is a guess that
+  looks measured. *Also rejected: writing the 0:01s*, which is what the first draft would have
+  done. The test for "too short" is two seconds, or a pace nobody could hold.
+- **The prescribed weight is offered, not filled in.** It stands in the empty field, and one
+  press takes it. An absent field is not a claim (`results-0.1.md`), so a session where nobody
+  touched the weights says nothing about them.
+- **A list of weights goes by time round**, `Back Squat @ 60kg, 80kg`, not by line or by round
+  number. It reads as people write it, needs no `times:` beside it, and the last value holds,
+  so a workout with twenty rounds and one drop is two or three values.
+- **The board stopped writing `splits:`.** `times:` says it. The field stays for records kept by
+  hand, and `wdl result` notes a record that has both.
+- **Not covered:** reps done in a movement that was cut off are still typed into the score, and a
+  block done in any order is timed in the order it is written.
+
 ### DEC-037 A per-round change with a unit: the unit picks the field that changes
 *Status: active. Settled 2026-12-01, closing G2 (`f06bde1`).*
 

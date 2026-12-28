@@ -17,6 +17,9 @@ import './corpus2.test.ts';
 import './everyday.test.ts';
 import './timeline.test.ts';
 import './run.test.ts';
+import './board-stats.test.ts';
+import './session.test.ts';
+import './weights.test.ts';
 import './edit.test.ts';
 import './accepted.test.ts';
 import './errors.test.ts';
@@ -46,5 +49,6 @@ import './movement-help.test.ts';
 // Awaited, so it runs after the imports: it stands in for the browser's globals,
 // and two files that await while imported would swap them under each other.
 await import('./browse.test.ts');
+await import('./sessions.test.ts');
 import { report } from './lib.ts';
 process.exit(report());

@@ -18,6 +18,8 @@ apps/browse/           find a workout: the public library, no account needed. `/
 apps/builder/          write a workout: palette, outline, text, live goal feedback.
 apps/display/          the board: a workout as written, with a marker for where you are,
                        and the result it writes down when the session ends.
+apps/sessions/         what you did: the sessions saved to your account, and each time a
+                       workout was done side by side.
 apps/shared/           ES modules both apps import by relative path (no bundler): body-map.js
                        (the SVG figure), pocketbase.js (hand-rolled ~8-call fetch client for
                        Google sign-in + the workouts collection — item 20).

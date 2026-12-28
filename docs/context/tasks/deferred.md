@@ -13,12 +13,15 @@ ready to start, with what it touches, is in [current.md](current.md).
   narrower than the hole was: **structured modifications** — a movement swapped
   on the day goes in `notes:`, because whether they want structure is an open
   question (roadmap §3.2) and reading one would have settled it by accident.
-- **A history view.** Results exist and nothing draws them. `wdl result --goals`
-  answers "did the load go up"; nothing answers "show me this workout over the
-  last three months", and neither app knows a `.wdlr` exists once it has been
-  downloaded.
+- ~~**A history view.** Results exist and nothing draws them.~~ **Landed 2026-12-28
+  ([DEC-051](../topics/settled-decisions.md#dec-051-a-session-saved-to-an-account-is-its-owners-alone-and-is-kept-on-the-device-until-the-server-answers)):
+  `apps/sessions/` lists what was saved to an account and sets each time a workout was done side
+  by side.** Still open: charts, goals checked over saved sessions, and a `.wdlr` file brought in.
 
-- **Board: record the actual target values at setup.** *Captured 2026-09-02
+- ~~**Board: record the actual target values at setup.**~~ **Landed 2026-12-27
+  ([DEC-050](../topics/settled-decisions.md#dec-050-one-record-of-a-session-the-times-are-in-the-wdlr-and-json-is-printed-from-it)):
+  the board's Weights panel, before the start or after.** Weights and sizes only;
+  calories are not asked for. *Captured 2026-09-02
   (Chris).* When a board is loaded and the workout has targets or a scaled /
   division prescription, an **individual** running the board for themselves
   (not a class) should be able to enter the **actual** loads / calories / values
@@ -157,9 +160,6 @@ ready to start, with what it touches, is in [current.md](current.md).
 
 ## Reconsider when
 
-- **A history view** becomes worth building once results accumulate enough
-  that "did the load go up" from `wdl result --goals` stops being enough — i.e.
-  once someone actually wants to look back over more than one series at a time.
 - **Sharing, accounts, a platform** — the goal changed 2026-08-30 and the
   hosted-instance slice (items 18–20) is now active; a *platform* beyond that
   (public signup, discovery, scale) is still not on the roadmap and would need

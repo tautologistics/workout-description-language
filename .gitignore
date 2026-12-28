@@ -24,6 +24,7 @@ fixtures/equipment.local.json
 fixtures/patterns.local.json
 fixtures/movement-sets.local.json
 fixtures/goals.local.json
+fixtures/sessions.local.json
 
 # make workouts:load / workouts:dump: what the files and a database last agreed
 # on, and your version of a file that the site's replaced

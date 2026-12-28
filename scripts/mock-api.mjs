@@ -50,6 +50,10 @@
  *   POST   /api/collections/goals/records            — create, needs an Authorization header (else 403); `user` rows owner-only, `global` rows admin-only; 400 validation_not_unique on a duplicate goalId
  *   PATCH  /api/collections/goals/records/:id        — update, owner/admin-only (403 otherwise); 400 validation_not_unique if a rename moves goalId onto an existing one
  *   DELETE /api/collections/goals/records/:id        — delete, owner/admin-only; 403 without an Authorization header, 204 with
+ *   GET    /api/collections/sessions/records         — list, your own only; needs an Authorization header, else empty (DEC-051)
+ *   GET    /api/collections/sessions/records/:id     — one of your own; 404 otherwise
+ *   POST   /api/collections/sessions/records         — save; the bare 400 signed out or for another owner, 400 validation_not_unique on a `sessionId` you already have
+ *   PATCH  /api/collections/sessions/records/:id     — change or soft-delete your own; 404 otherwise
  *
  * Query params honoured on the list routes, only as far as the client uses
  * them: `filter` (a pattern-matcher for the exact strings the client emits —
@@ -448,6 +452,20 @@ export function createMockApi(root) {
   const goalIdTaken = (goalId, exceptId) =>
     currentGoals().some((g) => g.id !== exceptId && g.goalId === goalId && !isDeleted(g));
 
+  // -- sessions (DEC-051): nothing committed to start from ---------------
+  const sessionsPath = P('fixtures/sessions.local.json');
+  const sessions = existsSync(sessionsPath) ? (readJson(sessionsPath).records ?? []) : [];
+  const persistSessions = () => {
+    try {
+      writeFileSync(sessionsPath, JSON.stringify({
+        $comment: 'Runtime write state for the local dev mock /api (sessions). Git-ignored. Delete to start with none.',
+        records: sessions,
+      }, null, 2) + '\n');
+    } catch (e) {
+      console.error(`  mock /api: could not persist sessions — ${e.message}`);
+    }
+  };
+
   return async function handle(req, res, url) {
     const { pathname } = url;
     const method = req.method;
@@ -508,6 +526,45 @@ export function createMockApi(root) {
           users[idx].updated = pbNow();
           persistUsers();
           return json(res, 200, users[idx]);
+        }
+      }
+
+      // -- sessions -----------------------------------------------------------
+      if (pathname.startsWith('/api/collections/sessions/records')) {
+        const caller = req.headers.authorization ? fixtureUser.id : null;
+        const mine = (r) => !!caller && r.owner === caller;
+        const id = decodeURIComponent(pathname.slice('/api/collections/sessions/records'.length + 1));
+        const pick = (body) => Object.fromEntries(['at', 'source', 'deleted'].filter((k) => k in body).map((k) => [k, body[k]]));
+        if (!id && method === 'GET') {
+          return json(res, 200, listEnvelope(applyQuery(sessions, url).filter((r) => mine(r) && !isDeleted(r)), url));
+        }
+        if (!id && method === 'POST') {
+          const body = await readBody(req);
+          if (!mine(body)) return ruleDenied(res, method);
+          for (const k of ['sessionId', 'at', 'source']) {
+            if (!body[k]) return json(res, 400, err(400, 'Failed to create record.', { [k]: { code: 'validation_required', message: 'Cannot be blank.' } }));
+          }
+          if (sessions.some((r) => mine(r) && r.sessionId === body.sessionId && !isDeleted(r))) {
+            return json(res, 400, err(400, 'Failed to create record.', { sessionId: { code: 'validation_not_unique', message: 'Value must be unique.' } }));
+          }
+          const now = pbNow();
+          const rec = {
+            id: mkId('se'), collectionId: 'mock_sessions', collectionName: 'sessions',
+            owner: body.owner, sessionId: body.sessionId, deleted: '', ...pick(body), created: now, updated: now,
+          };
+          sessions.push(rec);
+          persistSessions();
+          return json(res, 200, rec);
+        }
+        const rec = sessions.find((r) => r.id === id && mine(r));
+        if (!rec || (method === 'GET' && isDeleted(rec))) return json(res, 404, err(404, "The requested resource wasn't found."));
+        if (method === 'GET') return json(res, 200, rec);
+        if (method === 'PATCH') {
+          const body = await readBody(req);
+          if ('owner' in body && body.owner !== rec.owner) return ruleDenied(res, method);
+          Object.assign(rec, pick(body), { updated: pbNow() });
+          persistSessions();
+          return json(res, 200, rec);
         }
       }
 

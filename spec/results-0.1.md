@@ -44,6 +44,27 @@ snapshot:
 
 `//` starts a comment, as everywhere else.
 
+What the board writes has the times in it as well, and one weight for each round
+where the weight changed:
+
+```
+result: crossfit:dt
+date: 2026-12-27 18:05
+score: 10:00
+
+loads:
+  - Deadlift @ 155lb
+  - Hang Power Clean @ 155lb, 155lb, 135lb
+
+times:  // 10:00 in all
+  round 1 of 5:  // 1:46
+    - 12 Deadlifts in 0:41
+    - 9 Hang Power Cleans in 0:38
+    - 6 Push Jerks in 0:27
+  round 2 of 5:  // 2:00
+    …
+```
+
 **One spelling for the id, and it is on the head.** `goals:` and `program:` head their
 files with a title; a result has no title worth writing, because the workout
 already has one, and the fact you want at the top of a log entry is which
@@ -61,8 +82,10 @@ container and everything after it is inside it.
 | `division:` | which division was read (§10.1) — the same question `--variant` asks |
 | `slot:` | the recurring session this was an instance of. Defaults to the workout id |
 | `score:` | what was scored, in the shape the workout declares (§9) |
-| `splits:` | per-round times, comma separated |
+| `paused:` | how long the clock stood still, which the times leave out |
+| `splits:` | per-round times, comma separated, for a record kept by hand |
 | `loads:` | what was actually lifted, one `- <movement> @ <load>` per line |
+| `times:` | how long each movement took, each time it came round |
 | `notes:` | free text, one line each |
 | `snapshot:` | the workout text as it was, indented, held verbatim |
 
@@ -106,6 +129,16 @@ Written in the step's own spelling, because `@` is where this language already
 puts a load on a movement. The value is a load, or a load and a height — the
 same pair a `variants:` entry may carry (§10.1), read by the same code.
 
+**A weight that changed is written once for each time the movement came round**, in
+order, with commas between: `Back Squat @ 60kg, 80kg, 100kg`. The last one holds for
+every round after it, so ten rounds with a drop after the third are four values. Read
+against the workout, a list with a value for every line that names the movement goes
+line by line. Otherwise one line was done several times and has room for one weight,
+and it is the heaviest, which is what `measure: load` asks of a session.
+
+A band has no weight, so `green band` is a size in words. It is recorded, and it is
+nothing to an analysis.
+
 Matched to steps **by movement, through the registry**, so `Thruster` finds a
 step written `21 Thrusters`. A load naming a movement the workout does not
 contain is reported and kept; a value that reads as neither a load nor a height
@@ -115,6 +148,58 @@ is reported and not applied.
 class, because the author wrote it into the file; what somebody substituted on
 the day is a modification, and whether modifications want structure or free text
 is still open (roadmap §3.2). Until it is settled, a swap goes in `notes:`.
+
+### Times
+
+```
+times:
+  - 400m Run in 1:30
+  round 1 of 3:
+    - 21 Thrusters in 1:35
+    - rest in 0:20
+  together in 4:16:
+    round 1 of 3:
+      - 21 Pull-Ups
+    round 2 of 3:
+      - 15 Thrusters
+      - 15 Pull-Ups
+  round 3 of 3:
+    - 9 Thrusters in 0:40
+    - 9 Pull-Ups in 0:07, unfinished
+```
+
+One line for each movement as it was done: what it was, `in`, and how long. The amount
+and the movement are written and the weight the file prescribes is not, because a line
+in a log that says `@ 95lb` says somebody lifted it. That belongs in `loads:`.
+
+**The times follow each other with no gap.** Each begins where the one before it ended,
+on a clock that stops while the session is paused. So a round's time and the total are
+sums. They are not fields, and a record has no second place to disagree with itself.
+What is written after `//` on a heading is that sum, for whoever is reading, and a
+reader of the format drops it with every other comment.
+
+**A round is a heading**, `round 2 of 5:`, or `round 2:` where the workout does not say
+how many. `set` and `attempt` are written the same way. Rounds inside rounds nest.
+
+**`together` is for work whose own times nobody knows.** The board times a movement from
+the press that begins it to the press that ends it. Someone who does three movements and
+then presses three times has told it when the three were over, and nothing about where
+one ended and the next began. The time is recorded once, over all of them. It may run
+over the end of a round, and then neither of those rounds has a time.
+
+| After the time | Means |
+|---|---|
+| `, unfinished` | the clock or the athlete stopped the session, or its section, partway through this |
+| `, skipped` | the board was moved straight past it, so its second or two is not how long it took |
+
+**When the board joins them.** A stay shorter than two seconds is the marker being caught
+up, and so is one too short for the work: under a third of a second a rep, or faster
+than 20 metres a second. Joined work goes with what came before it, whose own end was
+not observed either. It goes with what follows where nothing came before, or where what
+came before ended by the clock or was a rest that was really taken.
+
+On a cadence, the time between finishing a round early and the start of the next one is
+a `rest`, and it is written in the round the board had already moved to.
 
 ## What the record means, applied
 
@@ -130,6 +215,27 @@ workout as this execution ran it. Two layers, in order:
 Everything downstream — the timeline, the muscle attribution, the volume, the
 goal rules — then reads an ordinary workout and never has to know which layer a
 number came from.
+
+## As data
+
+The board saves the same record as JSON, `"format": "wdl-result/1"`. It is written from
+the record each time and never read back, so there is one account of a session and the
+file is a print of it.
+
+| Field | Holds |
+|---|---|
+| `workout`, `title`, `date`, `athlete`, `division`, `slot`, `score`, `notes`, `splits`, `snapshot` | the fields above. `date` is local time, `2026-12-27T18:05` |
+| `totalSeconds`, `pausedSeconds` | the sum of the times, and what was left out of it |
+| `movements` | one entry for each movement and rest, in order: `text`, `movement` by its registry name, `quantity`, the `rounds` it was in, `startsAt`, `seconds`, `finished`, `skipped`, and `used`, the weight or size of that round |
+| `rounds` | every round: `name`, `round`, `of`, the rounds it is `within`, `seconds`, `finished` |
+| `used` | the `loads:`, each value with its `weight`, `unit`, `count` and total `kilograms`, or its `height` |
+
+**`seconds` is `null` wherever nobody timed it**: a movement in a `together`, a round one
+of those runs across, and work that was skipped. The time that is known is in the
+movement's `together`, `{ "group": 1, "startsAt": 95, "seconds": 256 }`, the same for
+everything that shares it. A program adding up `seconds` never adds a number that was
+not measured. A round's `index` is its place in `rounds`, since two blocks may each
+have a round 1.
 
 ## Checking
 
@@ -148,6 +254,8 @@ Per record:
 | a `loads:` entry naming a movement the workout does not contain | warning |
 | a `score:` whose shape is not what the workout declares | warning |
 | a `loads:` value that is neither a load nor a height | note |
+| a time `score:` that is not what the `times:` add up to | note |
+| both `splits:` and `times:`, which say one thing twice | note |
 | no snapshot, no date, or no score where one was declared | note |
 
 A score is checked against the primary the workout declares, and against its
@@ -183,6 +291,8 @@ This format is what one person writes down.
 **Structured modifications.** See `loads:` above.
 
 **Anything the board could measure and did not.** The board writes the record it
-observed — the clock, the splits, the passes of a section that repeats — and
-leaves what no clock can see to be typed. A plausible number invented there
+observed — the clock, the time in each movement and round, the passes of a section
+that repeats — and leaves what no clock can see to be typed. The weight the file
+prescribes is offered beside an empty field and recorded only when somebody says it is
+what they used. A plausible number invented there
 would be software making something up about somebody's training.

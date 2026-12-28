@@ -235,8 +235,12 @@ audit doc only, not filed here.)
   for anything else. Deliberate as of 2026-08-18 — a quantity override needs the
   quantity grammar in a value position, which is a grammar change, not a
   resolver one.
-- **A result's loads are keyed by movement, so one number covers every step of
-  that movement.** `- Back Squat @ 100kg` applies to all of them, and a session
+- ~~**A result's loads are keyed by movement, so one number covers every step of
+  that movement.**~~ **Closed 2026-12-27 (DEC-050): several values, one for each time
+  the movement came round.** What is left: one line of the workout done several times
+  still has room for one weight, so an analysis reads the heaviest, and tonnage from a
+  record whose weight changed between rounds would be too high. Nothing computes that
+  today. `- Back Squat @ 100kg` applies to all of them, and a session
   that ramped 60 → 80 → 100 can only record the one figure. This is exactly the
   information loss `variants.ts` refused when it kept an rx split on the *step*
   rather than lowering it into the movement-keyed table — and here it is
@@ -247,8 +251,8 @@ audit doc only, not filed here.)
   inventing the spelling before somebody has recorded a real build is how the
   wrong one gets in. Raised 2026-08-23 with queue item 2.
   *Touches: `packages/core/src/result.ts`, `spec/results-0.1.md`.*
-- **The board decides a step is loaded by looking for an `@` in the cue's
-  label.** It offers a commented `loads:` skeleton for movements the file
+- ~~**The board decides a step is loaded by looking for an `@` in the cue's
+  label.**~~ **Closed 2026-12-27: `Cue.targets`.** It offers a commented `loads:` skeleton for movements the file
   prescribes a weight for, and a `Cue` carries `movement`, `quantity` and
   `label` but not `targets` — so the honest question cannot be asked without a
   core change, and a regex over rendered display text is standing in for it. The
@@ -272,6 +276,26 @@ audit doc only, not filed here.)
   stands in for the other; the builder and `wdl timeline` say `duration:
   athlete-paced` and `cap: 12:00 at most` on two rows. See
   [what-exists.md](what-exists.md).
+- **What the board's movement times cannot see (2026-12-27, DEC-050).** They depend on Next at
+  the end of each movement, and three cases stay approximate. In a block done in any order
+  (`any order:`) the cursor goes in the written order, so a time belongs to the movement the
+  board showed. A choice (`1min Bike or Row`) is recorded as the choice. And someone who
+  presses one movement late, every time, has every time off by one, which no rule can tell
+  from someone who does not.
+- **The volume of an EMOM with different minutes is counted several times over.**
+  Found 2026-12-27. Under `EMOM 12min:` with `min 1:` / `min 2:` / `min 3:` each entry is
+  due every third minute, but `volume.ts` multiplies every entry by all twelve rounds:
+  `168-muscle-up-emom.wdl` reports 36 muscle-ups and means 12. The timeline, `muscles.ts`
+  and the exporters share that reading of the group (not checked one by one), so goals over
+  such a workout are off as well. `run()` had it too, 36 cues for 12 minutes, and **was
+  fixed** the same day because the board's round number depends on it: `minuteEntries()`.
+  The rest is one decision, probably in `timeline.ts`: write the block out by interval, or
+  give each entry its own count.
+- **A rest at the end of a rep scheme's last tier is kept, and one inside rounds is not.**
+  Found 2026-12-27, left as it was. §5.3 calls a rep scheme sugar for a repeat, so
+  `21-15-9:` with a `rest 1min` should rest twice, and both `run()` and `estimate()` rest
+  three times. Inside `3 rounds:` the opposite: in the last round `run()` drops all three,
+  because it asks only about the outer round. Both sides of the pair have to move together.
 - **A cap that bounds only part of the workout surfaces as nothing at all.**
   `spineCap()` counts a cap only where it and every group above it is an only
   child, the same rule `window` follows, so `for time, cap 12min:` beside a

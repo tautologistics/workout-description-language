@@ -24,17 +24,23 @@
  * same script drive a screen, a watch, and a test.
  */
 
-import type { Unit } from './ast.ts';
-import type { Timeline, TimelineItem, Pacing, GroupType } from './timeline.ts';
+import type { Unit, Target } from './ast.ts';
+import {
+  quantityLabel, readAs, type Timeline, type TimelineItem, type TimelineStep, type Pacing, type GroupType,
+} from './timeline.ts';
+import { applyPerRound } from './units.ts';
 
 /** Where a cue sits in the nesting, outermost first. */
 export interface RoundContext {
   label: string;
-  type: GroupType;
+  /** `ladder` is a rep scheme: `21-15-9` is three rounds, one per tier. */
+  type: GroupType | 'ladder';
   /** 1-based. */
   round: number;
   /** Total rounds, when there is a number. Absent for an AMRAP or until-failure. */
   of?: number;
+  /** Seconds from one round's start to the next, in a clock-driven block. */
+  every?: number;
 }
 
 export interface Cue {
@@ -48,6 +54,18 @@ export interface Cue {
   seconds?: number;
   movement?: string;
   quantity?: Unit;
+  /**
+   * The amount and the movement, and nothing prescribed about them: `21 Thrusters`
+   * where the label is `21 Thrusters @ 95lb`, or `rest`. What a record of a session
+   * writes beside a time, since the weight a file asks for is not one anybody lifted.
+   */
+  work?: string;
+  /** The same for the nth round, where the count changes each round and nobody knows how many there are. */
+  workAt?: (round: number) => string;
+  /** What the step prescribes, for a reader that wants the weight and not the text. */
+  targets?: Target[];
+  /** Every movement the athlete may pick between, where the step offers a choice. */
+  choices?: string[];
   rounds: RoundContext[];
 }
 
@@ -101,6 +119,45 @@ export interface RunOptions {
   maxCues?: number;
 }
 
+/**
+ * `min 1:` / `min 2:` under an EMOM: different work on different intervals
+ * (spec §5.5), so interval three of a pair is `min 1` again and not both.
+ * Nothing when the block is not written that way.
+ *
+ * A `min 3: rest` is the whole of its interval, so it fires on the last one too.
+ */
+function minuteEntries(items: TimelineItem[]) {
+  const minute = (i: TimelineItem) =>
+    i.kind === 'group' ? Number(/^min (\d+)$/.exec(i.label)?.[1] ?? 0) : 0;
+  if (!items.length || !items.every(minute)) return undefined;
+  const length = Math.max(...items.map(minute));
+  return {
+    length,
+    due: (round: number): TimelineItem[] => items
+      .filter((i) => minute(i) === ((round - 1) % length) + 1)
+      .map((i) => (i.kind !== 'group' ? i : {
+        ...i, items: i.items.map((c) => (c.kind === 'rest' ? { ...c, afterLast: true } : c)),
+      })),
+  };
+}
+
+/** A step as the thing that was done, in the round it was done in. */
+function workOf(s: TimelineStep, round = 1): string {
+  const now = s.perRound && round > 1 ? applyPerRound(s.perRound, round - 1, s.quantity, s.targets)?.quantity : undefined;
+  const quantity = now && !('value' in now && (now.value ?? 1) < 1) ? now : s.quantity;
+  const said = (movement: string, q: Unit) => {
+    const [amount, name] = [quantityLabel(q), readAs(movement, q)];
+    return (q.kind === 'threshold' ? [name, amount] : [amount, name]).filter(Boolean).join(' ');
+  };
+  const alike = JSON.stringify(s.options?.[0]?.quantity);
+  return [said(s.movement, quantity),
+    ...(s.options ?? []).slice(1).map((o) => (JSON.stringify(o.quantity) === alike
+      ? `or ${readAs(o.movement, quantity)}` : `or ${said(o.movement, o.quantity)}`)),
+    s.laterality === 'per-side' ? `each ${s.limb ?? 'side'}` : '',
+    s.side ? `${s.side} ${s.limb ?? 'arm'}` : '',
+  ].filter(Boolean).join(' ');
+}
+
 /** Groups that run their contents more than once. */
 const REPEATS: GroupType[] = ['repeat', 'amrap', 'clock', 'attempts', 'build'];
 
@@ -131,17 +188,21 @@ export function run(t: Timeline, opts: RunOptions = {}): Run {
       cues.push({
         index: cues.length, kind: 'step', label: item.label, line: item.line,
         pacing: item.pacing, seconds: item.seconds,
-        movement: item.movement, quantity: item.quantity, rounds,
+        movement: item.movement, quantity: item.quantity, work: workOf(item), targets: item.targets,
+        ...(item.perRound ? { workAt: (n: number) => workOf(item, n) } : {}),
+        choices: item.options?.map((o) => o.movement), rounds,
       });
       return;
     }
     if (item.kind === 'rest') {
       // A rest that only fires between rounds is not a cue after the last one.
-      const last = rounds[rounds.length - 1];
+      // A rep scheme's tiers are looked past, so its last tier keeps its rest,
+      // as `estimate` counts it (known-debts.md).
+      const last = rounds.findLast((r) => r.type !== 'ladder');
       if (!item.afterLast && last?.of !== undefined && last.round === last.of) return;
       cues.push({
         index: cues.length, kind: 'rest', label: item.label, line: item.line,
-        pacing: item.pacing, seconds: item.seconds, rounds,
+        pacing: item.pacing, seconds: item.seconds, work: 'rest', rounds,
       });
       return;
     }
@@ -154,7 +215,7 @@ export function run(t: Timeline, opts: RunOptions = {}): Run {
       const of = item.items.length;
       item.items.forEach((one, i) => {
         if (one.kind !== 'group') return;
-        const inner = [...rounds, { label: item.label, type: item.unrolled!, round: i + 1, of }];
+        const inner = [...rounds, { label: item.label, type: item.unrolled!, round: i + 1, of, every: one.every }];
         for (const child of one.items) walk(child, inner, false);
       });
       return;
@@ -174,13 +235,17 @@ export function run(t: Timeline, opts: RunOptions = {}): Run {
       cycles.push({ label: item.label, window: item.window, from: cues.length });
     }
     const startedAt = cues.length;
+    const turns = item.type === 'clock' ? minuteEntries(item.items) : undefined;
+    // With no count there is one pass to show, and it is every entry once.
+    const every = turns && !bounded ? item.every && item.every * turns.length : item.every;
 
     for (let r = 1; r <= passes; r++) {
       const inner = repeats
-        ? [...rounds, { label: item.label, type: item.type, round: r, of: bounded ? item.rounds : undefined }]
+        ? [...rounds, { label: item.label, type: item.type, round: r, of: bounded ? item.rounds : undefined, every }]
         : rounds;
       const onSpine = spine && item.items.length === 1;
-      for (const child of item.items) walk(child, inner, onSpine);
+      const children = turns && bounded ? turns.due(r) : item.items;
+      for (const child of children) walk(child, inner, onSpine);
       // An interrupt is a periodic overlay rather than a position in the order;
       // it is emitted after the round's contents so it appears at all, and the
       // warning from compilation already says an ordered list misrepresents it.
@@ -220,13 +285,14 @@ export function run(t: Timeline, opts: RunOptions = {}): Run {
  * How a round context reads on a display: `round 2/5`, or `round 2` where there
  * is no count.
  *
- * Two cases say nothing and are dropped. A block that runs once is not a round.
+ * Three cases say nothing and are dropped. A block that runs once is not a round.
  * And the single pass emitted for an unbounded block is not "round 1" — an
  * AMRAP has no rounds until you have done some, and the runtime counts those.
+ * A rep scheme's tier is left out because the cue's own count already says it.
  */
 export function roundLabel(rounds: RoundContext[]): string {
   return rounds
-    .filter((r) => r.of !== 1 && !(r.of === undefined && r.round === 1))
+    .filter((r) => r.type !== 'ladder' && r.of !== 1 && !(r.of === undefined && r.round === 1))
     .map((r) => `round ${r.round}${r.of ? `/${r.of}` : ''}`)
     .join(' · ');
 }

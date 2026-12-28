@@ -1,0 +1,88 @@
+/**
+ * What the sessions page knows, without the page: which sessions are of the same
+ * workout, and how that workout went each time. Pure, and handed what the core
+ * made of each record, so `packages/core/test/sessions.test.ts` can run it.
+ */
+import { board } from './browse-model.js';
+
+const squash = (s) => String(s ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
+const titleLine = (source) => /^#[ \t]+(\S.*?)[ \t]*$/m.exec(source ?? '')?.[1] ?? '';
+
+/** What to call a session: the workout's title, else its id, else its first line. */
+export function titleOf(result) {
+  const id = result.workout ?? '';
+  return titleLine(result.snapshot)
+    || id.slice(id.indexOf(':') + 1).replace(/-/g, ' ')
+    || board(result.snapshot).split('\n')[0]
+    || 'Untitled workout';
+}
+
+/**
+ * Two sessions with one key are the same workout, done twice.
+ *
+ * An id says so by itself. Without one it is the title and the text with the
+ * numbers taken out, because five sets of squats at 10lb more is the very thing
+ * to set beside last week's, and two workouts both called `WOD` are not.
+ */
+export function workoutKey(result) {
+  if (result.workout) return `id ${squash(result.workout)}`;
+  return `text ${squash(titleLine(result.snapshot))} ${squash(board(result.snapshot).replace(/\d+(?:[.:]\d+)*/g, '#'))}`;
+}
+
+/** Rows of the collection, and what waits on this device, as one list, newest first. */
+export function merge(rows, waiting) {
+  const held = new Map(waiting.map((w) => [w.sessionId, w]));
+  const out = rows.map((r) => {
+    const w = held.get(r.sessionId);
+    held.delete(r.sessionId);
+    return { id: r.id, sessionId: r.sessionId, at: w?.at ?? r.at, source: w?.source ?? r.source, waiting: !!w };
+  });
+  for (const w of held.values()) out.push({ id: '', sessionId: w.sessionId, at: w.at, source: w.source, waiting: true });
+  const when = (x) => Date.parse(String(x.at).replace(' ', 'T')) || 0;
+  return out.sort((a, b) => when(b) - when(a) || (a.sessionId < b.sessionId ? 1 : -1));
+}
+
+/**
+ * How long each movement took over the whole session. Where part of it was only
+ * timed together with others, `shared` says the seconds are not all of it.
+ */
+function perMovement(data) {
+  const out = new Map();
+  for (const m of data.movements) {
+    if (m.kind === 'rest') continue;
+    const e = out.get(m.movement) ?? { seconds: 0, shared: false };
+    if (m.together) e.shared = true;
+    e.seconds += m.seconds ?? 0;
+    out.set(m.movement, e);
+  }
+  return out;
+}
+
+/**
+ * One workout, each time it was done: a row for each session, in the order given,
+ * and a column for each movement and each outermost round any of them had.
+ *
+ *   list   `{ id, date, score, data }`, `data` from `resultData`
+ */
+export function overTime(list) {
+  const rows = list.map(({ data, ...is }) => ({
+    ...is,
+    total: data.totalSeconds,
+    times: perMovement(data),
+    used: new Map(data.used.map((u) => [u.movement, u.each.map((e) => e.text).join(', ')])),
+    rounds: data.rounds.filter((r) => !r.within.length),
+  }));
+  const movements = [...new Set(rows.flatMap((r) => [...r.times.keys(), ...r.used.keys()]))];
+  // Rounds line up by number only where there is one run of them.
+  const runs = rows.every((r) => r.rounds.every((x, i) => x.round === i + 1 && x.name === r.rounds[0].name));
+  const rounds = runs ? Math.max(0, ...rows.map((r) => r.rounds.length)) : 0;
+  return {
+    movements,
+    rounds: rounds > 1 ? Array.from({ length: rounds }, (_, i) => i + 1) : [],
+    word: rows.find((r) => r.rounds.length)?.rounds[0].name ?? 'round',
+    rows: rows.map((r) => ({
+      ...r,
+      movements: movements.map((name) => ({ used: r.used.get(name) ?? '', ...(r.times.get(name) ?? { seconds: null, shared: false }) })),
+    })),
+  };
+}

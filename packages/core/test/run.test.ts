@@ -120,6 +120,31 @@ describe('run: what a display shows', () => {
     eq(roundLabel(cues[1].rounds), 'round 2/3');
   });
 
+  it('says which tier of a rep scheme a cue is, and leaves it out of the label', () => {
+    const { cues } = r('21-15-9:\n  - Thruster @ 95lb\n  - Pull-Up');
+    eq(cues.map((c) => `${c.rounds[0].round}/${c.rounds[0].of}`), ['1/3', '1/3', '2/3', '2/3', '3/3', '3/3']);
+    eq(roundLabel(cues[2].rounds), '', 'the count already says it');
+  });
+
+  it('keeps every rest it had inside a rep scheme', () => {
+    eq(r('21-15-9:\n  - Thruster\n  rest 1min').cues.filter((c) => c.kind === 'rest').length, 3);
+  });
+
+  it('carries the cadence of a clock-driven block, written out by round or not', () => {
+    eq(r('every 90s x 4:\n  - 5 Deadlift').cues[0].rounds[0].every, 90);
+    eq(r('EMOM 5min:\n  - 3 Power Clean, +1 each round').cues[4].rounds[0].every, 60);
+    eq(r('3 rounds:\n  - 5 Deadlift').cues[0].rounds[0].every, undefined);
+  });
+
+  it('gives each minute of an EMOM its own entry, in turn', () => {
+    const { cues, totalSeconds } = r('EMOM 6min:\n  min 1: 3 Muscle-Up\n  min 2: 6 Ring Dip\n  min 3: rest');
+    eq(cues.map((c) => `${c.rounds[0].round} ${c.label}`),
+      ['1 3 Muscle-Ups', '2 6 Ring Dips', '3 rest', '4 3 Muscle-Ups', '5 6 Ring Dips', '6 rest']);
+    eq(totalSeconds, 360);
+    // A minute nobody wrote has nothing in it, and does not move the others.
+    eq(r('EMOM 6min:\n  min 1: 3 Muscle-Up\n  min 3: 6 Ring Dip').cues.map((c) => c.rounds[0].round), [1, 3, 4, 6]);
+  });
+
   it('says nothing about a block that runs once', () => {
     const { cues } = r('sequence:\n  - 10 Push-Up');
     eq(roundLabel(cues[0].rounds), '');
