@@ -41,9 +41,11 @@ const TYPES = {
   '.wdlg': 'text/plain; charset=utf-8',
   '.wdlp': 'text/plain; charset=utf-8',
   '.svg': 'image/svg+xml',
+  '.webp': 'image/webp',
+  '.jpg': 'image/jpeg',
 };
 
-const APPS = { '/apps/browse/': 'Browse — find a workout', '/apps/builder/': 'Builder — write a workout', '/apps/display/': 'Board — run one', '/apps/sessions/': 'Sessions — what you did', '/apps/people/': 'People — what somebody shares', '/apps/settings/': 'Settings — your handle, and who sees your sessions' };
+const APPS = { '/apps/home/': 'Home — the front page, at `/` on the site', '/apps/browse/': 'Browse — find a workout', '/apps/builder/': 'Builder — write a workout', '/apps/display/': 'Board — run one', '/apps/sessions/': 'Sessions — what you did', '/apps/people/': 'People — what somebody shares', '/apps/settings/': 'Settings — your handle, and who sees your sessions' };
 
 /** A directory, as a page. The apps are named at the top so `/` is a way in. */
 async function listing(dir, at) {

@@ -783,9 +783,13 @@ function reset() {
 /**
  * The weights come up by themselves when a workout is put on the board, since a
  * session nobody was reminded to give them to has none (Chris, 2026-12-29). Never
- * once it has begun: a session picked up after a reload was asked already.
+ * once it has begun: a session picked up after a reload was asked already. Nor from the
+ * front page (`?try`), where Start is the first thing to see; Weights is still a button.
  */
-const askWeights = () => { if (state.workout && state.at < 0 && !leading()) panel.ask(); };
+const askWeights = () => {
+  if (new URLSearchParams(location.search).has('try')) return;
+  if (state.workout && state.at < 0 && !leading()) panel.ask();
+};
 
 /** Reset, by the person. The session is put away first, because this is one stray press from an hour's work. */
 function startOver() {

@@ -369,6 +369,12 @@ notes and the time of day, and the view `public_sessions` shows it. A setting sa
 start as, private unless changed. A page for each person, `apps/people/`, and for settings.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-065-a-session-is-private-until-its-owner-shares-it-and-others-get-a-copy-written-for-them)
 
+## DEC-073 — A front page for people who don't know the app, and Browse for those who do
+Status: built 2026-12-29 on Chris's pick.
+`/` is `apps/home/`, with pictures of the real apps and a workout to run without an account. A browser
+that has used the apps goes on to Browse, and `/?home` shows the page anyway. Replaces Browse at `/`.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-073-a-front-page-for-people-who-dont-know-the-app-and-browse-for-those-who-do)
+
 ## DEC-070 — A workout's public sessions are found by the first line of what is shared
 Status: built 2026-12-29 on Chris's ask.
 A workout's page says how many public sessions there are and by how many people, and links to them,

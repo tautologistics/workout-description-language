@@ -2516,6 +2516,27 @@ block. Chris did not accept losing the labels.
   asks, following somebody, and a public session's order within its day (the list is in the order of the
   ids, which are random).
 
+### DEC-073 A front page for people who don't know the app, and Browse for those who do
+*Status: active. Chris, 2026-12-29: "a landing or splash page that uses some screenshots and really tries to effectively communicate all of the great features", for "CrossFit and Hyrox" people first, and "Build it as the front page". The rest is ours. Replaces the choice of 2026-12-26 that Browse opens at `/`.*
+
+- **At `/`, because that is the address people pass on.** *Rejected: an address of its own.* Whoever
+  hears of the site types the bare domain, and would have met a list of workouts with no word on what
+  the site does. No address that existed changes: `/` was only a redirect.
+- **People who have used the apps go on to Browse.** The test is anything under `wdl.` in the
+  browser's storage, which the board and the builder leave behind. It runs in the page's head, so
+  nothing is drawn first. A tab that has shown the page keeps showing it, or Back from the board would
+  skip it. `/?home` always shows it, and the name in the header of the other pages links there.
+- **The first thing to do is run a workout,** with no account. `/apps/display/?try#…` is the board
+  without the question about weights coming up by itself, which was the first thing a stranger met. The
+  Weights button and the result panel still ask.
+- **The pictures are the real apps,** taken by `scripts/home-shots.mjs` with invented workouts and an
+  invented person. Take them again when the pages change their looks. The workouts were written for
+  the page. *Rejected: the benchmarks from the library.* They are other people's, and this is promotion.
+- **The product's name is in one file here,** `apps/home/index.html`, and in none of the pictures, so
+  that it is easy to change. The other pages have it in their titles and headers.
+- **Not covered:** reporting or hiding what people make public, a privacy page, and measuring visits.
+  [goals.md](../goals.md) puts the first before sign-in is promoted.
+
 ### DEC-070 A workout's public sessions are found by the first line of what is shared
 *Status: active. Chris, 2026-12-29: "On a workout [...] a link to all public sessions in chronological descending order for that workout", and "how many unique users and how many sessions". How it works is ours.*
 

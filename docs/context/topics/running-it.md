@@ -13,6 +13,7 @@ make test        # npm --prefix packages/core test — ~2064 tests, 0 pending, ~
 make build       # node scripts/build-web.mjs — emit the core as browser modules
 make serve       # build, then node scripts/serve.mjs 8081  (override PORT=NNNN; WDL_MOCK_API=0 to disable the mock /api)
 make registry    # node scripts/build-canonical.ts — rebuild registry/ from its sources
+node scripts/home-shots.mjs  # take the front page's pictures again, after the board, builder or sessions page changes its looks. Needs Playwright; its header says how
 make goldens     # regenerate the golden files, then show what moved
 make aliases     # node scripts/check-aliases.mjs — names two records answer to, and who wins
 make watch:plans # node scripts/watch-plans.mjs — the workouts built into watch/garmin/ (FILES="a.wdl b.wdl", or the usual four)

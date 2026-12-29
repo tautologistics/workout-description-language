@@ -44,6 +44,12 @@ Need a design pass or a decision first:
   [../../syntax_versioning_plan.md](../../syntax_versioning_plan.md). Part 1 is cheapest before the
   next change to the language.
 
+- **MOD1: reporting, hiding and blocking, and a privacy page,** before the front page is promoted.
+  The moderation basics in [goals.md](../goals.md), for public sessions as well as workouts (DEC-070).
+  Needs a migration. With it: whether PocketBase's rate limiter tells visitors apart behind DreamHost's
+  proxy (stage 4 of the browse plan), and a page that says what is kept, which Google asks for before it
+  shows the app's name at sign-in. Not asked for by Chris yet.
+
 - **FV1: stars, featured workouts, and sorting by most popular.** Chris, 2026-12-29, for "down the
   road": "favorite certain workouts, to star them. And then workouts could also be featured or sorted
   by most popular too." To settle first: whether anyone sees what a person starred, who picks what is
