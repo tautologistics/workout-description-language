@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { LIBRARIES } from '../../apps/shared/libraries.js';
+import { baseSlug, readTitleLine, writeIdLine } from '../../apps/shared/workout-id.js';
 
 /** A library account's handle -> its `users` row's fixed id. */
 export const ORG_IDS = Object.fromEntries(LIBRARIES.map((l) => [l.handle, l.id]));
@@ -27,7 +28,7 @@ export function readFolder(dir, handle) {
     .filter((f) => f.isFile() && f.name.endsWith('.wdl') && !f.name.startsWith('.'))
     .map((f) => {
       const body = readFileSync(join(dir, f.name), 'utf8');
-      const slug = slugOf(body);
+      const slug = baseSlug(body);
       const wdlId = `${handle}:${slug}`;
       return {
         dir,
@@ -48,38 +49,6 @@ export function unique(rows) {
     if (i && r.wdlId === out[i - 1].wdlId) throw new Error(`two files resolve to the same wdlId: ${r.wdlId}`);
   });
   return out;
-}
-
-// --- @id / slug helper (a port of apps/shared/pocketbase.js's block) ---------
-// `@id`'s value is uninterpreted by the grammar (spec §2), so a light regex on
-// the zero-indent preamble line is all this needs — no `packages/core` import.
-
-const slugify = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-const readIdValue = (src) => (String(src ?? '').match(/^@id[ \t]+(\S.*?)[ \t]*$/m) || [, ''])[1];
-const readTitleLine = (src) => (String(src ?? '').match(/^#[ \t]+(\S.*?)[ \t]*$/m) || [, ''])[1];
-
-/** The part of an ID after its handle. */
-export const slugOfIdValue = (v) => (v ? slugify(v.includes(':') ? v.slice(v.indexOf(':') + 1) : v) : '');
-
-/** The slug a workout's text asks for: its `@id`, else its title. */
-export const slugOf = (src) => slugOfIdValue(readIdValue(src)) || slugify(readTitleLine(src)) || 'untitled';
-
-/** Write (or rewrite) the zero-indent `@id` line of `source` to `id`. */
-export function writeIdLine(source, id) {
-  const lines = String(source ?? '').split('\n');
-  const at = lines.findIndex((l) => /^@id(?:\s|$)/.test(l));
-  if (at !== -1) { lines[at] = `@id ${id}`; return lines.join('\n'); }
-  let ins = 0;
-  for (let i = 0; i < lines.length; i++) {
-    const t = lines[i].trim();
-    if ((t === '' || t.startsWith('//')) && i === ins) { ins = i + 1; continue; }
-    if (t.startsWith('#') || /^@[A-Za-z][\w-]*(?:\s|$)/.test(t)) { ins = i + 1; continue; }
-    break;
-  }
-  const chunk = [`@id ${id}`];
-  if (lines[ins] !== undefined && lines[ins].trim() !== '') chunk.push('');
-  lines.splice(ins, 0, ...chunk);
-  return lines.join('\n');
 }
 
 // --- what the files and a database last agreed on ----------------------------

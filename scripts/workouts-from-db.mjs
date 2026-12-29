@@ -40,8 +40,9 @@ import { existsSync, mkdirSync, realpathSync, renameSync, unlinkSync, writeFileS
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LIBRARIES } from '../apps/shared/libraries.js';
+import { baseSlug, slugOfIdValue, writeIdLine } from '../apps/shared/workout-id.js';
 import {
-  LIB_DIR, hash, ownerId, readFolder, readSynced, regenerateFixtures, slugOf, slugOfIdValue, unique, writeIdLine, writeSynced,
+  LIB_DIR, hash, ownerId, readFolder, readSynced, regenerateFixtures, unique, writeSynced,
 } from './lib/workout-files.mjs';
 
 let BASE = 'http://localhost:8081';
@@ -142,7 +143,7 @@ async function fetchLive(handle) {
   const seen = new Set();
   return rows.map((r) => {
     // The ID column is what a load looks a row up by, so it wins over the text's own `@id`.
-    const wdlId = `${handle}:${slugOfIdValue(r.wdlId) || slugOf(r.source)}`;
+    const wdlId = `${handle}:${slugOfIdValue(r.wdlId) || baseSlug(r.source)}`;
     if (seen.has(wdlId)) throw new Error(`two workouts on the site have the ID ${wdlId}: remove or rename one there first`);
     seen.add(wdlId);
     return { id: r.id, wdlId, source: writeIdLine(String(r.source ?? '').replace(/\n*$/, '\n'), wdlId) };

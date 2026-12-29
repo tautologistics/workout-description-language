@@ -51,6 +51,7 @@
 import { validateHandle, randomHandle } from './handle.js';
 import { cleanList } from './set-fragments.js';
 import { LIBRARIES } from './libraries.js';
+import { baseSlug, slugify, writeIdLine } from './workout-id.js';
 
 const API = '/api';
 const USERS = '/collections/users';
@@ -463,67 +464,8 @@ export async function updateHandle(h) {
 // silently, every time"). `<slug>` is the slug of an existing `@id` in the text
 // if there is one, else a slug of the `# title` line, else `untitled`; a clash
 // with another of the *same owner's* workouts gets a deterministic,
-// re-save-stable `-2` / `-3` … suffix. `@id`'s value is uninterpreted by the
-// grammar (spec §2), so a light regex on the preamble line is all this needs —
-// no `packages/core` dependency is pulled into this shared module.
-
-/** lower-case; non-alnum runs collapse to one `-`; ends trimmed (cf. `handle.js`). */
-function slugify(s) {
-  return String(s ?? '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-}
-
-/** The value on the zero-indent `@id` preamble line of `source`, or `''`. */
-function readIdValue(source) {
-  const m = String(source ?? '').match(/^@id[ \t]+(\S.*?)[ \t]*$/m);
-  return m ? m[1] : '';
-}
-
-/** The zero-indent `# title` line of `source`, or `''`. */
-function readTitleLine(source) {
-  const m = String(source ?? '').match(/^#[ \t]+(\S.*?)[ \t]*$/m);
-  return m ? m[1] : '';
-}
-
-/** The slug portion of an `@id` value — after the first `:`, else the whole. */
-function slugOfIdValue(v) {
-  if (!v) return '';
-  const tail = v.includes(':') ? v.slice(v.indexOf(':') + 1) : v;
-  return slugify(tail);
-}
-
-/** The un-suffixed slug for a workout: `@id` slug, else `# title` slug, else `untitled`. */
-function baseSlug(source) {
-  return slugOfIdValue(readIdValue(source)) || slugify(readTitleLine(source)) || 'untitled';
-}
-
-/**
- * Write (or rewrite) the zero-indent `@id` line of `source` to `id`. Overwrites
- * in place when an `@id` line exists; otherwise inserts it into the preamble —
- * after a leading `# title` / `@`-directive run — with a blank line before the
- * body so the at-rest text still reads on a whiteboard.
- */
-function writeIdLine(source, id) {
-  const lines = String(source ?? '').split('\n');
-  const at = lines.findIndex((l) => /^@id(?:\s|$)/.test(l));
-  if (at !== -1) {
-    lines[at] = `@id ${id}`;
-    return lines.join('\n');
-  }
-  let ins = 0;
-  for (let i = 0; i < lines.length; i++) {
-    const t = lines[i].trim();
-    if ((t === '' || t.startsWith('//')) && i === ins) { ins = i + 1; continue; }
-    if (t.startsWith('#') || /^@[A-Za-z][\w-]*(?:\s|$)/.test(t)) { ins = i + 1; continue; }
-    break;
-  }
-  const chunk = [`@id ${id}`];
-  if (lines[ins] !== undefined && lines[ins].trim() !== '') chunk.push('');
-  lines.splice(ins, 0, ...chunk);
-  return lines.join('\n');
-}
+// re-save-stable `-2` / `-3` … suffix. Reading and writing the line, and what
+// counts as a slug in it, is `workout-id.js`.
 
 /** This account's handle, assigning a random one first if needed (post-L1: a no-op). */
 async function requireHandle() {
@@ -569,7 +511,7 @@ async function namespacedId(owner, base, excludeId) {
  */
 async function forceNamespace(source, excludeId, owner) {
   const who = owner ?? { handle: await requireHandle(), id: currentUser()?.id };
-  const wdlId = await namespacedId(who, baseSlug(source), excludeId);
+  const wdlId = await namespacedId(who, baseSlug(source, [who.handle, currentHandle()]), excludeId);
   return { source: writeIdLine(source, wdlId), wdlId };
 }
 

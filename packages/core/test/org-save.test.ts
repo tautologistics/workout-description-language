@@ -23,6 +23,20 @@ copyFileSync(join(root, 'fixtures/users.json'), join(tmp, 'fixtures/users.json')
 
 const org = LIBRARIES.find((l: any) => l.handle === 'crossfit');
 const me = { id: 'u_mock_chris_0001', handle: 'chris', admin: true };
+// What is left on the line when the rest of an ID is deleted, and the ID a save then gets.
+const cleared = [
+  ['@id crossfit', org, 'crossfit:cleared-1'],
+  ['@id CrossFit ', org, 'crossfit:cleared-2'],
+  ['@id crossfit:', org, 'crossfit:cleared-3'],
+  ['@id', org, 'crossfit:cleared-4'],
+  ['@id chris', org, 'crossfit:cleared-5'],
+  ['@id chris', undefined, 'chris:cleared-6'],
+  ['@id crossfit', undefined, 'chris:cleared-7'],
+  ['@id breakfast-club', undefined, 'chris:cleared-8'],
+  // A slug on its own is still a slug, and so is a handle where the slug goes.
+  ['@id fran', undefined, 'chris:fran'],
+  ['@id crossfit:crossfit', org, 'crossfit:crossfit'],
+] as const;
 const row = (id: string, owner: string, wdlId: string) =>
   ({ id: id.padEnd(15, '0'), owner, wdlId, title: 'T', visibility: 'public', source: `@id ${wdlId}\n\n# T\n\n- 10 Push-Ups\n` });
 writeFileSync(join(tmp, 'fixtures/workouts.json'), JSON.stringify({ workouts: [
@@ -57,6 +71,10 @@ try {
   await pb.update(one, { source: text('') }, org);
   await pb.create({ source: text('crossfit:one') });
   await pb.update('mine'.padEnd(15, '0'), { source: text('crossfit:mine') });
+  for (const [i, [line, to]] of cleared.entries()) {
+    await pb.update(to ? one : 'mine'.padEnd(15, '0'), { source: `${line}\n\n# Cleared ${i + 1}\n\n- 12 Push-Ups\n` }, to);
+  }
+  await pb.create({ source: '@id crossfit\n\n# Cleared copy\n\n- 12 Push-Ups\n' });
 } finally {
   server.close();
   rmSync(tmp, { recursive: true, force: true });
@@ -76,6 +94,16 @@ describe('org save — the ID an admin\'s save is sent under', () => {
   it('is the signed-in user\'s for a copy and for their own workout', () => {
     eq([ids[4], sent[4].owner, ids[5]], ['chris:one', me.id, 'chris:mine']);
   });
+});
+
+describe('org save — an ID with only its prefix left', () => {
+  const rest = sent.slice(6);
+  for (const [i, [line, to, id]] of cleared.entries()) {
+    it(`\`${line}\` ${to ? 'on the organization\'s' : 'on your own'} is saved as ${id}`, () => {
+      eq([rest[i].wdlId, rest[i].source.split('\n')[0]], [id, `@id ${id}`]);
+    });
+  }
+  it('a copy gets its ID from the title too', () => eq(rest[cleared.length].wdlId, 'chris:cleared-copy'));
 });
 
 describe('org save — the handle the server binds an ID to', () => {

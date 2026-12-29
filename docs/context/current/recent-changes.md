@@ -2,6 +2,13 @@
 
 ## Changes
 
+- **2026-12-29: an ID with only its prefix left is made from the title.** Chris deleted the end of
+  an ID, left `@id <organization>`, and the save doubled the name. The rule and the reading and
+  writing of the `@id` line were in three copies (`pocketbase.js`, `scripts/lib/workout-files.mjs`,
+  `mock-api.mjs`); they are now `apps/shared/workout-id.js`. See the correction in
+  [DEC-021](../topics/settled-decisions.md#dec-021-an-accounts-handle-is-the-id-namespace-forced-onto-every-workout-on-save-workoutswdlid-mirrors-it).
+  Movement sets and goals make their IDs from the name alone and never had the fault. No database step.
+
 - **2026-12-28: moving and adding in the builder can't lose a step ([DEC-056](../topics/settled-decisions.md#dec-056-an-edit-in-the-outline-is-a-move-in-the-tree-and-it-is-read-back)).** Part 2 of the
   [editor redesign](../../editor_redesign_plan.md). `edit.ts` has `nest`, `add` and one `put` under all of them, and no `shift` or `insertAfter`; every edit returns the new lines and where the thing is. Drop at the end of the workout, movement suggestions after `400m` and `1min` with the closest name first, and a new diagnostic, `empty-step`.
 
