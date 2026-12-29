@@ -887,6 +887,12 @@ const offerKept = (was, text, action) => said(text, action, () => {
   said();
 });
 
+/** What this session put away, for as long as someone may still want it. */
+function offerAside() {
+  const was = keep.aside(state.id);
+  if (was) offerKept(was, `The session you had on this device, at ${clockText(was.total)}, is put away.`, 'Bring it back');
+}
+
 // --- the record -------------------------------------------------------------
 
 /**
@@ -1157,25 +1163,22 @@ function loadRun(text) {
     said(`The session from the watch cannot be read: ${e.message}. It is still on the watch.`);
     return;
   }
-  const before = keep.current();
   const session = keep.latest(sent);
   load(session.source, session.division, true, false);
   restore(session);
   panel.open();
-  // What was on the board is put away by this, so say where it went.
-  if (before && before.id !== session.id) {
-    offerKept(before, `The session you had on this device, at ${clockText(before.total)}, is put away.`, 'Bring it back');
-  }
-  if (session !== sent) return;
-  const bare = panel.dump();
-  saver.find().then((there) => {
-    if (!there || state.id !== session.id || panel.dump() !== bare) return;
+  offerAside();
+  // Unless something was typed here that the account doesn't have.
+  const [now, was] = [panel.dump(), session.account?.saved?.source];
+  if (session !== sent && now !== was) return;
+  saver.find(session.id).then((there) => {
+    if (!there || there.source === was || state.id !== session.id || panel.dump() !== now) return;
     panel.restore(there.source);
     saver.restore({ saved: there });
     panel.open();
     panel.said('This one is in your account already, so here it is as you saved it.');
     persist();
-  }).catch(() => { /* asked again before it is saved */ });
+  }).catch(() => { /* saving asks again */ });
 }
 
 const readHash = () => {
@@ -1353,6 +1356,7 @@ function load(source, division = '', toUrl = true, pickUp = true) {
   if (kept.division !== state.division && kept.division) chooseDivision(kept.division);
   restore(kept);
   if (kept.end || kept.account?.want) panel.open();
+  offerAside();
   if (saver.resume()) return;
   if (!kept.end) {
     said(`Picked up where the page closed, at ${clockText(kept.total)}. The clock is stopped until you press Resume.`,

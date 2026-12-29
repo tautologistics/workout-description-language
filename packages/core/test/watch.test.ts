@@ -20,8 +20,6 @@ import { timesOf } from '../../../apps/display/session.js';
 // @ts-ignore
 import { planOf, readRun, sessionOf } from '../../../apps/display/watch.js';
 // @ts-ignore
-import { keep } from '../../../apps/display/keep.js';
-// @ts-ignore
 import { USUAL, plansFrom } from '../../../scripts/watch-plans.mjs';
 
 const root = new URL('../../../', import.meta.url);
@@ -222,21 +220,5 @@ describe('watch: what comes back', () => {
     let why = '';
     try { sessionOf(readRun(said()), layOut('- 10 Burpee')); } catch (e) { why = (e as Error).message; }
     eq(why, 'it does not fit its workout');
-  });
-});
-
-describe('watch: a session from it on the board', () => {
-  it('does not push out one that only the board has', () => {
-    const held: Record<string, string> = {};
-    const g = globalThis as any;
-    const was = g.localStorage;
-    g.localStorage = { getItem: (k: string) => held[k] ?? null, setItem: (k: string, v: string) => { held[k] = v; }, removeItem: (k: string) => { delete held[k]; } };
-    try {
-      for (const id of ['mine', 'watch-1', 'watch-2']) keep.save({ id, source: 'x', savedAt: Date.now() });
-      eq([keep.latest({ id: 'mine' }).source, keep.current().id], ['x', 'watch-2']);
-      keep.save({ id: 'mine too', source: 'y', savedAt: Date.now() });
-      eq(keep.latest({ id: 'mine' }).source, undefined);
-      eq(keep.latest({ id: 'watch-2' }).source, 'x');
-    } finally { if (was === undefined) delete g.localStorage; else g.localStorage = was; }
   });
 });

@@ -103,6 +103,29 @@ try {
   const a = await pb.saveSession(one);
   const b = await pb.saveSession({ ...one, source: 'result: z' });
   got['saved twice, one row'] = [a.id === b.id, (await pb.listSessions()).map((r: any) => r.source)];
+  {
+    // The account has `rich`; a watch sends it bare, through the queue and all.
+    const rows = async () => (await pb.listSessions()).filter((r: any) => r.sessionId === 'w').map((r: any) => r.source);
+    const queue = box();
+    let down = false;
+    const store = sessionStore({ user: () => 'ann', storage: () => queue, send: async (e: any) => { if (down) throw new Error('offline'); return pb.saveSession(e); } });
+    const w = { ...one, sessionId: 'w' };
+    await store.save({ ...w, source: 'bare', over: [] });
+    await store.save({ ...w, source: 'rich', over: ['bare'] });
+    const again = await store.save({ ...w, source: 'bare', over: [] }).catch((e: any) => e.there?.source);
+    got['sent again'] = [again, await rows()];
+    got['and from the queue'] = [(await store.flush()).failed.map((f: any) => f.error.there?.source), await rows()];
+    store.drop('w');
+    // The first try got there and its answer did not; then it was changed here.
+    await pb.saveSession({ ...w, source: 'typed 1', over: ['rich'] });
+    down = true;
+    await store.save({ ...w, source: 'typed 1', over: ['rich'] }).catch(() => {});
+    await store.save({ ...w, source: 'typed 2', over: ['rich'] }).catch(() => {});
+    down = false;
+    await store.flush();
+    got['its own earlier try'] = await rows();
+    await pb.removeSession((await pb.listSessions()).find((r: any) => r.sessionId === 'w').id);
+  }
   await Promise.all([1, 2, 3].map(() => pb.saveSession({ ...one, sessionId: 's2' })));
   got['three at once, one row'] = (await pb.listSessions()).filter((r: any) => r.sessionId === 's2').length;
   await pb.removeSession(a.id);
@@ -146,6 +169,9 @@ describe('sessions — saving one never loses it', () => {
 
 describe('sessions — the client', () => {
   it('the same session saved again is the same row', () => eq(got['saved twice, one row'], [true, ['result: z']]));
+  it('one from a watch is not saved over what the account has more of', () => eq(got['sent again'], ['rich', ['rich']]));
+  it('nor when it waited for a connection', () => eq(got['and from the queue'], [['rich'], ['rich']]));
+  it('but its own earlier try is no other version', () => eq(got['its own earlier try'], ['typed 2']));
   it('and from three tabs at once', () => eq(got['three at once, one row'], 1));
   it('a deleted one is gone from the list', () => eq(got.deleted, ['s2']));
   it('the list goes past one page', () => eq(got['more than a page'], 206));

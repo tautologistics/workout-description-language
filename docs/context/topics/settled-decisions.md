@@ -3192,9 +3192,11 @@ is queued as C1 (tasks/current.md).
   Not in the `#` part, where a board link has its workout: Garmin documents only the query. So the
   presses and the text reach the server's log.
   *Not settled against:* a token for the watch, once sending without a tap is wanted.
-- **The same run is the same session,** by the second it began. Sent again, it opens as it stands on the
-  device or else in the account, with the weights given to it since. Where the account can't be asked
-  until later, saving over what is there takes a second press.
+- **The same run is the same session,** by the second it began. Sent again, it opens with the
+  weights given to it since, from the device or the account. Whatever the page knew, a save says which
+  texts of it this device has seen (`over` in `saveSession`), and where the account has another one
+  nothing is changed until a second press. *Rejected: asking the account before the save.* A save that
+  waited for a connection went around it.
 - **Touch is refused,** and the upper right button is read in `onKey`: `onSelect` hears a tap too.
 - **Not covered:** choosing a division, weights on the watch, and getting back into a session after the
   app was closed. It is stopped there and kept.

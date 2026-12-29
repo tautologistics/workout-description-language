@@ -44,6 +44,9 @@ export function sessionStore({ send, user, storage }) {
      */
     async save(session) {
       const entry = { owner: user(), ...session };
+      // One that waits may have got there, with only the answer lost.
+      const before = entry.over && read().find((e) => same(e, entry));
+      if (before) entry.over = [...new Set([...entry.over, ...(before.over ?? []), before.source])];
       const kept = write([...read().filter((e) => !same(e, entry)), entry]);
       try { return await deliver(entry); }
       catch (e) { throw Object.assign(e, { kept }); }

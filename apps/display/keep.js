@@ -10,8 +10,6 @@
  * may refuse storage altogether and a board that then stopped would be worse.
  */
 
-import { fromWatch } from './watch.js';
-
 const NOW = 'wdl.session';
 const LAST = 'wdl.session.last';
 
@@ -22,16 +20,10 @@ const read = (key) => { try { return JSON.parse(localStorage.getItem(key)); } ca
 const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } };
 
 export const keep = {
-  /**
-   * Another tab's session in the way is put aside, not written over. But two from
-   * a watch, one after the other, leave the session of this board that the first put aside:
-   * the watch has its own still.
-   */
+  /** Another tab's session in the way is put aside, not written over. */
   save(session) {
     const there = read(NOW);
-    const last = read(LAST);
-    const yields = fromWatch(session.id) && fromWatch(there?.id) && last && !fromWatch(last.id);
-    if (there && there.id !== session.id && !yields) write(LAST, there);
+    if (there && there.id !== session.id) write(LAST, there);
     return write(NOW, session);
   },
   /** Put a session away. It can still be brought back, until the next one is. */
@@ -54,6 +46,11 @@ export const keep = {
       const s = read(key);
       if (s?.id === id) write(key, { ...s, corrected, account: { ...s.account, ...(saved && { saved }) } });
     }
+  },
+  /** The one put away beside the session `id`, a while ago at most, where the account doesn't have it. */
+  aside(id) {
+    const s = read(LAST);
+    return s && s.id !== id && Date.now() - s.savedAt < FRESH && s.account?.saved?.source !== s.record ? s : null;
   },
   /** A session read before, as it is kept now. */
   latest: (was) => [read(LAST), read(NOW)].find((s) => s?.id === was.id) ?? was,

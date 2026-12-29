@@ -86,7 +86,7 @@ class Walk {
     private var held as Number = 0;
     private var pausedAt as Number = 0;
     // The finish was pressed, with the clock going.
-    private var endPressed as Boolean = false;
+    var endPressed as Boolean = false;
     // The finish that Back took away, and when it did; -1 for none.
     private var slipAt as Number = -1;
     private var slipTouched as Number = 0;

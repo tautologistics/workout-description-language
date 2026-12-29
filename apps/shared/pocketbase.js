@@ -980,8 +980,12 @@ const isTaken = (e) => e?.status === 400
  * Save a session, or the changes to one saved before. `sessionId` says which it
  * is, so sending the same one twice, from two tabs or after an answer that never
  * came, leaves one row.
+ *
+ * `over`, where it is given, is every text of it this device knows the account to have
+ * had. Is there another, it was changed elsewhere, and this throws, with that row as
+ * `there`, and changes nothing. A watch sends its session bare as often as it is asked.
  */
-export async function saveSession({ sessionId, at, source }) {
+export async function saveSession({ sessionId, at, source, over }) {
   const uid = currentUser()?.id;
   if (!uid) {
     throw Object.assign(new Error('You are not signed in. Sign in to do this.'), { auth: 'signed-out' });
@@ -992,7 +996,12 @@ export async function saveSession({ sessionId, at, source }) {
     });
     return (await call(`${SESSIONS}?${q}`)).items?.[0];
   };
-  const change = (rec) => call(`${SESSIONS}/${encodeURIComponent(rec.id)}`, { method: 'PATCH', body: { at, source } });
+  const change = (rec) => {
+    if (over && ![source, ...over].some((known) => known.trim() === rec.source.trim())) {
+      throw Object.assign(new Error('the account has another version of this session'), { there: rec });
+    }
+    return call(`${SESSIONS}/${encodeURIComponent(rec.id)}`, { method: 'PATCH', body: { at, source } });
+  };
   const had = await there();
   if (had) return change(had);
   try {

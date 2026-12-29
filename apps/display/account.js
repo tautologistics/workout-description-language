@@ -36,49 +36,32 @@ export function account({ button, link, say, session, keep }) {
     link.hidden = !ready || !done;
   }
 
-  /** What the account has of this session, where that is news: `{ owner, source }`, for `saved`. */
-  async function find() {
-    const owner = currentUser()?.id;
-    if (!owner || saved?.owner === owner) return undefined;
-    const row = await getSession(session().id);
-    return row ? { owner, source: row.source } : undefined;
-  }
-
   /**
-   * A watch can send a session again after it was saved and given its weights, and to
-   * save the bare one over that would take them away. So the account is asked first, and
-   * where it has one, it takes a second press. Says whether to stop here.
+   * The account has this session with something in it that is not here: a watch can send
+   * one again after it was given its weights. Saving over that takes a second press, and
+   * not the second half of a double one.
    */
-  async function replaces() {
-    if (!fromWatch(session().id)) return false;
-    try {
-      const there = await find();
-      if (!there || there.source === session().source) return false;
-      saved = there;
-      say('This session is in your account already. Saving the changes replaces what is there.');
-    } catch (e) {
-      say(`It could not be saved just now. Try again in a moment. (${e.message})`);
-    }
-    return true;
+  function another(there) {
+    saved = { owner: currentUser().id, source: there.source };
+    store.drop(session().id);
+    say('Your account has another version of this session. Saving the changes replaces it.');
+    keep();
+    busy = true;
+    setTimeout(() => { busy = false; draw(); }, 1000);
   }
 
   async function save() {
-    busy = true;
-    draw();
-    const stop = await replaces();
-    busy = false;
-    draw();
-    if (stop) { keep(); return; }
     const { id, at, source } = session();
     const owner = currentUser().id;
     busy = true;
     say('');
     draw();
     try {
-      await store.save({ sessionId: id, at, source });
+      await store.save({ sessionId: id, at, source, ...(fromWatch(id) && { over: saved?.owner === owner ? [saved.source] : [] }) });
       // Reset may have put another session on the board meanwhile.
       if (session().id === id) saved = { owner, source };
     } catch (e) {
+      if (e.there && session().id === id) { another(e.there); draw(); return; }
       say(!e.kept ? 'It could not be saved, and this browser will not keep it either. Save it as a file.'
         : e.auth === 'expired' || e.auth === 'signed-out' ? 'Your sign-in has run out. The session is kept on this device: sign in to save it.'
         : `It could not be saved just now. It is kept on this device and will be sent when you open the board again. (${e.message})`);
@@ -104,7 +87,9 @@ export function account({ button, link, say, session, keep }) {
   /** Send what an earlier try left on this device. */
   async function flush() {
     if (!currentUser() || busy) return;
-    const { sent } = await store.flush();
+    const { sent, failed } = await store.flush();
+    const other = failed.find((f) => f.error.there && f.entry.sessionId === session().id);
+    if (other) another(other.error.there);
     const now = sent.find((e) => e.sessionId === session().id);
     if (now) { saved = { owner: now.owner, source: now.source }; say(''); keep(); }
     draw();
@@ -115,7 +100,11 @@ export function account({ button, link, say, session, keep }) {
   return {
     draw,
     flush,
-    find,
+    /** What the account has of the session `id`, or nothing. */
+    async find(id) {
+      const row = await getSession(id);
+      return row ? { owner: currentUser().id, source: row.source } : undefined;
+    },
     dump: () => ({ saved, want }),
     restore(kept) { ({ saved, want = false } = kept ?? {}); draw(); },
     clear() { saved = undefined; want = false; },
