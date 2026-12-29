@@ -1,0 +1,10 @@
+# What Garmin's compiler makes, and the key it signs with. The key must never be here:
+# this repository is public, and whoever has it can sign an app as yours.
+bin/
+gen/
+*.prg
+*.iq
+*.der
+*.pem
+*.key
+developer_key*

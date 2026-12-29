@@ -46,6 +46,7 @@ import { awake } from './awake.js';
 import { clock } from './clock.js';
 import { countdown } from './countdown.js';
 import { phone as onPhone } from './phone.js';
+import { readRun, sessionOf } from './watch.js';
 
 // The core is handed its data; it reads no files itself. On Node that is
 // packages/core/node.ts, here it is a fetch.
@@ -504,6 +505,9 @@ function tick() {
 
 // --- moving through the workout ---------------------------------------------
 
+// The watch does all of this again with no phone near, in watch/garmin/source/Walk.mc. A
+// change to when the board moves, or to a clock, is a change there too, and no test says so.
+
 /**
  * Move the cursor, and start whatever clocks the move starts.
  *
@@ -883,6 +887,12 @@ const offerKept = (was, text, action) => said(text, action, () => {
   said();
 });
 
+/** What this session put away, for as long as someone may still want it. */
+function offerAside() {
+  const was = keep.aside(state.id);
+  if (was) offerKept(was, `The session you had on this device, at ${clockText(was.total)}, is put away.`, 'Bring it back');
+}
+
 // --- the record -------------------------------------------------------------
 
 /**
@@ -1132,6 +1142,59 @@ async function loadShared(id) {
   }
 }
 
+/** A session from a watch: `/apps/display/?run=<run>`, opened by the watch on the phone. */
+const sentRun = () => new URLSearchParams(location.search).get('run') || '';
+
+/**
+ * Put a session from the watch on the board, over and ready to look at, as if it had
+ * been done here. It is kept on this device like any other, and goes to the account when
+ * the person presses the button for that.
+ *
+ * The link opens the same session every time, so it may come after weights were given to
+ * it. Then the one on this device is taken, or else the one in the account.
+ */
+function loadRun(text) {
+  // Out of the address, or a reload would bring it again over what was typed.
+  history.replaceState(null, '', location.pathname);
+  let sent;
+  try {
+    const got = readRun(text);
+    sent = sessionOf(got, run(compile(parse(got.text).workout)));
+  } catch (e) {
+    said(`The session from the watch cannot be read: ${e.message}. It is still on the watch.`);
+    return;
+  }
+  const session = keep.latest(sent);
+  load(session.source, session.division, true, false);
+  // As it was sent, to know below whether anything was done to it since.
+  restore(sent);
+  const bare = panel.dump();
+  if (session !== sent) restore(session);
+  // On this device, one that waits to be saved may have more in it.
+  const waits = panel.dump() === bare && saver.waits();
+  if (waits) takeUp(waits);
+  panel.open();
+  offerAside();
+  const now = panel.dump();
+  const was = session.account?.saved?.source;
+  if (now !== bare && now !== was) return;
+  saver.find(session.id).then((there) => {
+    if (!there || there.source === was || state.id !== session.id || panel.dump() !== now) return;
+    takeUp(there);
+    // Only the bare one waits, or it would be on the board now.
+    if (waits) saver.drop(session.id);
+    panel.open();
+    panel.said('This one is in your account already, so here it is as you saved it.');
+  }).catch(() => { /* saving asks again */ });
+}
+
+/** Go on with a version of this session that was found elsewhere, by `saver`. */
+function takeUp(there) {
+  panel.restore(there.source);
+  saver.restore(there);
+  persist();
+}
+
 const readHash = () => {
   const raw = location.hash.slice(1);
   const at = /&division=([^&]*)$/.exec(raw);
@@ -1307,6 +1370,7 @@ function load(source, division = '', toUrl = true, pickUp = true) {
   if (kept.division !== state.division && kept.division) chooseDivision(kept.division);
   restore(kept);
   if (kept.end || kept.account?.want) panel.open();
+  offerAside();
   if (saver.resume(kept.account?.want)) return;
   if (!kept.end) {
     said(`Picked up where the page closed, at ${clockText(kept.total)}. The clock is stopped until you press Resume.`,
@@ -1429,7 +1493,8 @@ const curated = fetch(new URL(REGISTRY, location.href))
     // no round trip, and is what every link written before today carries. Only
     // with no hash does `?w=<id>` fetch a saved one.
     const { source, division } = readHash();
-    if (source.trim()) load(source, division);
+    if (sentRun()) loadRun(sentRun());
+    else if (source.trim()) load(source, division);
     else if (sharedId()) loadShared(sharedId());
     else {
       const kept = keep.current();

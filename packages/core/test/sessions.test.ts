@@ -124,6 +124,39 @@ try {
   const a = await pb.saveSession(one);
   const b = await pb.saveSession({ ...one, source: 'result: z' });
   got['saved twice, one row'] = [a.id === b.id, (await pb.listSessions()).map((r: any) => r.source)];
+  {
+    // The account has `rich`; a watch sends it bare, through the queue and all.
+    const rows = async () => (await pb.listSessions()).filter((r: any) => r.sessionId === 'w').map((r: any) => r.source);
+    const queue = box();
+    let down = false;
+    const store = sessionStore({ user: () => 'ann', storage: () => queue, send: async (e: any) => { if (down) throw new Error('offline'); return pb.saveSession(e); } });
+    const w = { ...one, sessionId: 'w' };
+    await store.save({ ...w, source: 'bare', over: [] });
+    await store.save({ ...w, source: 'rich', over: ['bare'] });
+    const again = await store.save({ ...w, source: 'bare', over: [] }).catch((e: any) => e.there?.source);
+    got['sent again'] = [again, await rows(), store.waiting().length];
+    down = true;
+    await store.save({ ...w, source: 'bare', over: [] }).catch(() => {});
+    down = false;
+    got['and from the queue'] = [(await store.flush()).failed.map((f: any) => f.error.there?.source), await rows()];
+    store.drop('w');
+    // One with weights waits, and it is sent again.
+    down = true;
+    await store.save({ ...w, source: 'heavy', over: ['rich'] }).catch(() => {});
+    const over = await store.save({ ...w, source: 'bare', over: [] }).catch((e: any) => e.there?.source);
+    down = false;
+    got['over one that waits'] = [over, store.waiting().map((e: any) => e.source)];
+    store.drop('w');
+    // The first try got there and its answer did not; then it was changed here.
+    await pb.saveSession({ ...w, source: 'typed 1', over: ['rich'] });
+    down = true;
+    await store.save({ ...w, source: 'typed 1', over: ['rich'] }).catch(() => {});
+    await store.save({ ...w, source: 'typed 2', over: ['rich', 'typed 1'] }).catch(() => {});
+    down = false;
+    await store.flush();
+    got['its own earlier try'] = await rows();
+    await pb.removeSession((await pb.listSessions()).find((r: any) => r.sessionId === 'w').id);
+  }
   await Promise.all([1, 2, 3].map(() => pb.saveSession({ ...one, sessionId: 's2' })));
   got['three at once, one row'] = (await pb.listSessions()).filter((r: any) => r.sessionId === 's2').length;
   // Shared, corrected by somebody who only knows it is saved, made private elsewhere, and corrected again (DEC-065).
@@ -230,6 +263,10 @@ describe('sessions — showing one to everyone', () => {
 
 describe('sessions — the client', () => {
   it('the same session saved again is the same row', () => eq(got['saved twice, one row'], [true, ['result: z']]));
+  it('nor over what waits on this device', () => eq(got['over one that waits'], ['heavy', ['heavy']]));
+  it('one from a watch is not saved over what the account has more of', () => eq(got['sent again'], ['rich', ['rich'], 0]));
+  it('nor when it waited for a connection', () => eq(got['and from the queue'], [['rich'], ['rich']]));
+  it('but its own earlier try is no other version', () => eq(got['its own earlier try'], ['typed 2']));
   it('and from three tabs at once', () => eq(got['three at once, one row'], 1));
   it('a deleted one is gone from the list', () => eq(got.deleted, ['s2']));
   it('the list goes past one page', () => eq(got['more than a page'], 206));
@@ -284,6 +321,12 @@ describe('sessions — side by side', () => {
 });
 
 describe('sessions — the list', () => {
+  it('shows what the account has, where a watch\'s bare one waits beside it', () => {
+    const at = '2026-12-10T10:00:00.000Z';
+    const list = (over: string[]) => merge([{ id: 'r', sessionId: 'watch-1', at, source: 'rich' }], [{ sessionId: 'watch-1', at, source: 'typed', over }])
+      .map((s: any) => [s.source, s.waiting]);
+    eq([list([]), list(['rich'])], [[['rich', false]], [['typed', true]]]);
+  });
   const row = (id: string, sessionId: string, at: string) => ({ id, sessionId, at, source: `${id}` });
   it('is newest first, with what waits on the device in its place', () => {
     const list = merge(
@@ -434,6 +477,11 @@ describe('sessions — a correction and the board that still has the session', (
     keep.correct('b', 'new', saved);
     eq([keep.changed('b').corrected, keep.changed('b').account], ['new', { saved, want: false }]);
     eq(keep.latest(session('a')).corrected, 'new');
+  }));
+  it('one that was put away, brought back and typed in is the one on the board', () => on(() => {
+    keep.putAway(session('a'));
+    keep.save({ ...session('a'), record: 'typed' });
+    eq(keep.latest(session('a')).record, 'typed');
   }));
   it('one that has not reached the account is still to be saved there', () => on(() => {
     keep.save(session('a'));

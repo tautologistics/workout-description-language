@@ -154,6 +154,17 @@ here, the weights, the division and Start over. Start over is there so that no s
 counted with two buttons, and the times are a bar for each round (`rounds-view.js`) that
 opens into its movements.
 
+## On a watch
+
+`watch/garmin/` is this board on a Garmin watch, with a button for Next. `watch.js` prepares a workout
+for it and reads the session that comes back: the watch has the phone open `/apps/display/?run=…`, and
+the board shows that session as if it had been done here, with its times, the weights to give and the
+button that saves it (DEC-068).
+
+**A change to when the board moves on is a change to `watch/garmin/source/Walk.mc` too.**
+`watch.test.ts` runs that file against `session.js` and `stats.js`. It doesn't see `board.js`, so a
+change to the clocks there has to be carried over by hand.
+
 ## Where the work actually happens
 
 Nothing here parses or compiles anything. `@wdl/core` does that, and this file

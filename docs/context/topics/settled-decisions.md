@@ -3292,6 +3292,42 @@ is queued as C1 (tasks/current.md).
 - **Not covered:** `45s Side Plank each side` has one clock of 45 seconds for both sides, as before
   ([known-debts.md](known-debts.md)).
 
+### DEC-068 The watch walks a list WEX prepared, and hands back presses in a link
+*Status: written 2026-12-29 as a proof of concept, not compiled and not tried on a watch. Chris: "Let's go straight to our own proof of concept app. I want all of this as an integrated set of tools that are part of WEX." The rest is ours. Plan: [../../garmin_watch_plan.md](../../garmin_watch_plan.md).*
+
+- **The watch reads no WDL.** `planOf()` in `apps/display/watch.js` sends the cue list with the board's
+  questions already answered, like what a timed movement waits after (DEC-063). A change to the grammar
+  needs no new watch app. *Rejected: a parser in Monkey C,* a second reading of the language.
+- **It sends presses, not times.** `sessionOf()` makes the board's marks of them, and `timesOf` makes the
+  times (DEC-050), so the rules for what counts as a time stay in one place.
+- **The cursor is written twice,** in `board.js` and in `watch/garmin/source/Walk.mc`, since it has to
+  move with no phone near. `watch.test.ts` takes the types off `Walk.mc` and runs that very file against
+  the rules in `session.js`. So it is written in a plain part of Monkey C, and
+  `packages/core/test/monkeyc.ts` refuses the rest. **`board.js` is not in that test:** a change to its
+  clocks passes there and leaves the watch behind. The two were compared by a script on 2026-12-29, on
+  every workout, and agreed. The cure is to move the cursor out of `board.js` into a file of its own. *Rejected: a shared file of test cases,* as planned:
+  the watch's half would run only where Garmin's tools are.
+- **The session comes back as a link,** `/apps/display/?run=…`, that the watch has the phone open. The
+  board shows it as if it had been done there, and nothing is saved until its button is pressed. That
+  needs no account on the watch, no pairing and no new collection. The workout's text is in the link,
+  so the times are put on what was done, whatever the library says by then.
+  Not in the `#` part, where a board link has its workout: Garmin documents only the query. So the
+  presses and the text reach the server's log.
+  *Not settled against:* a token for the watch, once sending without a tap is wanted.
+- **The same run is the same session,** by the second it began. Sent again, it opens with the
+  weights given to it since, from the device or the account. A save, on the board or on the sessions
+  page, says which texts of it that page has shown or sent (`over` in `saveSession`). Where another one
+  is in the account, or waits on the device to go there, nothing is changed until a second press.
+  *Rejected: asking the account before the save.* A save that waited for a connection went around it.
+  *Rejected: counting what waits as seen.* A bare one took the place of weights that never got through
+  (found in the third review).
+  *Rejected: keeping the version a person was told of.* After a reload the line is gone and one press
+  was enough (the fourth). A new one goes public by the
+  same press as any other (DEC-065), and one the account had already stays as it is there.
+- **Touch is refused,** and the upper right button is read in `onKey`: `onSelect` hears a tap too.
+- **Not covered:** choosing a division, weights on the watch, and getting back into a session after the
+  app was closed. It is stopped there and kept.
+
 ### DEC-055 Every edit in the builder is a step, and the draft stays on the device
 *Status: built 2026-12-28, part 1 of [the editor redesign](../../editor_redesign_plan.md), which Chris chose whole the same day.*
 

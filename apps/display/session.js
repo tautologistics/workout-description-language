@@ -35,7 +35,7 @@ const SETTLE = { work: 1, rest: 2 };
 const REDO = 3;
 
 /** The least a movement could take, in seconds: far quicker than anybody, so only the impossible is refused. */
-function least(cue) {
+export function least(cue) {
   const q = cue.quantity;
   const work = cue.kind === 'rest' || !q ? 0
     : q.kind === 'reps' || q.kind === 'calories' ? q.value / 3

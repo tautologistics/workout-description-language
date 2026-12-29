@@ -42,7 +42,7 @@ WDL_BACKUP_DIR ?= db-backups
 
 .DEFAULT_GOAL := help
 
-.PHONY: help install test test\:deploy build serve registry goldens aliases corpora \
+.PHONY: help install test test\:deploy build serve registry goldens aliases corpora watch\:plans \
         curation\:sheet curation\:check curation\:apply movements\:load movements\:dump \
         movements\:load\:dry workouts\:load workouts\:dump vocab\:load goals\:load deploy deploy\:dry deploy\:db deploy\:unit backups\:pull backups\:check clean
 
@@ -87,6 +87,9 @@ curation\:check: ## Dry-run a curated CSV against the registry — report only  
 curation\:apply: ## Land a curated CSV into registry/movements.json  (CSV=path)
 	$(if $(CSV),,$(error set CSV=<curated.csv> — e.g. make curation:apply CSV=chunk.csv))
 	node scripts/import-movement-curation.mjs $(CSV) --apply
+
+watch\:plans: ## Put workouts into the Garmin app  (FILES="a.wdl b.wdl", or the usual four)
+	node scripts/watch-plans.mjs $(FILES)
 
 corpora: ## Check SOURCES.json/.md still count the corpora right
 	node scripts/describe-corpora.mjs

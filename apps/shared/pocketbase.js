@@ -1018,18 +1018,27 @@ const isTaken = (e) => e?.status === 400
  * it, for one that is public. The server holds to that too. It takes a session public
  * only when asked in as many words (`?share=yes`), which `shareSession` does, and one
  * sent `again` after it was deleted is refused, which throws with `deleted` on it (DEC-065).
+ *
+ * `over`, where it is given, is every text of it this device knows the account to have
+ * had. Is there another, it was changed elsewhere, and this throws, with that row as
+ * `there`, and changes nothing. A watch sends its session bare as often as it is asked.
+ * What comes back then has `had` on it, where the account had the session already.
  */
-export async function saveSession({ sessionId, at, source, others }, { again = false } = {}) {
+export async function saveSession({ sessionId, at, source, others, over }, { again = false } = {}) {
   const uid = currentUser()?.id;
   if (!uid) {
     throw Object.assign(new Error('You are not signed in. Sign in to do this.'), { auth: 'signed-out' });
   }
   const there = () => findSession(sessionId);
   const change = async (rec, retry = true) => {
+    if (over && ![source, ...over].some((known) => known.trim() === rec.source.trim())) {
+      throw Object.assign(new Error('the account has another version of this session'), { there: rec });
+    }
     try {
-      return await call(`${SESSIONS}/${encodeURIComponent(rec.id)}`, {
+      const row = await call(`${SESSIONS}/${encodeURIComponent(rec.id)}`, {
         method: 'PATCH', body: { at, source, ...(rec.shared && { shared: others }) },
       });
+      return over ? { ...row, had: true } : row;
     } catch (e) {
       // The server refuses it where who can see it was changed since it was looked up.
       const now = retry && e.status === 404 && await there();

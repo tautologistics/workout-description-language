@@ -54,12 +54,27 @@ export function sessionStore({ send, user, storage }) {
     /**
      * Save a session. Throws what went wrong, with `kept` on it: whether the
      * session is on this device to be sent later. A browser may refuse storage.
+     *
+     * `over` in it is every text of this session that the page has shown or sent (see
+     * `saveSession`). Where another one waits here or is in the account, this throws with
+     * that one as `there`, and nothing has changed, neither here nor there.
      */
     async save(session) {
       const entry = { owner: user(), ...session };
+      const before = entry.over && read().find((e) => same(e, entry));
+      if (before) {
+        if (![entry.source, ...entry.over].includes(before.source)) {
+          throw Object.assign(new Error('another version of this session waits to be saved'), { there: before, kept: true });
+        }
+        // It may have got there, with only the answer lost, and what it was to replace is known too.
+        entry.over = [...new Set([...entry.over, before.source, ...(before.over ?? [])])];
+      }
       const kept = write([...read().filter((e) => !same(e, entry)), entry]);
       try { return await deliver(entry, false); }
-      catch (e) { throw Object.assign(e, { kept }); }
+      catch (e) {
+        if (e.there) { takeOff(entry); if (before && !read().some((x) => same(x, entry))) write([...read(), before]); }
+        throw Object.assign(e, { kept });
+      }
     },
     /** Send what waits for this account. Never throws; says what went and what did not. */
     async flush() {

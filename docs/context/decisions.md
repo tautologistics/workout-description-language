@@ -523,6 +523,13 @@ for the title, text and ID. `make workouts:load` still overwrites such an edit u
 `make workouts:dump` is run first (DEC-052).
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-048-an-admin-may-save-over-an-organizations-workout-and-the-builder-asks-which-every-time)
 
+## DEC-068 — The watch walks a list WEX prepared, and hands back presses in a link
+Status: written 2026-12-29 as a proof of concept, not compiled and not tried on a watch.
+The Garmin app in `watch/garmin/` reads no WDL and works out no times. It gets a prepared list, and has
+the phone open the board with the presses in the address, where the session is saved as any other. A test
+runs the watch's own cursor against the rules in `session.js`.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-068-the-watch-walks-a-list-wex-prepared-and-hands-back-presses-in-a-link)
+
 ## DEC-066 — After a bare number, `fmt` writes a set count behind a comma
 Status: active. Built 2026-12-29 on Chris's yes to fixing the lost sets.
 `5x5 Back Squat @ RPE 8` comes out as `5 Back Squats @ RPE 8, 5 sets`. `@ RPE 8 x5` came out before,
