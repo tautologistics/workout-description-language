@@ -41,6 +41,10 @@ Need a design pass or a decision first:
 - **C1** — `fmt` leaves a comment where it found it.
 - **F1** — formatting levels for `fmt` and Canonicalise (would settle C1 too).
 - **TM1** — a proper token mapping.
+- **SV1** — version numbers for the syntax, with a generated "supported since" record. Chris asked
+  2026-12-29, for "at some point". Two pull requests, designed in
+  [../../syntax_versioning_plan.md](../../syntax_versioning_plan.md). Part 1 is cheapest before the
+  next change to the language.
 
 Chris's own, not session work:
 
