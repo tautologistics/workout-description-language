@@ -234,7 +234,7 @@ el('share-set').addEventListener('click', async () => {
   try {
     const row = await shareSession(s.id, s.open ? '' : textForOthers(s.source));
     s.open = !!row.shared;
-    if (!s.waiting) keep.correct(s.sessionId, s.source, { owner: row.owner, source: s.source, open: s.open });
+    keep.share(s.sessionId, s.open);
     if (opened() === s) { drawShare(s); el('said').textContent = s.open ? 'Anyone can see it now, by its link or on your public page.' : 'It is off the public pages.'; }
   } catch (e) {
     el('said').textContent = `It could not be changed: ${e.message}`;

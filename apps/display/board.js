@@ -850,15 +850,15 @@ function restore(kept) {
   persist();
 }
 
-/** A session corrected on the sessions page: all of it once it is over, and what was typed while it is not. */
+/** A session changed on the sessions page. Of a corrected one: all of it once it is over, and what was typed while it is not. */
 function correct(kept) {
   if (kept.corrected) (state.end ? panel.restore : panel.take)(kept.corrected);
   saver.restore(kept.account);
 }
 
 /** The same for one that was on the board meanwhile, in another tab or behind this one's Back. */
-function lookForCorrection() {
-  const kept = state.id && keep.corrected(state.id);
+function lookForChange() {
+  const kept = state.id && keep.changed(state.id);
   if (!kept) return;
   correct(kept);
   if (panel.isOpen) panel.open();
@@ -1415,8 +1415,8 @@ setInterval(() => {
 // The last moment a page is told about before a phone drops it.
 addEventListener('pagehide', persist);
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persist(); });
-addEventListener('storage', lookForCorrection);
-addEventListener('pageshow', (e) => { if (e.persisted) lookForCorrection(); });
+addEventListener('storage', lookForChange);
+addEventListener('pageshow', (e) => { if (e.persisted) lookForChange(); });
 
 // The registry is only needed for validation hints, so a board still works
 // without it. Say what was lost rather than failing to start.

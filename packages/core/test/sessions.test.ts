@@ -381,17 +381,26 @@ describe('sessions — a correction and the board that still has the session', (
     const saved = { owner: 'ann', source: 'new' };
     keep.correct('a', 'new', saved);
     keep.correct('b', 'new', saved);
-    eq([keep.corrected('b').corrected, keep.corrected('b').account], ['new', { saved, want: false }]);
+    eq([keep.changed('b').corrected, keep.changed('b').account], ['new', { saved, want: false }]);
     eq(keep.latest(session('a')).corrected, 'new');
   }));
   it('one that has not reached the account is still to be saved there', () => on(() => {
     keep.save(session('a'));
     keep.correct('a', 'new', undefined);
-    eq(keep.corrected('a').account.saved.source, 'old');
+    eq(keep.changed('a').account.saved.source, 'old');
+  }));
+  it('one only made public or private keeps what was typed on the board since', () => on(() => {
+    keep.save({ ...session('a'), account: { saved: { owner: 'ann', source: 'old', open: false }, want: false, share: false } });
+    keep.share('a', true);
+    const kept = keep.changed('a');
+    eq([kept.corrected, kept.record, kept.account], [undefined, 'old', { saved: { owner: 'ann', source: 'old', open: true }, want: false }]);
+    keep.correct('a', 'new', undefined);
+    keep.share('a', false);
+    eq(keep.changed('a').corrected, 'new');
   }));
   it('and touches no other', () => on(() => {
     keep.save(session('a'));
     keep.correct('b', 'new', undefined);
-    eq([keep.corrected('a'), keep.corrected('b'), keep.latest(session('c')).id], [null, null, 'c']);
+    eq([keep.changed('a'), keep.changed('b'), keep.latest(session('c')).id], [null, null, 'c']);
   }));
 });
