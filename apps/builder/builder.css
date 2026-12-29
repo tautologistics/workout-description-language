@@ -1123,6 +1123,9 @@ button:hover, .button:hover { border-color: var(--dim); }
 .menu-row select { padding: .25rem .3rem; border: 1px solid var(--rule); border-radius: .3rem;
   background: var(--panel); color: var(--ink); }
 
+.save-box { display: contents; }
+label.menu-row { font-size: .82rem; color: var(--dim); }
+
 .menu-hint { margin: 0; font-size: .78rem; color: var(--dim); line-height: 1.45; }
 
 .share-row { border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);

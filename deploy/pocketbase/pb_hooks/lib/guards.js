@@ -43,12 +43,13 @@ function keyError(field, key, handle) {
 }
 
 /**
- * The handle an update's key must start with: the row's owner's. That is the
- * writer, except when an admin saves an organization's workout (DEC-048). `goals`
- * has no `owner` field, so its keys stay bound to the writer.
+ * The handle a key must start with: the row's owner's. That is the writer, except
+ * when an admin saves an organization's workout (DEC-048) or adds one (DEC-059).
+ * Whose rows a writer may write at all is up to the collection's rules. `goals` has
+ * no `owner` field, so its keys stay bound to the writer.
  */
 function boundHandle(app, auth, record) {
-  const owner = record.original().getString("owner");
+  const owner = record.original().getString("owner") || record.getString("owner");
   if (owner === "" || (auth && auth.id === owner)) return auth ? auth.getString("handle") : "";
   return app.findRecordById("users", owner).getString("handle");
 }

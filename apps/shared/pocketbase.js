@@ -51,7 +51,7 @@
 import { validateHandle, randomHandle } from './handle.js';
 import { cleanList } from './set-fragments.js';
 import { LIBRARIES } from './libraries.js';
-import { baseSlug, slugify, writeIdLine } from './workout-id.js';
+import { baseSlug, slugify, slugOfIdValue, writeIdLine } from './workout-id.js';
 
 const API = '/api';
 const USERS = '/collections/users';
@@ -507,11 +507,12 @@ async function namespacedId(owner, base, excludeId) {
  * to send. `excludeId` is the record being updated (so it can't clash with
  * itself) — omit it for a create. `owner` is the `{ id, handle }` the workout
  * belongs to: the signed-in user, unless an admin is saving an organization's
- * (DEC-048).
+ * (DEC-048). `keep` is an ID to hold on to whatever the text asks for.
  */
-async function forceNamespace(source, excludeId, owner) {
+async function forceNamespace(source, { excludeId, owner, keep } = {}) {
   const who = owner ?? { handle: await requireHandle(), id: currentUser()?.id };
-  const wdlId = await namespacedId(who, baseSlug(source, [who.handle, currentHandle()]), excludeId);
+  const slug = slugOfIdValue(keep) || baseSlug(source, [who.handle, currentHandle()]);
+  const wdlId = await namespacedId(who, slug, excludeId);
   return { source: writeIdLine(source, wdlId), wdlId };
 }
 
@@ -690,16 +691,17 @@ export async function listLibrary() {
 }
 
 /**
- * Create a workout. Always `private` on create (per the collection's contract).
+ * Create a workout: `private`, or under `org`, a `LIBRARIES` entry, and `public`,
+ * which the server allows to admins only (DEC-059).
  * Forces `@id` / `wdlId` to `<owner-handle>:<slug>` first (DEC-021, L3).
  */
-export async function create({ title = '', source, visibility = 'private' }) {
+export async function create({ title = '', source, org }) {
   const uid = currentUser()?.id;
   if (!uid) throw new Error('not signed in');
-  const ns = await forceNamespace(source);
+  const ns = await forceNamespace(source, { owner: org });
   return call(RECORDS, {
     method: 'POST',
-    body: { owner: uid, title, source: ns.source, wdlId: ns.wdlId, visibility },
+    body: { owner: org?.id ?? uid, title, source: ns.source, wdlId: ns.wdlId, visibility: org ? 'public' : 'private' },
   });
 }
 
@@ -712,11 +714,14 @@ export async function create({ title = '', source, visibility = 'private' }) {
  * `org` is the `LIBRARIES` entry that owns the workout, for an admin saving an
  * organization's: the ID then stays under the organization's handle instead of
  * moving to the admin's. The server allows it to admins only (DEC-048).
+ *
+ * `wdlId` is the ID the workout has, and it keeps it. Without that it takes the one
+ * the text asks for, and links with the old one stop working (DEC-059).
  */
-export async function update(id, patch, org) {
+export async function update(id, patch, { org, wdlId } = {}) {
   let body = patch;
   if (patch && typeof patch.source === 'string') {
-    const ns = await forceNamespace(patch.source, id, org);
+    const ns = await forceNamespace(patch.source, { excludeId: id, owner: org ?? undefined, keep: wdlId });
     body = { ...patch, source: ns.source, wdlId: ns.wdlId };
   }
   return call(`${RECORDS}/${encodeURIComponent(id)}`, { method: 'PATCH', body });

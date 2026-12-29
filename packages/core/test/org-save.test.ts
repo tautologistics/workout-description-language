@@ -1,6 +1,6 @@
 /**
  * An admin's save to an organization's workout keeps the organization's ID
- * (DEC-048). Two halves: what the apps' client sends, seen on the wire because
+ * (DEC-048), and what makes a save a new workout (DEC-059). Two halves: what the apps' client sends, seen on the wire because
  * the mock `/api` would correct a wrong ID, and the hook's choice of handle. The
  * collection rule is checked against a real PocketBase (pb_migrations/README.md).
  */
@@ -15,6 +15,8 @@ import { describe, it, eq } from './lib.ts';
 import { createMockApi } from '../../../scripts/mock-api.mjs';
 // @ts-ignore
 import { LIBRARIES } from '../../../apps/shared/libraries.js';
+// @ts-ignore
+import { savePlan, withIdHandle } from '../../../apps/shared/workout-id.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 const tmp = mkdtempSync(join(tmpdir(), 'wdl-org-save-'));
@@ -65,16 +67,20 @@ try {
   const pb = await import('../../../apps/shared/pocketbase.js?org-save');
   const one = 'one'.padEnd(15, '0');
   const text = (id: string) => `${id && `@id ${id}\n\n`}# New Title\n\n- 12 Push-Ups\n`;
-  await pb.update(one, { source: text('crossfit:one'), title: 'New Title' }, org);
-  await pb.update(one, { source: text('chris:one') }, org);
-  await pb.update(one, { source: text('crossfit:two') }, org);
-  await pb.update(one, { source: text('') }, org);
+  await pb.update(one, { source: text('crossfit:one'), title: 'New Title' }, { org });
+  await pb.update(one, { source: text('chris:one') }, { org });
+  await pb.update(one, { source: text('crossfit:two') }, { org });
+  await pb.update(one, { source: text('') }, { org });
   await pb.create({ source: text('crossfit:one') });
   await pb.update('mine'.padEnd(15, '0'), { source: text('crossfit:mine') });
   for (const [i, [line, to]] of cleared.entries()) {
-    await pb.update(to ? one : 'mine'.padEnd(15, '0'), { source: `${line}\n\n# Cleared ${i + 1}\n\n- 12 Push-Ups\n` }, to);
+    await pb.update(to ? one : 'mine'.padEnd(15, '0'), { source: `${line}\n\n# Cleared ${i + 1}\n\n- 12 Push-Ups\n` }, { org: to });
   }
   await pb.create({ source: '@id crossfit\n\n# Cleared copy\n\n- 12 Push-Ups\n' });
+  await pb.create({ source: text('chris:added'), org });
+  await pb.create({ source: text('crossfit:two'), org });
+  await pb.update(one, { source: text('crossfit:elsewhere') }, { org, wdlId: 'crossfit:kept' });
+  await pb.update('mine'.padEnd(15, '0'), { source: text('') }, { org: null, wdlId: 'chris:kept' });
 } finally {
   server.close();
   rmSync(tmp, { recursive: true, force: true });
@@ -106,13 +112,66 @@ describe('org save — an ID with only its prefix left', () => {
   it('a copy gets its ID from the title too', () => eq(rest[cleared.length].wdlId, 'chris:cleared-copy'));
 });
 
+describe('org save — a new one, and an ID to keep', () => {
+  const [added, taken, kept, mine] = sent.slice(6 + cleared.length + 1);
+  it('a new one under an organization is the organization\'s, and public', () => {
+    eq([added.owner, added.wdlId, added.visibility], [org.id, 'crossfit:added', 'public']);
+    eq(taken.wdlId, 'crossfit:two-2');
+    eq([sent[4].owner, sent[4].visibility], [me.id, 'private']);
+  });
+  it('a save told the ID it has keeps it, whatever the text says', () => {
+    eq([kept.wdlId, kept.source.split('\n')[0], mine.wdlId], ['crossfit:kept', '@id crossfit:kept', 'chris:kept']);
+  });
+});
+
+describe('org save — what a save will do (DEC-059)', () => {
+  const doc = (id: string, title = 'Old Title') => `${id && `@id ${id}\n\n`}# ${title}\n\n- 10 Push-Ups\n`;
+  const theirs = { wdlId: 'crossfit:old', org };
+  const own = { wdlId: 'chris:old', org: undefined };
+  const plan = (text: string, open: any = null, saved = open ? doc(open.wdlId) : '', admin = true) => {
+    const p = savePlan(text, { open, saved, handle: 'chris', admin });
+    return `${p.isNew ? 'new' : 'over'} ${p.wdlId}`;
+  };
+  it('saves over the open one while the ID is the same, whatever the title', () => {
+    eq([theirs, own].map((o) => plan(doc(o.wdlId, 'New Title'), o)), ['over crossfit:old', 'over chris:old']);
+  });
+  it('makes a new one when the ID is another, or gone', () => {
+    eq(['crossfit:b', 'b', 'crossfit', 'crossfit:', ''].map((id) => plan(doc(id, 'New Title'), theirs)),
+      ['new crossfit:b', 'new crossfit:b', 'new crossfit:new-title', 'new crossfit:new-title', 'new crossfit:new-title']);
+    eq(['chris:b', 'chris', ''].map((id) => plan(doc(id, 'New Title'), own)), ['new chris:b', 'new chris:new-title', 'new chris:new-title']);
+  });
+  it('clearing an ID that comes out the same is no change', () => eq(plan(doc('', 'Old'), theirs), 'over crossfit:old'));
+  it('goes to the account whose prefix is written, and makes a new one there', () => {
+    eq([plan(doc('chris:old'), theirs), plan(doc('hyrox:old'), theirs), plan(doc('crossfit:old'), own), plan(doc('crossfit:x')), plan(doc('tabata'))],
+      ['new chris:old', 'new hyrox:old', 'new crossfit:old', 'new crossfit:x', 'new tabata:old-title']);
+  });
+  it('a prefix nobody here has doesn\'t move it', () => eq([plan(doc('ann:old'), theirs), plan(doc('ann:x'))], ['over crossfit:old', 'new chris:x']));
+  it('is the user\'s own for everyone who is no admin', () => {
+    eq([plan(doc('crossfit:x'), null, '', false), plan(doc('crossfit:old'), own, undefined, false)], ['new chris:x', 'over chris:old']);
+  });
+  it('a text stored under another ID than it asks for stays where it is', () => {
+    const took2 = { wdlId: 'crossfit:old-2', org };
+    eq(plan(doc('crossfit:old', 'New'), took2, doc('crossfit:old')), 'over crossfit:old-2');
+    eq(plan(doc('', 'New'), own, doc('')), 'over chris:old');
+    eq(plan(doc('crossfit:fran'), { wdlId: '', org: undefined }, doc('crossfit:fran')), 'over chris:fran');
+  });
+  it('picking an account writes its prefix and leaves the rest', () => {
+    eq([doc('x:old'), doc('crossfit'), doc('fran'), '- 5 Burpees\n'].map((t) => withIdHandle(t, 'hyrox', ['chris']).match(/^@id.*/m)[0]),
+      ['@id hyrox:old', '@id hyrox:', '@id hyrox:fran', '@id hyrox:']);
+  });
+});
+
 describe('org save — the handle the server binds an ID to', () => {
   const { boundHandle, keyError } = createRequire(import.meta.url)('../../../deploy/pocketbase/pb_hooks/lib/guards.js');
   const rec = (f: Record<string, string>) => ({ id: f.id, getString: (k: string) => f[k] ?? '' });
   const app = { findRecordById: (_: string, id: string) => rec({ id, handle: LIBRARIES.find((l: any) => l.id === id).handle }) };
-  const bound = (stored: Record<string, string>) => boundHandle(app, rec(me as any), { original: () => rec(stored) });
+  const bound = (stored: Record<string, string>) => boundHandle(app, rec(me as any), { original: () => rec(stored), ...rec({}) });
   it('is the row\'s owner\'s, or the writer\'s where rows have no owner', () => {
     eq([bound({ owner: org.id }), bound({ owner: me.id }), bound({ user: 'someone' })], ['crossfit', 'chris', 'chris']);
+  });
+  it('is the new owner\'s on a row that had none yet', () => {
+    const added = (owner: string) => boundHandle(app, rec(me as any), { original: () => rec({}), ...rec({ owner }) });
+    eq([added(org.id), added(me.id), added('')], ['crossfit', 'chris', 'chris']);
   });
   it('refuses any other prefix', () => {
     eq(['crossfit:a', 'chris:a', 'crossfitx:a'].map((k) => keyError('wdlId', k, 'crossfit') === null), [true, false, false]);

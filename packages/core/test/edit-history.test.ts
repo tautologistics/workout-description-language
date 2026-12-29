@@ -75,6 +75,12 @@ describe('undo — steps', () => {
 });
 
 describe('undo — documents', () => {
+  it('shows the text as it was stored, without a step for it', () => {
+    const h = editHistory('a');
+    h.edit('b'); h.amend('b, stored'); h.edit('c');
+    eq(h.undo().to.text, 'b, stored');
+    eq(h.undo().to.text, 'a');
+  });
   it('brings back which workout Save writes to', () => {
     const h = editHistory('start');
     h.replace('one', row('1')); h.edit('one!');
