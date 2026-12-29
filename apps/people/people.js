@@ -24,6 +24,12 @@ const asked = () => {
 /** The newest day first. The time of day isn't shared, so two on one day have no order to show. */
 const byDay = (a, b) => (b.result.date ?? '').localeCompare(a.result.date ?? '');
 
+/** Anyone can write anything into a session of theirs, and one that can't be read must not take the others with it. */
+const readable = (rows) => rows.flatMap((row) => {
+  try { return [toSession(row)]; }
+  catch (e) { console.warn(`could not read session ${row.id} —`, e.message); return []; }
+});
+
 /** The list that was asked for last: whose or of what, as `asked` has it, and its sessions. */
 let shown = { list: '', sessions: undefined, of: undefined };
 /** Which look at the page this is: an answer to an earlier one is dropped. */
@@ -133,7 +139,7 @@ async function draw({ moved = false } = {}) {
       const [rows, of] = await Promise.all(workout
         ? [listWorkoutSessions(workout), workoutNow(workout)] : [listPublicSessions(handle)]);
       if (mine !== turn) return;
-      shown = { list, sessions: rows.map(toSession).sort(byDay), of };
+      shown = { list, sessions: readable(rows).sort(byDay), of };
     }
     drawList(at, shown);
     if (!moved) return;

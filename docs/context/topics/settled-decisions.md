@@ -2541,7 +2541,8 @@ block. Chris did not accept losing the labels.
   listed too, by whoever knows its ID, and each of them already showed that ID and the whole text.
 - **The same workout is the same ID.** A session of a workout with no `@id`, or of a copy, which gets an
   ID of its own, isn't among them. Nor is one from before an ID changed ([known-debts.md](known-debts.md)).
-- **Nobody checks what a session says.** Whoever makes one public can write any ID in it.
+- **Nobody checks what a session says.** Whoever makes one public can write any ID in it. One that
+  can't be read is left out of the list, so it can't take the others with it.
 - **Not covered:** the numbers on the cards or as an order (FV1 in the queue), a workout that Browse
   doesn't list, and fetching the list in parts. It loads whole, as a person's does.
 
