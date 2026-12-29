@@ -2466,12 +2466,53 @@ block. Chris did not accept losing the labels.
 - Tests: `truth.test.ts` (sums by hand), `result.test.ts`, `validate.test.ts`;
   golden `vocabulary.json` gained the two `unscored` forms (additions only).
 
+### DEC-064 A session is private until its owner shares it, and others get a copy written for them
+*Status: active. Chris, 2026-12-29: a "default visibility for sessions being public or private", "on each session being able to set it as public or private", "a public page for each user that you can see all of their public sessions, as well as a session view for any session that's public". The default starts at private ("Keep private", the same day). How it works is ours. Changes [DEC-051](#dec-051-a-session-saved-to-an-account-is-its-owners-alone-and-is-kept-on-the-device-until-the-server-answers).*
+
+- **`sessions` is as closed as before.** What others read is `public_sessions`, a view in the
+  database with three columns: the session's id, its owner's handle, and `sessions.shared`, the text
+  the owner's app wrote for them. *Rejected: a `visibility` column with the list and view rules
+  opened to it, as workouts have.* A rule opens a whole row, and the row has the notes, the time it
+  began and the owner's id. A page could leave them out, and anyone asking the server would have them.
+- **One column says whether and what.** `shared` is empty while a session is private. *Rejected: a
+  switch beside the text,* since the two could disagree, and the way that matters is a session
+  marked private that can still be read.
+- **Held back: the notes, the time of day, the athlete's name and the slot.** Notes are written to
+  oneself and are where an injury goes. The time of day says when somebody is out. `forOthers` in
+  `result.ts` names what is let through, so a field added to the record later is held back.
+  *Shown:* the score, every time, the weights, the day, and the workout as written.
+- **The workout's text goes with the session, even a private one's,** comments and all, because the
+  times mean nothing without it. The words beside every switch say so.
+- **A save that says nothing about sharing changes nothing.** The board says who can see a new
+  session, and after that only a choice made there. One made private on the sessions page would
+  otherwise be public again after the next correction on the board. The server refuses a change to a
+  shared session's record that doesn't bring what others see, which is what an older app would send.
+- **The setting is `users.shareSessions`** and covers new sessions only. Anything saved before it
+  is private, as before.
+- **Addresses.** `apps/people/?u=<handle>` is a person and `&s=<id>` one session. The session is
+  found by its id, so a link to it outlives a changed handle, and the address is put right. The
+  person's page moves with the handle: the old address shows nothing, and somebody else may take
+  it. The settings page says so before a change. *Rejected for now: keeping old handles as
+  aliases,* which is the same open question as the workout IDs ([known-debts.md](known-debts.md)).
+- **Nobody by that name and nobody who shares** get the same answer, so the page can't be used to
+  find out who has an account.
+- **The handle is changed on a settings page,** `apps/settings/`, reached by your name on every page
+  and from the choice on the board. It was a pencil in the builder's menu, and it is now also the
+  address of a page.
+- **It waits for the server.** Until the migration has run, a user's record has no `shareSessions`, and
+  the apps then offer nothing to do with sharing (`canShare`). So the merge and `make deploy:db` can
+  come in either order.
+- **Search engines are asked to stay away** (`noindex`) from the public pages.
+- **Not covered:** a feed of everyone's sessions, though the server would list them all to whoever
+  asks, following somebody, and a public session's order within its day.
+
 ### DEC-051 A session saved to an account is its owner's alone, and is kept on the device until the server answers
 *Status: active. Chris, 2026-12-27: save it "to their account if they're signed in", with the weights, date and time, "so that there can be, you know, like progress recorded over time".*
 
 - **One row is one `.wdlr`** (DEC-050), in `source`. The only fact copied into a column is when it
   began, which the list is ordered by. *Rejected: columns for the times, the score and the
   weights.* They would be a second account of the session, out of date at the first correction.
+- *Corrected 2026-12-29 by [DEC-064](#dec-064-a-session-is-private-until-its-owner-shares-it-and-others-get-a-copy-written-for-them): the owner can show a session to everyone. Nobody else reads the row itself even then, so the next point stands for the collection.*
 - **Only the owner reads it.** There is no `visibility`, and admins are not let in either, which
   sets it apart from workouts, sets and goals. A PocketBase superuser and the backups still hold
   everything, so the page says "only you can see them" about the app and not about the server.
@@ -2506,7 +2547,7 @@ block. Chris did not accept losing the labels.
     device, which still saves what it has.
   - Edit and Delete are on each card and under the title. Delete had been the last button of the
     page, below the times and the workout, and on a phone nobody scrolled to it.
-- **Not covered:** charts, sharing a session, importing a `.wdlr` made by hand, and finding a
+- **Not covered:** charts, importing a `.wdlr` made by hand, and finding a
   session by name.
 
 ### DEC-050 One record of a session: the times are in the `.wdlr`, and JSON is printed from it

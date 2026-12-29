@@ -998,6 +998,7 @@ const began = (date) => {
 const saver = account({
   button: el('record-account'),
   link: el('record-sessions'),
+  share: el('record-share'),
   say: panel.said,
   session: () => {
     const { source, date, broken } = panel.now;

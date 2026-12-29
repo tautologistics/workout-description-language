@@ -154,9 +154,8 @@ el('retry').addEventListener('click', load);
 function drawIdentity() {
   const user = currentUser();
   if (user) {
-    // Saved workouts and signing out are the builder's.
-    const link = make('a', '', user.name || user.handle || 'Your workouts');
-    link.href = '../builder/';
+    const link = make('a', '', user.name || user.handle || 'Your account');
+    link.href = '../settings/';
     el('identity').replaceChildren(link);
     return;
   }

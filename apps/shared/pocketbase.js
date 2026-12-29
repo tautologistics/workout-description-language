@@ -24,7 +24,8 @@
  *   POST   /api/collections/movements/records        — create a global movement (admin)
  *   PATCH  /api/collections/movements/records/:id    — update a global movement (admin)
  *   GET    /api/collections/sessions/records         — your own sessions, and one by `sessionId`
- *   POST   /api/collections/sessions/records         — save one; PATCH to change or soft-delete it
+ *   POST   /api/collections/sessions/records         — save one; PATCH to change, share or soft-delete it
+ *   GET    /api/collections/public_sessions/records  — the shared ones, anyone's, as others may see them (open)
  *   GET    /api/collections/{equipment,patterns}/records      — list a vocabulary (open)
  *   POST   /api/collections/{equipment,patterns}/records      — create a global term (admin, V9)
  *
@@ -60,6 +61,7 @@ const RECORDS = '/collections/workouts/records';
 const SETS = '/collections/movement_sets/records';
 const GOALS = '/collections/goals/records';
 const SESSIONS = '/collections/sessions/records';
+const PUBLIC_SESSIONS = '/collections/public_sessions/records';
 const MOVEMENTS = '/collections/movements/records';
 const EQUIPMENT = '/collections/equipment/records';
 const PATTERNS = '/collections/patterns/records';
@@ -453,6 +455,20 @@ export async function updateHandle(h) {
     if (isHandleUniqueError(e)) throw new Error('That handle is already taken.');
     throw e;
   }
+}
+
+/**
+ * Whether the signed-in account can share sessions at all, and whether a new one
+ * starts out shared (DEC-064). A server without that migration sends no such field,
+ * and the apps then offer nothing to do with sharing.
+ */
+export const canShare = () => typeof currentUser()?.shareSessions === 'boolean';
+export const sharesByDefault = () => currentUser()?.shareSessions === true;
+
+/** Whether new sessions start out shared, from now on. */
+export async function shareByDefault(on) {
+  const rec = await call(`${USER_RECORDS}/${encodeURIComponent(currentUser().id)}`, { method: 'PATCH', body: { shareSessions: on } });
+  writeAuth({ token: auth.token, record: { ...auth.record, shareSessions: rec.shareSessions } });
 }
 
 // --- @id namespace + wdlId (DEC-021, L3) -----------------------------------
@@ -956,6 +972,9 @@ export function removeGoal(id) {
 // What someone did, saved to their account. A row is the whole `.wdlr` in
 // `source`, and it is its owner's alone. `session-store.js` is what the pages
 // call to save: it keeps the session on the device until this has answered.
+//
+// `shared` is what others may see of it, empty while it is private (DEC-064), and
+// `public_sessions` is where they see it. `share.js` says what goes in.
 
 /** The signed-in user's sessions, newest first. All of them: progress is read across years. */
 export async function listSessions() {
@@ -980,8 +999,12 @@ const isTaken = (e) => e?.status === 400
  * Save a session, or the changes to one saved before. `sessionId` says which it
  * is, so sending the same one twice, from two tabs or after an answer that never
  * came, leaves one row.
+ *
+ * `others` is the record as others may see it, and `share` whether they do. Left out,
+ * a session saved before stays as it is on the server, wherever that was changed, and
+ * a new one is private.
  */
-export async function saveSession({ sessionId, at, source }) {
+export async function saveSession({ sessionId, at, source, others, share }) {
   const uid = currentUser()?.id;
   if (!uid) {
     throw Object.assign(new Error('You are not signed in. Sign in to do this.'), { auth: 'signed-out' });
@@ -992,16 +1015,43 @@ export async function saveSession({ sessionId, at, source }) {
     });
     return (await call(`${SESSIONS}?${q}`)).items?.[0];
   };
-  const change = (rec) => call(`${SESSIONS}/${encodeURIComponent(rec.id)}`, { method: 'PATCH', body: { at, source } });
+  const change = (rec) => call(`${SESSIONS}/${encodeURIComponent(rec.id)}`, {
+    method: 'PATCH',
+    body: { at, source, ...('shared' in rec && { shared: share ?? !!rec.shared ? others : '' }) },
+  });
   const had = await there();
   if (had) return change(had);
   try {
-    return await call(SESSIONS, { method: 'POST', body: { owner: uid, sessionId, at, source } });
+    return await call(SESSIONS, { method: 'POST', body: { owner: uid, sessionId, at, source, ...(share && { shared: others }) } });
   } catch (e) {
     const now = isTaken(e) && await there();
     if (now) return change(now);
     throw e;
   }
+}
+
+/** Show a session to everyone, as `others`, or to nobody else with `''`. */
+export function shareSession(id, others) {
+  return call(`${SESSIONS}/${encodeURIComponent(id)}`, { method: 'PATCH', body: { shared: others } });
+}
+
+/**
+ * The sessions one account shares, in no order: the server doesn't say when in the
+ * day one was. Asked for as a guest, like the library, since everyone gets the same.
+ */
+export async function listPublicSessions(handle) {
+  const all = [];
+  for (let page = 1; ; page++) {
+    const q = new URLSearchParams({ filter: `handle="${filterValue(handle)}"`, sort: 'id', perPage: '200', page: String(page) });
+    const data = await call(`${PUBLIC_SESSIONS}?${q}`, { auth: false });
+    all.push(...(data.items ?? []));
+    if (page >= (data.totalPages ?? 1)) return all;
+  }
+}
+
+/** One shared session, `{ id, handle, source }`. A private one is a 404, like one that never was. */
+export function getPublicSession(id) {
+  return call(`${PUBLIC_SESSIONS}/${encodeURIComponent(id)}`, { auth: false });
 }
 
 /** Soft-delete a session: `PATCH` a `deleted` timestamp (DEC-029). */

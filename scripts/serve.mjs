@@ -43,7 +43,7 @@ const TYPES = {
   '.svg': 'image/svg+xml',
 };
 
-const APPS = { '/apps/browse/': 'Browse — find a workout', '/apps/builder/': 'Builder — write a workout', '/apps/display/': 'Board — run one', '/apps/sessions/': 'Sessions — what you did' };
+const APPS = { '/apps/browse/': 'Browse — find a workout', '/apps/builder/': 'Builder — write a workout', '/apps/display/': 'Board — run one', '/apps/sessions/': 'Sessions — what you did', '/apps/people/': 'People — what somebody shares', '/apps/settings/': 'Settings — your handle, and who sees your sessions' };
 
 /** A directory, as a page. The apps are named at the top so `/` is a way in. */
 async function listing(dir, at) {

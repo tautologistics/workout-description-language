@@ -76,15 +76,15 @@ export function workoutLink(row, key) {
     : { href: `../display/?w=${encodeURIComponent(key)}`, title: row.title || row.wdlId || 'Untitled workout', from: '' };
 }
 
-/** Rows of the collection, and what waits on this device, as one list, newest first. */
+/** Rows of the collection, and what waits on this device, as one list, newest first. `open` is whether others see it now. */
 export function merge(rows, waiting) {
   const held = new Map(waiting.map((w) => [w.sessionId, w]));
   const out = rows.map((r) => {
     const w = held.get(r.sessionId);
     held.delete(r.sessionId);
-    return { id: r.id, sessionId: r.sessionId, at: w?.at ?? r.at, source: w?.source ?? r.source, waiting: !!w };
+    return { id: r.id, sessionId: r.sessionId, at: w?.at ?? r.at, source: w?.source ?? r.source, waiting: !!w, open: !!r.shared };
   });
-  for (const w of held.values()) out.push({ id: '', sessionId: w.sessionId, at: w.at, source: w.source, waiting: true });
+  for (const w of held.values()) out.push({ id: '', sessionId: w.sessionId, at: w.at, source: w.source, waiting: true, open: false });
   return out.sort(newestFirst);
 }
 

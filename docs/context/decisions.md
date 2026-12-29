@@ -362,9 +362,16 @@ natural key; `workouts.wdlId` is already non-unique. `equipment` / `patterns`
 deferred. D1–D6 implement it.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-029-soft-delete-is-a-nullable-deleted-timestamp-hidden-by-server-rules-hard-delete-is-retired)
 
+## DEC-064 — A session is private until its owner shares it, and others get a copy written for them
+Status: built 2026-12-29 on Chris's ask.
+The `sessions` rows stay their owner's alone. `sessions.shared` holds what others may see, without the
+notes and the time of day, and the view `public_sessions` shows it. A setting says what new sessions
+start as, private unless changed. A page for each person, `apps/people/`, and for settings.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-064-a-session-is-private-until-its-owner-shares-it-and-others-get-a-copy-written-for-them)
+
 ## DEC-051 — A session saved to an account is its owner's alone, and is kept on the device until the server answers
 Status: active. Chris asked for saving to an account and progress over time, 2026-12-27; the shape is ours.
-A `sessions` collection holds one `.wdlr` a row. No one else can read it, and there is no sharing.
+A `sessions` collection holds one `.wdlr` a row. No one else can read it. Showing one to others is DEC-064.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-051-a-session-saved-to-an-account-is-its-owners-alone-and-is-kept-on-the-device-until-the-server-answers)
 
 ## DEC-050 — One record of a session: the times are in the `.wdlr`, and JSON is printed from it

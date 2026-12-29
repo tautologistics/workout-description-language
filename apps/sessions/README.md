@@ -19,10 +19,14 @@ open http://localhost:8081/apps/sessions/
   that still has the session is told (`keep.correct`).
 - **It links to the workout** where the session holds an id, after looking it up: the browse page
   if it is listed there, else the board. One that can't be opened is named, with the reason.
-- **Both movement lists are loaded**, because a weight can be under a name that only the merged
+- **Both movement lists are loaded** (`session-view.js`), because a weight can be under a name that only the merged
   one has.
 - **Saving goes through [`../shared/session-store.js`](../shared/session-store.js)**, which keeps
   a session on the device until the server has answered. What is still waiting shows in the list
   and is sent when the page opens.
 - **Only the owner can read a session.** The rules are in
-  `deploy/pocketbase/pb_migrations/1798500000_create_sessions.js`.
+  `deploy/pocketbase/pb_migrations/1798500000_create_sessions.js`. One made public is read by others
+  through a view that has what `../shared/share.js` wrote for them (DEC-064), on the
+  [people page](../people/README.md).
+- **How a session is drawn is [`../shared/session-view.js`](../shared/session-view.js)**, for this page and
+  that one.

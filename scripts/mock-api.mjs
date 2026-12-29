@@ -53,7 +53,9 @@
  *   GET    /api/collections/sessions/records         — list, your own only; needs an Authorization header, else empty (DEC-051)
  *   GET    /api/collections/sessions/records/:id     — one of your own; 404 otherwise
  *   POST   /api/collections/sessions/records         — save; the bare 400 signed out or for another owner, 400 validation_not_unique on a `sessionId` you already have
- *   PATCH  /api/collections/sessions/records/:id     — change or soft-delete your own; 404 otherwise
+ *   PATCH  /api/collections/sessions/records/:id     — change, share or soft-delete your own; 404 otherwise
+ *   GET    /api/collections/public_sessions/records  — the shared ones, open to anyone: id, handle, source (DEC-064)
+ *   GET    /api/collections/public_sessions/records/:id — one of them; 404 for a private or deleted one
  *
  * Query params honoured on the list routes, only as far as the client uses
  * them: `filter` (a pattern-matcher for the exact strings the client emits —
@@ -183,6 +185,7 @@ export function createMockApi(root) {
   }
   // The mock always signs everyone in as users[0] — see the module doc.
   const fixtureUser = users[0];
+  fixtureUser.shareSessions ??= false;
 
   // The list and view rules `workouts` and `movement_sets` share (DEC-045).
   const reader = (allowed) => (req) => {
@@ -523,7 +526,7 @@ export function createMockApi(root) {
             }
             users[idx].handle = body.handle;
           }
-          for (const k of ['org', 'name']) if (k in body) users[idx][k] = body[k];
+          for (const k of ['org', 'name', 'shareSessions']) if (k in body) users[idx][k] = body[k];
           users[idx].updated = pbNow();
           persistUsers();
           return json(res, 200, users[idx]);
@@ -535,7 +538,7 @@ export function createMockApi(root) {
         const caller = req.headers.authorization ? fixtureUser.id : null;
         const mine = (r) => !!caller && r.owner === caller;
         const id = decodeURIComponent(pathname.slice('/api/collections/sessions/records'.length + 1));
-        const pick = (body) => Object.fromEntries(['at', 'source', 'deleted'].filter((k) => k in body).map((k) => [k, body[k]]));
+        const pick = (body) => Object.fromEntries(['at', 'source', 'shared', 'deleted'].filter((k) => k in body).map((k) => [k, body[k]]));
         if (!id && method === 'GET') {
           return json(res, 200, listEnvelope(applyQuery(sessions, url).filter((r) => mine(r) && !isDeleted(r)), url));
         }
@@ -551,7 +554,7 @@ export function createMockApi(root) {
           const now = pbNow();
           const rec = {
             id: mkId('se'), collectionId: 'mock_sessions', collectionName: 'sessions',
-            owner: body.owner, sessionId: body.sessionId, deleted: '', ...pick(body), created: now, updated: now,
+            owner: body.owner, sessionId: body.sessionId, shared: '', deleted: '', ...pick(body), created: now, updated: now,
           };
           sessions.push(rec);
           persistSessions();
@@ -563,10 +566,22 @@ export function createMockApi(root) {
         if (method === 'PATCH') {
           const body = await readBody(req);
           if ('owner' in body && body.owner !== rec.owner) return ruleDenied(res, method);
+          if (rec.shared && 'source' in body && !('shared' in body)) return ruleDenied(res, method);
           Object.assign(rec, pick(body), { updated: pbNow() });
           persistSessions();
           return json(res, 200, rec);
         }
+      }
+
+      if (pathname.startsWith('/api/collections/public_sessions/records') && method === 'GET') {
+        const id = decodeURIComponent(pathname.slice('/api/collections/public_sessions/records'.length + 1));
+        const open = sessions.filter((r) => r.shared && !isDeleted(r)).map((r) => ({
+          collectionId: 'mock_public_sessions', collectionName: 'public_sessions',
+          id: r.id, handle: users.find((u) => u.id === r.owner)?.handle ?? '', source: r.shared,
+        })).filter((r) => r.handle);
+        if (!id) return json(res, 200, listEnvelope(applyQuery(open, url), url));
+        const row = open.find((r) => r.id === id);
+        return row ? json(res, 200, row) : json(res, 404, err(404, "The requested resource wasn't found."));
       }
 
       // -- workouts ---------------------------------------------------------

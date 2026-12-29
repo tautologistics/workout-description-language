@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it, eq, ok } from './lib.ts';
-import { formatResult, parseResult, resultData } from '../src/result.ts';
+import { formatResult, forOthers, parseResult, resultData } from '../src/result.ts';
 import { parse } from '../src/parse.ts';
 import { compile } from '../src/timeline.ts';
 import { run } from '../src/run.ts';
@@ -105,7 +105,26 @@ try {
   got['saved twice, one row'] = [a.id === b.id, (await pb.listSessions()).map((r: any) => r.source)];
   await Promise.all([1, 2, 3].map(() => pb.saveSession({ ...one, sessionId: 's2' })));
   got['three at once, one row'] = (await pb.listSessions()).filter((r: any) => r.sessionId === 's2').length;
+  // Shared, corrected by somebody who only knows it is saved, made private elsewhere, and corrected again (DEC-064).
+  // `textForOthers` from the source: the suite runs before there is a build to import `share.js` with.
+  const textForOthers = (source: string) => formatResult(forOthers(parseResult(source)));
+  await pb.updateHandle('sam-ple');
+  const sees = async () => (await pb.listPublicSessions(pb.currentHandle())).map((r: any) => r.source);
+  got['nobody sees a private one'] = await sees();
+  const dated = 'result: x\ndate: 2026-12-27 18:05\nnotes: mine\n';
+  const save = (over: object) => pb.saveSession({ ...one, source: dated, others: textForOthers(dated), ...over });
+  await save({ share: true });
+  got['what others see'] = await sees();
+  await save({ source: dated.replace('x', 'y'), others: textForOthers(dated.replace('x', 'y')) });
+  got['a correction reaches them'] = await sees();
+  await pb.shareSession(a.id, '');
+  await save({});
+  got['private again, and still private when corrected'] = await sees();
+  await pb.shareSession(a.id, textForOthers(dated));
+  got['one, by its id'] = (await pb.getPublicSession(a.id)).handle === pb.currentHandle();
+  got['the setting'] = [pb.canShare(), await pb.refreshAuth().then(() => [pb.canShare(), pb.sharesByDefault()]), await pb.shareByDefault(true).then(pb.sharesByDefault)];
   await pb.removeSession(a.id);
+  got['deleted, for others'] = [await sees(), await pb.getPublicSession(a.id).catch((e: any) => e.status)];
   got['deleted'] = (await pb.listSessions()).map((r: any) => r.sessionId);
   for (let i = 0; i < 205; i++) await pb.saveSession({ ...one, sessionId: `many-${i}` });
   got['more than a page'] = (await pb.listSessions()).length;
@@ -142,6 +161,20 @@ describe('sessions — saving one never loses it', () => {
   it('leaves the device once it is saved', () => eq(got['left on the device'], []));
   it('a change made while it was on its way still waits', () => eq(got['the later change still waits'], ['result: later']));
   it('says when the browser will not keep it', () => eq(got['storage refused'], false));
+});
+
+describe('sessions — showing one to everyone', () => {
+  it('starts with nobody', () => eq(got['nobody sees a private one'], []));
+  it('without the notes or the time of day', () => eq(got['what others see'], ['result: x\ndate: 2026-12-27\n']));
+  it('a correction reaches them', () => eq(got['a correction reaches them'], ['result: y\ndate: 2026-12-27\n']));
+  it('one made private elsewhere is not shown again by a correction', () => eq(got['private again, and still private when corrected'], []));
+  it('opens by its id, under its handle', () => eq(got['one, by its id'], true));
+  it('a deleted one is gone', () => eq(got['deleted, for others'], [[], 404]));
+  it('nothing to do with sharing until the server has the setting', () => eq(got['the setting'], [false, [true, false], true]));
+  it('leaves out who, the notes, the slot and the clock time, and keeps what was done', () => {
+    const source = 'result: a:b\ndate: 2026-12-27 18:05\nathlete: Ann\ndivision: rx\nslot: mondays\nscore: 1:00\npaused: 0:10\nnotes: knee hurt\n\nloads:\n  - Thruster @ 95lb\n\ntimes:  // 1:00 in all\n  - 21 Thrusters in 1:00\n\nsnapshot:\n  # T\n\n  - 21 Thrusters\n';
+    eq(formatResult(forOthers(parseResult(source))), source.replace(' 18:05', '').replace(/(athlete|slot|notes): .*\n/g, ''));
+  });
 });
 
 describe('sessions — the client', () => {
@@ -231,12 +264,12 @@ describe('sessions — a weight finds its movement again', () => {
     const { movements } = resultData(parseResult('result: x\nloads:\n  - Kettlebell Deadlift @ 53lb\ntimes:\n  - 10 KB Deadlifts in 0:40\n  - 5 Burpees in 0:20\n'));
     eq(movements.map((m) => m.used?.weight ?? null), [53, null]);
   });
-  it('every page that works a record out loads both lists', () => {
+  it('whatever works a record out loads both lists', () => {
     const apps = join(root, 'apps');
-    const pages = readdirSync(apps).filter((d) => existsSync(join(apps, d, 'index.html'))).map((d) => ({
+    const pages = readdirSync(apps).filter((d) => d === 'shared' || existsSync(join(apps, d, 'index.html'))).map((d) => ({
       name: d, code: readdirSync(join(apps, d)).filter((f) => f.endsWith('.js')).map((f) => readFileSync(join(apps, d, f), 'utf8')).join('\n'),
     })).filter((p) => /\bresultData\(/.test(p.code));
-    eq(pages.map((p) => p.name), ['display', 'sessions']);
+    eq(pages.map((p) => p.name), ['display', 'shared']);
     for (const p of pages) {
       for (const list of ['registry/movements.json', 'registry/movements.canonical.json']) ok(p.code.includes(`'../../${list}'`), `${p.name} loads ${list}`);
     }

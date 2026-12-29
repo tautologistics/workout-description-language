@@ -1281,6 +1281,10 @@ audit doc only, not filed here.)
   exists under the handle. Recorded so the first session to hit a broken share
   link knows it is expected, not a bug.
 
+  **Extended 2026-12-29 (DEC-064): a person's public page is found by their handle,** so its
+  address goes stale too, and someone else may take it. The settings page says so before the
+  change. A link to one session is by its id and still works.
+
   **Extended 2026-09-02 (DEC-027) — `movement_sets.setId` shares this debt.** The
   movement-sets database epic (S0,
   [decisions.md](../decisions.md) DEC-027) makes a set's `setId` the same kind of

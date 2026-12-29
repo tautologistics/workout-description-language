@@ -361,3 +361,13 @@ Binary and data discarded.
   admin can't add a private, unlisted, removed or ID-less one, use another prefix, or add for another
   person; a user, a guest and a bad token can't add to an organization; own workouts and movement sets
   behave as before. Without the migration, or without the hook, the test fails. `down 1` / `up` is clean.
+
+- `1798700000_share_sessions.js` — a session's owner can show it to everyone (DEC-064): `sessions.shared`,
+  the view `public_sessions`, and `users.shareSessions`. Checked on a throwaway v0.40.1 instance by
+  `../pb_rules.test.mjs`, as the owner, another user, an admin, a guest and a bad token. The view gives an
+  id, a handle and the shared text and nothing else; the private row still opens for nobody but its
+  owner, shared or not; a filter or a sort on the owner, their email, the time, or another collection is
+  refused; a session made private or deleted is gone from the list and by its id at once; and a shared
+  session's record can't be changed without saying what others now see. The apps were run against that
+  server with the migration and without it. `down 1` / `up` is clean: down makes every session private
+  and loses none.

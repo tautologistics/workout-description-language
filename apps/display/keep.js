@@ -44,7 +44,10 @@ export const keep = {
   correct(id, corrected, saved) {
     for (const key of [NOW, LAST]) {
       const s = read(key);
-      if (s?.id === id) write(key, { ...s, corrected, account: { ...s.account, ...(saved && { saved }) } });
+      if (s?.id !== id) continue;
+      // Who can see it was last said there too.
+      const { share, ...account } = s.account ?? {};
+      write(key, { ...s, corrected, account: { ...account, ...(saved && { saved }) } });
     }
   },
   /** A session read before, as it is kept now. */

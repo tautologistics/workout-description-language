@@ -3,41 +3,30 @@
  * page and keeps the address bar in step. Each session is a `.wdlr`, read by the
  * same code the board writes it with.
  */
-import { provide } from '../../build/web/core/env.js';
 import { parse } from '../../build/web/core/parse.js';
-import { clockText, declaredScore, loadsOf, parseResult, resultData, roundsOf, totalOf } from '../../build/web/core/result.js';
+import { clockText, declaredScore } from '../../build/web/core/result.js';
 import { run } from '../../build/web/core/run.js';
 import { compile } from '../../build/web/core/timeline.js';
 import { resolve } from '../../build/web/core/variants.js';
 import { movementRecords, weightRows } from '../../build/web/core/weights.js';
 import {
-  beginGoogleSignIn, currentUser, getByAnyId, linkKey, listSessions, refreshAuth, removeSession, saveSession,
+  beginGoogleSignIn, canShare, currentHandle, currentUser, listSessions, refreshAuth, removeSession, shareSession,
 } from '../shared/pocketbase.js';
 import { sessionStore } from '../shared/session-store.js';
-import { cuesDone, merge, newestFirst, overTime, savedId, titleOf, workoutKey, workoutLink } from '../shared/session-model.js';
-import { board } from '../shared/browse-model.js';
-import { roundName, timesView } from '../shared/times-view.js';
+import { cuesDone, merge, newestFirst, overTime } from '../shared/session-model.js';
+import {
+  boardLink, make, plural, reading, sessionCard, sessionParts, sourceLine, summary, toSession, when,
+} from '../shared/session-view.js';
+import { OTHERS_SEE, publicPage, sendSession, sharePick, textForOthers } from '../shared/share.js';
+import { roundName } from '../shared/times-view.js';
 import { keep } from '../display/keep.js';
 import { recordPanel } from '../display/record-panel.js';
 import { levels, onPass } from '../display/stats.js';
 
-const GRAMMAR = '../../spec/grammar-0.1.ohm';
-// Both lists, as on the board: a weight is kept under the name either one gives its
-// movement, and with one list missing it is matched to nothing, with no word said.
-const REGISTRY = '../../registry/movements.json';
-const CANONICAL = '../../registry/movements.canonical.json';
-
 const el = (id) => document.getElementById(id);
-const make = (tag, className, text) => {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-};
 const HOME = document.title;
-const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
-const store = sessionStore({ send: saveSession, user: () => currentUser()?.id, storage: () => localStorage });
+const store = sessionStore({ send: sendSession, user: () => currentUser()?.id, storage: () => localStorage });
 
 /** `null` until they have loaded. */
 let sessions = null;
@@ -52,44 +41,10 @@ const href = (s) => `./?s=${encodeURIComponent(keyOf(s))}`;
 const editHref = (s) => `${href(s)}&edit`;
 const named = (s) => `${s.title}, ${when(s)}`;
 
-function toSession(row) {
-  const result = parseResult(row.source);
-  return {
-    ...row, result, title: titleOf(result), workout: workoutKey(result), total: totalOf(result),
-    /** The whole record worked out, which only the sessions of the open workout need. */
-    get data() { return (this.worked ??= resultData(result)); },
-  };
-}
-
-/** The day and time as written on the record: where the person was, not where this page is. */
-function when(s, style = { dateStyle: 'medium', timeStyle: 'short' }) {
-  const { date } = s.result;
-  if (!date) return new Date(String(s.at).replace(' ', 'T')).toLocaleString([], style);
-  if (!/\d:\d/.test(date)) return new Date(`${date}T00:00`).toLocaleDateString([], { dateStyle: style.dateStyle });
-  return new Date(date.replace(' ', 'T')).toLocaleString([], style);
-}
-
-const numbers = (s) => {
-  const total = s.total === undefined ? '' : clockText(s.total);
-  const rounds = roundsOf(s.result).filter((r) => !r.within.length && !r.unfinished);
-  return [
-    s.result.score && s.result.score !== total ? `Score ${s.result.score}` : '', total,
-    rounds.length > 1 ? plural(rounds.length, rounds[0].is.word) : '',
-  ].filter(Boolean).join(' · ');
-};
-
-const used = (load) => `${load.movement} ${loadsOf(load).join(', ')}`;
-
 function card(s) {
-  const item = make('li');
-  const box = make('div', 'card');
-  const heading = make('h2');
-  const link = make('a', '', s.title);
-  link.href = href(s);
+  const { item, box, link } = sessionCard(s, href(s));
   link.dataset.key = keyOf(s);
-  heading.append(link);
-  box.append(heading, make('p', 'from', when(s)), make('p', 'numbers', numbers(s)));
-  if (s.result.loads.length) box.append(make('p', 'used', s.result.loads.map(used).join(' · ')));
+  if (s.open) box.append(make('p', 'tag', 'Public'));
   if (s.waiting) box.append(make('p', 'tag', 'Not in your account yet'));
   const edit = make('a', '', 'Edit');
   edit.href = editHref(s);
@@ -102,7 +57,6 @@ function card(s) {
   const acts = make('div', 'card-do');
   acts.append(edit, del);
   box.append(acts);
-  item.append(box);
   return item;
 }
 
@@ -110,12 +64,14 @@ function drawList() {
   const signedOut = !currentUser();
   el('signed-out').hidden = !signedOut;
   el('count').hidden = signedOut;
-  if (signedOut) { el('cards').replaceChildren(); el('none').hidden = true; el('failed').hidden = true; return; }
+  if (signedOut) { el('yours').hidden = true; el('cards').replaceChildren(); el('none').hidden = true; el('failed').hidden = true; return; }
   if (!sessions) return;
   el('cards').replaceChildren(...sessions.map(card));
   el('none').hidden = sessions.length > 0 || !el('failed').hidden;
   const count = sessions.length ? plural(sessions.length, 'session') : '';
   el('count').textContent = asked() ? `That session isn't in your account. ${count}` : count;
+  el('yours').hidden = !canShare() || !sessions.some((s) => s.open);
+  el('yours-link').href = publicPage(currentHandle() ?? '');
 }
 
 function table(head, rows) {
@@ -174,56 +130,37 @@ function drawOverTime(open) {
   )] : []));
 }
 
-/** The rows looked up so far, by id. The page is short-lived, and a workout is looked up when it is asked for. */
-const found = new Map();
-
-/**
- * The workout this session was of, as it is now. What was done is the session's
- * own copy, further down; this is the way to the one that may have changed since.
- */
+/** The way to the workout this session was of, as it is now. The copy that was done is further down. */
 async function drawSource(s) {
   const box = el('source');
-  const id = savedId(s.result);
   box.hidden = true;
-  if (!id) return;
-  if (!found.has(id)) found.set(id, getByAnyId(id));
-  let said;
-  try {
-    const row = await found.get(id);
-    const { href, title, from } = workoutLink(row, linkKey(row));
-    const link = make('a', '', title);
-    link.href = href;
-    said = ['Workout: ', link, from && ` in ${from}`];
-  } catch (e) {
-    if (e.status !== 404) found.delete(id);
-    said = [e.status === 404
-      ? `The workout ${id} can't be opened: it isn't saved here, or it was renamed, deleted or made private.`
-      : `The workout ${id} could not be looked up just now.`];
-  }
-  if (opened() !== s) return;   // another session was opened meanwhile
-  box.replaceChildren(...said.filter(Boolean));
+  const said = await sourceLine(s.result, (id, gone) => [gone
+    ? `The workout ${id} can't be opened: it isn't saved here, or it was renamed, deleted or made private.`
+    : `The workout ${id} could not be looked up just now.`]);
+  if (!said || opened() !== s) return;   // another session was opened meanwhile
+  box.replaceChildren(...said);
   box.hidden = false;
 }
 
+/** Who sees it, and the way to change that. One not in the account yet has nobody to show it to. */
+function drawShare(s) {
+  el('share').hidden = !s.id || !canShare();
+  el('share-is').textContent = s.open ? 'Everyone can see this session.' : 'Only you can see this session.';
+  el('share-see').hidden = !s.open;
+  el('share-see').href = publicPage(currentHandle() ?? '', s.id);
+  el('share-set').textContent = s.open ? 'Make it private' : 'Make it public';
+}
+
 function drawSession(s) {
-  const { result, data } = s;
   el('title').textContent = s.title;
-  el('when').textContent = [when(s), numbers(s), result.division, result.paused ? `paused ${clockText(result.paused)}` : '']
-    .filter(Boolean).join(' · ');
+  el('when').textContent = summary(s);
   el('unsaved').hidden = !s.waiting;
   drawSource(s);
+  drawShare(s);
   drawOverTime(s);
-  el('used').hidden = !result.loads.length;
-  el('used-list').replaceChildren(...result.loads.map((l) => make('li', '', used(l))));
-  el('took').hidden = !data.movements.length;
-  el('took-each').replaceChildren(timesView(data));
-  el('notes').hidden = !result.notes.length;
-  el('notes-text').textContent = result.notes.join('\n');
-  el('workout').hidden = !result.snapshot;
-  el('text').textContent = board(result.snapshot);
-  el('again').hidden = !result.snapshot;
-  el('again').href = `../display/#${encodeURIComponent(`${result.snapshot ?? ''}\n`)}`
-    + (result.division ? `&division=${encodeURIComponent(result.division)}` : '');
+  el('parts').replaceChildren(...sessionParts(s));
+  el('again').hidden = !s.result.snapshot;
+  el('again').href = boardLink(s.result);
   el('edit').href = editHref(s);
   el('edit').dataset.key = keyOf(s);
   el('said').textContent = note;
@@ -290,6 +227,21 @@ el('json').addEventListener('click', () => download(`${JSON.stringify(opened().d
 el('wdlr').addEventListener('click', () => download(opened().source, 'text/plain', 'wdlr'));
 el('delete').addEventListener('click', () => discard(opened()));
 
+el('share-set').addEventListener('click', async () => {
+  const s = opened();
+  if (!s.open && !confirm(`Make ${named(s)} public? ${OTHERS_SEE}`)) return;
+  el('share-set').disabled = true;
+  try {
+    const row = await shareSession(s.id, s.open ? '' : textForOthers(s.source));
+    s.open = !!row.shared;
+    if (!s.waiting) keep.correct(s.sessionId, s.source, { owner: row.owner, source: s.source, open: s.open });
+    if (opened() === s) { drawShare(s); el('said').textContent = s.open ? 'Anyone can see it now, by its link or on your public page.' : 'It is off the public pages.'; }
+  } catch (e) {
+    el('said').textContent = `It could not be changed: ${e.message}`;
+  }
+  el('share-set').disabled = false;
+});
+
 async function discard(s) {
   if (!confirm(`Delete ${named(s)}? Its times and weights go with it.`)) return;
   const say = (text) => { el(el('list').hidden ? 'said' : 'count').textContent = text; };
@@ -308,8 +260,8 @@ async function discard(s) {
 // --- correcting one -------------------------------------------------------------
 
 /** The session in the editor, and its form, which is the board's and made when it is first wanted. */
-const editor = { open: undefined, panel: undefined, busy: false };
-const changed = () => editor.open && editor.panel.now.source !== editor.open.source;
+const editor = { open: undefined, panel: undefined, pick: undefined, busy: false };
+const changed = () => editor.open && (editor.panel.now.source !== editor.open.source || editor.pick.on !== editor.open.open);
 const mayLeave = () => !changed() || confirm('Leave without saving your changes?');
 
 /** The movements of a session with a weight or a size to put down, as the board had them. */
@@ -345,6 +297,7 @@ function form() {
   });
   // The session's own page has these.
   for (const id of ['record-json', 'record-save', 'record-copy']) el(id).hidden = true;
+  editor.pick = sharePick(el('record-share'), () => drawSave());
   el('record-title').tabIndex = -1;
   el('record-close').textContent = 'Cancel';
   el('record-close').onclick = () => { if (mayLeave()) leaveEditor(); };
@@ -358,6 +311,8 @@ function openEditor(s) {
   editor.open = s;
   editor.panel.clear();
   editor.panel.restore(s.source);
+  editor.pick.set(s.open);
+  editor.pick.show(canShare());
   editor.panel.open();
 }
 function closeEditor() {
@@ -369,7 +324,7 @@ function closeEditor() {
 function drawSave() {
   const b = el('record-account');
   b.hidden = false;
-  b.textContent = editor.busy ? 'Saving…' : 'Save the changes';
+  b.textContent = editor.busy ? 'Saving…' : editor.pick?.on && !editor.open?.open ? 'Save and make public' : 'Save the changes';
   b.disabled = editor.busy || !editor.panel || editor.panel.now.broken || !changed();
 }
 
@@ -392,7 +347,7 @@ function beganAt(s, date) {
 async function saveEdit() {
   const s = editor.open;
   const { source, date } = editor.panel.now;
-  const entry = { sessionId: s.sessionId, at: beganAt(s, date), source };
+  const entry = { sessionId: s.sessionId, at: beganAt(s, date), source, ...(editor.pick.touched && { share: editor.pick.on }) };
   const owner = currentUser()?.id;
   editor.busy = true;
   editor.panel.said('');
@@ -407,10 +362,10 @@ async function saveEdit() {
     if (!e.kept) { editor.busy = false; drawSave(); editor.panel.said(why); return; }
   }
   editor.busy = false;
-  keep.correct(s.sessionId, source, row && { owner, source });
+  keep.correct(s.sessionId, source, row && { owner, source, open: !!row.shared });
   // Signed out meanwhile: the list went with the account.
   if (!sessions) { el('signed-out-why').textContent = why; closeEditor(); return; }
-  const now = toSession({ ...entry, id: row?.id ?? s.id, waiting: !row });
+  const now = toSession({ ...entry, id: row?.id ?? s.id, waiting: !row, open: row ? !!row.shared : s.open });
   sessions = sessions.map((x) => (x === s ? now : x)).sort(newestFirst);
   note = why || 'Saved.';
   leaveEditor(true);
@@ -418,16 +373,6 @@ async function saveEdit() {
 addEventListener('beforeunload', (e) => { if (changed()) e.preventDefault(); });
 
 // --- loading ------------------------------------------------------------------
-
-const reading = Promise.all([
-  fetch(new URL(GRAMMAR, location.href)).then((r) => (r.ok ? r.text() : Promise.reject(new Error(`${r.status}`))))
-    .then((text) => provide({ grammar: () => text })),
-  fetch(new URL(REGISTRY, location.href)).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status}`))))
-    .then((data) => provide({ movements: () => data.movements })),
-  fetch(new URL(CANONICAL, location.href)).then((r) => (r.ok ? r.json() : Promise.reject(new Error(`${r.status}`))))
-    .then((data) => provide({ canonicalMovements: () => data.movements })),
-]);
-reading.catch(() => {});   // `load` says so
 
 async function load() {
   el('failed').hidden = true;
@@ -465,9 +410,8 @@ el('sign-in').addEventListener('click', signIn);
 function drawIdentity() {
   const user = currentUser();
   if (!user) { el('identity').replaceChildren(); return; }
-  // Signing out is the builder's.
   const link = make('a', '', user.name || user.handle || 'Your account');
-  link.href = '../builder/';
+  link.href = '../settings/';
   el('identity').replaceChildren(link);
 }
 addEventListener('wdl-auth-change', () => { drawIdentity(); if (!currentUser()) { sessions = null; draw(); } });
