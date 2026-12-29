@@ -307,11 +307,13 @@ const fill = (item: Item) => {
  * stands around it (`readLines`, *adoption*): an edit that is right about the
  * tree can still be read as another. So it is read back. When it says something
  * else, the blocks around the edit get the spacing that says it plainly, and
- * only if that is not enough does the rest of the file.
+ * only if that is not enough does the rest of the file. `plainly` gives them that
+ * spacing from the start, for a line that would read right and look wrong.
  */
-function settle(doc: Doc, about: Item | undefined, near: Set<Item>, unchanged: string[]): Placed {
+function settle(doc: Doc, about: Item | undefined, near: Set<Item>, unchanged: string[], plainly = false): Placed {
   const reads = () => meaning(toDoc(draw(doc).lines).kids) === meaning(doc.kids);
-  for (const scope of [(_: Item) => false, (top: Item) => near.has(top), (_: Item) => true]) {
+  const scopes = [(_: Item) => false, (top: Item) => near.has(top), (_: Item) => true];
+  for (const scope of plainly ? scopes.slice(1) : scopes) {
     const wide = doc.kids.filter(scope);
     for (const top of wide) {
       // A score nobody indented stands after its block, or it would end it.
@@ -620,6 +622,100 @@ export function duplicate(lines: string[], line: number): Placed {
   const here = index(doc).at.get(line);
   if (!here || isPreamble(here.item)) return { lines, line };
   return or(put(doc, lines, [structuredClone(here.item)], { into: here.parent, before: here.index + 1 }), line);
+}
+
+/** The lines picked, as things, without those inside another that is picked. */
+function chosen(doc: Doc, picked: number[]): At[] {
+  const { at } = index(doc);
+  const want = new Set(picked);
+  const all = new Set([...at].filter(([line]) => want.has(line)).map(([, here]) => here.item));
+  const inside = (here: At) => { for (let up = here.up; up; up = up.up) if (all.has(up.item)) return true; return false; };
+  return [...at.values()].filter((here) => all.has(here.item) && !inside(here));
+}
+
+/** Whether a thing is work, that can be taken into a block. */
+const isWork = ({ item }: At) => !isPreamble(item) && !whole(item) && !SCORE.test(item.text);
+
+/**
+ * Put lines in a block of their own, where the first of them stands. `header` is
+ * the block's line, with its colon.
+ *
+ * The lines need not be next to each other, or in one block: the others come to
+ * the first, in the order they are written.
+ */
+export function group(lines: string[], picked: number[], header: string): Placed {
+  const none: Placed = { lines, line: picked[0] ?? 0 };
+  const doc = toDoc(lines);
+  const what = chosen(doc, picked);
+  if (!what.length || !what.every(isWork)) return none;
+  const [first] = what;
+  const { kids, index: i, parent } = first;
+  const block = fresh(header);
+  reindent(block, indentAt(first.item));
+  block.gap = first.item.gap;
+  const near = new Set<Item>([parent ? first.top : block]);
+  if (!parent && kids[i - 1]) near.add(kids[i - 1]);
+  kids[i] = block;
+  what.forEach((here, n) => {
+    const { item } = here;
+    if (n) {
+      const at = here.kids.indexOf(item);
+      // Lines that stood together keep the blank ones between them.
+      const together = here.kids === kids && at === kids.indexOf(block) + 1;
+      const { gap } = item;
+      takeOut(here.kids, at);
+      item.gap = together ? gap : [];
+      if (here.parent && !here.kids.length) fill(here.parent);
+      if (here.top !== item) near.add(here.top);
+    } else item.gap = [];
+    reindent(item, indentAt(block) + 2 - indentAt(item));
+    block.kids.push(item);
+  });
+  const at = kids.indexOf(block);
+  for (const [a, b] of [[kids[at - 1], block], [block, kids[at + 1]]]) {
+    if (!a || !b) continue;
+    const gap = spacing(kids, a, b, !parent);
+    if (gap.length > b.gap.length) b.gap = gap;
+  }
+  // A block that lines up with the one it is in reads right, but nobody would see it.
+  const flat = !!parent && indentAt(block) <= indentAt(parent);
+  return or(settle(doc, block, near, lines, flat), none.line);
+}
+
+/**
+ * Take a block away and leave its lines where it stood. An empty one just goes.
+ *
+ * Its own `score:` says how to score what it is in now, unless that has one.
+ */
+export function ungroup(lines: string[], line: number): Placed {
+  const doc = toDoc(lines);
+  const here = index(doc).at.get(line);
+  if (!here || !opens(here.item) || !isWork(here)) return { lines, line };
+  const { item, kids, index: i, parent } = here;
+  const scored = kids.some((k) => SCORE.test(k.text));
+  const inner = item.kids.filter((k) => !isBlank(k) && !(scored && SCORE.test(k.text)));
+  if (!inner.length) return remove(lines, line);
+  const [first, last] = [inner[0], inner.at(-1)!];
+  for (const k of inner) {
+    reindent(k, indentAt(item) - indentAt(k));
+    k.loose = !parent && SCORE.test(k.text);
+  }
+  first.gap = item.gap;
+  first.lead = [...item.lead, ...item.own.filter((l) => COMMENT.test(l)).map((l) => ' '.repeat(indentAt(item)) + l.trim()), ...first.lead];
+  last.trail.push(...item.trail);
+  kids.splice(i, 1, ...inner);
+  const near = new Set<Item>(parent ? [here.top] : inner);
+  if (!parent && kids[i - 1]) near.add(kids[i - 1]);
+  return or(settle(doc, first, near, lines), line);
+}
+
+/** Take several things out at once. */
+export function removeAll(lines: string[], picked: number[]): Placed {
+  const doc = toDoc(lines);
+  const { at } = index(doc);
+  const from = new Set(chosen(doc, picked).map((here) => here.item));
+  return [...at].filter(([, here]) => from.has(here.item)).reverse()
+    .reduce<Placed>((so, [line]) => remove(so.lines, line), { lines, line: picked[0] ?? 0 });
 }
 
 const or = (placed: Placed, line: number): Placed => (placed.line ? placed : { ...placed, line });

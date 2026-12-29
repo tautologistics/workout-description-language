@@ -503,6 +503,13 @@ for the title, text and ID. `make workouts:load` still overwrites such an edit u
 `make workouts:dump` is run first (DEC-052).
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-048-an-admin-may-save-over-an-organizations-workout-and-the-builder-asks-which-every-time)
 
+## DEC-064 — A block goes around lines, away, or into another type, and its lines stay
+Status: built 2026-12-29, part 6 and the last of the editor redesign.
+Group puts any picked lines in a block where the first of them stands. Ungroup takes the block away.
+What a block can be made into comes from the grammar's kinds, and the change keeps what the line says
+besides.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-064-a-block-goes-around-lines-away-or-into-another-type-and-its-lines-stay)
+
 ## DEC-061 — One sheet adds lines and swaps movements, and Movements is a window of its own
 Status: built 2026-12-29, part 5 of the editor redesign.
 Type `20 wall ball 14lb`, press Enter, and go on with the next line. Swap uses the same sheet and

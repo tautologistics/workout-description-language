@@ -31,11 +31,6 @@ No order has been set by Chris. Dispatchable as they stand:
    [../../browse_page_plan.md](../../browse_page_plan.md). Stages 0 and 1 are live,
    and Chris settled the plan's four choices 2026-12-26. Stages 3 and 4 follow it.
 
-9. **The editor redesign, part 6** (group, ungroup, change a block's type):
-   [../../editor_redesign_plan.md](../../editor_redesign_plan.md). Chris chose the whole of it
-   2026-12-28. Part 1 is DEC-055, part 2 is DEC-056, part 3 is DEC-058, part 4 is DEC-060,
-   part 5 is DEC-061.
-
 Need a design pass or a decision first:
 
 - **C1** — `fmt` leaves a comment where it found it.

@@ -294,6 +294,26 @@ button:disabled { opacity: .5; cursor: default; }
 .grip svg { width: 1.1rem; fill: currentColor; }
 .outline .row:hover .grip { color: var(--dim); }
 
+/* Picking the lines that go in a block together: the dots are boxes to tick. */
+.outline.grouping .add-here { display: none; }
+.outline.grouping .grip { cursor: pointer; touch-action: auto; }
+.outline.grouping .grip svg { display: none; }
+.outline.grouping .row:not(.stays) .grip::before {
+  content: '';
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 1.5px solid var(--dim);
+  border-radius: .25rem;
+  color: var(--page);
+  font: 800 .85rem/1 system-ui, sans-serif;
+  text-align: center;
+}
+.outline.grouping .row.on .grip::before { content: '✓'; border-color: var(--accent); background: var(--accent); }
+.outline.grouping .row.stays { opacity: .45; }
+.outline.grouping .row.stays .line { cursor: default; }
+.line-tools.grouping .line-edit { display: none; }
+.line-tools.grouping .line-hint { margin-top: 0; }
+
 .outline .row .line {
   flex: 1;
   min-width: 0;
@@ -736,7 +756,8 @@ button:hover, .button:hover { border-color: var(--dim); }
   .line-close { width: 2.75rem; }
   .suggestions { inset: auto 0 calc(100% + .2rem) 0; max-height: min(14rem, 40vh); }
   .suggestion { min-height: 2.5rem; font-size: 1rem; }
-  .num button { width: 2.75rem; height: 2.75rem; }
+  /* Narrow enough for the three of a 21-15-9 to stand on one line. */
+  .num button { width: 2.5rem; height: 2.75rem; }
   .num output { font-size: 1.0625rem; }
   .line-chips { flex-wrap: nowrap; overflow-x: auto; margin-inline: -.75rem; padding-inline: .75rem; scrollbar-width: none; }
   .line-chip { min-height: 2.5rem; border-radius: 1.25rem; font-size: .95rem; }
