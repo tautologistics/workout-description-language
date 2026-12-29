@@ -2833,6 +2833,21 @@ is queued as C1 (tasks/current.md).
   put back does not undo a migration. The run compares the repo's migrations and
   hooks with the box's files and warns until they match.
 
+### DEC-067 The session that opens a pull request has a subagent review it
+*Status: active. Chris's rule, 2026-12-29. The steps are in [AGENTS.md](../../../AGENTS.md), "Opening a pull request", and the reviewer's brief is [pull_request_review.md](../../pull_request_review.md).*
+
+- **What it replaces.** A workflow (#38) that ran `anthropics/claude-code-action` on every push, for
+  under two hours on Dec 29. Its reviews were useful: three of the first six pull requests had a real
+  point. Chris took it out because it was using API credits that are needed for something else.
+  Anthropic's documentation says that a token from `claude setup-token` uses the subscription, and
+  why Chris saw credits go wasn't looked into.
+- **What is kept.** What to look for, and that a point needs tracing before it counts.
+- **What is gained.** The session that wrote the code reads the review while it still knows why the
+  code is that way, and acts on it. The workflow only left a comment.
+- **What is lost.** Nothing reviews a pull request opened by hand, or by a session that skips the rule.
+- **When to review again** is a suggestion, not Chris's. The workflow read every push, also one that
+  only fixed a figure in a document.
+
 ### DEC-045 `public` is listed, `unlisted` opens by its link
 *Status: active. Chris agreed 2026-12-26, before the browse page, and ran `make deploy:db` that day. The deploy of `3a669e7` found no migration waiting.*
 

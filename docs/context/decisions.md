@@ -425,6 +425,12 @@ therefore publishing. Migrations and hooks stay manual (`make deploy:db`), and a
 run names the ones that are waiting.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-044-a-push-to-main-publishes-the-static-apps)
 
+## DEC-067 — The session that opens a pull request has a subagent review it
+Status: active, Chris's rule, 2026-12-29.
+The session starts a fresh reviewer, then goes through what it found and acts on it. A review on
+GitHub did this for under two hours and was taken out, because it used credits Chris needs elsewhere.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-067-the-session-that-opens-a-pull-request-has-a-subagent-review-it)
+
 ## DEC-054 — Browsers check for a new version of every file they hold
 Status: built 2026-12-28 on Chris's yes; needs `make deploy:db`.
 A PocketBase hook sends `Cache-Control: no-cache` on the site's files, so a publish can't leave

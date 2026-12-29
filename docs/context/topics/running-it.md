@@ -379,36 +379,16 @@ Anything that calls `parse` outside the CLI must be handed the grammar first —
 `test/golden/` do this; `required('grammar')` throws by name if something new
 forgets.
 
-## Claude review
+## Checks on a pull request
 
-*Since 2026-12-29, when Chris asked for a review of every pull request and every update to one.*
-`.github/workflows/claude-review.yaml` runs when a pull request opens, reopens or is pushed to.
-`scripts/claude-review.mjs` lays out the diff in `.review/`, Claude reads it with the rules in
-this directory and answers in JSON, and the script writes that on the pull request.
-
-- **One comment for each pull request, edited in place.** A hidden marker in it holds the last
-  commit read and the points made. The next push is read against that commit, and each earlier
-  point becomes fixed, open or withdrawn. A push that only merges `main` is not read. The
-  ready-made review skill was no use here: it skips a pull request that has a comment from Claude.
-- **To drop a point,** say why in a comment on the pull request. The next push takes it into
-  account. Only comments by people with access to the repo are read.
-- **It is advice.** Don't make it a required check: a run that finds the plan's usage spent fails,
-  and would then block every merge.
-- **The secret is `CLAUDE_CODE_OAUTH_TOKEN`,** made with `claude setup-token`, so a review uses
-  Chris's plan. Without it, the run says so and passes. The job that holds it can only read, and
-  Claude gets no shell and no web there. A pull request from a fork starts no review.
-- **Limits:** 20 minutes, 60 turns, and an estimated $5 of use. `--model` and `--effort` in the
-  workflow decide what a review takes. Each run's log gives its `total_cost_usd`, an estimate.
-  The first one, on the 440 lines that added the review itself, took a minute and $0.39.
-- **An open pull request that has had no review** gets one from any push. GitHub's Update branch
-  button is enough, and it starts CodeQL too, which also waits for a push.
-- **What it looks for** is the `prompt` in the workflow. Test the script with
-  `node --test scripts/claude-review.test.mjs`, as the workflow itself does.
-
-CodeQL is separate: it is GitHub's own scan, switched on in the repository's settings, not a file here.
-
-The tests are separate too: `.github/workflows/test.yaml` runs on every pull request, and
-`deploy.yaml` calls the same file before it publishes, so the two can't drift apart.
+- **Tests:** `.github/workflows/test.yaml` runs on every pull request, and `deploy.yaml` calls the same
+  file before it publishes, so the two can't drift apart.
+- **CodeQL:** GitHub's own scan, switched on in the repository's settings, not a file here. It runs when
+  a pull request opens and on each push.
+- **Review:** by a subagent of the session that opened it, not by GitHub
+  ([DEC-067](settled-decisions.md#dec-067-the-session-that-opens-a-pull-request-has-a-subagent-review-it)).
+  The rule on `main` also asks for a review by GitHub's Copilot on every push. None had come by
+  2026-12-29. If one does, that option is where it comes from.
 
 ## Hosting / deployment
 
