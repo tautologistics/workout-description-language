@@ -11,7 +11,8 @@
  * too, behind **Workout**, and by default shows the marked line alone at the size
  * of the screen, because a phone at arm's length has no room for both.
  */
-import { byItself, coming, marks, parts, roundOf, said, tapped } from './glance.js';
+import { byItself, coming, marks, parts, roundOf, said } from './glance.js';
+import { fingers, RESTING, tapped } from './press.js';
 
 const LOOK = 'wdl.look';
 const el = (id) => document.getElementById(id);
@@ -150,9 +151,10 @@ export function phone({ view, act }) {
     const b = el('pad-next');
     const clocked = leading || (!!p && !v.holding && byItself(cue, early));
     waiting = !!p && v.running && !clocked;
-    b.textContent = leading ? 'Skip the countdown' : !p ? 'See the result' : !v.running ? 'Resume'
+    const says = leading ? 'Skip the countdown' : !p ? 'See the result' : !v.running ? 'Resume'
       : v.holding ? 'Start the timer' : cue.kind === 'rest' ? (clocked ? 'Skip the rest' : 'Done resting')
       : clocked ? 'Skip ahead' : last ? 'Finish' : 'Next';
+    put('pad-next', says);
     // Yellow is the board waiting for you. Where a clock moves it on, it is not.
     b.classList.toggle('by-itself', leading || (clocked && v.running));
   }
@@ -189,36 +191,71 @@ export function phone({ view, act }) {
   // Mid-workout nobody aims, so the steps are as good as Next: the movement you are
   // on, the one after it, and the list. Only while the board is waiting for a press.
   // A clock that is running down is not cut short by a brush of the hand, and a
-  // paused workout stays paused. It listens on the document, and only to a finger or
-  // a mouse, so the steps are still text to a screen reader and Next is the button.
+  // paused workout stays paused. It goes by a finger or a mouse and nothing else, so
+  // the steps are still text to a screen reader and Next is the button.
   const steps = [document.querySelector('main'), el('then')];
-  let down;
-  // A list still running from a flick is stopped by a finger, and that is no tap
-  // either. The browser says `pointercancel` when it takes a touch for scrolling.
+  const button = el('pad-next');
+  const during = () => query.matches && ['lead', 'work', 'done'].includes(v?.phase) && !body.classList.contains('recording');
+  const onSteps = (target) => during() && v.phase === 'work'
+    && steps.some((s) => s.contains(target)) && !target.closest('a, button, .kept, .problems');
+  const justTurned = () => performance.now() - turned <= 400;
+  /** What is waiting to be pressed. A press meant for one step is not spent on the next. */
+  const place = () => [v.phase, v.at, v.lap, v.holding].join();
+
+  const flash = (parts, from) => { for (const e of parts) e.animate([from, {}], 450); };
+  /** Next, and the whole screen says that it was taken. */
+  function next() {
+    const was = place();
+    act.next();
+    if (place() !== was) flash([...steps, button], { backgroundColor: '#6b5a14' });
+  }
+  /** A tap on the steps, where a clock or a pause leaves it to the button, says where to press. */
+  const stepsTapped = () => (waiting ? next() : flash([button], { boxShadow: '0 0 0 .5rem #fff' }));
+
+  // A list still running from a flick is stopped by a finger, and that is no tap.
   let flicked = false;
   let ranAt = 0;
   el('board').addEventListener('scroll', () => { ranAt = performance.now(); }, { passive: true });
-  document.addEventListener('pointercancel', () => { down = undefined; flicked = true; });
+
+  fingers(document, {
+    scroll: () => el('board').scrollTop,
+    on(target) {
+      if (!during()) return undefined;
+      const stopping = flicked && performance.now() - ranAt < 120;
+      flicked = false;
+      const b = target.closest('#pad-work button') ?? (target.closest('.act') && button);
+      if (!b && !onSteps(target)) return undefined;
+      if (justTurned() || (!b && stopping)) return { run() {} };
+      const at = place();
+      if (b && b !== button) return { run: () => b.click() };
+      return { run: () => { if (place() === at) (b ? b.click() : stepsTapped()); }, most: b ? Infinity : RESTING };
+    },
+    press: (what) => what.run(),
+    scrolled: () => { flicked = true; },
+  });
+
+  // A mouse. A finger's press is settled above, and what clicks without either is a
+  // screen reader, which has the button.
+  let from;
   document.addEventListener('pointerdown', (e) => {
-    const stopping = flicked && performance.now() - ranAt < 120;
-    down = e.isPrimary && e.button === 0 && !stopping ? { x: e.clientX, y: e.clientY } : undefined;
-    if (!stopping) flicked = false;
+    from = e.pointerType !== 'touch' && e.button === 0 ? { x: e.clientX, y: e.clientY } : undefined;
   }, { passive: true });
   document.addEventListener('click', (e) => {
-    const from = down;
-    down = undefined;
-    if (!query.matches || !waiting || body.classList.contains('recording')) return;
-    if (!steps.some((s) => s.contains(e.target)) || e.target.closest('a, button, .kept, .problems')) return;
-    if (!tapped(from, { x: e.clientX, y: e.clientY })) return;
-    for (const s of steps) s.animate([{ backgroundColor: '#6b5a14' }, { backgroundColor: 'transparent' }], 450);
-    act.next();
+    const at = from;
+    from = undefined;
+    if (at && onSteps(e.target) && tapped({ travel: Math.hypot(e.clientX - at.x, e.clientY - at.y) })) stepsTapped();
+  });
+
+  // Held a moment too long, a finger would bring up a menu and the touch would be lost to it.
+  document.addEventListener('contextmenu', (e) => {
+    if (during() && e.pointerType === 'touch' && (el('pad-work').contains(e.target) || onSteps(e.target))) e.preventDefault();
   });
 
   // The second half of a double tap lands on whatever the first one brought up: a
   // weight's plus button, or Save. So for a moment a new screen takes no press.
   for (const kind of ['mousedown', 'click']) {
     document.addEventListener(kind, (e) => {
-      if (!query.matches || !(e.detail > 0) || performance.now() - turned > 400) return;
+      if (!query.matches || !(e.detail > 0) || !justTurned()) return;
       e.preventDefault();
       e.stopPropagation();
     }, true);
@@ -236,7 +273,7 @@ export function phone({ view, act }) {
   on('pad-next', () => {
     if (v.phase === 'done') act.result();
     else if (!v.running && !leading) act.toggle();
-    else act.next();
+    else next();
   });
   on('pad-back', act.back);
   on('pad-pause', act.toggle);

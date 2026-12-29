@@ -983,3 +983,9 @@ being wrong; when a mock stands in for a rule, copy the server's observed
 response, not its documented intent.* The mock's admin-only collections now
 mirror the real shape (`ruleDenied`), and `call()` tells the two 400s apart by
 the empty `data`. Recorded 2026-10-06.
+
+**A mouse can't test a tap.** The first tap on the steps passed every try with real clicks and then lost most of
+Chris's in a workout. A clicked mouse stays still, is quick and is alone; a tired finger is none of these, and a browser
+decides what becomes of it before the page hears of a `click`. *Where a finger is the input, try it with one that slides,
+stays long, has a palm beside it, or is taken by the browser for scrolling, and say plainly which part only the
+device can show.* Recorded 2026-12-29.

@@ -188,8 +188,12 @@ body[data-phase=work] .row { padding-block: .38em; }
   overflow-wrap: anywhere;
 }
 
-/* These take a tap for Next, so a quick pair of them is not a zoom or a selection. */
-body[data-phase=work]:not(.recording) :is(main, #then) { touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+/* A finger here is a press, however rough (`press.js`), so the browser is not to take it
+   for a scroll, a zoom, a selection or a reload. Only the list has something to scroll. */
+body[data-phase=work]:not(.recording) :is(main, #then), #pad-work { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#pad-work button { touch-action: none; }
+body[data-phase=work] #board { touch-action: pan-y; }
+html:has(body[data-phase=work]) { overscroll-behavior: none; }
 
 #pad-sleeps { margin: 0; padding: 0 1.1rem .4rem; color: var(--dim); font-size: .9375rem; }
 

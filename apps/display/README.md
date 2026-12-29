@@ -118,7 +118,7 @@ away and offers it back.
 
 A phone has no room for the whole workout at a size you can read from standing, so it is
 laid out on its own: `phone.css` for how it looks, `phone.js` for what fills it, and
-`glance.js` for the words. The query on the stylesheet's link in `index.html` is the one
+`glance.js` for the words, and `press.js` for what counts as a press. The query on the stylesheet's link in `index.html` is the one
 place that says what a phone is, either way up. Nothing here has a clock or a cursor: every
 button calls what the big board's buttons call.
 
@@ -132,8 +132,17 @@ for you. A blue screen is time that is not work: a rest, or the countdown before
 
 **A tap on the steps is Next**, anywhere on the movement, the one after it or the list, and it
 starts a timed movement that waits. Only while the board waits for a press: a rest, a clock that is
-running down, the countdown and a paused workout need the button. A drag or a scroll never counts. The steps flash when a tap has. To a screen reader and a
-keyboard the button is the only way, so nothing is announced as pressable that is only text.
+running down, the countdown and a paused workout need the button, and a tap on a step then puts a
+ring around it. To a screen reader and a keyboard the button is the only way, so nothing is
+announced as pressable that is only text.
+
+**A rough press counts, on the steps and on the buttons.** During a workout a finger may slide up
+to 90px, stay long, or land with a palm beside it. `press.js` judges the touch itself, because the
+browser's `click` forgives none of those. It is no press when the list went more than 16px with the
+finger, when the finger crossed the screen, or when it rested on the steps for two seconds. A press
+that began on one step is not spent on the next, and fingers that are down together are one press.
+The steps and the button flash when Next was taken. Start is still a click, since a browser gives
+the whole screen only to a press it recognizes.
 For the first 0.4 seconds a new screen takes no press, because the second half of a double tap
 would land on a weight's plus button.
 

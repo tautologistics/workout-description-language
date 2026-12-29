@@ -3064,11 +3064,31 @@ is queued as C1 (tasks/current.md).
   screen only. Leaving it, by Back or by the browser, changes nothing in the workout. It is given
   back when the workout is over, because the result has a form to type in.
 - *Since 2026-12-29 a timed movement can wait to be started, and then a tap on the steps starts it (DEC-063).*
+- **Corrected 2026-12-29: a press is judged by the touch, not by `click`.** Chris, after a workout
+  with it: "I'm fatigued, I'm running around, I'm quickly trying to tap the screen [...] There might
+  be a little movement, but it's going to be roughly a touch or a tap. And it without fail took a
+  bunch of times". The first version acted on `click` and allowed 12px. Android sends no click for a
+  finger that slid some 15px, was held half a second, or came down beside another one, and with
+  `touch-action: manipulation` Chrome took a slide for a scroll with nothing to scroll. The button
+  lost presses the same way. Now `press.js` follows each finger from down to up, on the steps and on
+  every button under them, and the browser may take a touch only on the list, and only up and down.
+- **What is in doubt counts,** because Back undoes a wrong press and nothing undoes a lost one. Still
+  no press: the list went more than 16px with the finger, the finger went more than 90px, it rested
+  on the steps for 2 seconds, or the step changed under it.
+  *Rejected: a larger number in the old check.* The click it waited for would still not have come.
+  *Rejected: acting when the finger lands.* Every scroll of the list would begin with a Next.
+- **A tap where only the button works is answered** with a ring around the button. Silence there reads
+  as a lost tap, and before DEC-063 a whole minute of a hold was such a silence.
+- **Whether it gets worse with time is not known.** Chris saw it more on longer movements. Nothing in
+  the board changes while a movement goes on except the clocks: no layer over it, no element replaced,
+  and the wake lock touches nothing that takes a press. Not to be seen from here: whether Android
+  dims the screen and spends the first touch on waking it.
 - **No video to keep the screen on.** Chris: it "could interfere with the music I listen to over headphones".
 - **Start over is under More** and never beside Back.
 - **Nothing is under 15px, and nothing to press is under 44px.** Type is in `rem`, so it follows
   the size set on the phone.
-- Words and rules are in `apps/display/glance.js`, tested in `glance.test.ts`.
+- Words and rules are in `apps/display/glance.js`, tested in `glance.test.ts`; what is a press is in
+  `press.js`, tested in `press.test.ts`.
 
 ### DEC-062 Start counts down first, and the workout begins when the countdown is out
 *Status: built 2026-12-29. Chris: "hitting start should have a countdown. The default should be like a 10-second countdown, and tapping next will skip it", with a place "on the dashboard loading page where one can set a countdown on or off and the length".*
