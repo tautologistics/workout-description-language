@@ -8,12 +8,17 @@
  *
  * What waits belongs to the account it was saved from. A shared screen in a gym
  * must not put one person's session in the next one's account.
+ *
+ * What waits says nothing about who can see it, and a new session starts out private.
+ * By the time it is sent its owner may have made it private, or deleted it, from
+ * anywhere, so showing one to everyone is a press of its own (DEC-065).
  */
 
 const WAITING = 'wdl.sessions.waiting';
 
 /**
- *   send(entry)   saves `{ sessionId, at, source }`, `saveSession` in pocketbase.js
+ *   send(entry, { again })   saves `{ sessionId, at, source }`, `saveSession` in
+ *                 pocketbase.js. `again` is that nobody pressed anything: it had been waiting
  *   user()        the id of the account signed in, or nothing
  *   storage       `localStorage`, or what stands in for it
  */
@@ -28,12 +33,20 @@ export function sessionStore({ send, user, storage }) {
   const same = (a, b) => a.owner === b.owner && a.sessionId === b.sessionId;
   const waiting = () => read().filter((e) => e.owner === user());
 
-  async function deliver(entry) {
+  const is = (a) => (b) => same(a, b) && a.source === b.source;
+  // Unless it was changed while this was on its way, and there is more to send.
+  const takeOff = (entry) => { const it = is(entry); write(read().filter((e) => !it(e))); };
+
+  async function deliver(entry, again) {
     const { owner, ...session } = entry;
-    const saved = await send(session);
-    // Unless it was changed while this was on its way, and there is more to send.
-    write(read().filter((e) => !(same(e, entry) && e.source === entry.source)));
-    return saved;
+    try {
+      const saved = await send(session, { again });
+      takeOff(entry);
+      return saved;
+    } catch (e) {
+      if (e.deleted) takeOff(entry);
+      throw e;
+    }
   }
 
   return {
@@ -48,15 +61,17 @@ export function sessionStore({ send, user, storage }) {
       const before = entry.over && read().find((e) => same(e, entry));
       if (before) entry.over = [...new Set([...entry.over, ...(before.over ?? []), before.source])];
       const kept = write([...read().filter((e) => !same(e, entry)), entry]);
-      try { return await deliver(entry); }
+      try { return await deliver(entry, false); }
       catch (e) { throw Object.assign(e, { kept }); }
     },
     /** Send what waits for this account. Never throws; says what went and what did not. */
     async flush() {
       const out = { sent: [], failed: [] };
       for (const entry of waiting()) {
-        try { await deliver(entry); out.sent.push(entry); }
-        catch (error) { out.failed.push({ entry, error }); }
+        // Saved anew or dropped, or its owner signed out, while the ones before it were on their way.
+        if (!waiting().some(is(entry))) continue;
+        try { await deliver(entry, true); out.sent.push(entry); }
+        catch (error) { if (!error.deleted) out.failed.push({ entry, error }); }
       }
       return out;
     },

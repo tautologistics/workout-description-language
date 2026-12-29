@@ -19,6 +19,15 @@ const FRESH = 2 * 60 * 60 * 1000;
 const read = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
 const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } };
 
+/** Change the session `id` wherever it is kept. The board reads it again from there. */
+function change(id, to) {
+  for (const key of [NOW, LAST]) {
+    const s = read(key);
+    if (s?.id !== id) continue;
+    write(key, { ...s, ...to(s.account), changed: true });
+  }
+}
+
 export const keep = {
   /** Another tab's session in the way is put aside, not written over. */
   save(session) {
@@ -41,12 +50,9 @@ export const keep = {
    * `corrected` when it next looks, or it would save the old one over the correction.
    * `saved` is what the account has now, if it was sent.
    */
-  correct(id, corrected, saved) {
-    for (const key of [NOW, LAST]) {
-      const s = read(key);
-      if (s?.id === id) write(key, { ...s, corrected, account: { ...s.account, ...(saved && { saved }) } });
-    }
-  },
+  correct: (id, corrected, saved) => change(id, (account) => ({ corrected, account: { ...account, ...(saved && { saved }) } })),
+  /** The account has it as `saved`, sent from there. What was typed on the board since stays. */
+  saved: (id, saved) => change(id, (account) => ({ account: { ...account, saved } })),
   /** The one put away beside the session `id`, a while ago at most, where the account doesn't have it. */
   aside(id) {
     const s = read(LAST);
@@ -54,9 +60,9 @@ export const keep = {
   },
   /** A session read before, as it is kept now. */
   latest: (was) => [read(LAST), read(NOW)].find((s) => s?.id === was.id) ?? was,
-  /** The session `id` as it is kept, where it was corrected since the board wrote it. */
-  corrected(id) {
+  /** The session `id` as it is kept, where the sessions page changed it since the board wrote it. */
+  changed(id) {
     const s = read(NOW);
-    return s?.id === id && s.corrected ? s : null;
+    return s?.id === id && s.changed ? s : null;
   },
 };

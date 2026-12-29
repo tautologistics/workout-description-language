@@ -242,7 +242,8 @@ export function parseResult(source: string): Result {
     }
   };
 
-  for (const node of readLines(source)) {
+  // A score of `5 {rx` would take the notes under it into the score, and show them with it.
+  for (const node of readLines(source, { wraps: false })) {
     if (!node.text) continue;
     field(node);
   }
@@ -472,6 +473,17 @@ export function formatResult(r: Result): string {
     for (const l of r.snapshot.split('\n')) out.push(l.trim() ? `  ${l}` : '');
   }
   return out.join('\n') + '\n';
+}
+
+/**
+ * The record as it may be shown to people it isn't about: what was done, how long it
+ * took, the weights and the day. The notes, the time of day, who it says did it and
+ * what it is part of are left out. What is let through is named, so a field added
+ * later is held back until somebody decides otherwise.
+ */
+export function forOthers(r: Result): Result {
+  const { workout, division, score, splits, loads, times, paused, snapshot } = r;
+  return { workout, date: r.date?.slice(0, 10), division, score, splits, loads, times, paused, snapshot, notes: [], errors: [] };
 }
 
 // --- the instantiation ------------------------------------------------------

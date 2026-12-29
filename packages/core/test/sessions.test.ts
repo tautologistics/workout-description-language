@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it, eq, ok } from './lib.ts';
-import { formatResult, parseResult, resultData } from '../src/result.ts';
+import { formatResult, forOthers, parseResult, resultData } from '../src/result.ts';
 import { parse } from '../src/parse.ts';
 import { compile } from '../src/timeline.ts';
 import { run } from '../src/run.ts';
@@ -75,6 +75,27 @@ const got: Record<string, unknown> = {};
   await first;
   got['the later change still waits'] = slow.waiting().map((e: any) => e.source);
 
+  // Two wait, and the second is saved anew while the first is on its way (DEC-065).
+  {
+    const kept = box();
+    const calls: any[] = [];
+    let answer: (e: any) => any = () => { throw new Error('offline'); };
+    const s = sessionStore({ user: () => 'ann', storage: () => kept, send: async (e: any, how: any) => { calls.push([e.sessionId, e.source, how.again]); return answer(e); } });
+    await s.save(one).catch(() => {});
+    await s.save({ ...one, sessionId: 's2' }).catch(() => {});
+    let go = () => {};
+    answer = (e) => (e.sessionId === 's1' ? new Promise((r) => { go = () => r({}); }) : {});
+    calls.length = 0;
+    const flushing = s.flush();
+    await s.save({ ...one, sessionId: 's2', source: 'result: new' });
+    go();
+    got['what waited is not sent over what was saved since'] = [(await flushing).sent.length, [...calls], s.waiting()];
+
+    answer = () => { throw Object.assign(new Error('gone'), { deleted: true }); };
+    kept.setItem('wdl.sessions.waiting', JSON.stringify([{ owner: 'ann', ...one }]));
+    got['deleted meanwhile'] = [await s.flush(), s.waiting()];
+  }
+
   const refused = sessionStore({ user: () => 'ann', storage: () => box(true), send: async () => { throw new Error('offline'); } });
   got['storage refused'] = await refused.save(one).catch((e: any) => e.kept);
 }
@@ -128,8 +149,47 @@ try {
   }
   await Promise.all([1, 2, 3].map(() => pb.saveSession({ ...one, sessionId: 's2' })));
   got['three at once, one row'] = (await pb.listSessions()).filter((r: any) => r.sessionId === 's2').length;
+  // Shared, corrected by somebody who only knows it is saved, made private elsewhere, and corrected again (DEC-065).
+  // `textForOthers` from the source: the suite runs before there is a build to import `share.js` with.
+  const textForOthers = (source: string) => formatResult(forOthers(parseResult(source)));
+  await pb.updateHandle('sam-ple');
+  const sees = async () => (await pb.listPublicSessions(pb.currentHandle())).map((r: any) => r.source);
+  got['nobody sees a private one'] = await sees();
+  const dated = 'result: x\ndate: 2026-12-27 18:05\nnotes: mine\n';
+  const save = (over: object) => pb.saveSession({ ...one, source: dated, others: textForOthers(dated), ...over });
+  await save({ share: true, shared: 'x' });
+  got['a save shows it to nobody'] = await sees();
+  await pb.shareSession(a.id, textForOthers);
+  got['what others see'] = await sees();
+  await save({ source: dated.replace('x', 'y'), others: textForOthers(dated.replace('x', 'y')) });
+  got['a correction reaches them'] = await sees();
+  await pb.shareSession(a.id);
+  await save({});
+  got['private again, and still private when corrected'] = await sees();
+  // Made private in the moment between looking it up and saving a correction of it.
+  await pb.shareSession(a.id, textForOthers);
+  const calm = g.fetch;
+  g.fetch = async (u: string, o: any) => { if (o.method === 'PATCH') { g.fetch = calm; await pb.shareSession(a.id); } return calm(u, o); };
+  await save({});
+  got['made private just before'] = await sees();
+  // The other way about: made public in the moment before a correction that took it for private, and after one that did.
+  g.fetch = async (u: string, o: any) => { if (o.method === 'PATCH') { g.fetch = calm; await pb.shareSession(a.id, textForOthers); } return calm(u, o); };
+  await save({ source: dated.replace('x', 'z'), others: textForOthers(dated.replace('x', 'z')) });
+  got['made public just before'] = await sees();
+  await pb.shareSession(a.id);
+  g.fetch = async (u: string, o: any) => { if (o.method === 'PATCH') { g.fetch = calm; await save({}); } return calm(u, o); };
+  await pb.shareSession(a.id, textForOthers);
+  got['corrected while it was made public'] = await sees();
+  await pb.shareSession(a.id);
+  // The page that shares it may hold an older one than the server.
+  await save({ source: dated.replace('x', 'newer') });
+  got['shared as it is now'] = (await pb.shareSession(a.id, textForOthers)).shared;
+  got['one, by its id'] = (await pb.getPublicSession(a.id)).handle === pb.currentHandle();
+  got['the setting'] = [pb.canShare(), await pb.refreshAuth().then(() => [pb.canShare(), pb.sharesByDefault()]), await pb.shareByDefault(true).then(pb.sharesByDefault)];
   await pb.removeSession(a.id);
+  got['deleted, for others'] = [await sees(), await pb.getPublicSession(a.id).catch((e: any) => e.status)];
   got['deleted'] = (await pb.listSessions()).map((r: any) => r.sessionId);
+  got['sent again after it was deleted'] = [await pb.saveSession({ ...one, others: 'o' }, { again: true }).catch((e: any) => e.deleted), await sees()];
   for (let i = 0; i < 205; i++) await pb.saveSession({ ...one, sessionId: `many-${i}` });
   got['more than a page'] = (await pb.listSessions()).length;
   pb.signOut();
@@ -165,6 +225,30 @@ describe('sessions — saving one never loses it', () => {
   it('leaves the device once it is saved', () => eq(got['left on the device'], []));
   it('a change made while it was on its way still waits', () => eq(got['the later change still waits'], ['result: later']));
   it('says when the browser will not keep it', () => eq(got['storage refused'], false));
+});
+
+describe('sessions — showing one to everyone', () => {
+  it('starts with nobody', () => eq(got['nobody sees a private one'], []));
+  it('without the notes or the time of day', () => eq(got['what others see'], ['result: x\ndate: 2026-12-27\n']));
+  it('a correction reaches them', () => eq(got['a correction reaches them'], ['result: y\ndate: 2026-12-27\n']));
+  it('one made private elsewhere is not shown again by a correction', () => eq(got['private again, and still private when corrected'], []));
+  it('a save shows it to nobody, whatever comes with it', () => eq(got['a save shows it to nobody'], []));
+  it('nor by one that crossed with it', () => eq(got['made private just before'], []));
+  it('a correction that crosses with it reaches others too', () => eq([got['made public just before'], got['corrected while it was made public']], [['result: z\ndate: 2026-12-27\n'], ['result: x\ndate: 2026-12-27\n']]));
+  it('is shown as the server has it, not as an old page does', () => eq(got['shared as it is now'], 'result: newer\ndate: 2026-12-27\n'));
+  it('a deleted one is not brought back by a save that waited', () => eq(got['sent again after it was deleted'], [true, []]));
+  it('a brace somebody typed does not pull the notes into the score', () => {
+    eq(formatResult(forOthers(parseResult('result: x\nscore: 5 {rx\nnotes: knee hurt\n'))), 'result: x\nscore: 5 {rx\n');
+  });
+  it('what waited is not sent over what was saved since', () => eq(got['what waited is not sent over what was saved since'], [1, [['s1', 'result: x', true], ['s2', 'result: new', false]], []]));
+  it('one deleted elsewhere waits no more', () => eq(got['deleted meanwhile'], [{ sent: [], failed: [] }, []]));
+  it('opens by its id, under its handle', () => eq(got['one, by its id'], true));
+  it('a deleted one is gone', () => eq(got['deleted, for others'], [[], 404]));
+  it('nothing to do with sharing until the server has the setting', () => eq(got['the setting'], [false, [true, false], true]));
+  it('leaves out who, the notes, the slot and the clock time, and keeps what was done', () => {
+    const source = 'result: a:b\ndate: 2026-12-27 18:05\nathlete: Ann\ndivision: rx\nslot: mondays\nscore: 1:00\npaused: 0:10\nnotes: knee hurt\n\nloads:\n  - Thruster @ 95lb\n\ntimes:  // 1:00 in all\n  - 21 Thrusters in 1:00\n\nsnapshot:\n  # T\n\n  - 21 Thrusters\n';
+    eq(formatResult(forOthers(parseResult(source))), source.replace(' 18:05', '').replace(/(athlete|slot|notes): .*\n/g, ''));
+  });
 });
 
 describe('sessions — the client', () => {
@@ -226,6 +310,12 @@ describe('sessions — side by side', () => {
 });
 
 describe('sessions — the list', () => {
+  it('shows what the account has, where a watch\'s bare one waits beside it', () => {
+    const at = '2026-12-10T10:00:00.000Z';
+    const list = (over: string[]) => merge([{ id: 'r', sessionId: 'watch-1', at, source: 'rich' }], [{ sessionId: 'watch-1', at, source: 'typed', over }])
+      .map((s: any) => [s.source, s.waiting]);
+    eq([list([]), list(['rich'])], [[['rich', false]], [['typed', true]]]);
+  });
   const row = (id: string, sessionId: string, at: string) => ({ id, sessionId, at, source: `${id}` });
   it('is newest first, with what waits on the device in its place', () => {
     const list = merge(
@@ -257,12 +347,12 @@ describe('sessions — a weight finds its movement again', () => {
     const { movements } = resultData(parseResult('result: x\nloads:\n  - Kettlebell Deadlift @ 53lb\ntimes:\n  - 10 KB Deadlifts in 0:40\n  - 5 Burpees in 0:20\n'));
     eq(movements.map((m) => m.used?.weight ?? null), [53, null]);
   });
-  it('every page that works a record out loads both lists', () => {
+  it('whatever works a record out loads both lists', () => {
     const apps = join(root, 'apps');
-    const pages = readdirSync(apps).filter((d) => existsSync(join(apps, d, 'index.html'))).map((d) => ({
+    const pages = readdirSync(apps).filter((d) => d === 'shared' || existsSync(join(apps, d, 'index.html'))).map((d) => ({
       name: d, code: readdirSync(join(apps, d)).filter((f) => f.endsWith('.js')).map((f) => readFileSync(join(apps, d, f), 'utf8')).join('\n'),
     })).filter((p) => /\bresultData\(/.test(p.code));
-    eq(pages.map((p) => p.name), ['display', 'sessions']);
+    eq(pages.map((p) => p.name), ['display', 'shared']);
     for (const p of pages) {
       for (const list of ['registry/movements.json', 'registry/movements.canonical.json']) ok(p.code.includes(`'../../${list}'`), `${p.name} loads ${list}`);
     }
@@ -374,17 +464,26 @@ describe('sessions — a correction and the board that still has the session', (
     const saved = { owner: 'ann', source: 'new' };
     keep.correct('a', 'new', saved);
     keep.correct('b', 'new', saved);
-    eq([keep.corrected('b').corrected, keep.corrected('b').account], ['new', { saved, want: false }]);
+    eq([keep.changed('b').corrected, keep.changed('b').account], ['new', { saved, want: false }]);
     eq(keep.latest(session('a')).corrected, 'new');
   }));
   it('one that has not reached the account is still to be saved there', () => on(() => {
     keep.save(session('a'));
     keep.correct('a', 'new', undefined);
-    eq(keep.corrected('a').account.saved.source, 'old');
+    eq(keep.changed('a').account.saved.source, 'old');
+  }));
+  it('one only made public or private keeps what was typed on the board since', () => on(() => {
+    keep.save({ ...session('a'), account: { want: false } });
+    keep.saved('a', { owner: 'ann', source: 'sent' });
+    const kept = keep.changed('a');
+    eq([kept.corrected, kept.record, kept.account], [undefined, 'old', { want: false, saved: { owner: 'ann', source: 'sent' } }]);
+    keep.correct('a', 'new', undefined);
+    keep.saved('a', { owner: 'ann', source: 'new' });
+    eq(keep.changed('a').corrected, 'new');
   }));
   it('and touches no other', () => on(() => {
     keep.save(session('a'));
     keep.correct('b', 'new', undefined);
-    eq([keep.corrected('a'), keep.corrected('b'), keep.latest(session('c')).id], [null, null, 'c']);
+    eq([keep.changed('a'), keep.changed('b'), keep.latest(session('c')).id], [null, null, 'c']);
   }));
 });

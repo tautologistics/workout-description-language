@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your settings — WEX</title>
+<link rel="stylesheet" href="../browse/browse.css">
+<link rel="stylesheet" href="settings.css">
+</head>
+<body>
+
+<!-- What an account can choose about itself: its handle, and who sees new sessions. -->
+
+<header>
+  <span class="mark">WEX</span>
+  <nav aria-label="Main">
+    <a href="../browse/">Browse</a>
+    <a href="../builder/">Builder</a>
+    <a href="../sessions/">Sessions</a>
+  </nav>
+</header>
+
+<main>
+  <h1>Your settings</h1>
+
+  <div id="signed-out" class="notice" hidden>
+    <p>Sign in to see your settings.</p>
+    <button type="button" id="sign-in">Sign in with Google</button>
+    <p id="sign-in-said" role="status"></p>
+  </div>
+  <noscript><p class="notice">This page needs JavaScript.</p></noscript>
+
+  <div id="settings" hidden>
+    <p id="who" class="lead"></p>
+
+    <form id="handle-form">
+      <label for="handle">Your handle</label>
+      <input id="handle" maxlength="63" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="handle-about handle-said">
+      <button id="handle-save">Save</button>
+      <p id="handle-about">The first part of your workouts' IDs, and the address of your public page. If you change it, links to your page under the old one stop working, and someone else could take it.</p>
+      <p id="handle-said" class="said" role="status"></p>
+    </form>
+
+    <section id="sharing" hidden>
+      <label for="share">Who can see a new session</label>
+      <select id="share" aria-describedby="share-about share-said">
+        <option value="">Only you</option>
+        <option value="yes">Everyone</option>
+      </select>
+      <p id="share-about"></p>
+      <p id="share-said" class="said" role="status"></p>
+      <p><a id="page">Your public page</a></p>
+    </section>
+
+    <button type="button" id="sign-out">Sign out</button>
+  </div>
+</main>
+
+<script type="module" src="settings.js"></script>
+</body>
+</html>

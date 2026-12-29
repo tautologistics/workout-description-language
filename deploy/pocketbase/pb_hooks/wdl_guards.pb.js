@@ -76,3 +76,17 @@ onRecordUpdateRequest((e) => {
   }
   e.next();
 }, "workouts", "movement_sets", "goals");
+
+// A session deleted from one device may still wait on another to be saved, where the
+// answer to the first try got lost. That one says it is sent again (`?again=yes`), and
+// must not bring the session back, least of all in public (DEC-065). A save somebody
+// presses doesn't say it, and does.
+onRecordCreateRequest((e) => {
+  if (e.requestInfo().query["again"]) {
+    const gone = e.app.countRecords("sessions", $dbx.exp("owner = {:owner} AND sessionId = {:id} AND deleted != ''", {
+      owner: e.record.getString("owner"), id: e.record.getString("sessionId"),
+    }));
+    if (gone > 0) throw new BadRequestError("This session was deleted.", { sessionId: new ValidationError("session_deleted", "This session was deleted.") });
+  }
+  e.next();
+}, "sessions");

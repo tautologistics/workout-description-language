@@ -81,6 +81,9 @@ const PARTS = `
     <textarea id="record-text" spellcheck="false" aria-label="The result as text"></textarea>
   </details>
 
+  <!-- Who can see it, where the account can share sessions: ../shared/share.js. -->
+  <div class="record-part after" id="record-share" hidden></div>
+
   <div class="record-go"><button id="record-done" type="button">Done</button></div>
   <p id="record-problem" class="record-problem" role="alert" hidden></p>
   <div class="record-actions after">

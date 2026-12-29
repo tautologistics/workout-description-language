@@ -13,7 +13,8 @@
 <!--
   What you have done: the sessions saved to your account from the board, and one
   of them at `?s=<id>` with every time that workout was done set side by side.
-  Only the owner can read a session, so this page shows nothing signed out.
+  Only the owner can read a session, so this page shows nothing signed out. What
+  others see of one that was made public is ../people/.
 -->
 
 <header>
@@ -29,7 +30,8 @@
 <main>
   <section id="list">
     <h1 id="list-title" tabindex="-1">Your sessions</h1>
-    <p class="lead">Run a workout on the board and save it to your account, and it shows here with its times and weights. Only you can see them.</p>
+    <p class="lead">Run a workout on the board and save it to your account, and it shows here with its times and weights. Only you can see them, except any you make public.</p>
+    <p id="yours" class="from" hidden><a id="yours-link">Your public page</a></p>
 
     <p id="count" class="count" role="status">Loading your sessions…</p>
     <ul id="cards" class="cards"></ul>
@@ -49,7 +51,7 @@
     <noscript><p class="notice">This page needs JavaScript to load your sessions.</p></noscript>
   </section>
 
-  <article id="session" hidden>
+  <article id="session" class="session" hidden>
     <a id="back" class="back" href="./">Back to your sessions</a>
     <h1 id="title" tabindex="-1"></h1>
     <p id="when" class="from"></p>
@@ -60,6 +62,11 @@
       <button type="button" id="delete">Delete</button>
     </div>
     <p id="said" class="count" role="status"></p>
+    <p id="share" class="share" hidden>
+      <span id="share-is"></span>
+      <a id="share-see" hidden>See what others see</a>
+      <button type="button" id="share-set"></button>
+    </p>
     <p id="unsaved" class="unsaved" hidden>This is on this device and not in your account yet.</p>
 
     <section id="over-time" hidden>
@@ -69,25 +76,8 @@
       <div id="compare-rounds"></div>
     </section>
 
-    <section id="used" hidden>
-      <h2>Weights used</h2>
-      <ul id="used-list" class="plain"></ul>
-    </section>
-
-    <section id="took" hidden>
-      <h2>Times</h2>
-      <div id="took-each"></div>
-    </section>
-
-    <section id="notes" hidden>
-      <h2>Notes</h2>
-      <p id="notes-text"></p>
-    </section>
-
-    <section id="workout">
-      <h2>The workout</h2>
-      <pre id="text"></pre>
-    </section>
+    <!-- The weights, times, notes and workout, from `../shared/session-view.js`. -->
+    <div id="parts"></div>
 
     <div class="actions">
       <a id="again" class="button primary">Do it again on the board</a>
