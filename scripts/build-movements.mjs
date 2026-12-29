@@ -75,6 +75,14 @@ const dropped = new Set();
 const split = new Set();
 const namedBySomeSource = new Set();
 
+/**
+ * The id a curator gave a movement, by folded title. `slug` drops the joining
+ * words, so left to itself it calls `toes-to-bar` `toes-bar` here and nowhere
+ * else, and whoever matches the two lists by id finds two movements.
+ */
+const curated = JSON.parse(readFileSync('registry/movements.json', 'utf8')).movements;
+const curatedId = new Map(curated.map((m) => [fold(m.title), m.id]));
+
 const records = new Map();
 function add(key, title, source, f = {}) {
   if (!key || !title) return;
@@ -95,7 +103,7 @@ function add(key, title, source, f = {}) {
   }
   let r = records.get(key);
   if (!r) {
-    r = { id: slug(title) || key, title, aliases: new Set(),
+    r = { id: curatedId.get(key) ?? (slug(title) || key), title, aliases: new Set(),
           equipment: new Set(), pattern: new Set(), translations: {}, sources: [], external: {},
           // Which source contributed what: upstream ids, and the name each used.
           origin: {}, muscleClaims: {} };
@@ -132,7 +140,7 @@ function add(key, title, source, f = {}) {
 // import origin. Skipping the whole record silently dropped them, which is the
 // same shape of failure an unresolvable alias is: no error, just no effect.
 const handKept = new Map();
-for (const m of JSON.parse(readFileSync('registry/movements.json', 'utf8')).movements) {
+for (const m of curated) {
   if (m.source === 'free-exercise-db') {
     const kept = {};
     if (m.aliases?.length) kept.aliases = m.aliases;

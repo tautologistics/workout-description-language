@@ -4,19 +4,22 @@ Things that are wrong, known to be wrong, and left that way for now. Check here
 when something looks odd before treating it as a discovery.
 
 
-## Ten curated movements show no muscles in the builder (found 2026-12-28)
+## ~~Ten curated movements show no muscles in the builder~~ (found and closed 2026-12-28)
 
-Toes-to-Bar, Clean and Jerk, Chest-to-Bar Pull-Up, Knees-to-Elbow, Ground to Overhead, Atlas Stone
-to Shoulder, Dumbbell Hang Clean to Overhead, Straight-Arm Pulldown, Wide-Grip Lat Pulldown and
-Reverse Lunge With Twist. Seen on the live site with Toes-to-Bar: the step adds nothing to the body map.
+Toes-to-Bar, Clean and Jerk and eight more added nothing to the body map on the live site. The merged
+list made its ids from titles, dropping "to" and "and", so curated `toes-to-bar` was `toes-bar` there.
+The builder matched database rows to it by id, found nothing, and added a second Toes-to-Bar, and a
+name that two records claim resolves to neither. The palette showed both.
 
-`build-movements.mjs` makes a canonical id from the title (`slug()` drops "to" and "and"), so curated
-`toes-to-bar` is canonical `toes-bar`. `applyDbLayer` matches database rows to the canonical list by
-id, finds no match, and appends a second Toes-to-Bar. The name is then `ambiguous`, and `musclesFor`
-answers nothing. `wdl check` and the tests never see it, because they read the files without the
-database rows. 38 curated ids differ this way; these ten are the ones whose title stops resolving.
-**Likely fix:** the canonical record keeps the curated id. Check `sameAs` and `variantOf`, which name
-canonical ids. Not queued.
+- `build-movements.mjs` now gives a merged record its curated id.
+- `apps/shared/movement-layers.js` lays the rows over the files, by id and else by folded id, so a row
+  made in the app before the next `make registry` isn't a second movement either. Aliases of the merged
+  record are kept beside the row's; before, a row with one alias dropped the other sources' names.
+- `movement-layers.test.ts` lays the rows over the files and fails if any name loses its muscles. The
+  other tests and `wdl check` read the files without the rows, which is why none of them saw this.
+
+**What is left:** 28 curated movements were absorbed into another record by the merge (`rack-pulls` into
+`rack-pull`), and still show in the palette beside it. Their names resolve and have muscles.
 
 ## ~~The outline's buttons and the tree disagree~~ (found and closed 2026-12-28)
 

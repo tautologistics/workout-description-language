@@ -73,9 +73,9 @@ workouts".
     glutes, as Garmin's Jump Rope and the merged Double-Under. Shoulder-to-overhead:
     shoulders and triceps, with quads, glutes and traps, the part Push Press and
     Jerk agree on.
-  - The id is `shoulder-overhead`, not `shoulder-to-overhead`, so that it is the
-    same id in both registries. The first entry in
-    [known-debts.md](../topics/known-debts.md) says what goes wrong otherwise.
+  - The id is `shoulder-overhead`, not `shoulder-to-overhead`, to be the same in
+    both registries. No longer needed for new ones: since 2026-12-28 the merged
+    list takes the curated id ([known-debts.md](../topics/known-debts.md)).
   - `su` was left out: people also write it for sit-ups and step-ups.
   - Deadhang has no muscles in any source, so it is recognised but adds nothing
     to the muscle map.
