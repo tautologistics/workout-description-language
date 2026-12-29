@@ -8,6 +8,8 @@
  * **A mark is a move of the cursor**: which cue it reached, on which pass, at what
  * second of the workout's own clock, and how: a `press`, the `clock` of a timed cue
  * that ran its length, or a `cut`, where a section ended with this still being done.
+ * Reaching a timed cue and starting its clock can be two moves (`startsBy`), and then
+ * there are two marks, the second one a `go`: what is between them is setting up.
  * A movement's time is the gap between two marks, so nothing is timed twice and the
  * times always add up to the session. A pause stops that clock and so needs no
  * case here.
@@ -48,6 +50,52 @@ export const couldBe = (cue, seconds) => seconds >= least(cue);
 /** Whether forward again so soon after Back means that Back was the slip. */
 export const soon = (seconds) => seconds < REDO;
 
+/** Whether a cue's own clock ends it. */
+export const timed = (cue) => cue?.pacing === 'timed' && cue.seconds !== undefined;
+
+/** Every movement as it came round, once: a `go` is a second mark on the same one. */
+export const visits = (marks) => marks.filter((m) => m.by !== 'go');
+
+/**
+ * What starts the clock of the cue the last mark reached: `press`, a second of the
+ * workout, or undefined where it starts as it is reached.
+ *
+ * A minute of dead hang is a minute on the bar, and getting there is not part of it
+ * (Chris, 2026-12-29). So a timed movement waits for a press, unless a clock already
+ * gave the time to get there or runs the changeover:
+ *
+ * - it is the first, after Start or its countdown, or it follows a rest;
+ * - its round is on a cadence. Then it starts with its interval, and one reached
+ *   early waits for that;
+ * - it follows another timed movement in a block with nothing but clocks in it.
+ *   Fight Gone Bad and intervals on a bike go on by themselves. Where the block has
+ *   work that ends with a press too, the person is at the board anyway.
+ *
+ * The same line again, `3x30s Plank`, waits even there: the rest between the sets is
+ * the person's, since with none they would be one long set.
+ */
+export function startsBy({ marks, cues, levels }) {
+  const i = marks.length - 1;
+  const { cue, lap, at } = marks[i];
+  if (!timed(cues[cue]) || cues[cue].kind === 'rest' || i === 0) return undefined;
+  if (onPass(levels[cue], lap).some((l) => l.every)) {
+    const due = dueAt(marks, i, levels);
+    return due > at ? due : undefined;
+  }
+  const was = marks[i - 1].cue;
+  if (cues[was].kind === 'rest') return undefined;
+  if (cues[was].line === cues[cue].line && cues[was].label === cues[cue].label) return 'press';
+  return allClocked(was, cue, cues, levels) ? undefined : 'press';
+}
+
+/** Whether a clock ends every cue of the smallest block that holds both of these. */
+function allClocked(a, b, cues, levels) {
+  let depth = 0;
+  while (levels[a][depth] && levels[a][depth].block === levels[b][depth]?.block) depth++;
+  const block = levels[b][depth - 1]?.block;
+  return cues.every((c, i) => c.seconds !== undefined || (block && levels[i][depth - 1]?.block !== block));
+}
+
 /** `cueOf(i)` is a cue by its place, for how long its work takes at the least. */
 export function trail(cueOf) {
   let marks = [];
@@ -55,21 +103,32 @@ export function trail(cueOf) {
   let undone = [];
   let touched = 0;
   const last = () => marks[marks.length - 1];
+  /**
+   * Whether the move taken back was a real one. A press that ended a movement too soon was
+   * not, nor was a clock started and stopped at once; one that has run out starts afresh.
+   */
+  const meant = (back, at) => (back.by === 'go'
+    ? touched - back.at >= REDO && at - back.at < cueOf(back.cue).seconds
+    : back.by !== 'press' || couldBe(cueOf(last().cue), back.at - last().at));
   return {
     get marks() { return marks; },
     get last() { return last(); },
     clear() { marks = []; undone = []; },
-    /** Never earlier than the mark before it: a deadline is put where it fell, not where it was noticed. */
-    add(cue, lap, at, by) {
+    /**
+     * Never earlier than the mark before it: a deadline is put where it fell, not where it was noticed.
+     * `starts` is what `startsBy` said of it, kept with the mark so that a session picked up
+     * after a reload waits for what it waited for.
+     */
+    add(cue, lap, at, by, starts) {
       const back = undone.pop();
       if (back && back.cue === cue && back.lap === lap && soon(at - touched)
-        && (back.by !== 'press' || couldBe(cueOf(last().cue), back.at - last().at))) {
+        && (back.by === 'go') === (by === 'go') && meant(back, at)) {
         marks.push(back);
         touched = at;
         return;
       }
       undone = [];
-      marks.push({ cue, lap, at: Math.max(at, last()?.at ?? 0), by });
+      marks.push({ cue, lap, at: Math.max(at, last()?.at ?? 0), by, ...(starts === undefined ? {} : { starts }) });
     },
     /** Undo the last move, and say where that leaves the cursor. Nothing to undo at the start. */
     undo(at) {
@@ -105,7 +164,7 @@ export function stay(section, marks) {
 export function roundsClosed(marks, cues, ended) {
   let closed = 0;
   let seen = new Set();
-  for (const { cue } of marks) {
+  for (const { cue } of visits(marks)) {
     const line = cues[cue]?.line;
     if (line === undefined) continue;
     if (seen.has(line)) { closed++; seen = new Set(); }
@@ -142,7 +201,9 @@ export function timesOf({ marks, end, cues, levels }) {
   });
 
   const gaps = marks.flatMap((mark, i) => {
-    const next = marks[i + 1];
+    if (mark.by === 'go') return [];
+    const go = marks[i + 1]?.by === 'go' ? marks[i + 1] : undefined;
+    const next = marks[i + (go ? 2 : 1)];
     const cue = cues[mark.cue];
     const gap = {
       cue, by: mark.by, from: mark.at, to: next?.at ?? Math.max(mark.at, end.at),
@@ -150,10 +211,15 @@ export function timesOf({ marks, end, cues, levels }) {
     };
     // `+1 each round` in an AMRAP: the count of the round it was done in.
     if (cue.workAt) gap.work.text = cue.workAt(gap.work.rounds[gap.work.rounds.length - 1]?.round ?? 1);
-    const wait = waited(marks, i, gap, levels);
+    const before = { ...gap, cue: { kind: 'rest' }, work: { text: 'rest', rounds: gap.work.rounds } };
+    // Its clock was never started, so nobody saw it done.
+    if (mark.starts !== undefined && !go && gap.ends === 'cut') return [before];
+    // Started and passed over at once: it was done with the board still waiting.
+    const ran = go && (gap.ends !== 'press' || gap.to - go.at >= least(cue));
+    const wait = !go ? waited(marks, i, gap, levels)
+      : ran && seen(go.at) > seen(mark.at) ? go.at : undefined;
     return wait === undefined ? [gap]
-      : [{ ...gap, cue: { kind: 'rest' }, to: wait, ends: 'clock', work: { text: 'rest', rounds: gap.work.rounds } },
-        { ...gap, from: wait, by: 'clock' }];
+      : [{ ...before, to: wait, ends: 'clock' }, { ...gap, from: wait, by: 'clock' }];
   });
 
   const cutOff = (g) => g.ends === 'cut';
@@ -190,19 +256,24 @@ export function timesOf({ marks, end, cues, levels }) {
   });
 }
 
+/** On a cadence, the second the interval of this round starts, for the mark that opens one after the first. */
+function dueAt(marks, i, levels) {
+  const at = (k) => onPass(levels[marks[k].cue], marks[k].lap);
+  const level = at(i).findLast((l) => l.every);
+  if (!level || level.round === 1 || (i > 0 && at(i - 1).some((l) => l.key === level.key))) return undefined;
+  const first = marks.findIndex((_, k) => at(k).some((l) => l.block === level.block));
+  return marks[first].at + (level.round - 1) * level.every;
+}
+
 /**
- * On a cadence, when the work of this round could begin: the second its interval
- * starts, for a round the cursor reached early.
+ * On a cadence, when the work of this round could begin, for a round the cursor
+ * reached early.
  *
  * The board is moved on when the work is done, so in an EMOM the next round's cue
  * is up while the athlete rests, and its gap holds that rest and then the work.
  */
 function waited(marks, i, gap, levels) {
   if (gap.cue.kind === 'rest') return undefined;
-  const at = (k) => onPass(levels[marks[k].cue], marks[k].lap);
-  const level = at(i).findLast((l) => l.every);
-  if (!level || level.round === 1 || (i > 0 && at(i - 1).some((l) => l.key === level.key))) return undefined;
-  const first = marks.findIndex((_, k) => at(k).some((l) => l.block === level.block));
-  const due = marks[first].at + (level.round - 1) * level.every;
+  const due = dueAt(marks, i, levels);
   return gap.from + SETTLE.rest <= due && due < gap.to ? due : undefined;
 }

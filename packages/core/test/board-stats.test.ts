@@ -153,6 +153,15 @@ describe('board stats — what each kind of workout shows', () => {
   });
 });
 
+describe('board stats — a timed movement that waits to be started', () => {
+  const src = 'for time:\n  - 20 Burpee\n  - 1min Dead Hang\n  - 10 Push-Up';
+  it('shows the whole of its time, standing still, while the workout goes on', () => {
+    const b = board(src).wait(50).next().wait(14);
+    eq(b.line({ holding: true }), 'Timer ready 1:00 · Step 2/3 · Total time 1:04');
+    eq(b.line(), 'Step left 0:46 · Step 2/3 · Total time 1:04', 'and once it runs, what is left');
+  });
+});
+
 describe('board stats — the countdown before the start', () => {
   const at = (src: string, lead: number) => board(src).line({ lead });
   it('stands where the step\'s own clock does, with every other clock at zero', () => {

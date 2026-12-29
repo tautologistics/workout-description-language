@@ -128,7 +128,7 @@ export function phone({ view, act }) {
     const count = early ? slot('lap').value : timed ? slot('step').value : p?.amount ?? '';
     const words = !p ? [v.timeUp ? 'Time' : 'Done', '', v.timeUp ? 'cap reached' : ''] : [
       early || leading ? `${p.amount}${p.unit} ${p.name}`.trim() : p.name,
-      leading ? 'Starts in' : early ? `${v.rounds.findLast((l) => l.every).word} ${roundOf(v.rounds)} starts in` : '',
+      leading ? 'Starts in' : v.holding ? 'Ready when you are' : early ? `${v.rounds.findLast((l) => l.every).word} ${roundOf(v.rounds)} starts in` : '',
       p.load,
     ];
     const now = JSON.stringify([words, count.length, timed || early, p?.unit, look]);
@@ -148,10 +148,10 @@ export function phone({ view, act }) {
     } else if (count && (timed || early)) put('glance-count', count);
 
     const b = el('pad-next');
-    const clocked = leading || (!!p && byItself(cue, early));
+    const clocked = leading || (!!p && !v.holding && byItself(cue, early));
     waiting = !!p && v.running && !clocked;
     b.textContent = leading ? 'Skip the countdown' : !p ? 'See the result' : !v.running ? 'Resume'
-      : cue.kind === 'rest' ? (clocked ? 'Skip the rest' : 'Done resting')
+      : v.holding ? 'Start the timer' : cue.kind === 'rest' ? (clocked ? 'Skip the rest' : 'Done resting')
       : clocked ? 'Skip ahead' : last ? 'Finish' : 'Next';
     // Yellow is the board waiting for you. Where a clock moves it on, it is not.
     b.classList.toggle('by-itself', leading || (clocked && v.running));
