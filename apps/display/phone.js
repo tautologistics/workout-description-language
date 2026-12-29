@@ -66,6 +66,7 @@ export function phone({ view, act }) {
 
     if (v.phase === 'ready') {
       choice('pad-division');
+      choice('weights-division');
       const { all, set } = v.weights;
       el('pad-weights').hidden = !all;
       put('pad-weights-n', set ? `${set} of ${all} set` : `${all} to set, now or after`);
