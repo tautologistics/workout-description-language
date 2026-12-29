@@ -2525,11 +2525,12 @@ block. Chris did not accept losing the labels.
 - **The list** is each session under its person's name, the newest day first. As on a person's page,
   two on one day have no order to show (DEC-065).
 - **The server was not changed.** The text others get starts with `result: <id>` on a line of its own,
-  because `formatResult` writes it so, and PocketBase can ask for that: `source ~ "result: <id>\n%"`.
-  The line break keeps `fran-2` out of `fran`. Only what can be an ID goes into the filter, since a `%`
-  in it stands for anything. *Rejected for now: a view with a workout column and the counts worked
+  because `formatResult` writes it so. The apps ask for the texts with those words in them and read the
+  line themselves, which keeps `fran-2` out of `fran`. *Corrected before it was merged:* the first draft
+  asked for the whole line with a pattern, `~ "result: <id>\n%"`, which a real PocketBase answers and the
+  live site doesn't. The web server in front of it gives a 500 for any `%` in a filter. *Rejected for now: a view with a workout column and the counts worked
   out.* It costs a migration and its own yes, and buys speed that some hundreds of sessions don't need.
-- **Counting asks for the handles and nothing else,** a thousand at a time. A person is a handle here,
+- **Counting asks for the handles and the start of each text,** a thousand at a time. A person is a handle here,
   and a handle is one account's.
 - **Only public sessions count.** *Private ones as anonymous totals would need the server:* a view
   with two numbers for each workout, read from `sessions.source`. It should hold public workouts only,

@@ -137,9 +137,11 @@ try {
   got['of another'] = await Promise.all(['crossfit:fran-2', 'crossfit:fra', 'crossfit:helen'].map((id) => pb.countWorkoutSessions(id)));
   {
     const calm = g.fetch;
-    let sent = 0;
-    g.fetch = (u: string, o: any) => { sent++; return calm(u, o); };
-    got['not an ID'] = [await Promise.all(['%:%', 'crossfit:%', 'a:b" || id!="', 'fran', ''].map(async (id) => (await pb.listWorkoutSessions(id)).length)), sent];
+    let sent: string[] = [];
+    g.fetch = (u: string, o: any) => { sent.push(String(u)); return calm(u, o); };
+    got['not an ID'] = [await Promise.all(['%:%', 'crossfit:%', 'a:b" || id!="', 'fran', ''].map(async (id) => (await pb.listWorkoutSessions(id)).length)), sent.length];
+    await pb.countWorkoutSessions('crossfit:fran');
+    got['a % on the way'] = [sent.length, sent.some((u) => /%25/.test(u))];
     g.fetch = calm;
   }
   const a = await pb.saveSession(one);
@@ -265,6 +267,7 @@ describe('sessions — everyone’s of one workout', () => {
   it('and not of one whose ID only starts the same', () => {
     eq(got['of another'], [{ sessions: 1, people: 1 }, { sessions: 0, people: 0 }, { sessions: 0, people: 0 }]);
   });
+  it('asked without a %, which the live site answers with an error', () => eq(got['a % on the way'], [1, false]));
   it('nothing is asked for what can’t be an ID', () => eq(got['not an ID'], [[0, 0, 0, 0, 0], 0]));
 });
 

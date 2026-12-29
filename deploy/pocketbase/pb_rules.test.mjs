@@ -154,8 +154,8 @@ test('a session is its owner\'s alone until it is shared, and then only what was
   assert.equal((await send('GET', `public_sessions/records?filter=${encodeURIComponent('handle="ann-lee"')}`)).items.length, 1);
   assert.equal((await send('GET', `public_sessions/records?filter=${encodeURIComponent('handle="bob"')}`)).items.length, 0);
 
-  // The sessions of one workout, asked for the way the apps do (DEC-070): the filter leans on how
-  // PocketBase reads a pattern with a line break in it.
+  // The sessions of one workout, asked for the way the apps do (DEC-070): the count reads the
+  // first line of an excerpt that PocketBase makes.
   {
     const bob = await person('bob-two', false);
     const did = async (who, shared) => (await send('POST', 'sessions/records', who.token, { owner: who.id, sessionId: `w${Math.random()}`, at: '2026-12-27T23:05:00Z', source: 'result: crossfit:fran\n', shared })).id;

@@ -1138,7 +1138,7 @@ function applyQuery(items, url) {
 //     comparisons joined by `&&` (`owner="…"`, `wdlId="…"`, `handle="…"`,
 //     `id="…"`, `scope="global"`, `visibility="public"`, …) — `=` is exact,
 //     `!=` is exact-negated, `~` is a
-//     case-insensitive substring (task L4), or a pattern where it has a `%`;
+//     case-insensitive substring (task L4);
 //   • the single parenthesised search shape from `searchWorkouts` (L4):
 //       (visibility="public" || owner="<uid>") && (title~"<q>" || wdlId~"<q>")
 //     and its signed-out form with no `owner` clause.
@@ -1179,10 +1179,6 @@ function matchesAtom(rec, atom) {
   if (!m) return true; // unrecognised — don't let it exclude anything
   const [, field, op, value] = m;
   const have = String(rec[field] ?? '');
-  // With a `%` in it the pattern is for the whole value, as PocketBase has it.
-  if (op === '~' && value.includes('%')) {
-    return new RegExp(`^${value.split('%').map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`, 'is').test(have);
-  }
   if (op === '~') return have.toLowerCase().includes(value.toLowerCase());
   if (op === '!=') return have !== value;
   return have === value;
