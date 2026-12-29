@@ -37,7 +37,7 @@ tab says that the line is empty.
   queued.
 - **An inch mark opens a quote inside braces and before a comment.** `3 rounds: { 10 Box Jump 24", 5 Squat }`
   is one step: `splitTopLevel` in `lines.ts` takes the `"` for a quote, and the squats are held unread, with
-  no error. In `10 Box Jump 24" // slow` the comment is read as part of the name, by `splitComment`. The
+  no error. `10 Box Jump 24" // slow` is an unreadable step, because `splitComment` doesn't see the comment. The
   colors show both steps of the first. The fix is a quote that can't open right after a digit, as in `edge`
   in `apps/shared/workout-parts.js`; it changes what text means, so it needs a version. Found by the review
   of the text colors; not queued.
