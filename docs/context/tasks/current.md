@@ -55,6 +55,30 @@ Need a design pass or a decision first:
   once: a database view with a row for each workout, which could then also count private ones.
   Each needs a collection or column of its own. The page is ready for another order: one line in
   `SORTS` in `apps/shared/browse-model.js`, and one option in `apps/browse/index.html`.
+- **GP1: a ghost partner.** Chris, 2026-12-29, "just track as future work": on the board, "how far
+  ahead or behind you are" of a session done before, "your previous session" or someone else's.
+  *What could be reused (not Chris's words):* a record has the time of every movement and round, on a
+  clock that leaves pauses out (DEC-050). Your own are in `sessions`, and what others see of a public
+  one keeps the times and the workout's text (DEC-065). `cuesDone` in `apps/shared/session-model.js`
+  already matches a record to the steps of its workout.
+  To settle first: how the ghost is picked, from the workout's public sessions (DEC-070) or by a link;
+  what it shows where nobody timed a movement (`together`, skipped); what "ahead" means in an AMRAP or
+  an EMOM, where the clock is fixed; and whether an edited workout, another division or other weights
+  still compares.
+- **GC1: gyms and clubs, and a workout that starts for everyone at once.** Chris, 2026-12-29, "just
+  track as future work": a "gym or club unit or entity where workouts can be published and advertised
+  for a given start time and date", whose admin "can start the workout, and it's synchronized on
+  everyone's phones who has that workout open".
+  *What is there and what isn't (not Chris's words):* the library organizations are not this. They are
+  accounts nobody signs in to, added by a migration, and only a site admin adds or edits their
+  workouts in the app (DEC-048, DEC-059). A gym needs members, admins of its own, and a schedule, so new collections and
+  rules. Nothing in the apps hears from the server without asking. PocketBase can push, but that is
+  untried behind DreamHost's proxy. The board's countdown ends at a moment and not after a count of
+  ticks (DEC-062), so phones could be given one moment to start at, if their clocks are first set
+  against the server's.
+  To settle first: whether only the start is shared, or also pause, stop and each step; what somebody
+  who opens it late sees; whether a phone has to be signed in or a member; who may make a gym; and who
+  sees its schedule and who came. If anyone can make one, MOD1 comes first.
 
 Chris's own, not session work:
 
