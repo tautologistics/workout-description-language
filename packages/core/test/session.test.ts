@@ -10,7 +10,7 @@ import { compile } from '../src/timeline.ts';
 import { run } from '../src/run.ts';
 import { clockText, formatResult, parseResult, resultData, totalOf, type Result } from '../src/result.ts';
 import { fmt, levels } from '../../../apps/display/stats.js';
-import { roundsClosed, stay, timesOf, trail } from '../../../apps/display/session.js';
+import { roundsClosed, startsBy, stay, timesOf, trail } from '../../../apps/display/session.js';
 
 /** The moves of `board.js`, with a clock that only goes when told to. */
 function session(source: string) {
@@ -20,13 +20,15 @@ function session(source: string) {
   let total = 0;
   let end: { at: number; how: string } | undefined;
   const cycle = (i: number) => laid.cycles.find((c) => i >= c.from && i < (c.to ?? laid.cues.length));
-  t.add(0, 0, 0, 'start');
+  const reach = (cue: number, lap: number, by: string) =>
+    t.add(cue, lap, total, by, startsBy({ marks: [...t.marks, { cue, lap, at: total, by }], cues: laid.cues, levels: lv }));
+  reach(0, 0, 'start');
   const move = (by: string) => {
     const { cue, lap } = t.last;
     const c = cycle(cue);
-    if (c && cue + 1 >= (c.to ?? laid.cues.length)) t.add(c.from, lap + 1, total, by);
+    if (c && cue + 1 >= (c.to ?? laid.cues.length)) reach(c.from, lap + 1, by);
     else if (cue + 1 >= laid.cues.length) end = { at: total, how: 'done' };
-    else t.add(cue + 1, 0 + (cycle(cue + 1) === c ? lap : 0), total, by);
+    else reach(cue + 1, 0 + (cycle(cue + 1) === c ? lap : 0), by);
   };
   const api = {
     /** Seconds of work, then Next. */
@@ -35,8 +37,14 @@ function session(source: string) {
     runsOut() { total += laid.cues[t.last.cue].seconds!; move('clock'); return api; },
     wait(seconds: number) { total += seconds; return api; },
     /** The section's clock runs out, and the board goes on to what follows it. */
-    sectionEnds() { t.add(cycle(t.last.cue)!.to!, 0, total, 'cut'); return api; },
+    sectionEnds() { reach(cycle(t.last.cue)!.to!, 0, 'cut'); return api; },
     back() { t.undo(total); return api; },
+    /** The clock of a timed movement that waited, started now. */
+    go() { t.add(t.last.cue, t.last.lap, total, 'go'); return api; },
+    /** What starts the clock of the cue it is on. */
+    starts: () => t.last.starts,
+    /** Seconds since the last mark, which is what a running clock shows. */
+    since: () => total - t.last.at,
     stop(how = 'cut') { end = { at: total, how }; return api; },
     times: () => timesOf({ marks: t.marks, end: end ?? { at: total, how: 'cut' }, cues: laid.cues, levels: lv }),
     record: (): Result => ({ ...parseResult('result: x'), times: api.times() }),
@@ -230,12 +238,98 @@ describe('session — work on a cadence', () => {
   });
 });
 
+describe('session — a timed movement waits to be started', () => {
+  const HANG = 'for time:\n  - 20 Burpee\n  - 1min Dead Hang\n  - 10 Push-Up';
+  /** Each step in turn, as `!` where it waits for a press and `.` where it does not. */
+  const waits = (src: string, steps: number) => {
+    const s = session(src);
+    let out = '';
+    for (let i = 0; i < steps; i++) { out += s.starts() === 'press' ? '!' : '.'; s.done(60); }
+    return out;
+  };
+
+  it('after work that ends with a press', () => {
+    eq(waits(HANG, 3), '.!.');
+    eq(waits('AMRAP 15min:\n  - 10 Push-Up\n  - 30s Plank', 4), '.!.!', 'every time round');
+    eq(waits('for time:\n  AMRAP 1min:\n    - 5 Pull-Up\n  - 1min Plank', 1), '.');
+    eq(session('for time:\n  AMRAP 1min:\n    - 5 Pull-Up\n  - 1min Plank').wait(60).sectionEnds().starts(), 'press', 'after a section');
+  });
+  it('not where there was time to get ready: the start, or any rest', () => {
+    eq(waits('for time:\n  - 1min Plank\n  - 10 Push-Up', 2), '..');
+    eq(waits('for time:\n  - 10 Push-Up\n  rest 1min\n  - 1min Plank', 3), '...');
+    eq(waits('for time:\n  - 10 Push-Up\n  rest as needed\n  - 1min Plank', 3), '...');
+  });
+  it('not between timed movements in a block that is all clocks', () => {
+    eq(waits('3 rounds:\n  - 1min Wall Ball\n  - 1min Row\n  rest 1min', 8), '........', 'Fight Gone Bad');
+    eq(waits('for time:\n  - 10min Bike\n  2 rounds:\n    - 8min Bike @ 95% FTP\n    - 4min Bike @ 55% FTP', 5), '.....');
+    eq(waits('for time:\n  - 800m Run\n  3 rounds:\n    - 1min Row\n    - 1min Bike', 5), '.!...', 'the run does not count against the rounds');
+  });
+  it('but between two of them in a workout that is pressed through', () => {
+    eq(waits('for time:\n  - 400m Run\n  - 1min Plank\n  - 1min Wall Sit\n  - 1min Dead Hang', 4), '.!!!');
+  });
+  it('and between sets with no rest written', () => {
+    eq(waits('3x30s Plank', 3), '.!!');
+    eq(waits('3 rounds:\n  - 30s Plank', 3), '.!!');
+  });
+  it('on a cadence the interval starts it', () => {
+    const s = session('every 1min x3:\n  - 30s Handstand Hold');
+    eq(s.starts(), undefined);
+    eq(s.runsOut().starts(), 60);
+    s.wait(30).go().runsOut();
+    eq(s.starts(), 120);
+    eq(s.text(), [
+      'round 1 of 3:  // 0:30', '  - 30s Handstand Hold in 0:30',
+      'round 2 of 3:  // 1:00', '  - rest in 0:30', '  - 30s Handstand Hold in 0:30',
+      'round 3 of 3:  // 0:00', '  - rest in 0:00'].join('\n'));
+    eq(session('every 1min x2:\n  - 10 Burpee\n  - 20s Plank').done(30).starts(), undefined, 'nor does one inside the round wait');
+  });
+
+  it('getting there is written as a rest, and the hold is the hold', () => {
+    const s = session(HANG).done(50).wait(14).go().runsOut().done(20);
+    eq(s.text(), '- 20 Burpees in 0:50\n- rest in 0:14\n- 1:00 Dead Hang in 1:00\n- 10 Push-Ups in 0:20');
+    eq(totalOf(s.record()), s.total());
+  });
+  it('a hold ended early is as long as it was', () => {
+    eq(session(HANG).done(50).wait(14).go().done(41, 20).text().split('\n')[2], '- 1:00 Dead Hang in 0:41');
+  });
+  it('one that was not started was not done', () => {
+    eq(session(HANG).done(50).wait(14).stop().text(), '- 20 Burpees in 0:50\n- rest in 0:14');
+    eq(session(HANG).done(50).wait(14).go().wait(20).stop().text().split('\n')[2], '- 1:00 Dead Hang in 0:20, unfinished');
+  });
+  it('one done while the board still waited has the whole of that time', () => {
+    eq(session(HANG).done(50).wait(75).go().done(1, 20).text(),
+      '- 20 Burpees in 0:50\n- 1:00 Dead Hang in 1:16\n- 10 Push-Ups in 0:20');
+    ok(/together in 0:51:\n  - 20 Burpees\n  - 1:00 Dead Hang/.test(session(HANG).done(50).wait(0.8).go().done(0.8, 20).text()));
+  });
+
+  it('Back stops a clock started too soon, and starting it again starts it whole', () => {
+    const s = session(HANG).done(50).wait(3).go().wait(2).back();
+    eq(s.starts(), 'press');
+    eq(s.wait(1).go().since(), 0);
+    eq(s.runsOut().text().split('\n').slice(1, 3).join('\n'), '- rest in 0:06\n- 1:00 Dead Hang in 1:00');
+  });
+  it('however soon, and whether it was partway or had run out', () => {
+    eq(session(HANG).done(50).wait(3).go().wait(35).back().wait(1).go().since(), 0);
+    eq(session(HANG).done(50).wait(3).go().runsOut().wait(1).back().back().wait(1).go().since(), 0);
+  });
+  it('a hold is one round and not two', () => {
+    eq(session('3 rounds:\n  - 10 Push-Up\n  - 30s Plank').done(20).wait(5).go().runsOut().done(20).closed(), 1);
+  });
+  it('a session kept from before there was a wait reads as it did', () => {
+    const { cues, cycles } = run(compile(parse(HANG).workout));
+    const marks = [[0, 0, 'start'], [1, 50, 'press'], [2, 110, 'clock']].map(([cue, at, by]) => ({ cue, lap: 0, at, by }));
+    const times = timesOf({ marks, end: { at: 130, how: 'done' }, cues, levels: levels(cues, cycles) });
+    eq(times.map((t: { seconds: number }) => t.seconds), [50, 60, 20]);
+  });
+});
+
 describe('session — the record it makes', () => {
   it('reads back the same, whatever shape the times took', () => {
     for (const s of [
       session(COUPLET).done(95, 200, 0.5, 0.5, 40, 35), session(COUPLET).done(168, 1, 100).wait(5),
       session('AMRAP 9min:\n  - 400m Run\n  2 rounds:\n    - 5 Pull-Up').done(90, 10, 1, 80, 1, 1, 90),
       session('EMOM 3min:\n  - 5 Power Clean').done(20, 65, 60),
+      session('AMRAP 9min:\n  - 10 Push-Up\n  - 30s Plank').done(20).wait(6).go().runsOut().done(20).wait(4),
       session('for time:\n  - 10 Burpee\n  - 10 Push-Up').done(0, 0),
     ]) {
       const written = formatResult(s.record());

@@ -38,7 +38,7 @@ import { exposures, musclesFor } from '../../build/web/core/muscles.js';
 import { mountBody, paintBody, aggregateStates, highlightStates, attachZoom } from '../shared/body-map.js';
 import { getByAnyId as pbGetByAnyId, linkKey } from '../shared/pocketbase.js';
 import { levels, onPass, roundClock, slots } from './stats.js';
-import { couldBe, roundsClosed, soon, stay, timesOf, trail } from './session.js';
+import { couldBe, roundsClosed, soon, startsBy, stay, timed, timesOf, trail, visits } from './session.js';
 import { keep } from './keep.js';
 import { recordPanel } from './record-panel.js';
 import { account } from './account.js';
@@ -151,6 +151,16 @@ const facing = () => (leading() ? 0 : state.at);
 
 /** Every move of the cursor, and when: what the record is made from. */
 const log = trail((i) => state.cues[i]);
+
+/** What starts the clock of the cue it is on, while that has not happened: see `startsBy`. */
+const awaits = () => (log.last?.cue === state.at ? log.last.starts : undefined);
+
+/** The board stands at a timed movement, and its clock waits for a press. */
+const holding = () => awaits() === 'press';
+
+/** Seconds on this cue's own clock. */
+const onCue = () => (awaits() !== undefined ? 0
+  : state.running ? (now() - state.cueStartedAt) / 1000 : state.heldCue ?? 0);
 
 /** Seconds spent in each round, on the workout's clock. */
 const inRounds = roundClock();
@@ -320,7 +330,7 @@ function paint() {
     ...(cue ? roundsAt(facing()).slice(1, -1) : [])
       .map((l) => `${l.word.toLowerCase()} ${l.round}${l.of ? `/${l.of}` : ''}`),
     cycle ? cycle.label : '',
-    lead ? 'press space to start now' : cue?.pacing === 'athlete' && !timeUp ? 'press space when done' : '',
+    lead ? 'press space to start now' : holding() && !timeUp ? 'press space to start the timer' : cue?.pacing === 'athlete' && !timeUp ? 'press space when done' : '',
     timeUp ? 'time — cap reached' : '',
     finished ? `${state.cues.length} cues` : '',
   ].filter(Boolean).join(' · ');
@@ -333,6 +343,7 @@ function paint() {
   // By the marks and not the cue: the second round of an AMRAP opens on cue 0 too.
   el('prev').disabled = timeUp || !(lead || state.end || log.marks.length > 1);
   el('next').disabled = !cue || timeUp;
+  el('next').firstChild.data = holding() && !timeUp ? 'Start the timer ' : 'Next ';
   // A section with no clock ends when the athlete says so, and there has to be
   // something to say it with. Shown only where it means something — and once
   // the cap has ended the workout there is nothing left to leave.
@@ -380,10 +391,12 @@ function capExpired() {
 /**
  * Seconds left when every cue is timed: the rest of this one and all of those
  * after it. A workout with one step the athlete ends has no such number, and nor
- * has one with a section that comes round again.
+ * has one with a section that comes round again, or one on a cadence, whose rounds
+ * are as long as their interval.
  */
 function timedLeft(at, elapsed) {
-  if (state.cycles.length || !state.cues.every((c) => c.seconds !== undefined)) return undefined;
+  if (state.cycles.length || state.levels.some((l) => l.some((x) => x.every))
+    || !state.cues.every((c) => c.seconds !== undefined)) return undefined;
   return state.cues.slice(at).reduce((n, c) => n + c.seconds, 0) - elapsed;
 }
 
@@ -439,7 +452,7 @@ function tick() {
   if (leading() && now() >= state.lead) { begin(state.lead); return; }
   const cue = state.cues[state.at];
   const cycle = cycleAt(state.at);
-  const elapsed = state.running ? (now() - state.cueStartedAt) / 1000 : state.heldCue ?? 0;
+  const elapsed = onCue();
   const total = totalElapsed();
 
   // Before the start the bar already shows round one with its clocks at zero, so
@@ -457,6 +470,7 @@ function tick() {
     at,
     cues: state.cues.length,
     step: elapsed,
+    holding: holding(),
     total,
     inRound: (level) => inRounds.round(level, total),
     inBlock: (level) => inRounds.block(level, total),
@@ -479,12 +493,13 @@ function tick() {
   // not get its three minutes because it started at 19:00.
   if (state.running && cycle && expired(cycle)) { leave(); return; }
 
+  // One that was up before its interval starts with it, and not when that was noticed.
+  if (state.running && typeof awaits() === 'number' && total >= awaits()) { startCue(awaits()); return; }
+
   // A timed cue advances itself. That is the whole difference between a board
   // and a runtime, and it is one line because `run` already decided which cues
   // end by themselves.
-  if (state.running && cue?.seconds !== undefined && elapsed >= cue.seconds && cue.pacing === 'timed') {
-    advance(1);
-  }
+  if (state.running && ranOver() !== undefined) advance(1);
 }
 
 // --- moving through the workout ---------------------------------------------
@@ -506,22 +521,32 @@ function goTo(index, by, at = totalElapsed()) {
   if (cycleAt(index) !== cycleAt(state.at)) state.lap = 0;
   state.at = index;
   state.unended = undefined;
-  log.add(index, state.lap, at, by);
+  const { cues, levels: rounds } = state;
+  const marks = [...log.marks, { cue: index, lap: state.lap, at, by }];
+  log.add(index, state.lap, at, by, startsBy({ marks, cues, levels: rounds }));
+  arrived();
+}
+
+/** The clock of the timed movement the board stands at. Pressed on a paused board, that goes on too. */
+function startCue(at = totalElapsed()) {
+  if (!state.running) toggle();
+  log.add(state.at, state.lap, at, 'go');
   arrived();
 }
 
 /**
  * The clocks of the cue and the rounds, read off the marks, so what is on the
- * screen is what goes in the record. Going back to a timed cue finds what is left
- * of its countdown, and starts it again only when none is.
+ * screen is what goes in the record. Going back to a timed cue (`again`) finds what
+ * is left of its countdown, and starts it again only when none is. Reached by a clock
+ * with none left, it ran out while the phone slept, and `tick` goes on from there.
  */
-function arrived() {
+function arrived(again = false) {
   const total = totalElapsed();
   inRounds.reset();
   for (const mark of log.marks) inRounds.enter(onPass(state.levels[mark.cue], mark.lap), mark.at);
-  const { seconds, pacing } = state.cues[state.at] ?? {};
+  const cue = state.cues[state.at];
   let spent = Math.max(0, total - (log.last?.at ?? total));
-  if (pacing === 'timed' && spent >= seconds - 0.001) spent = 0;
+  if (again && timed(cue) && spent >= cue.seconds - 0.001) spent = 0;
   state.cueStartedAt = now() - spent * 1000;
   if (!state.running) state.heldCue = spent;
   paint();
@@ -581,11 +606,12 @@ function advance(by) {
   if (leading()) { begin(); return; }
   // Before Start there is no session to move: one made here had no date and no id.
   if (state.end || state.at < 0) return;
+  if (holding()) { if (!tooSoon()) startCue(); return; }
   // A timed cue that ran out ended when its time did, not at the tick that noticed:
   // so a long set of intervals does not drift, and a phone that slept catches up.
   const late = ranOver();
   const how = late === undefined ? 'press' : 'clock';
-  if (how === 'press' && state.led && totalElapsed() < MEANT_TO_SKIP) return;
+  if (how === 'press' && tooSoon()) return;
   const at = totalElapsed() - (late ?? 0);
   const cycle = cycleAt(state.at);
   const next = state.at + 1;
@@ -606,18 +632,26 @@ function advance(by) {
   over('done', slip ? was.at : at, { pressed: how === 'press' });
 }
 
+/** Seconds after a clock starts, or a timed movement comes up, in which Next was meant for what was there before. */
+const MEANT_BEFORE = 0.7;
+
 /**
- * Seconds into the workout in which Next was meant for the countdown: it ran out
- * under the finger, or the press was a double one. Nobody has done a movement yet.
+ * The countdown ran out under the finger, or the press was a double one. Nobody has
+ * done a movement yet, or got to where the next one is, and the second half of a
+ * double press would skip a hold or start it with nobody there.
  */
-const MEANT_TO_SKIP = 0.7;
+const tooSoon = () => {
+  const { at, by } = log.last;
+  return state.running && totalElapsed() - at < MEANT_BEFORE
+    && (holding() || by === 'go' || (by === 'start' && state.led));
+};
 
 /** Seconds since this cue's own clock ran out, where it has one that did. */
 const ranOver = () => {
-  const { seconds, pacing } = state.cues[state.at] ?? {};
-  if (seconds === undefined || pacing !== 'timed') return undefined;
-  const spent = state.running ? (now() - state.cueStartedAt) / 1000 : state.heldCue ?? 0;
-  return spent >= seconds ? spent - seconds : undefined;
+  const cue = state.cues[state.at];
+  if (!timed(cue) || awaits() !== undefined) return undefined;
+  const spent = onCue();
+  return spent >= cue.seconds ? spent - cue.seconds : undefined;
 };
 
 /** Seconds after the finish that Back still means the press was a slip, and not a look at the last step. */
@@ -638,6 +672,9 @@ function back() {
   if (!end && !log.undo(totalElapsed())) return;
   state.end = undefined;
   state.unended = undefined;
+  // A hold that was over waits to be started again: doing it over needs getting there too.
+  const [arrival, go] = log.marks.slice(-2);
+  if (go?.by === 'go' && arrival.starts === 'press' && totalElapsed() - go.at >= state.cues[go.cue].seconds - 0.001) log.undo(totalElapsed());
   const { cue, lap } = log.last;
   Object.assign(state, { at: cue, lap, passes: undefined });
   if (end) {
@@ -650,7 +687,7 @@ function back() {
     }
     state.unended = { ...end, touched: totalElapsed() };
   }
-  arrived();
+  arrived(true);
 }
 
 /** Freeze the clocks where they are, so pausing does not lose the count. */
@@ -774,7 +811,7 @@ const snapshot = () => ({
   timeUp: state.timeUp,
   running: state.running,
   total: totalElapsed(),
-  cue: state.running ? (now() - state.cueStartedAt) / 1000 : state.heldCue,
+  cue: onCue(),
   marks: log.marks,
   paused: state.paused,
   pausedAt: state.pausedAt,
@@ -798,7 +835,7 @@ function restore(kept) {
   panel.clear();
   state.id = kept.id;
   state.began = new Date(kept.began);
-  for (const m of kept.marks) log.add(m.cue, m.lap, m.at, m.by);
+  for (const m of kept.marks) log.add(m.cue, m.lap, m.at, m.by, m.starts);
   Object.assign(state, {
     at: kept.at, lap: kept.lap, passes: kept.passes, end: kept.end, timeUp: kept.timeUp, running: false,
     heldTotal: kept.total, heldCue: kept.cue, paused: kept.paused,
@@ -807,9 +844,24 @@ function restore(kept) {
   inRounds.reset();
   for (const mark of log.marks) inRounds.enter(onPass(state.levels[mark.cue], mark.lap), mark.at);
   panel.restore(kept.record);
-  saver.restore(kept.account);
+  correct(kept);
   paint();
   tick();
+  persist();
+}
+
+/** A session corrected on the sessions page: all of it once it is over, and what was typed while it is not. */
+function correct(kept) {
+  if (kept.corrected) (state.end ? panel.restore : panel.take)(kept.corrected);
+  saver.restore(kept.account);
+}
+
+/** The same for one that was on the board meanwhile, in another tab or behind this one's Back. */
+function lookForCorrection() {
+  const kept = state.id && keep.corrected(state.id);
+  if (!kept) return;
+  correct(kept);
+  if (panel.isOpen) panel.open();
   persist();
 }
 
@@ -822,7 +874,8 @@ function said(text = '', action, run) {
   el('kept-open').onclick = run ?? null;
 }
 
-const offerKept = (kept, text, action) => said(text, action, () => {
+const offerKept = (was, text, action) => said(text, action, () => {
+  const kept = keep.latest(was);
   if (state.at >= 0) keep.putAway(snapshot());
   if (kept.source === state.source) { if (kept.division !== state.division) chooseDivision(kept.division); reset(); }
   else load(kept.source, kept.division, true, false);
@@ -917,7 +970,7 @@ let records = movementRecords();
  */
 function steps() {
   const list = !state.cycles.length || state.at < 0 ? state.cues.map((_, i) => ({ cue: i, lap: 0 }))
-    : [...log.marks, ...state.cues.flatMap((_, i) => (log.marks.some((m) => m.cue === i) ? [] : [{ cue: i, lap: 0 }]))];
+    : [...visits(log.marks), ...state.cues.flatMap((_, i) => (log.marks.some((m) => m.cue === i) ? [] : [{ cue: i, lap: 0 }]))];
   return list.map(({ cue, lap }) => ({
     cue: state.cues[cue],
     where: onPass(state.levels[cue], lap).map((l) => `${l.word} ${l.round}`).join(', '),
@@ -963,6 +1016,7 @@ const phone = onPhone({
     cycle: cycleAt(facing()),
     rounds: roundsAt(facing()),
     running: state.running,
+    holding: holding(),
     timeUp: state.timeUp,
     capped: state.cap !== undefined,
     canBack: !el('prev').disabled,
@@ -1298,17 +1352,18 @@ addEventListener('keydown', (e) => {
   // change division and space to open, and a board that also advanced the cue
   // would move two things with one press.
   if (/^(TEXTAREA|SELECT|INPUT|SUMMARY)$/.test(e.target.tagName) || e.target.closest?.('#record, #kept')) return;
-  // Space held a moment too long is one press: it starts the countdown and doesn't skip it.
-  if (e.repeat && leading()) { e.preventDefault(); return; }
   const keys = {
-    ' ': () => (leading() ? advance(1) : state.cues[state.at]?.pacing === 'timed' || !state.running ? toggle() : advance(1)),
+    ' ': () => (leading() || (state.running && holding()) ? advance(1)
+      : state.cues[state.at]?.pacing === 'timed' || !state.running ? toggle() : advance(1)),
     ArrowRight: () => advance(1),
     ArrowLeft: back,
     e: leave,
     r: startOver,
   };
   const fn = keys[e.key];
-  if (fn) { e.preventDefault(); fn(); }
+  // A key held a moment too long is one press: it doesn't skip the countdown it
+  // started, or start the hold it brought up.
+  if (fn) { e.preventDefault(); if (!e.repeat) fn(); }
 });
 
 // A board is something you drop a file onto.
@@ -1359,6 +1414,8 @@ setInterval(() => {
 // The last moment a page is told about before a phone drops it.
 addEventListener('pagehide', persist);
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persist(); });
+addEventListener('storage', lookForCorrection);
+addEventListener('pageshow', (e) => { if (e.persisted) lookForCorrection(); });
 
 // The registry is only needed for validation hints, so a board still works
 // without it. Say what was lost rather than failing to start.

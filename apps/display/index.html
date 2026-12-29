@@ -95,71 +95,9 @@
     that can write the record. What it measured is shown before it is kept, and
     everything it could not see is yours to add. Before the start the same panel
     holds only the weights, to be set while the bar is being loaded.
+    `record-panel.js` fills it, here and on the sessions page.
   -->
-  <section id="record" class="record" aria-labelledby="record-title" hidden>
-    <div class="record-head">
-      <div>
-        <h2 id="record-title">Result</h2>
-        <p class="hint" id="record-when"></p>
-      </div>
-      <button id="record-undo" class="phone" type="button">Undo the finish</button>
-      <button id="record-close" type="button">Close</button>
-    </div>
-
-    <div class="record-part after">
-      <label class="record-field">Score
-        <input id="record-score" autocomplete="off">
-      </label>
-      <p class="hint" id="record-score-note"></p>
-      <div id="record-reps" class="phone">
-        <span id="record-reps-where"></span>
-        <span class="stepper">
-          <button type="button" class="nudge" data-by="-1" aria-label="One rep less">−</button>
-          <output id="record-reps-n">0</output>
-          <button type="button" class="nudge" data-by="1" aria-label="One rep more">+</button>
-        </span>
-      </div>
-    </div>
-
-    <div class="record-part" id="weights-part">
-      <!-- On a phone the division is chosen on the screen this one covers. -->
-      <div id="weights-division" class="choice phone" role="group" aria-label="Division"></div>
-      <div class="part-head">
-        <h3 class="after">Weights used</h3>
-        <button id="weights-as-written" type="button" hidden>Used the weights as written</button>
-      </div>
-      <div id="weights"></div>
-      <select id="weight-add" aria-label="Add a weight to another movement"></select>
-    </div>
-
-    <div class="record-part after">
-      <h3>Times</h3>
-      <div id="times"></div>
-    </div>
-
-    <div class="record-part after">
-      <label class="record-field">Notes
-        <textarea id="record-notes" rows="2"></textarea>
-      </label>
-    </div>
-
-    <details class="record-part after">
-      <summary>As text</summary>
-      <textarea id="record-text" spellcheck="false" aria-label="The result as text"></textarea>
-    </details>
-
-    <div class="record-go"><button id="record-done" type="button">Done</button></div>
-    <p id="record-problem" class="record-problem" role="alert" hidden></p>
-    <div class="record-actions after">
-      <button id="record-account" class="primary" type="button" hidden>Save to your account</button>
-      <a id="record-sessions" href="../sessions/" hidden>Your sessions</a>
-      <button id="record-ways" class="phone" type="button" aria-expanded="false">Other ways to save</button>
-      <button id="record-json" type="button">Save as JSON</button>
-      <button id="record-save" type="button">Save as .wdlr</button>
-      <button id="record-copy" type="button">Copy text</button>
-      <span id="record-said" class="said" role="status"></span>
-    </div>
-  </section>
+  <section id="record" class="record" aria-labelledby="record-title" hidden></section>
 </main>
 
 <footer id="controls" hidden>

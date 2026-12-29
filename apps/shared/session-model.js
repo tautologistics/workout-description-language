@@ -30,6 +30,36 @@ export function workoutKey(result) {
 }
 
 /**
+ * What was done in a session, in order: which cue, and which time round.
+ *
+ * The record names each movement and the rounds it was in, and not the line it came
+ * from, so it is walked beside the workout: each one is the next cue that reads the
+ * same in the same rounds. What was never reached comes last, as on the board.
+ *
+ *   cues    of the workout, from `run`
+ *   levels  the rounds each cue is in, from `levels` in `../display/stats.js`
+ *   times   of the record
+ */
+export function cuesDone(cues, levels, times) {
+  const done = [];
+  let at = 0;
+  for (const { text, rounds } of times.flatMap((t) => t.work)) {
+    if (text === 'rest') continue;
+    const inner = rounds[rounds.length - 1]?.round ?? 1;
+    const reads = (i) => cues[i].kind === 'step' && (cues[i].workAt ? cues[i].workAt(inner) : cues[i].work) === text
+      && levels[i].length === rounds.length
+      && levels[i].every((l, k) => l.word.toLowerCase() === rounds[k].word && l.of === rounds[k].of && (l.loops || l.round === rounds[k].round));
+    const next = cues.map((_, k) => (at + k) % cues.length).find(reads);
+    if (next === undefined) continue;
+    // Which pass of a section that comes round again is the number of its round.
+    done.push({ cue: next, lap: (rounds[levels[next].findIndex((l) => l.loops)]?.round ?? 1) - 1 });
+    at = next + 1;
+  }
+  const met = new Set(done.map((d) => d.cue));
+  return [...done, ...cues.flatMap((_, i) => (met.has(i) ? [] : [{ cue: i, lap: 0 }]))];
+}
+
+/**
  * The id a session can be looked up by, or nothing. A saved workout's always has
  * its owner in it (`crossfit:fran`), so one without was only ever in a file.
  */
@@ -55,9 +85,11 @@ export function merge(rows, waiting) {
     return { id: r.id, sessionId: r.sessionId, at: w?.at ?? r.at, source: w?.source ?? r.source, waiting: !!w };
   });
   for (const w of held.values()) out.push({ id: '', sessionId: w.sessionId, at: w.at, source: w.source, waiting: true });
-  const when = (x) => Date.parse(String(x.at).replace(' ', 'T')) || 0;
-  return out.sort((a, b) => when(b) - when(a) || (a.sessionId < b.sessionId ? 1 : -1));
+  return out.sort(newestFirst);
 }
+
+const began = (x) => Date.parse(String(x.at).replace(' ', 'T')) || 0;
+export const newestFirst = (a, b) => began(b) - began(a) || (a.sessionId < b.sessionId ? 1 : -1);
 
 /**
  * How long each movement took over the whole session. Where part of it was only

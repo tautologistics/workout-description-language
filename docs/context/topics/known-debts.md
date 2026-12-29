@@ -317,6 +317,10 @@ audit doc only, not filed here.)
   written once, in `timeline.ts` (`cycleLength`, `itemsInRound`, `timesRun`), and `run()`
   uses it too in place of its own `minuteEntries()`. `cycles.test.ts` asks every reading of
   one timeline for the same number.
+- **A timed step for each side has one clock.** Found 2026-12-29. `45s Side Plank each side` is one
+  cue of 45 seconds, in the totals and on the board, so the second side has no time of its own. The
+  board would need two cues, which changes every total and export that counts the step.
+  *Touches: `packages/core/src/timeline.ts`, `run.ts`.*
 - **`fmt` writes a set count after an RPE where it reads back as an amount.** Found
   2026-12-28, on `main`, not fixed. `5x5 Back Squat @ RPE 8` formats to `5 Back Squats @ RPE 8
   x5`, and the second `fmt` reads `8 x5` as an amount: `@ RPE, 8 x5`, sets gone and no error.

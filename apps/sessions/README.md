@@ -13,6 +13,10 @@ open http://localhost:8081/apps/sessions/
   `packages/core/test/sessions.test.ts`.
 - **`?s=<id>` is one session.** Where the workout was done more than once, every time is set
   side by side: the weights and time for each movement, and each round.
+- **`?s=<id>&edit` corrects one**, with the board's own result panel
+  ([`../display/record-panel.js`](../display/record-panel.js)) over the saved record. The markup
+  and the behavior are the panel's; how it looks here is `sessions.css`. A board on this device
+  that still has the session is told (`keep.correct`).
 - **It links to the workout** where the session holds an id, after looking it up: the browse page
   if it is listed there, else the board. One that can't be opened is named, with the reason.
 - **Both movement lists are loaded**, because a weight can be under a name that only the merged
