@@ -24,6 +24,8 @@ apps/sessions/         what you did: the sessions saved to your account, and eac
 apps/shared/           ES modules both apps import by relative path (no bundler): body-map.js
                        (the SVG figure), pocketbase.js (hand-rolled ~8-call fetch client for
                        Google sign-in + the workouts collection — item 20).
+watch/garmin/          the board on a Garmin watch, in Monkey C. Built with Garmin's tools, by hand;
+                       never published with the site. Its README has the steps.
 registry/              movements, muscles, workouts; not-movements.json lists source entries the build drops. Rebuilt by scripts/build-canonical.ts,
                        which is the whole pipeline. movements.json is the curated layer and the
                        only file edited by hand; everything else there is generated.
@@ -49,6 +51,7 @@ docs/syntax-gaps/      inbox of syntax-gap reports: workouts WDL cannot yet say 
 docs/context/          this directory: the project's memory. Start at README.md.
 docs/                  product_vision_and_roadmap.md, prior art, design notes.
                        browse_page_plan.md and browse_page_mockup.html: the browse page, stage by stage.
+                       garmin_watch_plan.md: the watch app, stage by stage (GW1).
                        syntax_versioning_plan.md: version numbers for the syntax (SV1, not built).
 deploy/                hosting the public instance: the PocketBase process unit (user
                        systemd — pocketbase.user.service — plus a system unit and a

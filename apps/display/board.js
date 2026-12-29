@@ -46,6 +46,7 @@ import { awake } from './awake.js';
 import { clock } from './clock.js';
 import { countdown } from './countdown.js';
 import { phone as onPhone } from './phone.js';
+import { readRun, sessionOf } from './watch.js';
 
 // The core is handed its data; it reads no files itself. On Node that is
 // packages/core/node.ts, here it is a fetch.
@@ -1131,6 +1132,31 @@ async function loadShared(id) {
   }
 }
 
+/** A session from a watch: `/apps/display/?run=<run>`, opened by the watch on the phone. */
+const sentRun = () => new URLSearchParams(location.search).get('run') || '';
+
+/**
+ * Put a session from the watch on the board, over and ready to look at, as if it had
+ * been done here. Nothing is saved until the person presses the button that saves it.
+ *
+ * The link opens the same session every time. One that is still on this device is taken
+ * as it stands there, with the weights typed into it since.
+ */
+function loadRun(said) {
+  // Out of the address, or a reload would bring it again over what was typed.
+  history.replaceState(null, '', location.pathname);
+  try {
+    const sent = readRun(said);
+    load(sent.text, '', true, false);
+    const session = keep.latest(sessionOf(sent, state));
+    if (session.division) chooseDivision(session.division);
+    restore(session);
+    panel.open();
+  } catch (e) {
+    setProblems(`The session from the watch cannot be read: ${e.message}.`);
+  }
+}
+
 const readHash = () => {
   const raw = location.hash.slice(1);
   const at = /&division=([^&]*)$/.exec(raw);
@@ -1428,7 +1454,8 @@ const curated = fetch(new URL(REGISTRY, location.href))
     // no round trip, and is what every link written before today carries. Only
     // with no hash does `?w=<id>` fetch a saved one.
     const { source, division } = readHash();
-    if (source.trim()) load(source, division);
+    if (sentRun()) loadRun(sentRun());
+    else if (source.trim()) load(source, division);
     else if (sharedId()) loadShared(sharedId());
     else {
       const kept = keep.current();

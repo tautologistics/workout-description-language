@@ -503,6 +503,13 @@ for the title, text and ID. `make workouts:load` still overwrites such an edit u
 `make workouts:dump` is run first (DEC-052).
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-048-an-admin-may-save-over-an-organizations-workout-and-the-builder-asks-which-every-time)
 
+## DEC-068 — The watch walks a list WEX prepared, and hands back presses in a link
+Status: written 2026-12-29 as a proof of concept, not compiled and not tried on a watch.
+The Garmin app in `watch/garmin/` reads no WDL and works out no times. It gets a prepared list, and has
+the phone open the board with the presses in the address, where the session is saved as any other. A test
+runs the watch's own cursor against the board's rules.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-068-the-watch-walks-a-list-wex-prepared-and-hands-back-presses-in-a-link)
+
 ## DEC-064 — A block goes around lines, away, or into another type, and its lines stay
 Status: built 2026-12-29, part 6 and the last of the editor redesign.
 Group puts any picked lines in a block where the first of them stands. Ungroup takes the block away.

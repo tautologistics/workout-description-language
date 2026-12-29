@@ -1,0 +1,213 @@
+/**
+ * The board on a watch: what goes to it, and what comes back.
+ *
+ * The watch (`watch/garmin/`) reads no WDL and works out no times. It gets a plan,
+ * the cue list with every question the board's rules would ask already answered, and
+ * it sends back which presses were made and when. Both ends of that are here, so the
+ * grammar and the rules for what counts as a time stay written once, and a change to
+ * either needs no new watch app.
+ *
+ * What a watch cannot look up is the cursor: when a timed step ends, a section loops
+ * or a cap stops everything. `watch/garmin/source/Walk.mc` does that, by the rules of
+ * `board.js`. `watch.test.ts` runs that very file against the rules here.
+ *
+ * Pure, like `session.js`, so it can be tested without a browser.
+ */
+
+import { least, startsBy, timed } from './session.js';
+import { levels } from './stats.js';
+
+/** The format of a plan and of a run. A watch says which one it has. */
+export const VERSION = 1;
+
+const ms = (seconds) => Math.round(seconds * 1000);
+
+/** Text that comes through a link, a watch and a phone as it was. */
+const pack = (text) => btoa(String.fromCharCode(...new TextEncoder().encode(text)))
+  .replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+const unpack = (packed) => new TextDecoder('utf-8', { fatal: true })
+  .decode(Uint8Array.from(atob(packed.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0)));
+
+/** The section a cue is in, the way `board.js` finds it. */
+const cycleAt = (cycles, i, size) => cycles.find((c) => i >= c.from && i < (c.to ?? size));
+
+/**
+ * The cues a timed one can be reached from and then wait for a press, by `startsBy`.
+ * It is reached from the one before it, from the end of its section when that comes
+ * round, or from anywhere in the section before it, when a clock cut that short.
+ */
+function waitsAfter(i, { cues, cycles }, rounds) {
+  if (!timed(cues[i]) || cues[i].kind === 'rest' || rounds[i].some((l) => l.every)) return [];
+  const from = new Set(i ? [i - 1] : []);
+  for (const c of cycles) {
+    const to = c.to ?? cues.length;
+    if (c.from === i) from.add(to - 1);
+    if (to === i) for (let k = c.from; k < to; k++) from.add(k);
+  }
+  return [...from].sort((a, b) => a - b).filter((was) => startsBy({
+    marks: [{ cue: was, lap: 0, at: 0, by: 'start' }, { cue: i, lap: 0, at: 1, by: 'press' }], cues, levels: rounds,
+  }) === 'press');
+}
+
+/** The interval a cue is in, where its round is on a cadence: the innermost, as in `startsBy`. */
+function cadence(i, rounds) {
+  const at = rounds[i].findLastIndex((l) => l.every);
+  if (at < 0) return undefined;
+  const level = rounds[i][at];
+  const same = (key) => rounds.flatMap((list, k) => (list.some((l) => l[key] === level[key]) ? [k] : []));
+  const [round, block] = [same('key'), same('block')];
+  return {
+    every: ms(level.every), round: level.round, loops: level.loops,
+    // Inside a section that loops, every pass has a round and a block of its own.
+    inside: rounds[i].slice(0, at).some((l) => l.loops),
+    from: round[0], to: round[round.length - 1] + 1,
+    first: block[0], last: block[block.length - 1] + 1,
+  };
+}
+
+/**
+ * A workout as the watch wants it. Times are whole milliseconds, the watch's own unit,
+ * and what would be the usual is left out.
+ *
+ *   text     the workout as written. It goes along to come back with the run, so the
+ *            times are put on what was done and not on what the file says by then
+ *   title    what the watch calls it
+ *   laid     from `run`
+ */
+export function planOf({ text, title, laid }) {
+  const { cues, cycles, cap } = laid;
+  const rounds = levels(cues, cycles);
+  return {
+    v: VERSION,
+    title,
+    text: pack(text),
+    ...(cap === undefined ? {} : { cap: ms(cap) }),
+    cycles: cycles.map((c) => ({
+      from: c.from, to: c.to ?? cues.length, ...(c.window === undefined ? {} : { window: ms(c.window) }),
+    })),
+    cues: cues.map((cue, i) => {
+      const quickest = Math.ceil(least(cue) * 1000);
+      const waits = waitsAfter(i, laid, rounds);
+      const every = cadence(i, rounds);
+      return {
+        label: cue.kind === 'rest' ? 'Rest' : cue.label,
+        ...(cue.kind === 'rest' ? { rest: true } : {}),
+        ...(timed(cue) ? { ms: ms(cue.seconds) } : {}),
+        ...(quickest === 1000 ? {} : { least: quickest }),
+        ...(waits.length ? { waits } : {}),
+        ...(every ? { every } : {}),
+        // The word, the round and how many there are; 0 where nobody knows, and the
+        // watch counts the passes.
+        rounds: rounds[i].map((l) => [l.word, l.round, l.of ?? 0]),
+      };
+    }),
+  };
+}
+
+const BY = { s: 'start', p: 'press', c: 'clock', x: 'cut', g: 'go' };
+const HOW = { d: 'done', x: 'cut', c: 'cap', h: 'held' };
+
+/**
+ * What the watch sends: `1.<text>.<began>.<how><end>.<paused>.<cue>.<lap>.<marks>`.
+ *
+ *   text      the plan's, untouched
+ *   began     when it started, in seconds since 1970
+ *   how, end  how it ended and at what millisecond: `d`one, `x` its section was cut,
+ *             the `c`ap, or `h`eld where the person stopped
+ *   paused    milliseconds the clock stood still
+ *   cue, lap  where it ended, to check that both ends walked the same way
+ *   marks     what made each move, and the milliseconds since the one before
+ *
+ * Throws where it is not one.
+ */
+export function readRun(said) {
+  const parts = /^(\d+)\.([\w-]+)\.(\d+)\.([dxch])(\d+)\.(\d+)\.(\d+)\.(\d+)\.s0((?:[pcxg]\d+)*)$/.exec(said);
+  if (!parts) throw new Error('it is cut short, or it is not a session');
+  if (Number(parts[1]) !== VERSION) throw new Error('it comes from another version of the watch app');
+  let at = 0;
+  const moves = [{ by: 'start', at }];
+  for (const [, by, gap] of parts[9].matchAll(/([pcxg])(\d+)/g)) moves.push({ by: BY[by], at: at += Number(gap) });
+  return {
+    text: unpack(parts[2]), began: Number(parts[3]) * 1000,
+    end: { how: HOW[parts[4]], at: Number(parts[5]) }, paused: Number(parts[6]),
+    cue: Number(parts[7]), lap: Number(parts[8]), moves,
+  };
+}
+
+/**
+ * The marks the board would have made of the same moves. Where each one went, and
+ * what a timed movement waited for, is worked out again here, by the board's rules.
+ */
+function marksOf(run, laid) {
+  const { cues, cycles } = laid;
+  const rounds = levels(cues, cycles);
+  const section = (i) => cycleAt(cycles, i, cues.length);
+  const marks = [];
+  for (const { by, at } of run.moves) {
+    const was = marks[marks.length - 1];
+    let [cue, lap] = [0, 0];
+    if (by === 'go') {
+      if (was.starts === undefined) throw new Error('it does not fit its workout');
+      marks.push({ cue: was.cue, lap: was.lap, at: at / 1000, by });
+      continue;
+    }
+    if (was) {
+      const inside = section(was.cue);
+      const to = inside && (inside.to ?? cues.length);
+      if (by === 'cut') cue = to;
+      else if (inside && was.cue + 1 >= to) [cue, lap] = [inside.from, was.lap + 1];
+      else [cue, lap] = [was.cue + 1, section(was.cue + 1) === inside ? was.lap : 0];
+      if (!cues[cue]) throw new Error('it does not fit its workout');
+    }
+    const mark = { cue, lap, at: at / 1000, by };
+    const starts = startsBy({ marks: [...marks, mark], cues, levels: rounds });
+    marks.push({ ...mark, ...(starts === undefined ? {} : { starts }) });
+  }
+  const last = marks[marks.length - 1];
+  if (last.cue !== run.cue || last.lap !== run.lap) throw new Error('it does not fit its workout');
+  return marks;
+}
+
+/**
+ * A run as the session `board.js` would have kept of it, for its `restore`. The board
+ * then has what it always has after a workout: the times, a score, the weights to ask
+ * for, and the button that saves it.
+ *
+ *   run    from `readRun`
+ *   laid   from `run`, of `run.text`
+ */
+export function sessionOf(run, laid) {
+  const marks = marksOf(run, laid);
+  const last = marks[marks.length - 1];
+  const { how, at } = run.end;
+  const total = at / 1000;
+  if (total < last.at) throw new Error('it ends before its last movement');
+  const [only, another] = laid.cycles;
+  const past = how === 'done' || how === 'cut';
+  const passes = !past || !only || another ? undefined
+    : marks.findLast((m) => m.cue >= only.from && m.cue < (only.to ?? laid.cues.length))?.lap;
+  const paused = run.paused / 1000;
+  return {
+    v: 1,
+    // The same run sent twice is the same session, here and in the account.
+    id: `watch-${run.began / 1000}`,
+    source: run.text,
+    division: '',
+    savedAt: Date.now(),
+    began: run.began,
+    at: past ? laid.cues.length : last.cue,
+    lap: last.lap,
+    passes,
+    end: how === 'held' ? undefined : { at: total, how: how === 'cap' ? 'cut' : how, pressed: false },
+    timeUp: how === 'cap',
+    running: false,
+    total,
+    cue: total - last.at,
+    marks,
+    paused,
+    // Standing still since the end of it, by the wall clock, and not since it was opened.
+    pausedAt: run.began + (total + paused) * 1000,
+    // Nothing typed yet: the panel takes it all from the marks.
+    record: '',
+  };
+}

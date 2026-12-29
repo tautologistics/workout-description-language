@@ -1,0 +1,7 @@
+<!-- Made by scripts/watch-plans.mjs. -->
+<resources>
+    <jsonData id="fran" filename="fran.json"/>
+    <jsonData id="cindy" filename="cindy.json"/>
+    <jsonData id="barbara" filename="barbara.json"/>
+    <jsonData id="protocol" filename="protocol.json"/>
+</resources>

@@ -1,13 +1,13 @@
 # Garmin watch app: feasibility and build plan
 
-*Written 2026-12-29 at `30f1541`. A proposal: nothing here is built or approved. Serves the third goal in [context/goals.md](context/goals.md), guiding a person through a workout and logging it.*
+*Written 2026-12-29 at `30f1541`. Chris chose the same day: "Let's go straight to our own proof of concept app. I want all of this as an integrated set of tools that are part of WEX." So stage 0 is written, in [../watch/garmin/](../watch/garmin/README.md), and the existing apps are off the table. The later stages are proposals. Serves the third goal in [context/goals.md](context/goals.md), guiding a person through a workout and logging it.*
 
 **It can be done on a Fenix, and every part Chris named works on paper.** Garmin's documentation rules nothing out. WEX prepares the workout, the watch walks through it and records button presses, and WEX turns the presses into a session with the code the board already uses.
 
 Two things make it awkward:
 
 1. **Only Chris can build and install it.** Compiling needs Garmin's SDK, whose licence is Chris's to accept, and its device files, which need a Garmin sign-in. A cloud session can write the code. Whether the button, the buzz and the screen feel right can only be judged on the wrist.
-2. **Two existing apps come close.** Eat Train Feel already does nearly all of it, free. What it lacks is WDL workouts and WEX sessions. If those don't matter, use it instead.
+2. **Two existing apps come close.** Eat Train Feel already does nearly all of it, free. What it lacks is WDL workouts and WEX sessions. *Those are the point, so it is no substitute (Chris).*
 
 ## Verdict, part by part
 
@@ -102,7 +102,7 @@ Labels run to 50 characters at most, and in 95% of files to 34 or fewer, so two 
 
 From their store pages, forum posts and one review. None was tried, and none of those pages describes an export that WEX could read.
 
-**Worth one workout before building anything:** try either of the first two. Whether pressing a watch between movements beats tapping the phone is the question everything else rests on.
+*Trying one of them first was the suggestion here. Chris declined it for an app that is part of WEX.*
 
 ### The export route WEX has now
 
@@ -118,12 +118,13 @@ It stays useful for plain intervals and straight sets.
 
 Each stage is one pull request or two, and each ends in something Chris can use or refuse.
 
-### 0. Trial on the wrist
+### 0. Proof of concept
 
-A watch app with Fran and Cindy built in. No network, no account, no change to WEX.
+*Written 2026-12-29, not compiled and not tried on a watch.* Fran, Cindy, Barbara and Tabata built in, by `make watch:plans`, which takes any `.wdl` file.
 
-- `watch/garmin/`: `manifest.xml`, the list walker, one screen, the button map, laps. Not under `apps/`, because `deploy-web.mjs` publishes that folder.
-- The signing key never enters the repo. It is public.
+- `watch/garmin/`. Not under `apps/`, because `deploy-web.mjs` publishes that folder. The signing key never enters the repo. It is public.
+- **It hands the session to WEX already,** which this plan had left for stage 1. The watch asks the phone to open the board with the presses in the address (`openWebPage`, Doc), and the board shows the session with its Save button. No pairing, no migration and no new route: the person signed in on the phone is the one who saves. The price is a tap on the phone, and that the phone is near.
+- Steps to install it, and what to look for: [../watch/garmin/README.md](../watch/garmin/README.md).
 
 | Question it answers | How |
 |---|---|
@@ -133,11 +134,13 @@ A watch app with Fran and Cindy built in. No network, no account, no change to W
 | Is one buzz enough to notice? | A rest in a timed workout |
 | Does Garmin Connect show a lap for each movement? What does Strava do with it? | After syncing |
 
-**Done when** Chris has done one workout with it and says whether to go on. **If the answer is no, stop here:** the cost was one small app.
+**Done when** Chris has done one workout with it and says whether to go on.
 
 ### 1. WEX's side
 
-- `packages/core/src/watch.ts`: `plan(run)` packs the cue list, and `unpack(plan, marks)` gives back what `timesOf` takes. `timesOf` and `levels` stay where they are.
+What is left of it: getting a workout onto the watch without a cable, and a session off it without a tap.
+
+- *Built with stage 0:* `apps/display/watch.js`. `planOf` prepares the list, `readRun` and `sessionOf` turn the presses back into the board's marks. In `apps/` and not in the core, because the rules it asks are the board's.
 - **Send to watch** on the board, beside the weights. Shown only when a watch is paired. It sends the chosen division.
 - **My watches** in the account menu: pair, rename, revoke.
 - Migration, three collections, each readable by its owner alone:
@@ -187,8 +190,8 @@ Reading WDL on the watch. Editing. Weights and the reps of an unfinished round (
 
 ## What Chris decides
 
-1. **Whether to build the trial**, stage 0.
-2. After the trial: whether WEX's side goes ahead.
+1. ~~Whether to build the trial, stage 0.~~ Yes, 2026-12-29.
+2. After the first workout with it: whether WEX's side goes ahead.
 3. Much later: private for good, or listed so Breakfast Club can use it.
 
 ## Sources

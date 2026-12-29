@@ -15,6 +15,7 @@ make serve       # build, then node scripts/serve.mjs 8081  (override PORT=NNNN;
 make registry    # node scripts/build-canonical.ts — rebuild registry/ from its sources
 make goldens     # regenerate the golden files, then show what moved
 make aliases     # node scripts/check-aliases.mjs — names two records answer to, and who wins
+make watch:plans # node scripts/watch-plans.mjs — the workouts built into watch/garmin/ (FILES="a.wdl b.wdl", or the usual four)
 make corpora     # node scripts/describe-corpora.mjs — are SOURCES.json/.md still right
 make curation:sheet          # export-movement-curation.mjs curation-sheet.csv — the modifier hand-pass sheet
 make curation:check CSV=x.csv  # import-movement-curation.mjs x.csv — dry-run report, nothing written
