@@ -2958,9 +2958,14 @@ is queued as C1 (tasks/current.md).
 - **An admin's pick is the prefix in the text**, not a setting next to it: picking an account writes
   its prefix on the `@id` line, and typing or pasting one picks the account. Two places could disagree, and
   the wrong one would publish. Everyone else sees no pick, and their own prefix is written as before.
-- **The line counts only where it changed** since the workout was opened or saved. A text can be
+- **The slug counts only where it changed** since the workout was opened or saved. A text can be
   stored under another ID than it asks for (`-2` for one that is taken, or no slug), and saving it
-  again must not add a copy each time. For the same reason the editor shows the stored `@id` line
+  again must not add a copy each time. *Corrected the same day:* this first held for the prefix
+  too. The builder before it saved `@id <organization>:x` as the admin's own and left that line on screen and in the
+  draft, so the prefix hadn't "changed", every save stayed under their own, and the pick jumped back. A stored
+  workout always has its owner's prefix, so any other one the user may save to now decides.
+- **A prefix that can't be honored gets a reason** in the menu, someone else's or a mistyped one
+  included: it is replaced, and used to be without a word. For the same reason the editor shows the stored `@id` line
   after a save.
 - **A new one under an organization is `public`**, the only visibility the rule admits: the view
   rule doesn't know about admins, so a private one would be lost to the admin who made it.

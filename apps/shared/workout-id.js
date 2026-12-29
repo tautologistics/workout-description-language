@@ -92,23 +92,28 @@ export function writeIdLine(source, id) {
  *   admin   whether they may save to an organization
  *
  * Returns `org`, the `LIBRARIES` entry it goes to or null for the user's own;
- * `isNew`; and `wdlId`, before any `-2` for one that is taken. The `@id` line counts
- * only where it differs from what it said in `saved`: a text can be stored under
- * another ID than the one it asks for (that `-2`, or a line with no slug), and saving
- * it again isn't asking for a new one.
+ * `isNew`; `wdlId`, before any `-2` for one that is taken; and `unmet`, a prefix the
+ * text has and the save can't honor, or `''`.
+ *
+ * A prefix the user may save to always decides, also when `saved` had it already:
+ * a workout is stored under its owner's, so another one there was never honored.
+ * A slug counts only where it differs from the one in `saved`. A text can be stored
+ * under another than it asks for (that `-2`, or a line with none), and saving it again
+ * isn't asking for a new workout.
  */
 export function savePlan(text, { open = null, saved = '', handle, admin = false }) {
   const says = idParts(readIdValue(text), [handle]);
-  const said = open ? idParts(readIdValue(saved), [handle]) : { handle: '', slug: '' };
+  const said = idParts(readIdValue(saved), [handle]);
   let org = open?.org ?? null;
-  if (admin && says.handle !== said.handle) {
+  if (admin) {
     const named = LIBRARIES.find((l) => l.handle === says.handle);
     if (named || says.handle === handle) org = named ?? null;
   }
   const slug = baseSlug(text, [handle]);
   const had = slugOfIdValue(open?.wdlId);
   const isNew = !open || org?.handle !== open.org?.handle || (had !== '' && says.slug !== said.slug && slug !== had);
-  return { org, isNew, wdlId: `${org?.handle ?? handle}:${(!isNew && had) || slug}` };
+  const to = org?.handle ?? handle;
+  return { org, isNew, wdlId: `${to}:${(!isNew && had) || slug}`, unmet: says.handle === to ? '' : says.handle };
 }
 
 /** `text` with `handle` as its ID's prefix. Without a slug the title still gives it one. */
