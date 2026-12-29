@@ -134,6 +134,8 @@ Built from the measurement and the commits after `973d80a`, which is the parser 
 **Respelled**
 
 - `(each arm)` for `each arm`, and `count distance` is kept
+- `, 5 sets` after a bare number, where `x5` joined it: `@ RPE 8, 5 sets` (DEC-066). `@ RPE 8 x5` reads as it did in 0.1
+- `@tiebreak` before the commas (DEC-066)
 
 **Reported where 0.1 said nothing**, which needs no number: a rep scheme on a step (`21-15-9 Thruster`), an unknown score word, a movement the registry doesn't know (DEC-035).
 

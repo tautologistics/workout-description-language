@@ -432,6 +432,12 @@ therefore publishing. Migrations and hooks stay manual (`make deploy:db`), and a
 run names the ones that are waiting.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-044-a-push-to-main-publishes-the-static-apps)
 
+## DEC-067 — The session that opens a pull request has a subagent review it
+Status: active, Chris's rule, 2026-12-29.
+The session starts a fresh reviewer, then goes through what it found and acts on it. A review on
+GitHub did this for under two hours and was taken out, because it used credits Chris needs elsewhere.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-067-the-session-that-opens-a-pull-request-has-a-subagent-review-it)
+
 ## DEC-054 — Browsers check for a new version of every file they hold
 Status: built 2026-12-28 on Chris's yes; needs `make deploy:db`.
 A PocketBase hook sends `Cache-Control: no-cache` on the site's files, so a publish can't leave
@@ -509,6 +515,13 @@ The server allows the first for `users.admin` on rows whose owner is an `org`, a
 for the title, text and ID. `make workouts:load` still overwrites such an edit unless
 `make workouts:dump` is run first (DEC-052).
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-048-an-admin-may-save-over-an-organizations-workout-and-the-builder-asks-which-every-time)
+
+## DEC-066 — After a bare number, `fmt` writes a set count behind a comma
+Status: active. Built 2026-12-29 on Chris's yes to fixing the lost sets.
+`5x5 Back Squat @ RPE 8` comes out as `5 Back Squats @ RPE 8, 5 sets`. `@ RPE 8 x5` came out before,
+and read back as eight sets of five. After RPE, RIR, zone, level and tempo, text already written that
+way reads as five sets again.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-066-after-a-bare-number-fmt-writes-a-set-count-behind-a-comma)
 
 ## DEC-064 — A block goes around lines, away, or into another type, and its lines stay
 Status: built 2026-12-29, part 6 and the last of the editor redesign.

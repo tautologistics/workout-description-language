@@ -321,15 +321,23 @@ audit doc only, not filed here.)
   cue of 45 seconds, in the totals and on the board, so the second side has no time of its own. The
   board would need two cues, which changes every total and export that counts the step.
   *Touches: `packages/core/src/timeline.ts`, `run.ts`.*
-- **`fmt` writes a set count after an RPE where it reads back as an amount.** Found
-  2026-12-28, on `main`, not fixed. `5x5 Back Squat @ RPE 8` formats to `5 Back Squats @ RPE 8
-  x5`, and the second `fmt` reads `8 x5` as an amount: `@ RPE, 8 x5`, sets gone and no error.
-  Any target ending in a bare number does it. The likely fix is to write `x5` before the
-  targets, which moves it in every file that has both.
-- **`@tiebreak` after a comma modifier is lost or an error.** Found 2026-12-28, on `main`,
-  not fixed. `fmt` writes it last, after the modifiers, and nothing reads it there:
-  `10 Row, unbroken @tiebreak` is an unreadable step, and after text the language does not
-  know it becomes part of that text. An `@foo` flag comes back as `, foo`, which is unread.
+- ~~**`fmt` writes a set count after an RPE where it reads back as an amount.**~~ **Closed
+  2026-12-29 ([DEC-066](settled-decisions.md#dec-066-after-a-bare-number-fmt-writes-a-set-count-behind-a-comma)).**
+  It was any text ending in a bare number, a movement's name included. What is left: a word the grammar
+  doesn't list keeps no number, so a typed `5 Leg Press @ damper 5 x3` holds `5 x3` and says so, and
+  `Leg Press @ damper 5 x3` is five sets of three and says nothing. The same goes for a typed `Bear Walk 2 x3`. `fmt` wrote such
+  lines until 2026-12-29 and no longer does. A tempo spaced out, `@ tempo 3 0 1 0 x5`, is worse: no sets
+  at all (`sets: 0`), and nothing said.
+- ~~**`@tiebreak` after a comma modifier is lost or an error.**~~ **`fmt` closed 2026-12-29
+  (DEC-066):** it writes the mark before the commas. Still open: a typed `10 Row, unbroken @tiebreak` is
+  an unreadable step, and an `@foo` flag comes back as `, foo`, which is unread.
+- **`fmt` drops the name from `3 rounds, as main:`.** Found 2026-12-29 by `set-counts.test.ts`,
+  which lists it under `LOST_BY_FMT`. `headerText` writes a label for a `build` and for nothing else.
+- **A range written with `to` after RPE becomes a weight.** Found 2026-12-29. `@ RPE 7 to 8` is RPE 7
+  and a load of 8lb, with nothing said: `to` splits a target in two (`9kg to 10ft`), and a bare number
+  is pounds (DEC-022). `@ RPE 7-8` reads right; spaced, `@ RPE 7 - 8 x5` is eight sets of five.
+- **`for time` after a team word on a header is moved in front of the target.** Found 2026-12-29.
+  `3 rounds @ 95lb each for time:` formats to `3 rounds for time @ 95lb each:`, which is an unreadable header.
 - **A rest at the end of a rep scheme's last tier is kept, and one inside rounds is not.**
   Found 2026-12-27, left as it was. §5.3 calls a rep scheme sugar for a repeat, so
   `21-15-9:` with a `rest 1min` should rest twice, and both `run()` and `estimate()` rest
