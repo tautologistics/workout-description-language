@@ -16,6 +16,13 @@
 
 - **2026-12-28: browsers check for a new version of every file they hold ([DEC-054](../topics/settled-decisions.md#dec-054-browsers-check-for-a-new-version-of-every-file-they-hold)).** After the publish of 8ef5548 the live board came up empty in browsers that held older files. New hook `wdl_cache.pb.js` sends `Cache-Control: no-cache` on the site's files, with `pb_hooks.test.mjs`. Tried on a throwaway PocketBase 0.40.1. **Needs `make deploy:db`.**
 
+- **2026-12-29: an ID with only its prefix left is made from the title.** Chris deleted the end of
+  an ID, left `@id <organization>`, and the save doubled the name. The rule and the reading and
+  writing of the `@id` line were in three copies (`pocketbase.js`, `scripts/lib/workout-files.mjs`,
+  `mock-api.mjs`); they are now `apps/shared/workout-id.js`. See the correction in
+  [DEC-021](../topics/settled-decisions.md#dec-021-an-accounts-handle-is-the-id-namespace-forced-onto-every-workout-on-save-workoutswdlid-mirrors-it).
+  Movement sets and goals make their IDs from the name alone and never had the fault. No database step.
+
 - **2026-12-28: `make workouts:dump` copies the site's library workouts back into their files ([DEC-052](../topics/settled-decisions.md#dec-052-make-workoutsdump-copies-the-sites-library-workouts-back-into-their-files)).** Run before a load, it keeps edits made in the builder. `--to <folder> --library breakfast-club` for the library kept outside. A load now leaves a git-ignored note, `.wdl-synced.json`, in each folder it reads. `library-dump.test.ts`. No database step.
 
 - **2026-12-27: an admin can save an edit back to an organization's workout ([DEC-048](../topics/settled-decisions.md#dec-048-an-admin-may-save-over-an-organizations-workout-and-the-builder-asks-which-every-time)).** Two save buttons in the builder's Workouts menu while one is open. New migration `1798420000_admin_edits_org_workouts.js`, and the key guard in `pb_hooks/` now goes by the row's owner. `org-save.test.ts`. Fixed on the way: reopening a workout from the search results after saving it brought back the text from before the save. **Needs `make deploy:db`**, which can run before the merge.

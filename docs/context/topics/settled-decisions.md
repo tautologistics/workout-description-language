@@ -1430,6 +1430,11 @@ layout").*
     is one (`@id crossfit:fran` copied into a new buffer → slug `fran`); else a
     slug of the `# Title` (`Fight Gone Bad` → `fight-gone-bad`); else — no
     `@id`, no title — `untitled`, disambiguated by the suffix rule below.
+    *Corrected 2026-12-29:* a value that is only a handle (`@id crossfit`: a library
+    account's, the owner's or the signed-in user's) is what is left when the rest of an
+    ID was deleted, so it has no slug and the title is used. It used to be taken for a slug
+    and saved as `crossfit:crossfit`. `@id crossfit:crossfit` still means that. A handle
+    that is none of those (someone else's, or an old one of yours) can't be told from a slug.
   - **A collision inside the owner's namespace** — another workout of the *same
     owner* already carries that `wdlId` and it is not this record — appends a
     deterministic suffix (`-2`, `-3`, …). The suffix must be stable across

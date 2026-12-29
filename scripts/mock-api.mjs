@@ -149,6 +149,7 @@
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { cleanList } from '../apps/shared/set-fragments.js';
+import { baseSlug, writeIdLine } from '../apps/shared/workout-id.js';
 
 const M_JSON = ['aliases', 'muscles', 'pattern', 'laterality', 'measures', 'implements', 'equipment', 'related', 'sameAs'];
 const M_SCALAR = ['force', 'mechanic', 'load', 'lateralityAxis', 'defaultLaterality', 'source', 'deleted'];
@@ -1262,34 +1263,11 @@ function cmp(a, b) {
 }
 
 // --- @id namespace + wdlId (task L3, DEC-021) ------------------------------
-// A JS port of the same force-`@id` + set-`wdlId` logic `apps/shared/
-// pocketbase.js` runs client-side, so a direct `curl` against the mock (or a
-// future non-browser caller) is namespaced the same way a builder save is.
+// The same force-`@id` + set-`wdlId` logic `apps/shared/pocketbase.js` runs
+// client-side, so a direct `curl` against the mock (or a future non-browser
+// caller) is namespaced the same way a builder save is.
 // `filter=wdlId="<handle>:<slug>"` needs no parser change — the generic
 // `field="value"` matcher in `applyQuery` already handles the colon.
-
-const mSlugify = (s) => String(s ?? '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-const mReadId = (src) => (String(src ?? '').match(/^@id[ \t]+(\S.*?)[ \t]*$/m) || [, ''])[1];
-const mReadTitle = (src) => (String(src ?? '').match(/^#[ \t]+(\S.*?)[ \t]*$/m) || [, ''])[1];
-const mSlugOfId = (v) => (v ? mSlugify(v.includes(':') ? v.slice(v.indexOf(':') + 1) : v) : '');
-const mBaseSlug = (src) => mSlugOfId(mReadId(src)) || mSlugify(mReadTitle(src)) || 'untitled';
-
-function mWriteId(source, id) {
-  const lines = String(source ?? '').split('\n');
-  const at = lines.findIndex((l) => /^@id(?:\s|$)/.test(l));
-  if (at !== -1) { lines[at] = `@id ${id}`; return lines.join('\n'); }
-  let ins = 0;
-  for (let i = 0; i < lines.length; i++) {
-    const t = lines[i].trim();
-    if ((t === '' || t.startsWith('//')) && i === ins) { ins = i + 1; continue; }
-    if (t.startsWith('#') || /^@[A-Za-z][\w-]*(?:\s|$)/.test(t)) { ins = i + 1; continue; }
-    break;
-  }
-  const chunk = [`@id ${id}`];
-  if (lines[ins] !== undefined && lines[ins].trim() !== '') chunk.push('');
-  lines.splice(ins, 0, ...chunk);
-  return lines.join('\n');
-}
 
 /**
  * Force `rec.source`'s `@id` and `rec.wdlId` to `<owner-handle>:<slug>`, with a
@@ -1300,7 +1278,7 @@ function mWriteId(source, id) {
 function forceWdlId(rec, allWorkouts, users) {
   const handle = users.find((u) => u.id === rec.owner)?.handle;
   if (!handle || typeof rec.source !== 'string') return;
-  const base = mBaseSlug(rec.source);
+  const base = baseSlug(rec.source, [handle]);
   const taken = new Set(
     allWorkouts
       .filter((w) => w.owner === rec.owner && w.id !== rec.id && w.wdlId && !isDeleted(w))
@@ -1309,5 +1287,5 @@ function forceWdlId(rec, allWorkouts, users) {
   let slug = base;
   for (let n = 2; taken.has(`${handle}:${slug}`); n++) slug = `${base}-${n}`;
   rec.wdlId = `${handle}:${slug}`;
-  rec.source = mWriteId(rec.source, rec.wdlId);
+  rec.source = writeIdLine(rec.source, rec.wdlId);
 }
