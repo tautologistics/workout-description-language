@@ -567,7 +567,7 @@ export const STEP_FORMS: { group: string; lines: string[] }[] = [
     '5x5 Back Squat @ RPE 8', '5 Back Squat @ RPE 8 x5', 'Back Squat @ RPE 8 5x5', '3 sets of Back Squat @ RPE 8',
     '4x8 Bench Press @ RIR 2', '3x500m Row @ zone 2', '3x500m Row @ zone 2, rest 2min', '3x10 Leg Press @ level 5',
     '5x5 Back Squat @ tempo 3010', '5 Back Squat @ tempo 30X1 x5', '3x30s Kettlebell Figure 8', '3 sets of Bear Walk 2',
-    'Back Squat @ heavy 5 x 5', 'Run @ tempo 5 x 1km', '3x5 Back Squat @ RPE 8 @tiebreak',
+    'Back Squat @ heavy 5 x 5', 'Run @ tempo 5 x 1km','Run @ tempo 10x 400m', 'Bike @ zone 2 x 20min', '3x5 Back Squat @ RPE 8 @tiebreak',
   ] },
   { group: 'whitespace-and-case', lines: [
     '10   Thruster   @   95lb',

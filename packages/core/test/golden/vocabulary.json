@@ -12568,7 +12568,7 @@
   "fixpoint": true
  },
  "sets-after-a-number :: 5 Back Squat @ tempo 30X1 x5": {
-  "canonical": "for time:\n  - 5 Back Squats @ tempo 30X1 x5",
+  "canonical": "for time:\n  - 5 Back Squats @ tempo 30X1, 5 sets",
   "errors": [],
   "ast": {
    "body": [
@@ -12725,6 +12725,81 @@
         {
          "kind": "raw",
          "text": "tempo"
+        }
+       ]
+      }
+     ],
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "time",
+      "raw": "time"
+     },
+     "type": "sequence"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "sets-after-a-number :: Run @ tempo 10x 400m": {
+  "canonical": "for time:\n  - 400m Run @ tempo x10",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Run",
+       "node": "step",
+       "quantity": {
+        "kind": "distance",
+        "unit": "m",
+        "value": 400
+       },
+       "sets": 10,
+       "targets": [
+        {
+         "kind": "raw",
+         "text": "tempo"
+        }
+       ]
+      }
+     ],
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "time",
+      "raw": "time"
+     },
+     "type": "sequence"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "sets-after-a-number :: Bike @ zone 2 x 20min": {
+  "canonical": "for time:\n  - 20min Bike @ zone x2",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Bike",
+       "node": "step",
+       "quantity": {
+        "kind": "duration",
+        "seconds": 1200
+       },
+       "sets": 2,
+       "targets": [
+        {
+         "kind": "raw",
+         "text": "zone"
         }
        ]
       }

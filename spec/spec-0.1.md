@@ -152,7 +152,7 @@ strength:
 
 **A set count goes in front of any amount.** Sets are how many times and the amount is how much, and neither cares what the other is, so everything a step can be completed by may follow a set count: `3x8-12` (a range), `3x30s` (a time), `4x500m` (a distance), `3x15cal`, `1x5+`, `3xmax`. The count may be written `3x`, `3 x`, `3×`, `3 sets of`, `3 sets x` or `3 sets`, and `rounds` is the same word as `sets` here as it is on a header (§5.2). After the movement it is `x3`, `×3`, `x 3 sets`, `for 3 sets` or `, 3 sets`. All of them are the trailing `x3`, which is what canonical output writes.
 
-**After a bare number, canonical output writes the count behind a comma:** `5 Back Squats @ RPE 8, 5 sets`, `Bear Walk 2, 3 sets`. An `x5` there would stand beside the number as `8 x5`, which is eight sets of five. It is about how the text ends, whatever it says, so a target the language has no word for is safe too. After a unit or a word it is `x5` as ever: `@ 100kg x5`, `@ Z2 x5`. *As of 2026-12-29 (DEC-066).*
+**After a number with no unit, canonical output writes the count behind a comma:** `Bear Walk 2, 3 sets`, `5 Back Squats @ RPE 8, 5 sets`, and the same after `RPE 7.5`, `RPE 7-8` and `tempo 30X1`. An `x3` there would join the number: `Bear Walk 2 x3` is two sets of three. It is about how the text ends, whatever it says, so a target the language has no word for is safe too. After a unit or a word it is `x5` as ever: `@ 100kg x5`, `@ Z2 x5`. *As of 2026-12-29 (DEC-066).*
 
 ```wdl
 - 3x8-12 DB Row
@@ -172,7 +172,7 @@ One reading is given up for this. A movement whose own name opens with a number 
 
 It has to say what it is, with a set count or a unit. A bare number at the end stays in the name, because it is as often part of one (`Bear Walk 2`, `Kettlebell Figure 8`); where the rest of the line is a registered movement, as in `Push-Up 20`, `wdl check` warns with the spelling that reads (`amount-after-movement`). A step has one amount: in `20 Walking Lunge 50ft` the second is held and reported and never replaces the first. After a load only a set count is taken, since `@ 95% 5k` ends in a pace.
 
-Some targets are a word and its number: `RPE 8`, `RIR 2`, `zone 2`, `level 5`, `tempo 30X1`. The number is the target's, so `5 Back Squat @ RPE 8 x5` is five sets of five, and so is `Back Squat @ RPE 8 5x5`. A target that is whole without a number leaves it to the amount: `Back Squat @ heavy 5 x 5`. *This read as `@ RPE` and eight sets of five from 2026-12-26 to 2026-12-29.*
+Some targets are a word and its number: `RPE 8`, `RIR 2`, `zone 2`, `level 5`, `tempo 30X1`. The number is the target's, so `5 Back Squat @ RPE 8 x5` is five sets of five, and so is `Back Squat @ RPE 8 5x5`. A target that is whole without a number leaves it to the amount, `Back Squat @ heavy 5 x 5`, and so does any where more than a set count follows: `Bike @ zone 2 x 20min`. *This read as `@ RPE` and eight sets of five from 2026-12-26 to 2026-12-29.*
 
 **A rest after a comma is the rest between the sets.** `5x5 Back Squat @ 225lb, rest 3min` is exactly the block below: four rests, not five (§5.2), the same cues, the same total and the same export. It is bounded any way a `rest` line is, `after last` included, and `3 min rest` reads as well. *Read as of 2026-12-26.*
 

@@ -67,6 +67,9 @@ describe('set counts — after any target', () => {
     eq(fmt('5x5 Back Squat @ RPE 8, rest 2min'), '5 Back Squats @ RPE 8, 5 sets, rest 2min');
     eq(fmt('3 sets of Bear Walk 2'), 'Bear Walk 2, 3 sets');
     eq(fmt('1x5 Back Squat @ RPE 8'), '5 Back Squats @ RPE 8, 1 set');
+    for (const t of ['RPE 7.5', 'RPE 7-8', 'tempo 3-0-1-0', 'tempo 30X1', 'damper 5']) {
+      eq(fmt(`5x5 Back Squat @ ${t}`), `5 Back Squats @ ${t}, 5 sets`);
+    }
     eq(fmt('5x5 Back Squat @ 100kg'), '5 Back Squats @ 100kg x5');
     eq(fmt('3x500m Row @ Z2'), '500m Row @ Z2 x3');
     eq(fmt('5x5 Back Squat @ RPE 8 shared'), '5 Back Squats @ RPE 8 shared x5');
@@ -107,8 +110,30 @@ describe('set counts — xN after a word and its number', () => {
         eq([s.sets, s.quantity], [5, { kind: 'reps', value: 5 }], `@ ${t} ${amount}`);
       }
     }
-    const run = step('Run @ tempo 5 x 1km');
-    eq([run.sets, run.quantity], [5, { kind: 'distance', value: 1, unit: 'km' }]);
+  });
+
+  it('leaves a number that more than a set count follows', () => {
+    const km = { kind: 'distance', value: 1, unit: 'km' };
+    const min = (n: number) => ({ kind: 'duration', seconds: n * 60 });
+    for (const [line, sets, quantity] of [
+      ['Run @ tempo 5 x 1km', 5, km], ['Run @ tempo 10x1 km', 10, km], ['Run @ tempo 10x 1km', 10, km],
+      ['Run @ tempo 12x1 min, rest 1min', 12, min(1)], ['Bike @ zone 2 x 20min', 2, min(20)],
+      ['Back Squat @ tempo 10x5', 10, { kind: 'reps', value: 5 }],
+      ['Back Squat @ RPE 8 x 5 reps', 8, { kind: 'reps', value: 5 }],
+      ['Back Squat @ RPE 8 x 8-12', 8, { kind: 'range', min: 8, max: 12 }],
+      ['Row @ level 5 rounds', 5, { kind: 'open' }],
+    ] as const) {
+      const s = step(line);
+      eq([s.sets, s.quantity], [sets, quantity], line);
+    }
+  });
+
+  it('on a block header, which has no set count to lose', () => {
+    for (const t of ['RPE 8', 'tempo 30X1', 'zone 2']) {
+      const { workout, errors } = parse(`3 rounds @ ${t}:\n  - 5 Back Squat\n`);
+      eq([errors.length, (workout.body[0] as { inherited: { text: string }[] }).inherited[0].text], [0, t]);
+      survives(`3 rounds @ ${t}:\n  - 5 Back Squat\n`);
+    }
   });
 });
 

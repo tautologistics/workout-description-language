@@ -160,13 +160,13 @@ function fitsInline(s: Step): boolean {
 }
 
 /**
- * Text whose last word is a bare number, `@ RPE 8` or `Kettlebell Figure 8`. An `x5`
+ * Text whose last word is a number with no unit, `@ RPE 8` or `Kettlebell Figure 8`. An `x5`
  * put straight after one makes an amount of it, `8 x5`, to the grammar and to a
  * reader. So the set count goes behind a comma there, `@ RPE 8, 5 sets`, whatever
  * the text in front is: a target and a name are both open text, and a list of the
  * ones that end this way would never be complete (DEC-066).
  */
-const ENDS_IN_A_NUMBER = /\s\d[\d.–-]*$/;
+const ENDS_IN_A_NUMBER = /\s\d[\dX.–-]*$/;
 
 /** A line that ends in the movement, and everything the step says after it. */
 function withTrail(line: string, s: Step): string {

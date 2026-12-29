@@ -506,7 +506,8 @@ for the title, text and ID. `make workouts:load` still overwrites such an edit u
 ## DEC-066 — After a bare number, `fmt` writes a set count behind a comma
 Status: active. Built 2026-12-29 on Chris's yes to fixing the lost sets.
 `5x5 Back Squat @ RPE 8` comes out as `5 Back Squats @ RPE 8, 5 sets`. `@ RPE 8 x5` came out before,
-and read back as eight sets of five. Text already written that way reads as five sets again.
+and read back as eight sets of five. After RPE, RIR, zone, level and tempo, text already written that
+way reads as five sets again.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-066-after-a-bare-number-fmt-writes-a-set-count-behind-a-comma)
 
 ## DEC-064 — A block goes around lines, away, or into another type, and its lines stay
