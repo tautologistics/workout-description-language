@@ -146,8 +146,20 @@ class Line {
     const next = edge(text, at, OR);
     const said = text.slice(at, next);
     if (!said.trim() && text[next] === '@') { this.add('', said); return next; }
-    const whole = trailing(` ${said.trimStart()}`)[0]?.[1] === 1;
-    if (whole) { this.named('', said.replace(/^(?=\S)/, '')); return next; }
+    // What may trail a name follows a space, so give it one to be found by.
+    const body = ` ${said.trimStart()}`;
+    const found = trailing(body);
+    if (found[0]?.[1] === 1) {
+      this.add('', said.slice(0, said.length - body.length + 1));
+      let from = 1;
+      for (const [part, start, end] of found) {
+        this.add('', body.slice(from, start));
+        this.add(part, body.slice(start, end));
+        from = end;
+      }
+      this.add('', body.slice(from));
+      return next;
+    }
     const end = edge(text, at, null);
     const all = text.slice(at, end);
     const word = all.trimStart();

@@ -39,10 +39,10 @@ Need a design pass or a decision first:
 - **C1** — `fmt` leaves a comment where it found it.
 - **F1** — formatting levels for `fmt` and Canonicalise (would settle C1 too).
 - **TM1** — a proper token mapping.
-- **SV1** — version numbers for the syntax, with a generated "supported since" record. Chris asked
-  2026-12-29, for "at some point". Two pull requests, designed in
-  [../../syntax_versioning_plan.md](../../syntax_versioning_plan.md). Part 1 is cheapest before the
-  next change to the language.
+- **SV1** — version numbers for the syntax. **Part 1 is built** (DEC-071): the number, the record, its
+  tests. Part 2 is next: the tools act on a file's `@wdl` line. Chris asked
+  2026-12-29, and said to start the same day. Designed in
+  [../../syntax_versioning_plan.md](../../syntax_versioning_plan.md).
 
 - **FV1: stars, featured workouts, and sorting by most popular.** Chris, 2026-12-29, for "down the
   road": "favorite certain workouts, to star them. And then workouts could also be featured or sorted
@@ -366,7 +366,7 @@ and grammar, record it in `settled-decisions.md` (or
   no check on what precedes the `or`. Fix (Chris's rule: an `or` only counts at
   the start of a word): Ohm has no lookbehind, so `movChar` gained an `inWordOr`
   alternative that consumes a word-ending `or` as a unit before `orSep` sees it
-  (`spec/grammar-0.1.ohm`). Two tests in `semantics.test.ts`; 2166 passing; the
+  (`spec/grammar.ohm`). Two tests in `semantics.test.ts`; 2166 passing; the
   goldens did not move, so no stored workout changed meaning. Spec §"Pick one
   of" says so. **Widened the same day** after Chris asked whether the qualifier
   words had the same problem: they did (`Standing Reach` read as `Standing R` +
@@ -1007,7 +1007,7 @@ V6 landed 2026-09-02 (`370b2d0`), so it starts at V7.**
   registry carry both values — **`bike`, `row`, `skierg`**, the three
   ergometers — and that is correct curation, not drift: a rower is prescribed in
   metres *or* in calories. The spec is explicit
-  (**§9.3 / spec-0.1.md:178**, "`1min Row` ends on duration and *measures*
+  (**§9.3 / spec.md:178**, "`1min Row` ends on duration and *measures*
   calories"; **:185**, a duration-completed step "defaults from the movement's
   registry `measures`"; **:1058**, `- 1min Row, count cal`), and
   `import-movement-curation.mjs:232` maintains the field as a **per-mode

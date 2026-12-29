@@ -9,8 +9,8 @@
   optional and the workout reads fine without it). The defect below landed as
   B1 (`30b6e08`). Scope narrowed by Chris on 2026-11-21; see "Scope decisions".
 - **Related:** spec §9 (Scoring), §8.4 (athlete-determined load), §5.11
-  (`synchronized`, a step-level scoring keyword); results-0.1.md `loads:` and
-  `measure: load` ("the heaviest, not the total"); results-0.1.md "Deliberately
+  (`synchronized`, a step-level scoring keyword); results.md `loads:` and
+  `measure: load` ("the heaviest, not the total"); results.md "Deliberately
   absent: a leaderboard"; [2026-11-19-per-round-change-beyond-reps.md](2026-11-19-per-round-change-beyond-reps.md)
   (a load drop partway through, recorded on a result)
 
@@ -79,7 +79,7 @@ tonnage40.wdl: ok
   by a reference value. A result record has no field for bodyweight on the day.
   `BW` resolves against an athlete profile (§8.2), but a profile's bodyweight
   changes over time, so the number used at comparison time can't be recovered.
-  Ranking across people is deliberately absent from results-0.1, and this case
+  Ranking across people is deliberately absent from `results.md`, and this case
   doesn't change that. What's missing is the **per-athlete** normalized number,
   which is a fact about one result.
 - **"Pick a load and hold it" is only a comment.** §8.4's `building` means a
@@ -131,7 +131,7 @@ tonnage40.wdl: ok
 
 ## Questions for the syntax session
 
-- Is tonnage a **score** (§9) or a **measure** (goals)? results-0.1 says
+- Is tonnage a **score** (§9) or a **measure** (goals)? `results.md` says
   `measure: load` is "the heaviest, not the total". Tonnage is the total, on
   purpose, so it's a different dimension rather than a variant of `load`.
 - Units: if loads are mixed (a lb barbell and kg DBs), convert once to kg, as

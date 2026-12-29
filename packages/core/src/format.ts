@@ -39,7 +39,7 @@ interface Scheme { tiers: number[]; unit?: string }
 /**
  * The spellings the grammar reads back as a note *without* the `note:` marker:
  * `alternating`, and the prose forms opened by `ramp` or `wearing`. Mirrors
- * `altWord` and `noteWord` in `spec/grammar-0.1.ohm`, which is a list in a
+ * `altWord` and `noteWord` in `spec/grammar.ohm`, which is a list in a
  * caller shadowing a rule — the shape that drifts. So it is checked by what it
  * has to be true *for* rather than by comparison: `semantics.test.ts` writes a
  * note in each spelling out and reads it back, and a spelling that stops

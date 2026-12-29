@@ -16,7 +16,7 @@ import { readParts, rowParts } from '../../../apps/shared/workout-parts.js';
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 const examples = (readdirSync(join(root, 'examples'), { recursive: true }) as string[])
   .filter((f) => f.endsWith('.wdl')).map((f) => [f, readFileSync(join(root, 'examples', f), 'utf8')]);
-const spec = [...readFileSync(join(root, 'spec/spec-0.1.md'), 'utf8').matchAll(/```[a-z]*\n([^]*?)```/g)]
+const spec = [...readFileSync(join(root, 'spec/spec.md'), 'utf8').matchAll(/```[a-z]*\n([^]*?)```/g)]
   .map((m, i) => [`spec example ${i + 1}`, m[1]]);
 const sources = [...examples, ...spec, ...allCases().map(({ key, src }) => [key, src])];
 
@@ -104,6 +104,9 @@ describe('workout parts — what is what', () => {
     eq(said('- 10 20" Box Jump @ 20lb'), ['mark:- amount:10 movement:20" Box Jump load:@ 20lb']);
     eq(differences('- 10 Box Jump 24" or 10 Step-Up\n- 5 Curl, note: "20, or 25" , unbroken'), []);
     eq(said('- 5 Curl, note: "20, or 25", unbroken'), ['mark:- amount:5 movement:Curl mark:, detail:note: "20, or 25" mark:, detail:unbroken']);
+  });
+  it('what follows a comma with no space', () => {
+    eq(said('- 10 Curl,5 sets,unbroken'), ['mark:- amount:10 movement:Curl mark:, amount:5 sets mark:, detail:unbroken']);
   });
   it('a rest in a header', () => {
     eq(said('3 rounds, rest 1min:\n5 rounds, 1min rest:'), ['repeat:3 rounds mark:, rest:rest 1min mark::', 'repeat:5 rounds mark:, rest:1min rest mark::']);

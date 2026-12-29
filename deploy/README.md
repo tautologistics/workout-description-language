@@ -904,7 +904,7 @@ path that is not `/api/…` or `/_/…`. Same-origin with the API for free.
 
 `scripts/deploy-web.mjs` assembles the served subtree **repo-shaped** — the apps
 fetch everything by relative path (`../../build/web/core/…`,
-`../../spec/grammar-0.1.ohm`, `../../registry/*.json`,
+`../../spec/grammar.ohm`, `../../registry/*.json`,
 `../../examples/goals/…`, `../shared/…`), so the tree under `pb_public/` has to
 mirror the repo:
 
@@ -913,7 +913,7 @@ pb_public/
   index.html                       generated — redirects / to /apps/browse/
   apps/          browse/ builder/ display/ shared/   (verbatim copy of apps/)
   build/web/core/                   from `node scripts/build-web.mjs`
-  spec/grammar-0.1.ohm              the only spec/ file the apps fetch
+  spec/grammar.ohm              the only spec/ file the apps fetch
   registry/movements.json  movements.canonical.json  muscles.json
   examples/goals/                   *.wdlg the builder's goal picker loads
 ```

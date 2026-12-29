@@ -29,6 +29,19 @@ block, dead ↑ and ↓, and no suggestions after an amount with a unit. **What 
 an empty block shows on the board as a step called "-", and `fmt` writes it as `- -`. The Analysis
 tab says that the line is empty.
 
+## Syntax defects found 2026-12-29
+
+- **A mistake in a rule under a `goals:` heading is not reported.** `parseGoals` reads each rule under the
+  heading on its own and keeps the rules but not the errors, so an unknown rule there vanishes and the file
+  checks clean. The same rule at the top level is an error. Found while recording what goals read as; not
+  queued.
+- **An inch mark opens a quote inside braces and before a comment.** `3 rounds: { 10 Box Jump 24", 5 Squat }`
+  is one step: `splitTopLevel` in `lines.ts` takes the `"` for a quote, and the squats are held unread, with
+  no error. In `10 Box Jump 24" // slow` the comment is read as part of the name, by `splitComment`. The
+  colors show both steps of the first. The fix is a quote that can't open right after a digit, as in `edge`
+  in `apps/shared/workout-parts.js`; it changes what text means, so it needs a version. Found by the review
+  of the text colors; not queued.
+
 ## Syntax defects found 2026-12-01
 
 - **`- Bike, note: "easy"` (no count) is an error.** A step with no quantity
@@ -278,7 +291,7 @@ audit doc only, not filed here.)
   one — by line, by set, or by writing several. Nobody has asked yet, and
   inventing the spelling before somebody has recorded a real build is how the
   wrong one gets in. Raised 2026-08-23 with queue item 2.
-  *Touches: `packages/core/src/result.ts`, `spec/results-0.1.md`.*
+  *Touches: `packages/core/src/result.ts`, `spec/results.md`.*
 - ~~**The board decides a step is loaded by looking for an `@` in the cue's
   label.**~~ **Closed 2026-12-27: `Cue.targets`.** It offers a commented `loads:` skeleton for movements the file
   prescribes a weight for, and a `Cue` carries `movement`, `quantity` and
@@ -394,7 +407,7 @@ audit doc only, not filed here.)
   writes `@` without a space, which is why 1257 tests never saw it; the grammar
   exploration found it.
 
-  **The rule, stated in `spec/grammar-0.1.ohm` and now the only reading there
+  **The rule, stated in `spec/grammar.ohm` and now the only reading there
   is:** the first character after the `@` decides. A letter opens a flag, a digit
   opens a target. So `@95lb`, `@ 95lb`, `@95` and `@ 95` all read the same way,
   and the presence of a unit has nothing to do with it — the earlier phrasing of
@@ -402,7 +415,7 @@ audit doc only, not filed here.)
   left `@95` a flag called `95`. The flag form does still require the `@` tight
   against the word, because a *spaced* target legitimately begins with a letter —
   `@ Z2`, `@ RPE 8`, `@ of heavy-single` — so `@ tiebreak` is a target, stated
-  rather than left to rule ordering. `spec-0.1.md` §7 says all of this too.
+  rather than left to rule ordering. `spec.md` §7 says all of this too.
 
   Six forms were pinned as `known-wrong` and are now `was-wrong` in
   `test/golden/vocabulary.ts` — `@95lb`, `@2x35lb`, `@24kg`, `@95`, `@85% 1RM`
@@ -520,7 +533,7 @@ audit doc only, not filed here.)
   `NxM`. **Chris settled it 2026-09-03: a *leading* `Nx` reads as the plain
   number** — `10x Curl` is `10 Curl`, no `sets` (`NxM` is the sets-by-reps form
   and is matched first, so `10x5` is unaffected); a *trailing* `x3` stays a set
-  count. `leadQuantity` in `spec/grammar-0.1.ohm` grew an `xReps` alternative,
+  count. `leadQuantity` in `spec/grammar.ohm` grew an `xReps` alternative,
   `leadQuantity_xReps` in `step-semantics.ts` maps it to `{kind:'reps'}`, spec
   §3's prose (§ "SxR before the movement") updated, the `sets-by-reps :: 10x
   Curl` vocabulary golden re-pinned to the right reading and its `KNOWN_WRONG`
@@ -559,8 +572,8 @@ audit doc only, not filed here.)
   The corpus did not move at all — no example file states a kind after a comma —
   so `interpretations.json` and `registry/workouts.canonical.json` both
   regenerated to no change. Ten `block/order` forms pinned, 1677 tests became
-  1689. *Touched: `spec/grammar-0.1.ohm`, `grammar/block-semantics.ts`,
-  `parse.ts`, `format.ts`, `spec/spec-0.1.md` §5.0 and §11.1,
+  1689. *Touched: `spec/grammar.ohm`, `grammar/block-semantics.ts`,
+  `parse.ts`, `format.ts`, `spec/spec.md` §5.0 and §11.1,
   `test/golden/vocabulary.ts`, `test/grammar.test.ts`.*
 
 - ~~**`wdl fmt` writes two clock headers no rule reads.**~~ **Closed 2026-08-16.**

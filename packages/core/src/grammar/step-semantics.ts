@@ -1,7 +1,7 @@
 /**
  * What the step-line grammar *means*.
  *
- * `spec/grammar-0.1.ohm` states the shape of a step line and carries no
+ * `spec/grammar.ohm` states the shape of a step line and carries no
  * semantic actions — that separation is the reason Ohm was chosen (see
  * docs/context/topics/settled-decisions.md). This file is the other half for the step
  * line: one action per production, mapping a parse into the `Step` in `../ast.ts`.

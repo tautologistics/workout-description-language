@@ -57,7 +57,7 @@ const providers: Providers = {};
 const cache = new Map<keyof CoreData, unknown>();
 
 const WHERE: Record<keyof CoreData, string> = {
-  grammar: 'spec/grammar-0.1.ohm',
+  grammar: 'spec/grammar.ohm',
   movements: 'registry/movements.json',
   canonicalMovements: 'registry/movements.canonical.json',
   muscles: 'registry/muscles.json',

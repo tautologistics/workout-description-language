@@ -5,8 +5,8 @@
 **Yes.** The step line — the hardest slice, and the one carrying most of the
 regex surface — was expressed as a grammar and reproduces the hand-written
 parser's AST on **538/538 lines**: every step line in `examples/corpus`, every
-step form in `spec-0.1.md`, and the exotic forms neither exercises. The result
-is `spec/grammar-0.1.ohm`, which is normative, carries no semantic actions, and
+step form in `spec.md`, and the exotic forms neither exercises. The result
+is `spec/grammar.ohm`, which is normative, carries no semantic actions, and
 is the same file the parser runs.
 
 ---
@@ -145,7 +145,7 @@ of asserting it.
 **The number is now 746/746**, and it is a wider set rather than a better
 result: the earlier count was of the lines the scratchpad harness happened to
 feed it, and this one is every step line in `examples/corpus` (431), every one
-in `spec-0.1.md` (157), and every step case in `test/golden/vocabulary.ts`
+in `spec.md` (157), and every step case in `test/golden/vocabulary.ts`
 (158), deduplicated.
 
 **Seven lines disagree, and they are the interesting part.** None is in the
@@ -221,7 +221,7 @@ the swap is its fix.
 "What is not answered" list below is now largely answered, and is kept because
 what it named as missing is what got built.*
 
-**Queue item 0c is done.** `spec/grammar-0.1.ohm` states every kind of line phase
+**Queue item 0c is done.** `spec/grammar.ohm` states every kind of line phase
 2 reads — the step line, the block header with its ~20 kinds and comma modifiers,
 rest, score, `on cap:`/`tiebreak:`, directives, the title and both spellings of a
 variant — as nine start rules over **one shared lexical layer**. The semantics are
@@ -284,7 +284,7 @@ itself.
 *Added 2026-08-15, the same day. The sections above are left as written; this is
 queue item 0a, which the section above named as the next thing.*
 
-**`parse.ts` runs on `spec/grammar-0.1.ohm`, and the regex chain is deleted.**
+**`parse.ts` runs on `spec/grammar.ohm`, and the regex chain is deleted.**
 `parseStep`, `parseHeader`, `parseRest`, `parseScore` and the preamble each match
 a start rule and walk it. `parseOneStep`, `splitOr`, `peelRx`,
 `peelTrailingQualifiers`, `applyQualifier`, `applyBlockModifier`, the

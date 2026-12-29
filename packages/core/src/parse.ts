@@ -29,7 +29,7 @@ class Parser {
   // ---------- steps ----------
 
   /**
-   * One step line, read by `spec/grammar-0.1.ohm`.
+   * One step line, read by `spec/grammar.ohm`.
    *
    * Everything this used to do by hand — splitting on `or`, peeling qualifiers
    * off the end, sweeping `@` out of the line before anything else — is stated

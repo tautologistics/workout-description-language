@@ -17,8 +17,10 @@ import { parseGoals, check, checkSeries } from '../src/goals.ts';
 import { parseResult, checkResult, resultSeries } from '../src/result.ts';
 import { generate, generateProgram } from '../src/generate.ts';
 import { loadProgram, checkProgram } from '../node/program.ts';
+import { WDL_VERSION } from '../src/version.ts';
 
 const [cmd, ...args] = process.argv.slice(2);
+if (cmd === '--version') { console.log(`WDL ${WDL_VERSION}`); process.exit(0); }
 const write = args.includes('-w') || args.includes('--write');
 const files = args.filter((a, i) => !a.startsWith('-')
   && !['--to', '-o', '--ftp', '--goals', '--seed', '--equipment', '--program', '--variant'].includes(args[i - 1] ?? ''));
@@ -56,6 +58,7 @@ if (!cmd || !['fmt', 'check', 'timeline', 'export', 'goals', 'generate', 'progra
   console.error('              what it was a result of, and the series against a `progress` rule');
   console.error('       wdl generate --program <file.wdlp> [-w] [--seed N] [--equipment a,b]');
   console.error('              fill the holes across a whole block, one choice per slot');
+  console.error('       wdl --version   which WDL this reads (spec/versions.md)');
   process.exit(2);
 }
 

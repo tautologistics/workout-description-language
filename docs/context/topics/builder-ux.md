@@ -373,7 +373,7 @@ It split in two, and the halves were not equally ready — both are done now:
   Was: block headers were an if/else chain of regexes with no declarative table
   saying an AMRAP takes a duration or an EMOM an interval, and the prerequisite
   — a machine-readable grammar — was queue item 0. That prerequisite landed
-  (`spec/grammar-0.1.ohm`, nine start rules including `blockHeader` with its
+  (`spec/grammar.ohm`, nine start rules including `blockHeader` with its
   `blockModifier` cases), so this half is now derived the same way the
   per-movement half is derived from the registry. A second caret on a
   block-header outline row (`»`, the same glyph and interaction model as the
@@ -460,7 +460,7 @@ It split in two, and the halves were not equally ready — both are done now:
     with indented children already gets the caret via `blockKind_every`.
 
 *Touches: `registry/movements.json` (first half), `packages/core/src/parse.ts:277-320`
-and `spec/spec-0.1.md` (second half), `apps/builder/builder.js:93-100` (TOOLS),
+and `spec/spec.md` (second half), `apps/builder/builder.js:93-100` (TOOLS),
 `packages/core/src/block-affordances.ts` + `packages/core/src/grammar/parser.ts`
 + `apps/builder/builder.js` (second half); `packages/core/src/parse.ts` +
 `packages/core/test/corpus2.test.ts` (2026-08-28 correction — dashed inline
@@ -475,7 +475,7 @@ to that objection — derived, so it cannot lag — and it is only an answer whi
 the derivation is real. The per-block half is where the temptation to hand-write
 a modifier table would have arrived, and it was declined: the *set* of block
 modifiers and the *set* of kinds-that-need-a-quantity are both read out of
-`spec/grammar-0.1.ohm` at runtime. What is hand-written is one label and one
+`spec/grammar.ohm` at runtime. What is hand-written is one label and one
 default text per case, keyed by the grammar's own rule names — the wording of a
 menu entry, not its existence. `packages/core/test/block-affordances.test.ts`
 turns any drift into a red test: it fails if a `blockModifier_*` case is ever

@@ -73,7 +73,7 @@ ready to start, with what it touches, is in [current.md](current.md).
   inert `section`): this is a *named semantic* section the analysis and the board
   treat specially — excluded from scoring and the clock, shown as its own labelled
   region, possibly its own body-map contribution line. Needs: a grammar rule
-  (`spec/grammar-0.1.ohm`, spec §5), an AST node kind, `run` / `timeline` /
+  (`spec/grammar.ohm`, spec §5), an AST node kind, `run` / `timeline` /
   `score` all skipping it, and both apps rendering it as a preamble region. A
   real format addition — scope it before building.
 
