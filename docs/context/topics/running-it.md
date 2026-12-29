@@ -399,6 +399,9 @@ this directory and answers in JSON, and the script writes that on the pull reque
   Claude gets no shell and no web there. A pull request from a fork starts no review.
 - **Limits:** 20 minutes, 60 turns, and an estimated $5 of use. `--model` and `--effort` in the
   workflow decide what a review takes. Each run's log gives its `total_cost_usd`, an estimate.
+  The first one, on the 600 lines that added the review itself, took a minute and $0.39.
+- **An open pull request that has had no review** gets one from any push. GitHub's Update branch
+  button is enough, and it starts CodeQL too, which also waits for a push.
 - **What it looks for** is the `prompt` in the workflow. Test the script with
   `node --test scripts/claude-review.test.mjs`, as the workflow itself does.
 
