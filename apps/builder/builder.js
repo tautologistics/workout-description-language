@@ -56,6 +56,8 @@ import * as fragments from '../shared/set-fragments.js';
 import * as goalsStore from '../shared/goals-store.js';
 import { editHistory, changedAt, draftStore } from '../shared/edit-history.js';
 import { drawer } from './drawer.js';
+import { addSheet } from './add-sheet.js';
+import { asked, written, swapped, blockAsked, similar, partsOf } from './add-line.js';
 import { rowDrag } from './row-drag.js';
 
 const GRAMMAR = '../../spec/grammar-0.1.ohm';
@@ -181,7 +183,6 @@ function place({ lines: next, line }) {
 }
 
 const move = (line, dir) => { place(moveLines(lines, line, dir)); };
-const insert = (near, content) => { place(addLines(lines, near, content)); };
 const duplicate = (line) => { place(duplicateLines(lines, line)); };
 function remove(line) {
   const count = (list) => list.filter((l) => !/^\s*-?\s*$/.test(l)).length;
@@ -746,6 +747,7 @@ function typeInLine(at = lineInput.value.length) {
 // --- the picked line's tools ---
 
 const ICONS = {
+  swap: '<path d="M4 8h14l-3-3M20 16H6l3 3"/>',
   up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
   down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
@@ -766,6 +768,7 @@ function button(key, label, act, { className = '', icon, say } = {}) {
 
 /** Put the tools where the picked line is, showing what it can take. */
 function showTools() {
+  el('add').textContent = `+ ${placeName(placeOf(picked))}`;
   const row = rowOf(picked);
   if (!row) picked = null;
   tools.hidden = !row;
@@ -820,14 +823,16 @@ function showControls() {
 
   const can = (dir) => moveLines(lines, line, dir).lines !== lines;
   const acts = [
+    button('swap', 'Swap', () => openSwap(line), { icon: 'swap', say: 'Swap the movement' }),
     button('up', 'Up', () => move(line, -1), { icon: 'up' }),
     button('down', 'Down', () => move(line, 1), { icon: 'down' }),
     button('copy', 'Copy', () => duplicate(line), { icon: 'copy' }),
     button('delete', 'Delete', () => remove(line), { icon: 'delete' }),
   ];
-  acts[0].disabled = !can(-1);
-  acts[1].disabled = !can(1);
-  acts[2].disabled = STAYS.test(value);
+  acts[1].disabled = !can(-1);
+  acts[2].disabled = !can(1);
+  acts[3].disabled = STAYS.test(value);
+  if (!namesMovement(line)) acts.shift();
   el('line-acts').replaceChildren(...acts);
 }
 
@@ -1081,7 +1086,7 @@ function openSuggestions() {
 
 outline.addEventListener('click', (e) => {
   const into = e.target.closest('.add-here')?.dataset.into;
-  if (into) { openPalette(Number(into)); return; }
+  if (into) { openAdd({ into: Number(into) }); return; }
   const row = e.target.closest('.row');
   if (!row) return;
   const line = Number(row.dataset.line);
@@ -1846,29 +1851,216 @@ showViews();
   }
 }
 
-// --- the movement palette modal --------------------------------------------
-// Summoned, never docked: ⌘K / Ctrl-K anywhere, "+ movement", or a block's Add.
-// It carries the same three filters the drawer did — text
-// (`#search`), muscle chips (`chosenMuscles` / `worksAll`, AND-combined) and
-// saved set (`#set-pick`) — and `#repertoire` still lives inside it (R8 folds
-// the set management in properly). Picking a movement inserts `lineFor(m)` at
-// the picked line, or in the block whose Add was pressed, and closes.
+// --- adding and swapping -----------------------------------------------------
+// One sheet for both (add-sheet.js): type a line, see what it would write, and
+// Enter adds the first. It stays open for the next line. ⌘K / Ctrl-K opens it
+// anywhere, and so does the Add under a block or at the end of the workout.
+
+const sheet = addSheet({
+  dialog: el('add-sheet'), title: el('add-title'), form: el('add-form'), input: el('add-input'), hint: el('add-hint'),
+  list: el('add-list'), said: el('add-said'), done: el('add-done'),
+});
+
+const namesMovement = (line) => { const m = read.movementOf.get(line); return !!m && m !== '-'; };
+
+/**
+ * Where new lines go: at the end of a block (`into` its line), at the end of the
+ * workout (`into` null), or below a step (`after`).
+ */
+function placeOf(line) {
+  const row = rowOf(line);
+  const item = row?.closest('.item');
+  if (!item || item.dataset.fixed !== undefined || row.dataset.comment !== undefined || /^(?:title|directive)$/.test(row.dataset.kind)) return { into: null };
+  return item.querySelector(':scope > .add-here') ? { into: line } : { after: line };
+}
+
+const said = (line) => logicalText(lines, line).trim().replace(/^-\s+/, '').replace(/:$/, '') || 'the empty line';
+const placeName = ({ into, after }) => (after ? `Add after ${said(after)}` : into ? `Add to ${said(into)}` : 'Add to the workout');
+
+/** The line of the block that a line is in, or null at the top of the workout. */
+function blockOf(line) {
+  const find = (nodes, up) => {
+    for (const n of nodes) {
+      if (n.line === line) return up;
+      const found = find(n.children, n.line);
+      if (found !== undefined) return found;
+    }
+    return undefined;
+  };
+  return find(readLines(text()), null) ?? null;
+}
+
+function openAdd(where = placeOf(picked)) {
+  if (typed) render();
+  let added = false;
+  const fromText = document.activeElement === el('text');
+
+  /** Add lines there, and move on to where the next ones go. */
+  const put = (content, words) => {
+    const { into, after } = where;
+    const comment = typeof content === 'string' && content.startsWith('//');
+    const next = after || comment ? addLines(lines, after ?? into, content) : moveToLine(lines, content, into, 'end');
+    if (!place(next)) return 'That doesn’t fit here.';
+    added = true;
+    if (comment) return '';   // it is empty, and is written on its own row
+    if (typeof content === 'string' && content.endsWith(':')) where = { into: next.line };
+    else if (after) where = { after: next.line + (Array.isArray(content) ? content.length - 1 : 0) };
+    else where = { into: blockOf(next.line) };
+    show();
+    return `Added ${words}.`;
+  };
+  kindPicked = (content) => {
+    const words = put(content, content.replace(/:$/, ''));
+    if (!words) { sheet.close(); typeInLine(); }
+    return words;
+  };
+
+  const show = () => sheet.open({
+    title: placeName(where), placeholder: '20 wall ball 14lb', done: 'Done',
+    hint: 'Type the count and weight too, if you like. Enter adds the first one.',
+    offers: (value) => toAdd(value, put),
+    closed: () => {
+      if (!added || fromText) return false;
+      // On a phone the tools would cover what was just added.
+      const { line } = rowOf(picked)?.dataset ?? {};
+      if (narrow.matches && picked != null) pickLine(null);
+      const row = rowOf(Number(line));
+      row?.scrollIntoView({ block: 'nearest' });
+      row?.querySelector('.line').focus({ preventScroll: true });
+      return !!row;
+    },
+  });
+  showFilters('add-sheet');
+  show();
+}
+
+let kindPicked = null;
+el('add-kinds').addEventListener('click', (e) => {
+  const kind = e.target.closest('[data-kind]')?.dataset.kind;
+  if (kind) sheet.say(kindPicked(kind));
+});
+
+/** Put another movement in a step, keeping the rest of it. */
+function openSwap(line) {
+  if (typed) render();
+  const value = logicalText(lines, line);
+  const was = read.movementOf.get(line);
+  const entry = movementEntry(was);
+  showFilters('add-sheet');
+  sheet.open({
+    title: `Swap ${entry?.title ?? was}`, placeholder: 'goblet squat', done: 'Cancel', swap: true,
+    hint: 'The count and the weight stay, unless you type new ones.',
+    offers: (typedNow) => {
+      const what = asked(typedNow, wdl());
+      const self = entry && catalogue.find((m) => m.id === entry.id);
+      const list = what.name || chosenMuscles.size ? found(what.name)
+        : similar(self ?? entry ?? {}, curatedMovements);
+      const to = (m, note) => {
+        const next = swapped(value, m, what, wdl());
+        return { ...offerOf(next.replace(/^-\s*/, ''), m.title, note), act: () => { place({ lines: replaceLogical(lines, line, next), line }); } };
+      };
+      const offers = list.filter((m) => m.id !== entry?.id).slice(0, 40).map((m) => to(m, worksOn(m)));
+      if (what.name && !isKnown(what.name)) offers.push(to({ title: what.name }, 'as you wrote it'));
+      return offers;
+    },
+    closed: () => { rowOf(line)?.querySelector('.line').focus({ preventScroll: true }); return true; },
+  });
+}
+
+/** What the sheet shows for a line: the text, and how much of it is the amount. */
+const offerOf = (line, title, note) => ({ text: line, amount: line.slice(0, Math.max(0, line.indexOf(title))), note });
+const worksOn = (m) => (m.muscles?.primary ?? []).slice(0, 2).join(', ');
+
+const isKnown = (name) => !!resolvedMovement(name) || catalogue.some((m) => searchKey(m.title) === searchKey(name));
+
+/** The movements a name could mean, the likeliest first. Without a name, the everyday ones. */
+function found(name) {
+  const all = catalogue.length ? catalogue : curatedMovements;
+  const key = searchKey(name);
+  const exact = resolvedMovement(name);
+  const curated = new Set(curatedMovements.map((m) => m.id));
+  const rank = (m) => (m.id === exact?.id ? 0
+    : searchKey(m.title) === key ? 1
+    : (searchKey(m.title).startsWith(key) ? 2 : 3) + (curated.has(m.id) ? 0 : 2));
+  const list = all.filter((m) => matches(m, name));
+  if (exact && worksAll(exact) && !list.includes(exact)) list.push(exact);
+  return !key ? list : list.map((m) => [rank(m), m]).sort((a, b) => a[0] - b[0] || a[1].title.length - b[1].title.length).map(([, m]) => m);
+}
+
+/** The lines that what is typed could add, best first. */
+function toAdd(value, put) {
+  const what = asked(value, wdl());
+  const step = (m, note) => {
+    const line = written(m, what);
+    return { ...offerOf(line, m.title, note), act: () => put(`- ${line}`, line) };
+  };
+
+  const set = setByKey(el('add-set').value);
+  if (set) return fromSet(set, what, put);
+
+  const typedLine = value.trim();
+  const special = [];
+  const part = blockAsked(typedLine, wdl());
+  if (typedLine.startsWith('//')) return [{ text: typedLine, note: 'a comment', act: () => put(typedLine, 'a comment') || 'Added a comment.' }];
+  if (part && part.part !== 'maybe') special.push({ text: part.text, note: part.part ? 'a new part of the workout' : 'a new block', act: () => put(part.text, part.text.replace(/:$/, '')) });
+  if (wdl().tryRest(typedLine).ok) special.push({ text: typedLine, act: () => put(typedLine, typedLine) });
+  if (special.length) return special;
+
+  // Nothing named yet: what the workout has already, then the everyday ones.
+  if (!what.name) {
+    const here = new Set([...read.movementOf.values()].map((n) => movementEntry(n)?.id).filter(Boolean));
+    const used = [...here].map((id) => catalogue.find((m) => m.id === id)).filter((m) => m && worksAll(m));
+    return [...used.map((m) => step(m, 'in this workout')), ...found('').filter((m) => !here.has(m.id)).slice(0, 60).map((m) => step(m, worksOn(m)))];
+  }
+  const offers = found(what.name).slice(0, 40).map((m) => step(m, worksOn(m)));
+  if (!isKnown(what.name)) offers.push(step({ title: what.name }, 'as you wrote it'));
+  if (part && !isKnown(what.name)) offers.push({ text: part.text, note: 'a new part of the workout', act: () => put(part.text, part.text.replace(/:$/, '')) });
+  return offers;
+}
+
+/** A saved set's own lines, with an amount or a weight that was typed over theirs. */
+function fromSet(set, what, put) {
+  const rd = setReader();
+  // DEC-030: the stored text is WDL already. One that isn't a step would put an
+  // error in the workout, so it stays in the set, where it is marked.
+  const entries = localMovements(set).filter((e) => rd.read(e).status !== 'malformed');
+  const key = searchKey(what.name);
+  const offers = entries.filter((e) => searchKey(e).includes(key)).map((e) => {
+    const name = partsOf(e, wdl())?.name ?? e;
+    const line = what.amount || what.rest ? swapped(e, { title: name }, what, wdl()) : e;
+    return { ...offerOf(line, name), act: () => put(fragments.outlineLine(line), line) };
+  });
+  if (!what.name && !what.amount && offers.length > 1) {
+    offers.unshift({ text: `All ${offers.length} lines`, note: set.name, act: () => put(entries.map((e) => fragments.outlineLine(e)), `${entries.length} lines`) });
+  }
+  return offers;
+}
+
+/** The muscle filter is one thing, and stands in whichever window is open. */
+function showFilters(where) {
+  el(where).querySelector('.filters').prepend(el('muscle-filter'));
+}
+
+el('add').onclick = () => openAdd();
+el('add-set').addEventListener('change', () => { sheet.draw(); el('add-input').focus(); });
+
+// --- the Movements window ------------------------------------------------------
+// Behind its own button in the header, for whoever is signed in: their sets, and
+// for an admin the movements themselves, to edit, copy or start. Adding to the
+// workout is the sheet's, which can go by a set too (DEC-061).
 const paletteModal = el('palette-modal');
-/** The line that what is picked goes after, or the block it goes in. */
-let paletteNear = null;
 /** The element to hand focus back to when the modal closes. */
 let paletteReturnFocus = null;
 
-function openPalette(near = picked) {
+function openPalette() {
   if (paletteModal.open) return;
-  paletteNear = near;
   paletteReturnFocus = document.activeElement;
+  showFilters('palette-modal');
   renderPalette();
   paletteModal.showModal();
-  const search = el('search');
-  search.focus();
-  search.select();
+  if (!narrow.matches) el('search').focus();
 }
+el('movements').onclick = openPalette;
 
 function closePalette() {
   if (!paletteModal.open) return;
@@ -1876,12 +2068,6 @@ function closePalette() {
   const back = paletteReturnFocus;
   paletteReturnFocus = null;
   if (back && back.isConnected && typeof back.focus === 'function') back.focus();
-}
-
-/** A movement chosen in the modal: land it at the caret, then close. */
-function pickFromPalette(m) {
-  closePalette();
-  insert(paletteNear, lineFor(m));
 }
 
 // Every close routes through `closePalette` so focus is handed back. Esc while
@@ -1901,7 +2087,8 @@ addEventListener('keydown', (e) => {
   if ((e.metaKey || e.ctrlKey) && !e.altKey && !e.shiftKey && (e.key === 'k' || e.key === 'K')) {
     if (e.isComposing) return;
     e.preventDefault();
-    if (paletteModal.open) closePalette(); else openPalette();
+    if (sheet.isOpen) sheet.close();
+    else if (!document.querySelector('dialog[open]')) openAdd(document.activeElement === el('text') ? placeOf(caretLine) : undefined);
   }
 });
 
@@ -2389,15 +2576,6 @@ el('file').addEventListener('change', async () => {
   renderMinePanel();
 });
 
-for (const b of document.querySelectorAll('[data-add]')) {
-  b.onclick = () => {
-    // "+ movement" is the palette now; the other three drop a stub line as before.
-    if (b.dataset.add === 'step') { openPalette(); return; }
-    insert(picked, { rest: 'rest 60s', block: '5 rounds:', comment: '// ' }[b.dataset.add]);
-    if (b.dataset.add === 'comment' || typesAtOnce()) typeInLine();
-  };
-}
-
 addEventListener('dragover', (e) => e.preventDefault());
 addEventListener('drop', async (e) => {
   e.preventDefault();
@@ -2564,6 +2742,7 @@ const worksAll = (m) => {
   return true;
 };
 
+const haystacks = new WeakMap();
 const matches = (m, q) => {
   if (!worksAll(m)) return false;
   // No text: the core set. A muscle filter narrows that rather than widening to
@@ -2579,10 +2758,14 @@ const matches = (m, q) => {
   // ANDs its parts and `thrust` → `Thruster` still matches on `includes`.
   const needles = q.split(/\s+/).map(searchKey).filter(Boolean);
   if (!needles.length) return m.core;
-  const hay = [
-    m.title, ...(m.pattern ?? []), ...(m.equipment ?? []),
-    ...(m.muscles?.primary ?? []), ...(m.aliases ?? []),
-  ].map(searchKey).filter(Boolean).join(' ');
+  // A phone folds three thousand movements slowly, and they don't change between keys.
+  if (!haystacks.has(m)) {
+    haystacks.set(m, [
+      m.title, ...(m.pattern ?? []), ...(m.equipment ?? []),
+      ...(m.muscles?.primary ?? []), ...(m.aliases ?? []),
+    ].map(searchKey).filter(Boolean).join(' '));
+  }
+  const hay = haystacks.get(m);
   return needles.every((n) => hay.includes(n));
 };
 
@@ -2635,6 +2818,7 @@ function renderMuscleChips() {
       el('set-pick').value = '';
       renderMuscleChips();
       renderPalette();
+      sheet.draw();
     };
     box.append(chip);
   }
@@ -2642,9 +2826,6 @@ function renderMuscleChips() {
     ? `· ${[...chosenMuscles].map((id) => vocabulary.find((v) => v.id === id)?.name ?? id).join(' + ')}`
     : '';
 }
-
-/** The line a movement becomes. Distance-measured movements are not counted in reps. */
-const lineFor = (m) => `- ${fragments.defaultCue(m)}`;
 
 /** A movement id as its title, or the raw id if the catalogue has not loaded it. */
 const titleOf = (id) => catalogue.find((m) => m.id === id)?.title ?? id;
@@ -2757,7 +2938,7 @@ function renderPalette() {
 
     // M5: edit this movement's curated fields in the DB. Its own click stops the
     // card's "insert at caret" from also firing. Not shown while composing a set.
-    if (!composed) {
+    if (!composed && currentUser()?.admin) {
       const edit = document.createElement('span');
       edit.className = 'movement-edit';
       edit.setAttribute('role', 'button');
@@ -2766,7 +2947,7 @@ function renderPalette() {
       edit.textContent = '✎';
       const openEdit = (e) => {
         e.stopPropagation(); e.preventDefault();
-        if (requireAccount('Editing a movement', { admin: true })) openMovementEditor({ id: m.id, title: m.title });
+        openMovementEditor({ id: m.id, title: m.title });
       };
       edit.addEventListener('click', openEdit);
       edit.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') openEdit(e); });
@@ -2784,7 +2965,7 @@ function renderPalette() {
       copy.textContent = '⧉';
       const openCopy = (e) => {
         e.stopPropagation(); e.preventDefault();
-        if (requireAccount('Creating a movement', { admin: true })) openMovementEditor({ id: m.id, title: m.title, duplicate: true });
+        openMovementEditor({ id: m.id, title: m.title, duplicate: true });
       };
       copy.addEventListener('click', openCopy);
       copy.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') openCopy(e); });
@@ -2798,8 +2979,7 @@ function renderPalette() {
     }
 
     // Composing: a click toggles the movement in the set being built. Otherwise
-    // a click lands it at the caret and closes the modal — "add this" where you
-    // were last working. Dragging still says where explicitly.
+    // it opens the movement, for an admin. Anyone can drag it onto a set.
     item.onclick = composed
       ? () => {
           // In the set -> drop its untouched entries, never one the author has
@@ -2816,9 +2996,9 @@ function renderPalette() {
             alert(`${kept} line${kept === 1 ? '' : 's'} for ${m.title} in “${composed.name}” ${kept === 1 ? 'has' : 'have'} your own details and ${kept === 1 ? 'was' : 'were'} kept. Remove ${kept === 1 ? 'it' : 'them'} with ✕ on the set card.`);
           }
         }
-      : () => pickFromPalette(m);
+      : currentUser()?.admin ? () => openMovementEditor({ id: m.id, title: m.title }) : null;
+    if (!item.onclick) item.tabIndex = -1;
     item.addEventListener('dragstart', (e) => {
-      e.dataTransfer.setData('text/wdl-movement', lineFor(m));
       e.dataTransfer.setData('text/wdl-movement-id', m.id);
       e.dataTransfer.effectAllowed = 'copy';
     });
@@ -2868,14 +3048,17 @@ function renderPalette() {
  * Hidden entirely when signed out (DEC-027 — sets are a signed-in feature).
  */
 function renderSets() {
-  const pick = el('set-pick');
+  for (const pick of [el('set-pick'), el('add-set')]) fillSetPick(pick);
+  el('add-set').hidden ||= !sets.list().length;
+}
+function fillSetPick(pick) {
   if (!currentUser()) { pick.hidden = true; pick.innerHTML = ''; return; }
   pick.hidden = false;
   const was = pick.value;
   pick.innerHTML = '';
   const none = document.createElement('option');
   none.value = '';
-  none.textContent = 'All movements';
+  none.textContent = pick.id === 'add-set' ? 'From a set…' : 'All movements';
   pick.append(none);
   for (const s of sets.list()) {
     const o = document.createElement('option');
@@ -2999,7 +3182,6 @@ function renderSetCard(set) {
     act('⊕', 'Add the movements now showing in the palette to this set',
       () => addShowingToSet(set));
   }
-  act('↧', 'Add every movement in this set to the outline', () => addSetToOutline(set));
   if (editable) {
     act('✎', 'Rename this set', () => renameSet(set));
     act('✕', 'Delete this set', () => {
@@ -3142,26 +3324,13 @@ function addShowingToSet(set) {
   queueMovements(set, merged);
 }
 
-/** Drop every movement in a set into the outline as its own line, in order. */
-function addSetToOutline(set) {
-  // DEC-030: the stored text is already WDL, so a line is it with `- ` in front. An entry that does not read as one cue line (`malformed`) would
-  // put a parse error in the outline, so it is left in the set and skipped here.
-  const rd = setReader();
-  const entries = localMovements(set);
-  const usable = entries.filter((e) => rd.read(e).status !== 'malformed');
-  if (usable.length < entries.length) {
-    alert(`${entries.length - usable.length} entr${entries.length - usable.length === 1 ? 'y' : 'ies'} in “${set.name}” ${entries.length - usable.length === 1 ? 'does' : 'do'} not read as a WDL cue line and ${entries.length - usable.length === 1 ? 'was' : 'were'} not added. They are still in the set (marked ⚠).`);
-  }
-  if (!usable.length) return;
-  insert(picked, usable.map((e) => fragments.outlineLine(e)));
-}
-
 el('search').addEventListener('input', () => { el('set-pick').value = ''; renderPalette(); });
 el('set-pick').addEventListener('change', renderPalette);
 el('muscle-clear').onclick = () => {
   chosenMuscles.clear();
   renderMuscleChips();
   renderPalette();
+  sheet.draw();
 };
 
 addEventListener('keydown', (e) => {
@@ -3904,6 +4073,8 @@ function drawIdentity() {
   const box = el('identity');
   box.innerHTML = '';
   const user = currentUser();
+  el('movements').hidden = !user;
+  el('movement-new').hidden = !user?.admin;
   if (!user) {
     // Save stays visible signed out (2026-10-06): it says that saving needs an
     // account.

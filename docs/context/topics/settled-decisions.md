@@ -3260,3 +3260,24 @@ is queued as C1 (tasks/current.md).
 - **Whether the header folds into More is measured** (`fitHeader`) above 820 px, because the account's
   name and handle decide how much room it takes.
 
+### DEC-061 One sheet adds lines and swaps movements, and Movements is a window of its own
+*Status: built 2026-12-29, part 5 of [the editor redesign](../../editor_redesign_plan.md).*
+
+- **What it is.** Add opens a sheet with one box. `20 wall ball 14lb` and Enter adds
+  `20 Wall Ball @ 14lb`, and the sheet stays open for the next line. Every offer in its list is the line
+  it would write, so nothing is a surprise. Swap, among the picked line's tools, is the same sheet.
+- **The grammar reads what is typed,** in `apps/builder/add-line.js`: an amount in front or behind, a
+  weight or height without its `@`, a rest, a block with or without its colon. So there is no second
+  idea of a unit here to fall behind. A name nobody knows is added as it was written.
+- **A block that was just added is where the next line goes.** `5 rounds`, Enter, `10 burpees`, Enter
+  writes a workout without touching the rows.
+- **The end of the workout is outside its last block.** `add()` with nothing picked went into it. The
+  button now says where it adds, "to 5 rounds", "after 10 Push-Up" or "to the workout", and does that.
+- **A swap keeps the amount, the weight and the notes,** but not what the new movement can't have:
+  400 m of Pull-Up, or a count split between the sides of a squat. With nothing typed it offers what
+  works the same muscles in the same way.
+- **Movement sets and the admin's tools are in a window of their own,** behind Movements in the header
+  (in More on a phone), for whoever is signed in. Chris, 2026-12-29: "Own window", over keeping them
+  folded in the list for adding. A press on a movement there edits it, for an admin, and adds nothing.
+- **A set is added from the sheet,** line by line or all at once, and so the set card's ↧ is gone. A
+  set's lines keep their own amounts unless one was typed (DEC-030).
