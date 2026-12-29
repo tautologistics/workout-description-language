@@ -8,7 +8,7 @@ import { parse } from '../src/parse.ts';
 import { compile } from '../src/timeline.ts';
 import { run } from '../src/run.ts';
 // @ts-ignore a plain browser module with no types
-import { byItself, coming, marks, parts, said, tapped } from '../../../apps/display/glance.js';
+import { byItself, coming, marks, parts, said } from '../../../apps/display/glance.js';
 // @ts-ignore a plain browser module with no types
 import { levels } from '../../../apps/display/stats.js';
 
@@ -104,12 +104,5 @@ describe('a tap on the steps for Next', () => {
     const v = lay('for time:\n  - 10 Burpees\n  - 1min Plank\n  rest 1min\n  - 10 Burpees\n  rest as needed\n  - 10 Burpees\n');
     eq(v.cues.map((c) => byItself(c)).join(), 'false,true,true,false,false,false');
     ok(byItself(v.cues[0], true));   // an EMOM's round that has not begun
-  });
-
-  it('is a press that stayed where it was, and not a drag or a scroll', () => {
-    const at = { x: 100, y: 300 };
-    ok(tapped(at, { x: 104, y: 306 }));
-    ok(!tapped(at, { x: 100, y: 330 }));
-    ok(!tapped(undefined, at));
   });
 });

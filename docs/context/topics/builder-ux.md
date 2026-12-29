@@ -1204,6 +1204,10 @@ sizes from 701px to 1920px: the same place, size and color for all of them. The 
 one, a quick pair, a drag over the list, right after Back, paused, on a timed step, and a quick pair on the
 last movement. **Not yet tried on a real phone:** full screen, which the test browser refuses (the workout went on), a
 flick through the list, and the keyboard over the weight fields.
+*2026-12-29: Chris used it in a workout and taps were lost again and again; the real clicks above came from a mouse,
+which doesn't slide. Fixed in `press.js` (DEC-057). Tried in a real browser with made-up touches that follow
+Android's rules, 31 kinds side by side with the version before: 22 that were lost now count, and scrolls and
+swipes still don't. Made-up touches can't show how Chrome on the Pixel itself decides, so that is for the phone.*
 
 **The round, the time in it and the total are one group, and large (2026-12-27).**
 Chris, with a screenshot of `round 6/8` in small gray text on the far side from the clock:

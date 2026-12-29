@@ -72,12 +72,6 @@ export function coming({ cues, cycles, levels, at, lap }) {
  */
 export const byItself = (cue, early = false) => cue.seconds !== undefined || early;
 
-/** Further than this, in px, and a finger was dragging and not tapping. */
-const STILL = 12;
-
-/** Whether a press that went down at `from` and came up at `to`, both `{ x, y }`, was a tap. */
-export const tapped = (from, to) => !!from && Math.hypot(to.x - from.x, to.y - from.y) <= STILL;
-
 /** More marks than this in a row are too fine to count at a glance. */
 const MOST = 20;
 
