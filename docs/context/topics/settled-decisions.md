@@ -2511,9 +2511,40 @@ block. Chris did not accept losing the labels.
   the apps then offer nothing to do with sharing (`canShare`). So the merge and `make deploy:db` can
   come in either order.
 - **Search engines are asked to stay away** (`noindex`) from the public pages.
-- **Not covered:** a feed of everyone's sessions, though the server would list them all to whoever
+- **Not covered:** a feed of everyone's sessions (one workout's are, since
+  [DEC-070](#dec-070-a-workouts-public-sessions-are-found-by-the-first-line-of-what-is-shared)), though the server would list them all to whoever
   asks, following somebody, and a public session's order within its day (the list is in the order of the
   ids, which are random).
+
+### DEC-070 A workout's public sessions are found by the first line of what is shared
+*Status: active. Chris, 2026-12-29: "On a workout [...] a link to all public sessions in chronological descending order for that workout", and "how many unique users and how many sessions". How it works is ours.*
+
+- **On the workout's page under Browse:** `8 public sessions by 3 people`, a link to
+  `apps/people/?w=<id>`, or `No public sessions yet`. The numbers come after the page, on a line kept
+  free for them. Where they can't be had it stays empty, since nobody came for them.
+- **The list** is each session under its person's name, the newest day first. As on a person's page,
+  two on one day have no order to show (DEC-065).
+- **The server was not changed.** The text others get starts with `result: <id>` on a line of its own,
+  because `formatResult` writes it so. The apps ask for the texts with those words in them and read the
+  line themselves, which keeps `fran-2` out of `fran`. *Corrected before it was merged:* the first draft
+  asked for the whole line with a pattern, `~ "result: <id>\n%"`, which a real PocketBase answers and the
+  live site doesn't. The web server in front of it gives a 500 for any `%` in a filter. *Rejected for now: a view with a workout column and the counts worked
+  out.* It costs a migration and its own yes, and buys speed that some hundreds of sessions don't need.
+- **Counting asks for the handles and the start of each text,** a thousand at a time. A person is a handle here,
+  and a handle is one account's.
+- **Only public sessions count.** *Private ones as anonymous totals would need the server:* a view
+  with two numbers for each workout, read from `sessions.source`. It should hold public workouts only,
+  or it lists the IDs of private ones, and on a workout few have done, the numbers say that somebody
+  did it who chose not to.
+- **What a stranger can learn is what they could before.** `public_sessions` was open to anyone, and
+  the ID is in each text. It is now a press away and not a script. A private workout's public sessions can be
+  listed too, by whoever knows its ID, and each of them already showed that ID and the whole text.
+- **The same workout is the same ID.** A session of a workout with no `@id`, or of a copy, which gets an
+  ID of its own, isn't among them. Nor is one from before an ID changed ([known-debts.md](known-debts.md)).
+- **Nobody checks what a session says.** Whoever makes one public can write any ID in it. One that
+  can't be read is left out of the list, so it can't take the others with it.
+- **Not covered:** the numbers on the cards or as an order (FV1 in the queue), a workout that Browse
+  doesn't list, and fetching the list in parts. It loads whole, as a person's does.
 
 ### DEC-051 A session saved to an account is its owner's alone, and is kept on the device until the server answers
 *Status: active. Chris, 2026-12-27: save it "to their account if they're signed in", with the weights, date and time, "so that there can be, you know, like progress recorded over time".*
