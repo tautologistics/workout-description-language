@@ -489,6 +489,13 @@ for the title, text and ID. `make workouts:load` still overwrites such an edit u
 `make workouts:dump` is run first (DEC-052).
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-048-an-admin-may-save-over-an-organizations-workout-and-the-builder-asks-which-every-time)
 
+## DEC-061 — One sheet adds lines and swaps movements, and Movements is a window of its own
+Status: built 2026-12-29, part 5 of the editor redesign.
+Type `20 wall ball 14lb`, press Enter, and go on with the next line. Swap uses the same sheet and
+keeps the count and the weight. Movement sets and the admin's movement tools moved to their own
+window, Chris's pick.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-061-one-sheet-adds-lines-and-swaps-movements-and-movements-is-a-window-of-its-own)
+
 ## DEC-060 — The text stands beside the blocks, and on a phone the rest is a drawer
 Status: built 2026-12-29, part 4 of the editor redesign.
 On a computer the margin has the tabs Text, Analysis and Reads as, next to the blocks. On a phone
