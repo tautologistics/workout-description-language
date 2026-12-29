@@ -38,7 +38,8 @@ Touch does nothing. A short buzz says a press was taken, and a long one that a c
 
 **Afterwards** the phone shows a notice from Garmin Connect. Tap it and the board opens with your
 times. Add the weights and press **Save to your account**. The last five sessions stay on the watch,
-at the end of the list, and can be sent again. The same one never becomes two.
+at the end of the list, and can be sent again. The same one never becomes two: if it is in your
+account already, WEX shows what you saved.
 
 The Garmin activity is saved as Cardio, with a lap for each movement. A press taken back leaves its
 lap there. The times on WEX don't have it.
@@ -50,6 +51,9 @@ Four are built in: Fran, Cindy, Barbara and Tabata. For others, give all the one
 ```bash
 make watch:plans FILES="examples/workouts/crossfit/helen.wdl my-own.wdl"
 ```
+
+This replaces the four, in files that are part of this public repository. Don't commit workouts of
+your own. `make watch:plans` without a list puts the four back, and the tests fail until then.
 
 ## What to look for the first time
 
@@ -74,6 +78,8 @@ presses into times: both are in `apps/display/watch.js`. Why is in
 [DEC-068](../../docs/context/topics/settled-decisions.md#dec-068-the-watch-walks-a-list-wex-prepared-and-hands-back-presses-in-a-link).
 
 **What is checked,** in `packages/core/test/watch.test.ts`: `Walk.mc` itself, run as JavaScript on every
-workout in the repository, makes the marks that the board's rules make. So a change to when the board
-moves on fails there until the watch has it too. **What is not:** the screen, the buttons, the
-recording and the link through Garmin Connect. Only a build and a watch can show those.
+workout in the repository, goes where the rules in `session.js` say and waits where they say. Its
+clocks are checked on a few workouts. **What is not:** `board.js`, which has the same clocks again. The
+two were compared once, by a script, and agreed, so a change there has to be made here by hand. Nor
+are the screen, the buttons, the recording and the link through Garmin Connect. Only a build and a
+watch can show those.

@@ -8,7 +8,8 @@ import Toybox.Lang;
 // worked out on WEX from the moves.
 //
 // packages/core/test/watch.test.ts turns this file into JavaScript and runs it, so
-// that a computer without Garmin's tools can check it. That takes a plain style: no
+// that a computer without Garmin's tools can check it. It knows the rules of session.js
+// and not board.js itself. That takes a plain style: no
 // symbols or enums, `self.` before every field and method, no division, no comparing
 // of strings, and types written as `as Name`.
 //
@@ -361,7 +362,15 @@ class Walk {
     // Leave the section that repeats, from wherever it stands.
     function leave(now as Number) as Void {
         if (self.inSection()) {
-            self.cut(self.total(now), now, true);
+            // Where its clock had run out before, it ended then.
+            var cycle = self.cycles[self.cycleAt(self.at)] as Dictionary;
+            var when = self.total(now);
+            var pressed = true;
+            if (cycle["window"] != null && when >= self.sectionFrom(cycle) + (cycle["window"] as Number)) {
+                when = self.sectionFrom(cycle) + (cycle["window"] as Number);
+                pressed = false;
+            }
+            self.cut(when, now, pressed);
         }
     }
 
@@ -462,7 +471,9 @@ class Walk {
         self.endAt = when;
         self.endPressed = pressed && self.running;
         self.slipAt = -1;
-        self.pausedAt = now;
+        if (self.running) {
+            self.pausedAt = now;
+        }
         self.held = when;
         self.running = false;
         if (how == HOW_DONE || how == HOW_CUT) {

@@ -3179,9 +3179,11 @@ is queued as C1 (tasks/current.md).
 - **It sends presses, not times.** `sessionOf()` makes the board's marks of them, and `timesOf` makes the
   times (DEC-050), so the rules for what counts as a time stay in one place.
 - **The cursor is written twice,** in `board.js` and in `watch/garmin/source/Walk.mc`, since it has to
-  move with no phone near. What holds the two together is `watch.test.ts`, which takes the types off
-  `Walk.mc` and runs that very file. So it is written in a plain part of Monkey C, and
-  `packages/core/test/monkeyc.ts` refuses the rest. *Rejected: a shared file of test cases,* as planned:
+  move with no phone near. `watch.test.ts` takes the types off `Walk.mc` and runs that very file against
+  the rules in `session.js`. So it is written in a plain part of Monkey C, and
+  `packages/core/test/monkeyc.ts` refuses the rest. **`board.js` is not in that test:** a change to its
+  clocks passes there and leaves the watch behind. The two were compared by a script on 2026-12-29, on
+  every workout, and agreed. The cure is to move the cursor out of `board.js` into a file of its own. *Rejected: a shared file of test cases,* as planned:
   the watch's half would run only where Garmin's tools are.
 - **The session comes back as a link,** `/apps/display/?run=…`, that the watch has the phone open. The
   board shows it as if it had been done there, and nothing is saved until its button is pressed. That
@@ -3190,8 +3192,9 @@ is queued as C1 (tasks/current.md).
   Not in the `#` part, where a board link has its workout: Garmin documents only the query. So the
   presses and the text reach the server's log.
   *Not settled against:* a token for the watch, once sending without a tap is wanted.
-- **The same run is the same session,** by the second it began. One still on the device is opened as it
-  stands, with what was typed into it since.
+- **The same run is the same session,** by the second it began. Sent again, it opens as it stands on the
+  device or else in the account, with the weights given to it since. Where the account can't be asked
+  until later, saving over what is there takes a second press.
 - **Touch is refused,** and the upper right button is read in `onKey`: `onSelect` hears a tap too.
 - **Not covered:** choosing a division, weights on the watch, and getting back into a session after the
   app was closed. It is stopped there and kept.

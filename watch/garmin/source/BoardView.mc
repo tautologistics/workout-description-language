@@ -134,7 +134,8 @@ class BoardView extends WatchUi.View {
             self.line(dc, 0.65, "" + walk.passes() + (walk.passes() == 1 ? " full round" : " full rounds"), Graphics.COLOR_WHITE);
         }
         self.line(dc, 0.78, "START to save", Graphics.COLOR_YELLOW);
-        if (walk.endHow != HOW_CAP) {
+        // Where a clock ended it, there is nothing to go on with.
+        if (walk.endHow == HOW_DONE || walk.endHow == HOW_HELD) {
             self.line(dc, 0.88, "BACK to go on", Graphics.COLOR_LT_GRAY);
         }
     }

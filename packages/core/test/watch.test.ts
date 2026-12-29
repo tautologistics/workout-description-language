@@ -20,6 +20,8 @@ import { timesOf } from '../../../apps/display/session.js';
 // @ts-ignore
 import { planOf, readRun, sessionOf } from '../../../apps/display/watch.js';
 // @ts-ignore
+import { keep } from '../../../apps/display/keep.js';
+// @ts-ignore
 import { USUAL, plansFrom } from '../../../scripts/watch-plans.mjs';
 
 const root = new URL('../../../', import.meta.url);
@@ -136,6 +138,14 @@ describe('watch: the walk', () => {
     const s = w.session();
     eq([s.total, s.paused, s.end, s.at], [15, 60, undefined, 0]);
   });
+  it('counts all of a pause that ended the workout, when it goes on after all', () => {
+    const w = watch(FRAN).start().wait(10).pause().wait(60).stop().wait(5).back().wait(5).resume();
+    eq([w.walk.paused, w.walk.total(w.now())], [70000, 10000]);
+  });
+  it('leaves a section at the end of its clock, when that ran out before', () => {
+    const w = watch('for time:\n  AMRAP 1min:\n    - 5 Burpee\n  - 20 Pull-Up').start().wait(61).wait(30).pause().back().leave();
+    eq(w.marks(), '0 start 0, 1 cut 60');
+  });
   it('waits for the interval, and says how long', () => {
     const w = watch('EMOM 3min:\n  - 30s Plank').start().wait(31);
     eq([w.walk.untilRound(w.now()), w.walk.cueLeft(w.now())], [29000, 30000]);
@@ -197,9 +207,36 @@ describe('watch: what comes back', () => {
       ok(why, `took ${bad}`);
     }
   });
+  it('is refused with numbers no session has, or with nothing to do', () => {
+    const [v, text, , end, ...rest] = said().split('.');
+    for (const bad of [[v, text, '99999999999999999', end, ...rest].join('.'), [v, text, '1767000000', 'h99999999999999', ...rest].join('.')]) {
+      let why = '';
+      try { readRun(bad); } catch (e) { why = (e as Error).message; }
+      ok(why, `took ${bad}`);
+    }
+    let why = '';
+    try { sessionOf(readRun(said()), layOut('# Nothing')); } catch (e) { why = (e as Error).message; }
+    eq(why, 'there is nothing to do in its workout');
+  });
   it('is refused where it does not fit its workout', () => {
     let why = '';
     try { sessionOf(readRun(said()), layOut('- 10 Burpee')); } catch (e) { why = (e as Error).message; }
     eq(why, 'it does not fit its workout');
+  });
+});
+
+describe('watch: a session from it on the board', () => {
+  it('does not push out one that only the board has', () => {
+    const held: Record<string, string> = {};
+    const g = globalThis as any;
+    const was = g.localStorage;
+    g.localStorage = { getItem: (k: string) => held[k] ?? null, setItem: (k: string, v: string) => { held[k] = v; }, removeItem: (k: string) => { delete held[k]; } };
+    try {
+      for (const id of ['mine', 'watch-1', 'watch-2']) keep.save({ id, source: 'x', savedAt: Date.now() });
+      eq([keep.latest({ id: 'mine' }).source, keep.current().id], ['x', 'watch-2']);
+      keep.save({ id: 'mine too', source: 'y', savedAt: Date.now() });
+      eq(keep.latest({ id: 'mine' }).source, undefined);
+      eq(keep.latest({ id: 'watch-2' }).source, 'x');
+    } finally { if (was === undefined) delete g.localStorage; else g.localStorage = was; }
   });
 });

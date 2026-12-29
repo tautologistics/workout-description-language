@@ -5,8 +5,9 @@
  * changed since. Signing in leaves the page, so the wish to save goes into the
  * session kept on this device and is granted on the way back.
  */
-import { beginGoogleSignIn, currentUser, saveSession } from '../shared/pocketbase.js';
+import { beginGoogleSignIn, currentUser, getSession, saveSession } from '../shared/pocketbase.js';
 import { sessionStore } from '../shared/session-store.js';
+import { fromWatch } from './watch.js';
 
 /**
  *   button, link  the button, and the way to the saved sessions once there is one
@@ -35,7 +36,39 @@ export function account({ button, link, say, session, keep }) {
     link.hidden = !ready || !done;
   }
 
+  /** What the account has of this session, where that is news: `{ owner, source }`, for `saved`. */
+  async function find() {
+    const owner = currentUser()?.id;
+    if (!owner || saved?.owner === owner) return undefined;
+    const row = await getSession(session().id);
+    return row ? { owner, source: row.source } : undefined;
+  }
+
+  /**
+   * A watch can send a session again after it was saved and given its weights, and to
+   * save the bare one over that would take them away. So the account is asked first, and
+   * where it has one, it takes a second press. Says whether to stop here.
+   */
+  async function replaces() {
+    if (!fromWatch(session().id)) return false;
+    try {
+      const there = await find();
+      if (!there || there.source === session().source) return false;
+      saved = there;
+      say('This session is in your account already. Saving the changes replaces what is there.');
+    } catch (e) {
+      say(`It could not be saved just now. Try again in a moment. (${e.message})`);
+    }
+    return true;
+  }
+
   async function save() {
+    busy = true;
+    draw();
+    const stop = await replaces();
+    busy = false;
+    draw();
+    if (stop) { keep(); return; }
     const { id, at, source } = session();
     const owner = currentUser().id;
     busy = true;
@@ -82,6 +115,7 @@ export function account({ button, link, say, session, keep }) {
   return {
     draw,
     flush,
+    find,
     dump: () => ({ saved, want }),
     restore(kept) { ({ saved, want = false } = kept ?? {}); draw(); },
     clear() { saved = undefined; want = false; },

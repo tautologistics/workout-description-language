@@ -1004,6 +1004,16 @@ export async function saveSession({ sessionId, at, source }) {
   }
 }
 
+/** The signed-in user's session with this `sessionId`, or `null`. */
+export async function getSession(sessionId) {
+  const uid = currentUser()?.id;
+  if (!uid) return null;
+  const q = new URLSearchParams({
+    filter: liveOnly(`owner="${filterValue(uid)}" && sessionId="${filterValue(sessionId)}"`), perPage: '1',
+  });
+  return (await call(`${SESSIONS}?${q}`)).items?.[0] ?? null;
+}
+
 /** Soft-delete a session: `PATCH` a `deleted` timestamp (DEC-029). */
 export function removeSession(id) {
   return call(`${SESSIONS}/${encodeURIComponent(id)}`, { method: 'PATCH', body: { deleted: deletedNow() } });

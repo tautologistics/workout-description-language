@@ -505,6 +505,9 @@ function tick() {
 
 // --- moving through the workout ---------------------------------------------
 
+// The watch does all of this again with no phone near, in watch/garmin/source/Walk.mc. A
+// change to when the board moves, or to a clock, is a change there too, and no test says so.
+
 /**
  * Move the cursor, and start whatever clocks the move starts.
  *
@@ -1137,24 +1140,42 @@ const sentRun = () => new URLSearchParams(location.search).get('run') || '';
 
 /**
  * Put a session from the watch on the board, over and ready to look at, as if it had
- * been done here. Nothing is saved until the person presses the button that saves it.
+ * been done here. It is kept on this device like any other, and goes to the account when
+ * the person presses the button for that.
  *
- * The link opens the same session every time. One that is still on this device is taken
- * as it stands there, with the weights typed into it since.
+ * The link opens the same session every time, so it may come after weights were given to
+ * it. Then the one on this device is taken, or else the one in the account.
  */
-function loadRun(said) {
+function loadRun(text) {
   // Out of the address, or a reload would bring it again over what was typed.
   history.replaceState(null, '', location.pathname);
+  let sent;
   try {
-    const sent = readRun(said);
-    load(sent.text, '', true, false);
-    const session = keep.latest(sessionOf(sent, state));
-    if (session.division) chooseDivision(session.division);
-    restore(session);
-    panel.open();
+    const got = readRun(text);
+    sent = sessionOf(got, run(compile(parse(got.text).workout)));
   } catch (e) {
-    setProblems(`The session from the watch cannot be read: ${e.message}.`);
+    said(`The session from the watch cannot be read: ${e.message}. It is still on the watch.`);
+    return;
   }
+  const before = keep.current();
+  const session = keep.latest(sent);
+  load(session.source, session.division, true, false);
+  restore(session);
+  panel.open();
+  // What was on the board is put away by this, so say where it went.
+  if (before && before.id !== session.id) {
+    offerKept(before, `The session you had on this device, at ${clockText(before.total)}, is put away.`, 'Bring it back');
+  }
+  if (session !== sent) return;
+  const bare = panel.dump();
+  saver.find().then((there) => {
+    if (!there || state.id !== session.id || panel.dump() !== bare) return;
+    panel.restore(there.source);
+    saver.restore({ saved: there });
+    panel.open();
+    panel.said('This one is in your account already, so here it is as you saved it.');
+    persist();
+  }).catch(() => { /* asked again before it is saved */ });
 }
 
 const readHash = () => {

@@ -120,7 +120,9 @@ class Board {
                 // A short buzz says that the press was taken.
                 if (walk.press(now)) {
                     self.moved(marks);
-                    self.buzz(80);
+                    if (!walk.ended) {
+                        self.buzz(80);
+                    }
                 }
             }
         } else if (self.page == DONE) {
@@ -196,8 +198,10 @@ class Board {
                 while (walk.tick(now) != MOVED_NOT) {
                 }
                 self.moved(marks);
-                // Nobody looks at a wrist just then, so a clock says it out loud.
-                self.buzz(600);
+                // Nobody looks at a wrist just then, so it is told. The end has its own.
+                if (!walk.ended) {
+                    self.buzz(600);
+                }
             }
         }
         WatchUi.requestUpdate();

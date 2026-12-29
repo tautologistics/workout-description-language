@@ -8,8 +8,10 @@
  * either needs no new watch app.
  *
  * What a watch cannot look up is the cursor: when a timed step ends, a section loops
- * or a cap stops everything. `watch/garmin/source/Walk.mc` does that, by the rules of
- * `board.js`. `watch.test.ts` runs that very file against the rules here.
+ * or a cap stops everything. `watch/garmin/source/Walk.mc` does that again, by the rules
+ * of `board.js`. `watch.test.ts` runs that file and checks where it goes by the rules
+ * here. No test sees `board.js` itself, so a change to the clocks there has to be
+ * carried over by hand.
  *
  * Pure, like `session.js`, so it can be tested without a browser.
  */
@@ -19,6 +21,9 @@ import { levels } from './stats.js';
 
 /** The format of a plan and of a run. A watch says which one it has. */
 export const VERSION = 1;
+
+/** Whether a session, by its id, was done on a watch. */
+export const fromWatch = (id) => /^watch-/.test(id ?? '');
 
 const ms = (seconds) => Math.round(seconds * 1000);
 
@@ -121,7 +126,7 @@ const HOW = { d: 'done', x: 'cut', c: 'cap', h: 'held' };
  * Throws where it is not one.
  */
 export function readRun(said) {
-  const parts = /^(\d+)\.([\w-]+)\.(\d+)\.([dxch])(\d+)\.(\d+)\.(\d+)\.(\d+)\.s0((?:[pcxg]\d+)*)$/.exec(said);
+  const parts = /^(\d+)\.([\w-]+)\.(\d{1,10})\.([dxch])(\d{1,9})\.(\d{1,9})\.(\d{1,9})\.(\d{1,9})\.s0((?:[pcxg]\d{1,9})*)$/.exec(said);
   if (!parts) throw new Error('it is cut short, or it is not a session');
   if (Number(parts[1]) !== VERSION) throw new Error('it comes from another version of the watch app');
   let at = 0;
@@ -140,6 +145,7 @@ export function readRun(said) {
  */
 function marksOf(run, laid) {
   const { cues, cycles } = laid;
+  if (!cues.length) throw new Error('there is nothing to do in its workout');
   const rounds = levels(cues, cycles);
   const section = (i) => cycleAt(cycles, i, cues.length);
   const marks = [];

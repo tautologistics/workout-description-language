@@ -162,7 +162,8 @@ the board shows that session as if it had been done here, with its times, the we
 button that saves it (DEC-068).
 
 **A change to when the board moves on is a change to `watch/garmin/source/Walk.mc` too.**
-`watch.test.ts` runs that file against the rules here.
+`watch.test.ts` runs that file against `session.js` and `stats.js`. It doesn't see `board.js`, so a
+change to the clocks there has to be carried over by hand.
 
 ## Where the work actually happens
 

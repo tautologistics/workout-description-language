@@ -10,6 +10,8 @@
  * may refuse storage altogether and a board that then stopped would be worse.
  */
 
+import { fromWatch } from './watch.js';
+
 const NOW = 'wdl.session';
 const LAST = 'wdl.session.last';
 
@@ -20,10 +22,16 @@ const read = (key) => { try { return JSON.parse(localStorage.getItem(key)); } ca
 const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } };
 
 export const keep = {
-  /** Another tab's session in the way is put aside, not written over. */
+  /**
+   * Another tab's session in the way is put aside, not written over. But two from
+   * a watch, one after the other, leave the session of this board that the first put aside:
+   * the watch has its own still.
+   */
   save(session) {
     const there = read(NOW);
-    if (there && there.id !== session.id) write(LAST, there);
+    const last = read(LAST);
+    const yields = fromWatch(session.id) && fromWatch(there?.id) && last && !fromWatch(last.id);
+    if (there && there.id !== session.id && !yields) write(LAST, there);
     return write(NOW, session);
   },
   /** Put a session away. It can still be brought back, until the next one is. */
