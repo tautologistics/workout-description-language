@@ -58,5 +58,6 @@ import './movement-layers.test.ts';
 await import('./browse.test.ts');
 await import('./sessions.test.ts');
 await import('./awake.test.ts');
+await import('./countdown.test.ts');
 import { report } from './lib.ts';
 process.exit(report());
