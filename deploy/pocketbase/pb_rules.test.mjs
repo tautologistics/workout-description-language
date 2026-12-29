@@ -112,7 +112,7 @@ test('a session is its owner\'s alone until it is shared, and then only what was
   const SOURCE = 'result: x\ndate: 2026-12-27 18:05\nnotes: SECRET\n';
   const SHARED = 'result: x\ndate: 2026-12-27\n';
   const make = async (over) => send('POST', 'sessions/records', ann.token, { owner: ann.id, sessionId: `s${Math.random()}`, at: '2026-12-27T23:05:00Z', source: SOURCE, ...over });
-  const change = (id, body, token = ann.token) => send('PATCH', `sessions/records/${id}`, token, body);
+  const change = (id, body, token = ann.token) => send('PATCH', `sessions/records/${id}${body.shared ? '?share=yes' : ''}`, token, body);
   const seen = async (token) => (await send('GET', 'public_sessions/records?perPage=200', token)).items.map((r) => r.id).sort();
   const nobody = async (id, why) => {
     for (const [who, token] of Object.entries({ ...others, 'the owner': ann.token })) {
@@ -159,6 +159,31 @@ test('a session is its owner\'s alone until it is shared, and then only what was
   assert.equal((await change(open.id, { source: 'result: y\n', shared: 'result: y\n' })).status, 200);
   assert.equal((await send('GET', `public_sessions/records/${open.id}`)).source, 'result: y\n');
   assert.equal((await change(kept.id, { source: 'result: y\n' })).status, 200);
+
+  // A private one goes public only when that is asked for, and not by a correction that thinks it still is.
+  for (const query of ['', '?share=', '?share=no']) {
+    assert.equal((await send('PATCH', `sessions/records/${kept.id}${query}`, ann.token, { source: 'result: z\n', shared: 'result: z\n' })).status, 404, query);
+  }
+  for (const shared of ['', null]) assert.equal((await send('PATCH', `sessions/records/${kept.id}`, ann.token, { source: 'result: z\n', shared })).status, 200);
+  await nobody(kept.id, 'corrected');
+
+  // The list is in the order of the ids, which says nothing about when.
+  const many = [];
+  for (let i = 0; i < 12; i++) many.push((await make({ shared: SHARED })).id);
+  const order = (await send('GET', 'public_sessions/records?perPage=200')).items.map((r) => r.id);
+  assert.deepEqual(order, [...order].sort());
+  for (const id of many) await change(id, { deleted: '2026-12-29T00:00:00Z' });
+
+  // One deleted is not brought back by a save that had been waiting, and is by one somebody presses.
+  const late = { owner: ann.id, sessionId: 'late', at: '2026-12-27T23:05:00Z', source: SOURCE, shared: SHARED };
+  const first = await send('POST', 'sessions/records?again=yes', ann.token, late);
+  assert.equal(first.status, 200);
+  await change(first.id, { deleted: '2026-12-29T00:00:00Z' });
+  const refused = await send('POST', 'sessions/records?again=yes', ann.token, late);
+  assert.deepEqual([refused.status, refused.data.sessionId.code], [400, 'session_deleted']);
+  const pressed = await send('POST', 'sessions/records', ann.token, late);
+  assert.equal(pressed.status, 200);
+  await change(pressed.id, { deleted: '2026-12-29T00:00:00Z' });
 
   // Private again, and deleted: gone at once, from the list and by its address.
   await change(open.id, { shared: '' });

@@ -242,7 +242,8 @@ export function parseResult(source: string): Result {
     }
   };
 
-  for (const node of readLines(source)) {
+  // A score of `5 {rx` would take the notes under it into the score, and show them with it.
+  for (const node of readLines(source, { wraps: false })) {
     if (!node.text) continue;
     field(node);
   }

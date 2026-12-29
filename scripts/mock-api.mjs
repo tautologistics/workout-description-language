@@ -551,6 +551,9 @@ export function createMockApi(root) {
           if (sessions.some((r) => mine(r) && r.sessionId === body.sessionId && !isDeleted(r))) {
             return json(res, 400, err(400, 'Failed to create record.', { sessionId: { code: 'validation_not_unique', message: 'Value must be unique.' } }));
           }
+          if (url.searchParams.get('again') && sessions.some((r) => mine(r) && r.sessionId === body.sessionId)) {
+            return json(res, 400, err(400, 'This session was deleted.', { sessionId: { code: 'session_deleted', message: 'This session was deleted.' } }));
+          }
           const now = pbNow();
           const rec = {
             id: mkId('se'), collectionId: 'mock_sessions', collectionName: 'sessions',
@@ -567,6 +570,7 @@ export function createMockApi(root) {
           const body = await readBody(req);
           if ('owner' in body && body.owner !== rec.owner) return ruleDenied(res, method);
           if (rec.shared && 'source' in body && !('shared' in body)) return ruleDenied(res, method);
+          if (!rec.shared && body.shared && url.searchParams.get('share') !== 'yes') return ruleDenied(res, method);
           Object.assign(rec, pick(body), { updated: pbNow() });
           persistSessions();
           return json(res, 200, rec);

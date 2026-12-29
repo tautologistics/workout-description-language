@@ -228,14 +228,23 @@ el('wdlr').addEventListener('click', () => download(opened().source, 'text/plain
 el('delete').addEventListener('click', () => discard(opened()));
 
 el('share-set').addEventListener('click', async () => {
-  const s = opened();
+  let s = opened();
   if (!s.open && !confirm(`Make ${named(s)} public? ${OTHERS_SEE}`)) return;
   el('share-set').disabled = true;
   try {
-    const row = await shareSession(s.id, s.open ? '' : textForOthers(s.source));
+    const row = await shareSession(s.id, s.open ? undefined : textForOthers);
+    store.settleShare(s.sessionId);
+    keep.share(s.sessionId, { owner: row.owner, source: row.source, open: !!row.shared });
+    const seen = opened() === s;
+    // Corrected elsewhere since this page read it: what others see is the newer one, so show that.
+    if (!s.waiting && row.source !== s.source) {
+      const now = toSession({ ...s, at: row.at, source: row.source });
+      sessions = sessions.map((x) => (x === s ? now : x)).sort(newestFirst);
+      s = now;
+    }
     s.open = !!row.shared;
-    keep.share(s.sessionId, s.open);
-    if (opened() === s) { drawShare(s); el('said').textContent = s.open ? 'Anyone can see it now, by its link or on your public page.' : 'It is off the public pages.'; }
+    s.share = undefined;
+    if (seen) { draw(); el('said').textContent = s.open ? 'Anyone can see it now, by its link or on your public page.' : 'It is off the public pages.'; }
   } catch (e) {
     el('said').textContent = `It could not be changed: ${e.message}`;
   }
@@ -261,7 +270,9 @@ async function discard(s) {
 
 /** The session in the editor, and its form, which is the board's and made when it is first wanted. */
 const editor = { open: undefined, panel: undefined, pick: undefined, busy: false };
-const changed = () => editor.open && (editor.panel.now.source !== editor.open.source || editor.pick.on !== editor.open.open);
+const changed = () => editor.open && (editor.panel.now.source !== editor.open.source || editor.pick.on !== shown(editor.open));
+/** Who the editor says can see it. A choice of nobody else that waits to be sent counts already. */
+const shown = (s) => s.share ?? s.open;
 const mayLeave = () => !changed() || confirm('Leave without saving your changes?');
 
 /** The movements of a session with a weight or a size to put down, as the board had them. */
@@ -311,7 +322,7 @@ function openEditor(s) {
   editor.open = s;
   editor.panel.clear();
   editor.panel.restore(s.source);
-  editor.pick.set(s.open);
+  editor.pick.set(shown(s));
   editor.pick.show(canShare());
   editor.panel.open();
 }
@@ -364,8 +375,10 @@ async function saveEdit() {
   editor.busy = false;
   keep.correct(s.sessionId, source, row && { owner, source, open: !!row.shared });
   // Signed out meanwhile: the list went with the account.
+  // It is not made public by a save that goes later: by then it may be meant to be private.
+  if (!row && entry.share) { store.settleShare(s.sessionId); why += ' It stays private for now. You can make it public once it is saved.'; }
   if (!sessions) { el('signed-out-why').textContent = why; closeEditor(); return; }
-  const now = toSession({ ...entry, id: row?.id ?? s.id, waiting: !row, open: row ? !!row.shared : s.open });
+  const now = toSession({ ...entry, id: row?.id ?? s.id, waiting: !row, open: row ? !!row.shared : s.open, share: row ? undefined : store.waiting().find((w) => w.sessionId === s.sessionId)?.share });
   sessions = sessions.map((x) => (x === s ? now : x)).sort(newestFirst);
   note = why || 'Saved.';
   leaveEditor(true);
@@ -414,7 +427,15 @@ function drawIdentity() {
   link.href = '../settings/';
   el('identity').replaceChildren(link);
 }
-addEventListener('wdl-auth-change', () => { drawIdentity(); if (!currentUser()) { sessions = null; draw(); } });
+let whose = currentUser()?.id;
+addEventListener('wdl-auth-change', () => {
+  drawIdentity();
+  if (whose === currentUser()?.id) return;
+  whose = currentUser()?.id;
+  sessions = null;
+  draw();
+  if (whose) load();
+});
 
 drawIdentity();
 load();

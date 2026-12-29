@@ -27,7 +27,7 @@ export function account({ button, link, share, say, session, keep }) {
   const mine = () => !!saved && saved.owner === currentUser()?.id;
   const isSaved = () => mine() && saved.source === session().source && (!canShare() || pick.on === !!saved.open);
   /** Until it is chosen here: what the server has, and before that what new ones start as. */
-  const asIs = () => { if (!pick.touched) pick.set(mine() ? !!saved.open : sharesByDefault()); };
+  const asIs = () => { if (currentUser() && !pick.touched) pick.set(mine() ? !!saved.open : sharesByDefault()); };
 
   function draw() {
     const { ready } = session();
@@ -55,7 +55,8 @@ export function account({ button, link, share, say, session, keep }) {
       // A new one goes as the choice reads, whoever made it. One saved before keeps what
       // the server has unless it was chosen here: it may have been changed elsewhere.
       const chosen = pick.on;
-      const row = await store.save({ sessionId: id, at, source, ...(canShare() && (pick.touched || !mine()) && { share: chosen }) });
+      const sure = pick.touched;
+      const row = await store.save({ sessionId: id, at, source, ...(canShare() && (sure || !mine()) && { share: chosen }) }, { sure });
       // Reset may have put another session on the board meanwhile.
       if (session().id === id) { saved = { owner, source, open: !!row.shared }; if (pick.on === chosen) pick.set(saved.open); }
     } catch (e) {
@@ -86,7 +87,7 @@ export function account({ button, link, share, say, session, keep }) {
     if (!currentUser() || busy) return;
     const { sent } = await store.flush();
     const now = sent.find((e) => e.sessionId === session().id);
-    if (now) { saved = { owner: now.owner, source: now.source, open: now.share ?? !!saved?.open }; say(''); keep(); }
+    if (now) { saved = { owner: now.owner, source: now.source, open: !!now.row.shared }; say(''); keep(); }
     draw();
   }
   addEventListener('online', flush);
@@ -97,11 +98,11 @@ export function account({ button, link, share, say, session, keep }) {
   return {
     draw,
     flush,
-    dump: () => ({ saved, want, ...(pick.touched && { share: pick.on }) }),
+    dump: () => ({ saved, want, ...(pick.choice && { share: pick.choice }) }),
     restore(kept) {
       ({ saved, want = false } = kept ?? {});
       pick.set(false);
-      if (kept?.share !== undefined) pick.choose(kept.share);
+      if (kept?.share) pick.choose(kept.share);
       draw();
     },
     clear() { saved = undefined; want = false; pick.set(false); },

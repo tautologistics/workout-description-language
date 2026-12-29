@@ -54,9 +54,7 @@ export const keep = {
    */
   correct: (id, corrected, saved) => change(id, (account) => ({ corrected, account: { ...account, ...(saved && { saved }) } })),
   /** Only who can see it was changed there. What was typed on the board since it was saved stays. */
-  share: (id, open) => change(id, (account) => ({
-    account: { ...account, ...(account.saved && { saved: { ...account.saved, open } }) },
-  })),
+  share: (id, saved) => change(id, (account) => ({ account: { ...account, saved } })),
   /** A session read before, as it is kept now. */
   latest: (was) => [read(LAST), read(NOW)].find((s) => s?.id === was.id) ?? was,
   /** The session `id` as it is kept, where the sessions page changed it since the board wrote it. */

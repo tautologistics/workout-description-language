@@ -97,6 +97,15 @@ function writeAuth(next) {
   }
 }
 
+/** Another tab signed in or out or changed a setting, or Back brought this page out of the browser's memory. */
+function reread() {
+  const was = JSON.stringify(auth?.record);
+  auth = readAuth();
+  if (JSON.stringify(auth?.record) !== was) window.dispatchEvent(new CustomEvent('wdl-auth-change'));
+}
+globalThis.addEventListener?.('storage', (e) => { if (e.key === AUTH_KEY || e.key === null) reread(); });
+globalThis.addEventListener?.('pageshow', (e) => { if (e.persisted) reread(); });
+
 /** The signed-in `users` record, or `null`. Synchronous — reads the cached auth. */
 export function currentUser() {
   return auth?.record ?? null;
@@ -278,14 +287,18 @@ export async function completeSignInFromRedirect() {
  */
 export async function refreshAuth() {
   if (!auth?.token) return null;
+  // Signed out, or in as somebody else, before the answer came: it is not about this sign-in.
+  const { token } = auth;
+  const stale = () => auth?.token !== token;
   try {
     const result = await call(`${USERS}/auth-refresh`, { method: 'POST', explain: false });
+    if (stale()) return currentUser();
     const record = { ...result.record, avatarUrl: auth?.record?.avatarUrl || '' };
     writeAuth({ token: result.token, record });
     await ensureHandle();
     return currentUser();
   } catch (e) {
-    if (e.status === 401 || e.status === 403) writeAuth(null);
+    if (!stale() && (e.status === 401 || e.status === 403)) writeAuth(null);
     return currentUser();
   }
 }
@@ -1002,9 +1015,12 @@ const isTaken = (e) => e?.status === 400
  *
  * `others` is the record as others may see it, and `share` whether they do. Left out,
  * a session saved before stays as it is on the server, wherever that was changed, and
- * a new one is private.
+ * a new one is private. `share: true` shows a session saved before only when it is
+ * `sure`, a choice made in this very press. The server holds to that too: it takes a
+ * private session public only when asked in as many words (`?share=yes`), and one sent
+ * `again` after it was deleted is refused, which throws with `deleted` on it (DEC-065).
  */
-export async function saveSession({ sessionId, at, source, others, share }) {
+export async function saveSession({ sessionId, at, source, others, share }, { sure = share !== undefined, again = false } = {}) {
   const uid = currentUser()?.id;
   if (!uid) {
     throw Object.assign(new Error('You are not signed in. Sign in to do this.'), { auth: 'signed-out' });
@@ -1015,29 +1031,49 @@ export async function saveSession({ sessionId, at, source, others, share }) {
     });
     return (await call(`${SESSIONS}?${q}`)).items?.[0];
   };
-  const change = (rec) => call(`${SESSIONS}/${encodeURIComponent(rec.id)}`, {
-    method: 'PATCH',
-    body: { at, source, ...('shared' in rec && { shared: share ?? !!rec.shared ? others : '' }) },
-  });
+  const change = async (rec, retry = true) => {
+    const show = share === true && sure;
+    const shared = share !== false && (show || !!rec.shared);
+    try {
+      return await call(`${SESSIONS}/${encodeURIComponent(rec.id)}${show ? SHOW : ''}`, {
+        method: 'PATCH', body: { at, source, ...('shared' in rec && { shared: shared ? others : '' }) },
+      });
+    } catch (e) {
+      // Made private since it was looked up, perhaps.
+      const now = retry && shared && !show && e.status === 404 && await there();
+      if (now && !now.shared) return change(now, false);
+      throw e;
+    }
+  };
   const had = await there();
   if (had) return change(had);
   try {
-    return await call(SESSIONS, { method: 'POST', body: { owner: uid, sessionId, at, source, ...(share && { shared: others }) } });
+    return await call(`${SESSIONS}${again ? '?again=yes' : ''}`, {
+      method: 'POST', body: { owner: uid, sessionId, at, source, ...(share && { shared: others }) },
+    });
   } catch (e) {
+    if (e.fields?.sessionId?.code === 'session_deleted') throw Object.assign(e, { deleted: true });
     const now = isTaken(e) && await there();
     if (now) return change(now);
     throw e;
   }
 }
+const SHOW = '?share=yes';
 
-/** Show a session to everyone, as `others`, or to nobody else with `''`. */
-export function shareSession(id, others) {
-  return call(`${SESSIONS}/${encodeURIComponent(id)}`, { method: 'PATCH', body: { shared: others } });
+/**
+ * Show a session to everyone, or with no `textForOthers` to nobody else. What others
+ * get is written from the record as it is now, which may be newer than on the page.
+ */
+export async function shareSession(id, textForOthers) {
+  const at = `${SESSIONS}/${encodeURIComponent(id)}`;
+  if (!textForOthers) return call(at, { method: 'PATCH', body: { shared: '' } });
+  const { source } = await call(at);
+  return call(`${at}${SHOW}`, { method: 'PATCH', body: { shared: textForOthers(source) } });
 }
 
 /**
- * The sessions one account shares, in no order: the server doesn't say when in the
- * day one was. Asked for as a guest, like the library, since everyone gets the same.
+ * The sessions one account shares, in the order of their ids: the server doesn't say
+ * when in the day one was. Asked for as a guest, like the library, since everyone gets the same.
  */
 export async function listPublicSessions(handle) {
   const all = [];

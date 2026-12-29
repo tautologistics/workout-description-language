@@ -21,8 +21,15 @@
 // leave the old one on show. (That app's save fails, and it keeps the change to send
 // again.)
 //
+// And a second: a private session goes public only in a request that says so in the
+// query, `?share=yes`. A correction sends what others see along with it, from what the
+// app last knew, and must not show a session that was made private meanwhile. (A save
+// that had been waiting on a device since before the session was deleted is refused in
+// pb_hooks/wdl_guards.pb.js, which can look for the deleted row.)
+//
 // The view has no owner id, no `sessionId` and no `at`, which would tell the time of
-// day. Rolling back makes every session private; no session is lost.
+// day, and is in the order of the ids, which are random, since the order of saving would
+// tell something of it too. Rolling back makes every session private; no session is lost.
 
 const MINE = '@request.auth.id != "" && owner = @request.auth.id';
 const UPDATE = MINE + " && (@request.body.owner:isset = false || @request.body.owner = owner)";
@@ -36,7 +43,8 @@ migrate(
     const sessions = app.findCollectionByNameOrId("sessions");
     sessions.fields.add(new TextField({ name: "shared", max: 200000 }));
     sessions.updateRule = UPDATE
-      + ' && (shared = "" || @request.body.source:isset = false || @request.body.shared:isset = true)';
+      + ' && (shared = "" || @request.body.source:isset = false || @request.body.shared:isset = true)'
+      + ' && (shared != "" || @request.body.shared:isset = false || @request.body.shared = "" || @request.query.share = "yes")';
     app.save(sessions);
 
     app.save(new Collection({
@@ -45,7 +53,7 @@ migrate(
       listRule: "",
       viewRule: "",
       viewQuery: "SELECT s.id, u.handle, s.shared AS source FROM sessions s JOIN users u ON u.id = s.owner"
-        + " WHERE s.shared != '' AND s.deleted = '' AND u.handle != ''",
+        + " WHERE s.shared != '' AND s.deleted = '' AND u.handle != '' ORDER BY s.id",
     }));
   },
   (app) => {
