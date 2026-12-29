@@ -1,0 +1,4567 @@
+{
+ "quantity/reps :: 10 Push-Up": {
+  "since": "0.1",
+  "text": "9c6f427c02b6",
+  "meaning": "70d4ea476307"
+ },
+ "quantity/reps :: 1 Back Squat": {
+  "since": "0.1",
+  "text": "9bb1bb31a935",
+  "meaning": "841a0eeb18ce"
+ },
+ "quantity/reps :: 100 Pull-Up": {
+  "since": "0.1",
+  "text": "9d42933fec7e",
+  "meaning": "2c824ffe4ccd"
+ },
+ "quantity/reps :: 10 reps Push-Up": {
+  "since": "0.1",
+  "text": "9c6f427c02b6",
+  "meaning": "70d4ea476307"
+ },
+ "quantity/reps :: 1 rep Snatch": {
+  "since": "0.1",
+  "text": "cfd158822021",
+  "meaning": "f8e1af13caa4"
+ },
+ "quantity/calories :: 20cal Row": {
+  "since": "0.1",
+  "text": "9963a92297b3",
+  "meaning": "5cc58f460809"
+ },
+ "quantity/calories :: 20 cal Row": {
+  "since": "0.1",
+  "text": "9963a92297b3",
+  "meaning": "5cc58f460809"
+ },
+ "quantity/calories :: 15 calories Row": {
+  "since": "0.1",
+  "text": "329d9d95c6c2",
+  "meaning": "8a1887a5d901"
+ },
+ "quantity/calories :: 20calories Row": {
+  "since": "0.1",
+  "text": "9963a92297b3",
+  "meaning": "5cc58f460809"
+ },
+ "quantity/distance :: 400m Run": {
+  "since": "0.1",
+  "text": "205caa4df8e0",
+  "meaning": "bc5f0811098b"
+ },
+ "quantity/distance :: 400 m Run": {
+  "since": "0.1",
+  "text": "205caa4df8e0",
+  "meaning": "bc5f0811098b"
+ },
+ "quantity/distance :: 400 meters Run": {
+  "since": "0.1",
+  "text": "205caa4df8e0",
+  "meaning": "bc5f0811098b"
+ },
+ "quantity/distance :: 400 metres Run": {
+  "since": "0.1",
+  "text": "205caa4df8e0",
+  "meaning": "bc5f0811098b"
+ },
+ "quantity/distance :: 5km Run": {
+  "since": "0.1",
+  "text": "7a9f5b0975da",
+  "meaning": "108a1419f510"
+ },
+ "quantity/distance :: 1mi Run": {
+  "since": "0.1",
+  "text": "e20202ec968b",
+  "meaning": "7a8b1a6401b5"
+ },
+ "quantity/distance :: 1 mile Run": {
+  "since": "0.1",
+  "text": "e20202ec968b",
+  "meaning": "7a8b1a6401b5"
+ },
+ "quantity/distance :: 1.5mi Run": {
+  "since": "0.1",
+  "text": "91e62a0b7a2d",
+  "meaning": "fe9f2ceaf608"
+ },
+ "quantity/distance :: 100ft Sled Push": {
+  "since": "0.1",
+  "text": "92213feb9dcc",
+  "meaning": "9d7a7219ee91"
+ },
+ "quantity/distance :: 50yd Buddy Carry": {
+  "since": "0.1",
+  "text": "73b6672d0cde",
+  "meaning": "03290cae6ab7"
+ },
+ "quantity/distance :: 1000m Row": {
+  "since": "0.1",
+  "text": "00609d70f297",
+  "meaning": "0d605bb18e8b"
+ },
+ "quantity/duration :: 12min Bike": {
+  "since": "0.1",
+  "text": "9eb7bcba78f1",
+  "meaning": "32a52609024b"
+ },
+ "quantity/duration :: 12 min Bike": {
+  "since": "0.1",
+  "text": "9eb7bcba78f1",
+  "meaning": "32a52609024b"
+ },
+ "quantity/duration :: 12 minutes Bike": {
+  "since": "0.1",
+  "text": "9eb7bcba78f1",
+  "meaning": "32a52609024b"
+ },
+ "quantity/duration :: 90s Plank": {
+  "since": "0.1",
+  "text": "87d0e9b81d00",
+  "meaning": "0372311e329f"
+ },
+ "quantity/duration :: 90 sec Plank": {
+  "since": "0.1",
+  "text": "87d0e9b81d00",
+  "meaning": "0372311e329f"
+ },
+ "quantity/duration :: 45 seconds Hollow Hold": {
+  "since": "0.1",
+  "text": "ff38a3348dbe",
+  "meaning": "7c19ee5ba86d"
+ },
+ "quantity/duration :: 1h Ride": {
+  "since": "0.1",
+  "text": "997d27ff3a7f",
+  "meaning": "2d0adde7d4e7"
+ },
+ "quantity/duration :: 1min30s Plank": {
+  "since": "0.1",
+  "text": "87d0e9b81d00",
+  "meaning": "0372311e329f"
+ },
+ "quantity/duration :: 1h30min Ride": {
+  "since": "0.1",
+  "text": "07485898ec4a",
+  "meaning": "db90327e77ba"
+ },
+ "quantity/duration :: 1:30 Plank": {
+  "since": "0.1",
+  "text": "87d0e9b81d00",
+  "meaning": "0372311e329f"
+ },
+ "quantity/duration :: 2min Row": {
+  "since": "0.1",
+  "text": "4a02ac761bc5",
+  "meaning": "f8708bf7d16d"
+ },
+ "quantity/other :: 8-12 Dumbbell Curl": {
+  "since": "0.1",
+  "text": "24b2be85ec69",
+  "meaning": "60e72282781b"
+ },
+ "quantity/other :: 10-15 Cable Fly": {
+  "since": "0.1",
+  "text": "e558ea85bac2",
+  "meaning": "4f0447f9a683"
+ },
+ "quantity/other :: 10-5 Squat": {
+  "since": "0.1",
+  "text": "d7f6548dbe9c",
+  "meaning": "d9bf02dcf0ea"
+ },
+ "quantity/other :: 100-150ft Farmers Carry": {
+  "since": null,
+  "text": "9b8494a95292",
+  "meaning": "c95d9e7c06c6"
+ },
+ "quantity/other :: 1+ Deadlift": {
+  "since": "0.1",
+  "text": "6458674d5b53",
+  "meaning": "011f1dd3d273"
+ },
+ "quantity/other :: max Pull-Up": {
+  "since": "0.1",
+  "text": "0b29452d222a",
+  "meaning": "1526826daacd"
+ },
+ "quantity/other :: max Bench Press": {
+  "since": "0.1",
+  "text": "12c9f6e24b8a",
+  "meaning": "d56a18c0d147"
+ },
+ "quantity/other :: 2min max Push-Up": {
+  "since": "0.1",
+  "text": "0f68670fced2",
+  "meaning": "b0f686a7580d"
+ },
+ "quantity/other :: 1min max Wall Ball @ 20lb": {
+  "since": "0.1",
+  "text": "a40668a98094",
+  "meaning": "bc9756ea32cf"
+ },
+ "quantity/other :: Row": {
+  "since": "0.1",
+  "text": "3efb2702125b",
+  "meaning": "12c8a683cdc6"
+ },
+ "quantity/threshold :: Bike until HR > 160bpm": {
+  "since": "0.1",
+  "text": "41fa824b07f9",
+  "meaning": "d62fc36c362b"
+ },
+ "quantity/threshold :: Bike until HR < 130bpm": {
+  "since": "0.1",
+  "text": "bded99ba5cc4",
+  "meaning": "6f7f33e79472"
+ },
+ "quantity/threshold :: Row until HR < Z2": {
+  "since": "0.1",
+  "text": "5a5400f506d5",
+  "meaning": "12d8a048dc11"
+ },
+ "quantity/threshold :: Row until HR below Z2": {
+  "since": "0.1",
+  "text": "5a5400f506d5",
+  "meaning": "12d8a048dc11"
+ },
+ "quantity/threshold :: Bike until power > 250W": {
+  "since": "0.1",
+  "text": "2042274aa645",
+  "meaning": "c2f9ebea2c2b"
+ },
+ "quantity/threshold :: Bike until power > Z3": {
+  "since": "0.1",
+  "text": "7cb074379759",
+  "meaning": "a1d53ea9c977"
+ },
+ "quantity/threshold :: Run until HR above 150bpm": {
+  "since": "0.1",
+  "text": "c0bcc0bf813e",
+  "meaning": "5a88063dd233"
+ },
+ "quantity/threshold :: Row until HR under 120bpm": {
+  "since": "0.1",
+  "text": "2bbcd79f2ac0",
+  "meaning": "e9528745eea8"
+ },
+ "movement/naming :: Clean & Jerk": {
+  "since": "0.1",
+  "text": "f2d4427827f4",
+  "meaning": "aa8ea17b84a0"
+ },
+ "movement/naming :: 30 Clean & Jerk": {
+  "since": "0.1",
+  "text": "f3172cd845f4",
+  "meaning": "5e2927edc04d"
+ },
+ "movement/naming :: 10 Chest-to-Bar Pull-Up": {
+  "since": "0.1",
+  "text": "c61ace2629c3",
+  "meaning": "900d1d692c21"
+ },
+ "movement/naming :: 10 Dumbbell Hang Clean to Overhead @ 50lb": {
+  "since": "0.1",
+  "text": "3b5c384bb485",
+  "meaning": "bd0ac1a9c19f"
+ },
+ "movement/naming :: 3/4 Sit-Up": {
+  "since": "0.1",
+  "text": "dc17d0807115",
+  "meaning": "c95a75795f25"
+ },
+ "movement/naming :: 20 Sumo Deadlift High-Pull @ 95lb": {
+  "since": "0.1",
+  "text": "d2c676f2bbad",
+  "meaning": "3f74b2b30739"
+ },
+ "movement/naming :: 10 Burpee Box Jump-Over @ 24in": {
+  "since": "0.1",
+  "text": "b2b5f5ec459c",
+  "meaning": "76cc3a9d083d"
+ },
+ "target/load :: 10 Thruster @ 95lb": {
+  "since": "0.1",
+  "text": "e0e8a40942eb",
+  "meaning": "14e518a2a571"
+ },
+ "target/load :: 10 Thruster @ 95 lb": {
+  "since": "0.1",
+  "text": "e0e8a40942eb",
+  "meaning": "14e518a2a571"
+ },
+ "target/load :: 10 Thruster @ 95lbs": {
+  "since": "0.1",
+  "text": "e0e8a40942eb",
+  "meaning": "14e518a2a571"
+ },
+ "target/load :: 10 Thruster @ 95#": {
+  "since": "0.1",
+  "text": "e0e8a40942eb",
+  "meaning": "14e518a2a571"
+ },
+ "target/load :: 21 KB Swing @ 24kg": {
+  "since": "0.1",
+  "text": "4f447b980807",
+  "meaning": "58fbdf15c6f5"
+ },
+ "target/load :: 21 KB Swing @ 1.5pood": {
+  "since": "0.1",
+  "text": "55b36df7e637",
+  "meaning": "7e31619b9134"
+ },
+ "target/load :: 21 KB Swing @ 2pood": {
+  "since": "0.1",
+  "text": "25f325c8b177",
+  "meaning": "c206441b4fc2"
+ },
+ "target/load :: 200m Farmers Carry @ 2x24kg": {
+  "since": "0.1",
+  "text": "2484f3a454c8",
+  "meaning": "0cc7652ee083"
+ },
+ "target/load :: 12 Dumbbell Curl @ 2x35lb": {
+  "since": "0.1",
+  "text": "f80168848693",
+  "meaning": "a65c1b91e787"
+ },
+ "target/qualitative :: 150ft Farmers Carry @ heavy": {
+  "since": "0.1",
+  "text": "5befeaa009f7",
+  "meaning": "ab066402bc86"
+ },
+ "target/qualitative :: 10 Thruster @ moderate": {
+  "since": "0.1",
+  "text": "398dc280b2e6",
+  "meaning": "867acd2794bb"
+ },
+ "target/qualitative :: 20 Kettlebell Swing @ light": {
+  "since": "0.1",
+  "text": "5eab7eaaf77d",
+  "meaning": "9d4187982c82"
+ },
+ "target/qualitative :: 20 Air Squat @ unloaded": {
+  "since": "0.1",
+  "text": "b5cc8d5dccd3",
+  "meaning": "efd36f27c0f1"
+ },
+ "target/qualitative :: 10 Thruster @ HEAVY": {
+  "since": "0.1",
+  "text": "3cc3928a0c08",
+  "meaning": "1258676f1dbd"
+ },
+ "target/relative :: 3 Back Squat @ 85% 1RM": {
+  "since": "0.1",
+  "text": "b1fe5e503e57",
+  "meaning": "848b56a20030"
+ },
+ "target/relative :: 1 Deadlift @ 105% TM": {
+  "since": "0.1",
+  "text": "92d475665896",
+  "meaning": "47194bf66f98"
+ },
+ "target/relative :: 10min Bike @ 55% FTP": {
+  "since": "0.1",
+  "text": "3ef95dd7ce0f",
+  "meaning": "9df98de5c9f0"
+ },
+ "target/relative :: 3 Back Squat @ 85% of heavy-single": {
+  "since": "0.1",
+  "text": "2e8a70067e52",
+  "meaning": "9823408ec588"
+ },
+ "target/relative :: 5 Front Squat @ of heavy-single": {
+  "since": "0.1",
+  "text": "12f373562d9f",
+  "meaning": "bce29bb350f8"
+ },
+ "target/relative :: 5 Press @ 75%": {
+  "since": "0.1",
+  "text": "24445ada3b4b",
+  "meaning": "f5c08e403e75"
+ },
+ "target/other :: 20 Box Jump @ 24in": {
+  "since": "0.1",
+  "text": "c25ba2688217",
+  "meaning": "1c2a332e7197"
+ },
+ "target/other :: 20 Box Jump @ 24\"": {
+  "since": "0.1",
+  "text": "c25ba2688217",
+  "meaning": "1c2a332e7197"
+ },
+ "target/other :: 20 Box Jump @ 60cm": {
+  "since": "0.1",
+  "text": "b619f7ced18f",
+  "meaning": "2c8261ce073c"
+ },
+ "target/other :: 100 Wall Ball @ 20lb @ 10ft": {
+  "since": "0.1",
+  "text": "4df914ae38cd",
+  "meaning": "a11772005b54"
+ },
+ "target/other :: 100 Wall Ball @ 9kg to 10ft": {
+  "since": "0.1",
+  "text": "649e376f5c0d",
+  "meaning": "ee1e6d79d531"
+ },
+ "target/other :: 1000m Run @ 5k pace": {
+  "since": "0.1",
+  "text": "e62388b65db4",
+  "meaning": "74f96ecc49bd"
+ },
+ "target/other :: 10km Run @ marathon pace": {
+  "since": "0.1",
+  "text": "360951ac69f2",
+  "meaning": "0b66654d0c66"
+ },
+ "target/other :: 10min Run @ threshold pace": {
+  "since": "0.1",
+  "text": "02bdd32771dd",
+  "meaning": "853677cfcc06"
+ },
+ "target/other :: 2000m Row @ 1:45/500m": {
+  "since": "0.1",
+  "text": "59cd4f8da84d",
+  "meaning": "c36678e22290"
+ },
+ "target/other :: 20min Bike @ 250W": {
+  "since": "0.1",
+  "text": "275527d1b90b",
+  "meaning": "000decb0dcd7"
+ },
+ "target/other :: 20min Bike @ 90% FTP": {
+  "since": "0.1",
+  "text": "90300b67dc85",
+  "meaning": "ad194663e619"
+ },
+ "target/other :: 30min Run @ Z2": {
+  "since": "0.1",
+  "text": "9c8cebf8ee1a",
+  "meaning": "e1676c2a52d5"
+ },
+ "target/other :: 30min Run @ 145bpm": {
+  "since": "0.1",
+  "text": "feb228b656f9",
+  "meaning": "010865ac7ad7"
+ },
+ "target/other :: 5 Back Squat @ RPE 8": {
+  "since": "0.1",
+  "text": "5b64956ab8ae",
+  "meaning": "413f395c5634"
+ },
+ "target/other :: 5 Back Squat @ RIR 2": {
+  "since": "0.1",
+  "text": "c314b82e7385",
+  "meaning": "89a9208f4f7b"
+ },
+ "target/other :: 10 Thruster @ 95lb for time": {
+  "since": "0.1",
+  "text": "fd38799b106a",
+  "meaning": "b437b530e902"
+ },
+ "flags :: 18 Thruster @ 115lb @tiebreak": {
+  "since": "0.1",
+  "text": "0436876408ab",
+  "meaning": "bdd95f1671ea"
+ },
+ "flags :: 21 Thruster @tiebreak": {
+  "since": "0.1",
+  "text": "410667072e00",
+  "meaning": "166ce9f58093"
+ },
+ "flags :: 21 Thruster @ tiebreak": {
+  "since": "0.1",
+  "text": "4598757aa28a",
+  "meaning": "50faf787a941"
+ },
+ "flags :: max Pull-Up, unbroken": {
+  "since": "0.1",
+  "text": "0d6fceb22d13",
+  "meaning": "7167138fa411"
+ },
+ "flags :: 2 Front Squat, building": {
+  "since": "0.1",
+  "text": "5a8461b6869c",
+  "meaning": "9ce0c9b7cdb9"
+ },
+ "flags :: 10 Deadlift, reversed": {
+  "since": "0.1",
+  "text": "5f423051b6e8",
+  "meaning": "d924249bf80c"
+ },
+ "flags :: 10 Deadlift, open": {
+  "since": "0.1",
+  "text": "480f63557b5e",
+  "meaning": "07d8fdfc4d78"
+ },
+ "flags :: 10 Deadlift unbroken building": {
+  "since": "0.1",
+  "text": "8b3c2f06bdfd",
+  "meaning": "6fec31c5f30b"
+ },
+ "flags :: 10 Deadlift building @tiebreak": {
+  "since": "0.1",
+  "respelled": [
+   "0.2"
+  ],
+  "text": "8ee652f4ec31",
+  "meaning": "c96989705107"
+ },
+ "flags :: 10 Pull-Up unscored": {
+  "since": "0.2",
+  "text": "5910ea1b78cb",
+  "meaning": "c271f370b6ef"
+ },
+ "flags :: 10 Pull-Up, unscored": {
+  "since": "0.2",
+  "text": "5910ea1b78cb",
+  "meaning": "c271f370b6ef"
+ },
+ "right-to-left :: 5 Squat (both) each leg": {
+  "since": "0.1",
+  "respelled": [
+   "0.2"
+  ],
+  "text": "3117ce74b7fa",
+  "meaning": "58a36714587f"
+ },
+ "right-to-left :: max Row until HR < Z1": {
+  "since": "0.1",
+  "text": "10f3ce211a74",
+  "meaning": "38a310c21d92"
+ },
+ "laterality :: 10 Pistol (split)": {
+  "since": "0.1",
+  "text": "0b63226000e9",
+  "meaning": "f63a5aca058d"
+ },
+ "laterality :: 10 Pistol (both)": {
+  "since": "0.1",
+  "text": "69a18d5bbc68",
+  "meaning": "349a3e269aa5"
+ },
+ "laterality :: 10 Pistol (per-side)": {
+  "since": "0.1",
+  "respelled": [
+   "0.2"
+  ],
+  "text": "1b8f12727568",
+  "meaning": "bf923b8102db"
+ },
+ "laterality :: 10 Pistol (total)": {
+  "since": "0.1",
+  "text": "0b63226000e9",
+  "meaning": "f63a5aca058d"
+ },
+ "laterality :: 14 DB Curl (each arm)": {
+  "since": "0.2",
+  "text": "e1d04b4cd9be",
+  "meaning": "f3b40e00a5ef"
+ },
+ "laterality :: 12 Around The Worlds (each direction)": {
+  "since": "0.2",
+  "text": "d07ec1616f05",
+  "meaning": "53a3755a620e"
+ },
+ "laterality :: 10 Pistol (each side)": {
+  "since": "0.2",
+  "text": "1b8f12727568",
+  "meaning": "0ac9c42998dd"
+ },
+ "laterality :: 14 DB Curl each arm": {
+  "since": "0.1",
+  "respelled": [
+   "0.2"
+  ],
+  "text": "e1d04b4cd9be",
+  "meaning": "f3b40e00a5ef"
+ },
+ "laterality :: 12 Dumbbell Row each arm @ 60lb": {
+  "since": "0.1",
+  "respelled": [
+   "0.2"
+  ],
+  "text": "a88d2bea8725",
+  "meaning": "29a5f37bc322"
+ },
+ "laterality :: 10 Lunge each leg": {
+  "since": "0.1",
+  "respelled": [
+   "0.2"
+  ],
+  "text": "b5862d062e72",
+  "meaning": "195dcfec9ab3"
+ },
+ "laterality :: 20 Sledgehammer Strike each side": {
+  "since": "0.1",
+  "respelled": [
+   "0.2"
+  ],
+  "text": "598a514c63cf",
+  "meaning": "9381f4340302"
+ },
+ "laterality :: 10 Farmers Carry each hand": {
+  "since": "0.1",
+  "respelled": [
+   "0.2"
+  ],
+  "text": "88d33e1b5910",
+  "meaning": "42aa758a454e"
+ },
+ "laterality :: 10 Step-Up per leg": {
+  "since": "0.1",
+  "respelled": [
+   "0.2"
+  ],
+  "text": "aa5e8be7a1a5",
+  "meaning": "31e0197559bb"
+ },
+ "laterality :: 21 DB Snatch first arm": {
+  "since": "0.1",
+  "text": "8b6e4922c64a",
+  "meaning": "4ef835d44a0e"
+ },
+ "laterality :: 21 DB Snatch second arm": {
+  "since": "0.1",
+  "text": "ad50a86c1dab",
+  "meaning": "d6d39168bc49"
+ },
+ "laterality :: 10 KB Press left arm": {
+  "since": "0.1",
+  "text": "94dd843465b3",
+  "meaning": "aee559c35e7d"
+ },
+ "laterality :: 10 KB Press right arm": {
+  "since": "0.1",
+  "text": "f8098fbd90cd",
+  "meaning": "056d260a56cc"
+ },
+ "alternating :: 10 alternating DB Snatch @ 50lb": {
+  "since": "0.1",
+  "text": "4a72e6d4d82c",
+  "meaning": "e159a7d3e087"
+ },
+ "alternating :: 10 alt DB Snatch @ 50lb": {
+  "since": "0.1",
+  "text": "4a72e6d4d82c",
+  "meaning": "e159a7d3e087"
+ },
+ "alternating :: 10 DB Snatch alternating": {
+  "since": "0.1",
+  "text": "f18600b94489",
+  "meaning": "9b750e5045ec"
+ },
+ "alternating :: 10 DB Snatch, alternating": {
+  "since": "0.1",
+  "text": "f18600b94489",
+  "meaning": "9b750e5045ec"
+ },
+ "team :: 100 Wall Ball @ 20lb shared": {
+  "since": "0.1",
+  "text": "af573408a167",
+  "meaning": "3bf3101c0876"
+ },
+ "team :: 20 Burpee synchronized": {
+  "since": "0.1",
+  "text": "fe5535bf98fb",
+  "meaning": "2dd7803a2fc3"
+ },
+ "team :: 11 Clean & Jerk @ 155lb each": {
+  "since": "0.1",
+  "text": "007a4489270e",
+  "meaning": "435afe42a44a"
+ },
+ "team :: 4000m Row shared": {
+  "since": "0.1",
+  "text": "b9d813736775",
+  "meaning": "e71205c39611"
+ },
+ "team :: 55ft Partner Barbell Carry @ 315lb shared": {
+  "since": "0.1",
+  "text": "b87abfc9184e",
+  "meaning": "df1761889b05"
+ },
+ "modifiers :: 3 Back Squat @ 70% 1RM, tempo 33X1": {
+  "since": "0.1",
+  "text": "8775e6418d2d",
+  "meaning": "593db0c41476"
+ },
+ "modifiers :: 6 Front Squat @ 185lb, tempo 30X1": {
+  "since": "0.1",
+  "text": "b05f490ac759",
+  "meaning": "bf6cabe4b5e6"
+ },
+ "modifiers :: 1min Row, count cal": {
+  "since": "0.1",
+  "text": "d4b416625874",
+  "meaning": "408a1fe853a6"
+ },
+ "modifiers :: 1min Row, count reps": {
+  "since": "0.1",
+  "text": "e60ab4eb5273",
+  "meaning": "188e4bfa1a31"
+ },
+ "modifiers :: 1min Row, count distance": {
+  "since": "0.1",
+  "respelled": [
+   "0.2"
+  ],
+  "text": "7b907dcdd300",
+  "meaning": "b8bd5761f669"
+ },
+ "modifiers :: 1min Row, count calories": {
+  "since": "0.1",
+  "text": "d4b416625874",
+  "meaning": "408a1fe853a6"
+ },
+ "modifiers :: 1 Burpee, +1 each round": {
+  "since": "0.1",
+  "text": "4b530dea4263",
+  "meaning": "f712bf14a69c"
+ },
+ "modifiers :: 3 DB Hang Clean to Overhead @ 50lb, +3 each round": {
+  "since": "0.1",
+  "text": "b9517e07dadd",
+  "meaning": "a4950af5b6dd"
+ },
+ "modifiers :: 8 Jump Squat, -1 each round": {
+  "since": "0.2",
+  "text": "2b2f7c961d0b",
+  "meaning": "3d2ad6be6c65"
+ },
+ "modifiers :: 8..1 Jump Squat": {
+  "since": "0.2",
+  "text": "5ce200dc4ac8",
+  "meaning": "64519169aba0"
+ },
+ "modifiers :: 1..8 Goblet Squat @ 53lb": {
+  "since": "0.2",
+  "text": "5a8b155b0480",
+  "meaning": "aa3e0a3b5c5d"
+ },
+ "modifiers :: Jump Squat 8..1": {
+  "since": "0.2",
+  "text": "5ce200dc4ac8",
+  "meaning": "64519169aba0"
+ },
+ "modifiers :: 8 .. 1 reps Jump Squat": {
+  "since": "0.2",
+  "text": "5ce200dc4ac8",
+  "meaning": "64519169aba0"
+ },
+ "modifiers :: 3x8..1 Jump Squat": {
+  "since": null,
+  "text": "ca224b7560e3",
+  "meaning": "1e723a05f537"
+ },
+ "modifiers :: 1..5..1 Pull-Up": {
+  "since": null,
+  "text": "186e0fc95433",
+  "meaning": "bfee51c0012e"
+ },
+ "modifiers :: 21-15-9 Thruster": {
+  "since": null,
+  "text": "d218b5ecb449",
+  "meaning": "8327cd91045b"
+ },
+ "modifiers :: 10 Back Squat @ 225lb, note: \"pause at the bottom\"": {
+  "since": "0.1",
+  "text": "40feff645f9a",
+  "meaning": "df9282926e61"
+ },
+ "modifiers :: 10 Back Squat @ 225lb, note: pause at the bottom": {
+  "since": "0.1",
+  "text": "40feff645f9a",
+  "meaning": "df9282926e61"
+ },
+ "modifiers :: 10min Bike, ramp 50% -> 75% FTP": {
+  "since": "0.1",
+  "text": "1f23cb462bb5",
+  "meaning": "94546a07b3b4"
+ },
+ "modifiers :: 400m Run, wearing a 20lb vest": {
+  "since": "0.1",
+  "text": "9c618fd55d69",
+  "meaning": "70d4076f7861"
+ },
+ "modifiers :: 3 Bench Press @ 80% 1RM x5": {
+  "since": "0.1",
+  "text": "78f49ec40892",
+  "meaning": "853cad33fc43"
+ },
+ "modifiers :: 3 Bench Press @ 70% 1RM x2": {
+  "since": "0.1",
+  "text": "08edd54a4069",
+  "meaning": "4a4d4579b4a2"
+ },
+ "modifiers :: 5 Deadlift x3": {
+  "since": "0.1",
+  "text": "c632140dfe34",
+  "meaning": "554efd6ff32d"
+ },
+ "alternatives :: 1min Bike or Row": {
+  "since": "0.1",
+  "text": "167a6e08776f",
+  "meaning": "b2ccbd8b3c02"
+ },
+ "alternatives :: 10 Pull-Up or 15 Ring Row": {
+  "since": "0.1",
+  "text": "9879309d15a8",
+  "meaning": "66b44df7749d"
+ },
+ "alternatives :: 20 Push-Up | 10 Handstand Push-Up": {
+  "since": "0.1",
+  "text": "d4bf429807b2",
+  "meaning": "42feda09b57b"
+ },
+ "alternatives :: 20 Push-Up / 10 Handstand Push-Up": {
+  "since": "0.1",
+  "text": "d4bf429807b2",
+  "meaning": "42feda09b57b"
+ },
+ "alternatives :: 1min Bike or Row or SkiErg": {
+  "since": "0.1",
+  "text": "51d658d1bb2c",
+  "meaning": "2320bc8cf6b6"
+ },
+ "alternatives :: 10 Pull-Up or 15 Ring Row or 20 Banded Pull-Down": {
+  "since": "0.1",
+  "text": "d1132ce92ee9",
+  "meaning": "de1934c2b566"
+ },
+ "rx-by-division :: 30 Clean & Jerk (women 105lb / men 145lb)": {
+  "since": "0.1",
+  "text": "b71628e8cd37",
+  "meaning": "b7930dfa80e8"
+ },
+ "rx-by-division :: 30 Clean & Jerk (men 145lb / women 105lb)": {
+  "since": "0.1",
+  "text": "b71628e8cd37",
+  "meaning": "b7930dfa80e8"
+ },
+ "rx-by-division :: 30 Deadlift (105/145)": {
+  "since": "0.1",
+  "text": "500e9688a570",
+  "meaning": "25a958040444"
+ },
+ "rx-by-division :: 21 Deadlift (155/225lb)": {
+  "since": "0.1",
+  "text": "a9c33ab0f63e",
+  "meaning": "771d711a0532"
+ },
+ "rx-by-division :: 30 Clean & Jerk (w 105lb / m 145lb)": {
+  "since": "0.1",
+  "text": "b71628e8cd37",
+  "meaning": "b7930dfa80e8"
+ },
+ "rx-by-division :: 10 Deadlift (105/145), unbroken": {
+  "since": "0.1",
+  "text": "b1e77684e8db",
+  "meaning": "3a28a96c6034"
+ },
+ "rx-by-division :: 10 Deadlift each arm (105/145)": {
+  "since": "0.1",
+  "respelled": [
+   "0.2"
+  ],
+  "text": "4b8024edf6eb",
+  "meaning": "d1093e10f8fb"
+ },
+ "rx-by-division :: 30 Clean & Jerk (women 105lb / men 145lb) @ RPE 8": {
+  "since": "0.1",
+  "text": "3bf4bb3658f5",
+  "meaning": "7311f89c8857"
+ },
+ "rx-by-division :: 30 Snatch (women 35kg / men 50kg)": {
+  "since": "0.1",
+  "text": "f2c0bd08912c",
+  "meaning": "17a90ba02847"
+ },
+ "rx-by-division :: 21 Deadlift (60/100kg)": {
+  "since": "0.1",
+  "text": "f72e9b6c2c23",
+  "meaning": "3ef7eb231a1b"
+ },
+ "combinations :: 10 DB Snatch each arm @ 45lb": {
+  "since": "0.1",
+  "respelled": [
+   "0.2"
+  ],
+  "text": "8d8abd057a11",
+  "meaning": "b10f278ff6ad"
+ },
+ "combinations :: 10-12 Bulgarian Split Squat each leg @ 2x40lb": {
+  "since": "0.1",
+  "respelled": [
+   "0.2"
+  ],
+  "text": "4838ad8b56d7",
+  "meaning": "076a88d38768"
+ },
+ "combinations :: 8-12 Dumbbell Curl each arm @ 2x35lb": {
+  "since": "0.1",
+  "respelled": [
+   "0.2"
+  ],
+  "text": "978a71926a9c",
+  "meaning": "4677b0457ec2"
+ },
+ "combinations :: 5 Turkish Get-Up each side @ 1.5pood": {
+  "since": "0.1",
+  "respelled": [
+   "0.2"
+  ],
+  "text": "85ed1045f945",
+  "meaning": "f8e7b62debb5"
+ },
+ "combinations :: 100ft Walking Lunge (split), 45lb plate overhead": {
+  "since": null,
+  "text": "55d347998cd1",
+  "meaning": "611a82834bce"
+ },
+ "combinations :: DB Snatch (split) @ 50lb": {
+  "since": "0.1",
+  "text": "13a9c12afc13",
+  "meaning": "d3187a013160"
+ },
+ "combinations :: DB Snatch first arm @ 50lb": {
+  "since": "0.1",
+  "text": "b4c1339935e6",
+  "meaning": "2654d6c44fb7"
+ },
+ "combinations :: max KB Snatch (split) @ 1.5pood": {
+  "since": "0.1",
+  "text": "49e53cb6437a",
+  "meaning": "6d1c9f8b90f6"
+ },
+ "combinations :: 40 Wall Ball @ 20lb shared": {
+  "since": "0.1",
+  "text": "aaf310b76808",
+  "meaning": "d28b983d9a08"
+ },
+ "combinations :: 18 Thruster @ 115lb @tiebreak, unbroken": {
+  "since": "0.1",
+  "respelled": [
+   "0.2"
+  ],
+  "text": "fba182ed14ab",
+  "meaning": "cb30f6d54174"
+ },
+ "combinations :: 10 Thruster @ 95lb, tempo 31X1, +1 each round": {
+  "since": "0.1",
+  "text": "3a93a4c8837f",
+  "meaning": "cd26f033c1cc"
+ },
+ "stray-comma :: 10 Thruster,": {
+  "since": "0.1",
+  "text": "b7b4c852b963",
+  "meaning": "d6c6712cf86b"
+ },
+ "stray-comma :: 10 Thruster, , unbroken": {
+  "since": "0.1",
+  "text": "f8f0c6f3aa2c",
+  "meaning": "78888eb3c2ee"
+ },
+ "unreadable :: until HR > 160bpm": {
+  "since": null,
+  "text": "ed849bda3466",
+  "meaning": "35456698d671"
+ },
+ "fail-open :: 10 Thruster @ 95lb, some phrase nobody taught the parser": {
+  "since": null,
+  "text": "5462b6b4a71c",
+  "meaning": "c23f6b1db317"
+ },
+ "fail-open :: 10 Thruster, with a band": {
+  "since": null,
+  "text": "7444ab51c5e6",
+  "meaning": "648968557ff7"
+ },
+ "fail-open :: 400m Run, barefoot": {
+  "since": null,
+  "text": "5bb47e720be8",
+  "meaning": "34fb591be35f"
+ },
+ "fail-open :: 10 Thruster, note: \"keep the elbows up\", with a band": {
+  "since": null,
+  "text": "4fb3edeb4573",
+  "meaning": "6112c769031b"
+ },
+ "fail-open :: 10 Thruster, with a band, note: \"keep the elbows up\"": {
+  "since": null,
+  "text": "4fb3edeb4573",
+  "meaning": "6112c769031b"
+ },
+ "fail-open :: 10 Thruster @ 95lb, unbroken, tempo 30X1, wibble": {
+  "since": null,
+  "text": "3068fd4c0beb",
+  "meaning": "fe17740e9656"
+ },
+ "fail-open :: 20cal Row, count cal, on the fan bike": {
+  "since": null,
+  "text": "023760604a55",
+  "meaning": "ee30626f9094"
+ },
+ "fail-open :: 10 Thruster, with a band, then rest a bit": {
+  "since": null,
+  "text": "4c0abdba5e2e",
+  "meaning": "ff686c1bd2af"
+ },
+ "fail-open :: 10 Thruster, unbrokn": {
+  "since": null,
+  "text": "00659a28d843",
+  "meaning": "81bed62ed794"
+ },
+ "fail-open :: 10 Thruster, tempo": {
+  "since": null,
+  "text": "3a0c47a1d247",
+  "meaning": "77106d1f796e"
+ },
+ "fail-open :: 10min Bike, ramp 50% -> 75% FTP": {
+  "since": "0.1",
+  "text": "1f23cb462bb5",
+  "meaning": "94546a07b3b4"
+ },
+ "fail-open :: 5 Back Squat @ 225lb, wearing a 20lb vest": {
+  "since": "0.1",
+  "text": "1d9efc85a238",
+  "meaning": "214e5e5b4d71"
+ },
+ "unread-parenthetical :: 10 Row (wibble)": {
+  "since": null,
+  "text": "f6bfe9f79760",
+  "meaning": "54cbfe79536e"
+ },
+ "unread-parenthetical :: 10 Row(wibble)": {
+  "since": null,
+  "text": "f6bfe9f79760",
+  "meaning": "54cbfe79536e"
+ },
+ "unread-parenthetical :: 10 Front Squat (Clean Grip)": {
+  "since": null,
+  "text": "e817977ba70c",
+  "meaning": "4211550e01ad"
+ },
+ "unread-parenthetical :: 10 Foo ((x)": {
+  "since": null,
+  "text": "887d824e908a",
+  "meaning": "350257c0bcef"
+ },
+ "unread-parenthetical :: 10 Pistol (split)": {
+  "since": "0.1",
+  "text": "0b63226000e9",
+  "meaning": "f63a5aca058d"
+ },
+ "unread-parenthetical :: 10 Pistol (BOTH)": {
+  "since": "0.1",
+  "text": "69a18d5bbc68",
+  "meaning": "349a3e269aa5"
+ },
+ "unread-parenthetical :: 30 Clean & Jerk (women 105lb / men 145lb)": {
+  "since": "0.1",
+  "text": "b71628e8cd37",
+  "meaning": "b7930dfa80e8"
+ },
+ "unread-parenthetical :: 30 Deadlift (105/145)": {
+  "since": "0.1",
+  "text": "500e9688a570",
+  "meaning": "25a958040444"
+ },
+ "was-wrong :: 10 Thruster @95lb": {
+  "since": "0.1",
+  "text": "e0e8a40942eb",
+  "meaning": "14e518a2a571"
+ },
+ "was-wrong :: 10 Thruster @2x35lb": {
+  "since": "0.1",
+  "text": "e7dbf532d014",
+  "meaning": "12698a7e9f37"
+ },
+ "was-wrong :: 10 Thruster @24kg": {
+  "since": "0.1",
+  "text": "9ce2e722b130",
+  "meaning": "79663c119f00"
+ },
+ "was-wrong :: 10 Thruster @95": {
+  "since": "0.1",
+  "changed": [
+   "0.2"
+  ],
+  "text": "e0e8a40942eb",
+  "meaning": "14e518a2a571"
+ },
+ "was-wrong :: 10 Thruster @ 95": {
+  "since": "0.1",
+  "changed": [
+   "0.2"
+  ],
+  "text": "e0e8a40942eb",
+  "meaning": "14e518a2a571"
+ },
+ "was-wrong :: 10 Thruster @85% 1RM": {
+  "since": "0.1",
+  "text": "793915340cca",
+  "meaning": "f21a521f3314"
+ },
+ "was-wrong :: 18 Thruster @115lb @tiebreak": {
+  "since": "0.1",
+  "text": "0436876408ab",
+  "meaning": "bdd95f1671ea"
+ },
+ "was-wrong :: 10 Thruster, @ 95lb": {
+  "since": "0.1",
+  "text": "e0e8a40942eb",
+  "meaning": "14e518a2a571"
+ },
+ "was-wrong :: 10 Thruster, @ 24kg": {
+  "since": "0.1",
+  "text": "9ce2e722b130",
+  "meaning": "79663c119f00"
+ },
+ "was-wrong :: 10 Thruster, @ 85% 1RM": {
+  "since": "0.1",
+  "text": "793915340cca",
+  "meaning": "f21a521f3314"
+ },
+ "was-wrong :: 10 Deadlift (105/145) each arm": {
+  "since": "0.1",
+  "respelled": [
+   "0.2"
+  ],
+  "text": "4b8024edf6eb",
+  "meaning": "d1093e10f8fb"
+ },
+ "was-wrong :: 10 DB Snatch (50/35lb) each side": {
+  "since": "0.1",
+  "respelled": [
+   "0.2"
+  ],
+  "text": "5cc5cdf53922",
+  "meaning": "84d5a6e7e1ab"
+ },
+ "was-wrong :: 10 Deadlift (women 105lb / men 145lb) each arm": {
+  "since": "0.1",
+  "respelled": [
+   "0.2"
+  ],
+  "text": "0a83c9f0fc5b",
+  "meaning": "2313b6ebc9a4"
+ },
+ "was-wrong :: 10 Deadlift (105/145) unbroken": {
+  "since": "0.1",
+  "text": "b1e77684e8db",
+  "meaning": "3a28a96c6034"
+ },
+ "was-wrong :: 10 Deadlift (women 105lb / men 145lb) unbroken": {
+  "since": "0.1",
+  "text": "3f5d18bee465",
+  "meaning": "ebcfdb5134e7"
+ },
+ "sets-by-reps :: 3x10 Curl": {
+  "since": "0.1",
+  "text": "47bc843791e3",
+  "meaning": "ca8237ef7ac0"
+ },
+ "sets-by-reps :: 5x5 Back Squat @ 225lb": {
+  "since": "0.1",
+  "text": "954a9945bbc7",
+  "meaning": "d1de9d1c3f0b"
+ },
+ "sets-by-reps :: 1x1 Snatch @ 95% 1RM": {
+  "since": "0.1",
+  "text": "5f772f40898a",
+  "meaning": "8b5fa5b0daf5"
+ },
+ "sets-by-reps :: 10 Curl x3": {
+  "since": "0.1",
+  "text": "47bc843791e3",
+  "meaning": "ca8237ef7ac0"
+ },
+ "sets-by-reps :: 5x5 Back Squat x3": {
+  "since": "0.1",
+  "text": "64606b2233e3",
+  "meaning": "f6f682c93827"
+ },
+ "sets-by-reps :: 3x10 Curl each arm": {
+  "since": "0.1",
+  "respelled": [
+   "0.2"
+  ],
+  "text": "f57b23dfa021",
+  "meaning": "1d3e4e38d5ef"
+ },
+ "sets-by-reps :: 3x10 Curl, unbroken": {
+  "since": "0.1",
+  "text": "39f60a059409",
+  "meaning": "aa563cd03844"
+ },
+ "sets-by-reps :: 10x Curl": {
+  "since": "0.2",
+  "text": "e73d7dffc87d",
+  "meaning": "f5674a75dc40"
+ },
+ "everyday/units :: 5k Run": {
+  "since": "0.2",
+  "text": "7a9f5b0975da",
+  "meaning": "108a1419f510"
+ },
+ "everyday/units :: 10K Row": {
+  "since": "0.2",
+  "text": "30e6e5e02891",
+  "meaning": "a1dae41cd43c"
+ },
+ "everyday/units :: 2.5k Bike": {
+  "since": "0.2",
+  "text": "7eb043bcac4d",
+  "meaning": "fc8d65aa0a7a"
+ },
+ "everyday/units :: 5 kilometers Run": {
+  "since": "0.2",
+  "text": "7a9f5b0975da",
+  "meaning": "108a1419f510"
+ },
+ "everyday/units :: 100 yards Swim": {
+  "since": "0.2",
+  "text": "5b3bf2fb4409",
+  "meaning": "6ef89bf2d753"
+ },
+ "everyday/units :: 50 yds Swim": {
+  "since": "0.2",
+  "text": "aa02607f732f",
+  "meaning": "6e131a813c64"
+ },
+ "everyday/units :: 30-second Plank": {
+  "since": "0.2",
+  "text": "3a8739ffbbed",
+  "meaning": "64d705596fa5"
+ },
+ "everyday/units :: 30-sec Plank": {
+  "since": "0.2",
+  "text": "3a8739ffbbed",
+  "meaning": "64d705596fa5"
+ },
+ "everyday/units :: 2-min Plank": {
+  "since": "0.2",
+  "text": "6f2572bb41a9",
+  "meaning": "160c2fc0181d"
+ },
+ "everyday/units :: 45 s Plank": {
+  "since": "0.2",
+  "text": "45965ad3a213",
+  "meaning": "6e7f8db137b6"
+ },
+ "everyday/units :: 1hr Bike": {
+  "since": "0.2",
+  "text": "1e3f997e721e",
+  "meaning": "f28fec49663b"
+ },
+ "everyday/units :: 1 hr Bike": {
+  "since": "0.2",
+  "text": "1e3f997e721e",
+  "meaning": "f28fec49663b"
+ },
+ "everyday/units :: 90 mins Bike": {
+  "since": "0.1",
+  "text": "b9c9f594e28e",
+  "meaning": "feac11425ee6"
+ },
+ "everyday/units :: 1 min 30 sec Plank": {
+  "since": "0.2",
+  "text": "87d0e9b81d00",
+  "meaning": "0372311e329f"
+ },
+ "everyday/units :: 1min 30s Plank": {
+  "since": "0.2",
+  "text": "87d0e9b81d00",
+  "meaning": "0372311e329f"
+ },
+ "everyday/units :: 1m 30s Plank": {
+  "since": "0.2",
+  "text": "87d0e9b81d00",
+  "meaning": "0372311e329f"
+ },
+ "everyday/units :: 1 hour 10 minutes Bike": {
+  "since": "0.2",
+  "text": "bf5e5463e496",
+  "meaning": "e1c09e300e94"
+ },
+ "everyday/units :: 1:04:19 Run": {
+  "since": "0.2",
+  "text": "61acbdd57f3f",
+  "meaning": "f0aa79d128cb"
+ },
+ "everyday/units :: 400-meter Run": {
+  "since": "0.2",
+  "text": "205caa4df8e0",
+  "meaning": "bc5f0811098b"
+ },
+ "everyday/units :: 1-mile Run": {
+  "since": "0.2",
+  "text": "e20202ec968b",
+  "meaning": "7a8b1a6401b5"
+ },
+ "everyday/units :: 15c Row": {
+  "since": "0.2",
+  "text": "329d9d95c6c2",
+  "meaning": "8a1887a5d901"
+ },
+ "everyday/units :: 15 cals Row": {
+  "since": "0.2",
+  "text": "329d9d95c6c2",
+  "meaning": "8a1887a5d901"
+ },
+ "everyday/units :: 15-calorie Row": {
+  "since": "0.2",
+  "text": "329d9d95c6c2",
+  "meaning": "8a1887a5d901"
+ },
+ "everyday/units :: 10-rep Curl": {
+  "since": "0.2",
+  "text": "e73d7dffc87d",
+  "meaning": "f5674a75dc40"
+ },
+ "everyday/units :: 8-12 reps Curl": {
+  "since": "0.2",
+  "text": "90c71399df9c",
+  "meaning": "e7da09b8844b"
+ },
+ "everyday/units :: 8–12 Curl": {
+  "since": "0.2",
+  "text": "90c71399df9c",
+  "meaning": "e7da09b8844b"
+ },
+ "everyday/units :: 8 - 12 Curl": {
+  "since": "0.2",
+  "text": "90c71399df9c",
+  "meaning": "e7da09b8844b"
+ },
+ "everyday/units :: 8 to 12 reps Curl": {
+  "since": "0.2",
+  "text": "90c71399df9c",
+  "meaning": "e7da09b8844b"
+ },
+ "everyday/units :: 5+ reps Back Squat": {
+  "since": "0.2",
+  "text": "7f851ba3f36f",
+  "meaning": "a93bf10adf4a"
+ },
+ "everyday/units :: 45 degree Back Extension": {
+  "since": "0.2",
+  "text": "6c9c0d3d9756",
+  "meaning": "eb70343d714d"
+ },
+ "everyday/units :: 10x 45 degree Back Extension": {
+  "since": "0.2",
+  "text": "9cba8f6b457f",
+  "meaning": "e1a0ad84160b"
+ },
+ "everyday/units :: 20-30 sec Plank": {
+  "since": null,
+  "text": "12ab237c7105",
+  "meaning": "aa952b1c2a56"
+ },
+ "everyday/units :: 100-150 ft Farmers Carry": {
+  "since": null,
+  "text": "bc401018f1f0",
+  "meaning": "0d4efad851df"
+ },
+ "everyday/units :: 250-500-750 m Row": {
+  "since": null,
+  "text": "68c4b6ec2030",
+  "meaning": "64946bc2f76e"
+ },
+ "everyday/sets-of-anything :: 3x8-12 DB Row": {
+  "since": "0.2",
+  "text": "2846d907a05d",
+  "meaning": "4dda7f097f43"
+ },
+ "everyday/sets-of-anything :: 3×8–12 DB Row": {
+  "since": "0.2",
+  "text": "2846d907a05d",
+  "meaning": "4dda7f097f43"
+ },
+ "everyday/sets-of-anything :: 1x5+ Deadlift": {
+  "since": "0.1",
+  "changed": [
+   "0.2"
+  ],
+  "text": "988c28a8dfd4",
+  "meaning": "d829bf1ca7fc"
+ },
+ "everyday/sets-of-anything :: 3x30s Plank": {
+  "since": "0.2",
+  "text": "f724a19b9a46",
+  "meaning": "2fbcf781c07a"
+ },
+ "everyday/sets-of-anything :: 3 x 30 sec Plank": {
+  "since": "0.2",
+  "text": "f724a19b9a46",
+  "meaning": "2fbcf781c07a"
+ },
+ "everyday/sets-of-anything :: 3x1:30 Plank": {
+  "since": "0.2",
+  "text": "76e8dddc6c8a",
+  "meaning": "64e4cc9f355a"
+ },
+ "everyday/sets-of-anything :: 3x400m Run": {
+  "since": "0.2",
+  "text": "3d9b098372da",
+  "meaning": "dc4939abfd9a"
+ },
+ "everyday/sets-of-anything :: 4 x 500m Row": {
+  "since": "0.2",
+  "text": "50fa08e4f1e6",
+  "meaning": "2cb6d8113b50"
+ },
+ "everyday/sets-of-anything :: 3x15cal Row": {
+  "since": "0.2",
+  "text": "ab238a323a23",
+  "meaning": "5b00485571e9"
+ },
+ "everyday/sets-of-anything :: 3xmax Pull-Up": {
+  "since": "0.2",
+  "text": "ef6eba3274bf",
+  "meaning": "521406014a03"
+ },
+ "everyday/sets-of-anything :: 3 x max Pull-Up": {
+  "since": "0.2",
+  "text": "ef6eba3274bf",
+  "meaning": "521406014a03"
+ },
+ "everyday/sets-of-anything :: 3x1min max Push-Up": {
+  "since": "0.2",
+  "text": "c90ac4e0f0e5",
+  "meaning": "43117bc9d6c0"
+ },
+ "everyday/sets-of-anything :: 3 x 10 Goblet Squat": {
+  "since": "0.2",
+  "text": "a88555b2eff4",
+  "meaning": "e1deee934c8d"
+ },
+ "everyday/sets-of-anything :: 3 X 10 Goblet Squat": {
+  "since": "0.2",
+  "text": "a88555b2eff4",
+  "meaning": "e1deee934c8d"
+ },
+ "everyday/sets-of-anything :: 3x 10 Goblet Squat": {
+  "since": "0.2",
+  "text": "a88555b2eff4",
+  "meaning": "e1deee934c8d"
+ },
+ "everyday/sets-of-anything :: 3 × 10 Goblet Squat": {
+  "since": "0.2",
+  "text": "a88555b2eff4",
+  "meaning": "e1deee934c8d"
+ },
+ "everyday/sets-of-anything :: 3 sets of 10 Goblet Squat": {
+  "since": "0.2",
+  "text": "a88555b2eff4",
+  "meaning": "e1deee934c8d"
+ },
+ "everyday/sets-of-anything :: 3 sets of 8-12 reps Goblet Squat": {
+  "since": "0.2",
+  "text": "3bb5669ca594",
+  "meaning": "8081a6d6de35"
+ },
+ "everyday/sets-of-anything :: 3 sets x 10 Goblet Squat": {
+  "since": "0.2",
+  "text": "a88555b2eff4",
+  "meaning": "e1deee934c8d"
+ },
+ "everyday/sets-of-anything :: 3 sets 10 Goblet Squat": {
+  "since": "0.2",
+  "text": "a88555b2eff4",
+  "meaning": "e1deee934c8d"
+ },
+ "everyday/sets-of-anything :: 3 rounds of 10 Burpee": {
+  "since": "0.2",
+  "text": "654abd80666f",
+  "meaning": "793fcbd9e8a7"
+ },
+ "everyday/sets-of-anything :: 3 sets of 30 seconds Plank": {
+  "since": "0.2",
+  "text": "f724a19b9a46",
+  "meaning": "2fbcf781c07a"
+ },
+ "everyday/sets-of-anything :: 3 sets of Plank": {
+  "since": "0.2",
+  "text": "63340e480f4d",
+  "meaning": "41c17e564900"
+ },
+ "everyday/sets-of-anything :: 3 sets Plank": {
+  "since": "0.2",
+  "text": "63340e480f4d",
+  "meaning": "41c17e564900"
+ },
+ "everyday/sets-of-anything :: 3x20-30s Plank": {
+  "since": null,
+  "text": "23ad4e999176",
+  "meaning": "54c493e1b4e2"
+ },
+ "everyday/sets-of-anything :: 3x21-15-9 Thruster": {
+  "since": null,
+  "text": "ca15c9682552",
+  "meaning": "168d59bef9c3"
+ },
+ "everyday/sets-of-anything :: 2x35lb Farmers Carry": {
+  "since": "0.1",
+  "text": "d71446aa1c25",
+  "meaning": "1ee9df2e9a25"
+ },
+ "everyday/sets-of-anything :: 10 X Abs": {
+  "since": "0.1",
+  "text": "79a662cef734",
+  "meaning": "1e42f6c651f4"
+ },
+ "everyday/sets-of-anything :: 10 x Push-Up": {
+  "since": "0.2",
+  "text": "9c6f427c02b6",
+  "meaning": "70d4ea476307"
+ },
+ "everyday/sets-of-anything :: 10 × Push-Up": {
+  "since": "0.1",
+  "changed": [
+   "0.2"
+  ],
+  "text": "9c6f427c02b6",
+  "meaning": "70d4ea476307"
+ },
+ "everyday/sets-of-anything :: 10 Push-Up ×3": {
+  "since": "0.2",
+  "text": "94fd1aca6fc0",
+  "meaning": "13f728a02073"
+ },
+ "everyday/sets-of-anything :: 10 Push-Up x 3 sets": {
+  "since": "0.2",
+  "text": "94fd1aca6fc0",
+  "meaning": "13f728a02073"
+ },
+ "everyday/sets-of-anything :: 10 Push-Up, 3 sets": {
+  "since": "0.2",
+  "text": "94fd1aca6fc0",
+  "meaning": "13f728a02073"
+ },
+ "everyday/sets-of-anything :: 10 Push-Up for 3 sets": {
+  "since": "0.2",
+  "text": "94fd1aca6fc0",
+  "meaning": "13f728a02073"
+ },
+ "everyday/sets-of-anything :: 10 Curl @ 20lb x 3 sets": {
+  "since": "0.1",
+  "changed": [
+   "0.2"
+  ],
+  "text": "8ffd64c0b84e",
+  "meaning": "0c85bad65769"
+ },
+ "everyday/sets-of-anything :: 10 Curl @ 20lb, 3 sets": {
+  "since": "0.2",
+  "text": "8ffd64c0b84e",
+  "meaning": "0c85bad65769"
+ },
+ "everyday/side-and-of :: 10/side Lunge": {
+  "since": "0.2",
+  "text": "eed9a9c5466c",
+  "meaning": "8a3e045e95de"
+ },
+ "everyday/side-and-of :: 3x12/leg Lunge": {
+  "since": "0.2",
+  "text": "e5f7da23e2e2",
+  "meaning": "0d0fb62ca16e"
+ },
+ "everyday/side-and-of :: 10 per side Lunge": {
+  "since": "0.2",
+  "text": "eed9a9c5466c",
+  "meaning": "8a3e045e95de"
+ },
+ "everyday/side-and-of :: 3x10 each leg Lunge": {
+  "since": "0.2",
+  "text": "3fe5e67675d9",
+  "meaning": "861d83910fd7"
+ },
+ "everyday/side-and-of :: 10 ea leg Lunge": {
+  "since": "0.2",
+  "text": "b5862d062e72",
+  "meaning": "195dcfec9ab3"
+ },
+ "everyday/side-and-of :: 10 reps per side Lunge": {
+  "since": "0.2",
+  "text": "eed9a9c5466c",
+  "meaning": "8a3e045e95de"
+ },
+ "everyday/side-and-of :: 3x10 (each side) Lunge": {
+  "since": "0.2",
+  "text": "ef85b4578479",
+  "meaning": "6fbc70cb10af"
+ },
+ "everyday/side-and-of :: 30s/side Plank": {
+  "since": "0.2",
+  "text": "16eb12c9dab0",
+  "meaning": "473786bba4fd"
+ },
+ "everyday/side-and-of :: 10 (split) DB Snatch": {
+  "since": "0.2",
+  "text": "9f9e094713f5",
+  "meaning": "5862db8784f4"
+ },
+ "everyday/side-and-of :: 10 reps of Goblet Squat": {
+  "since": "0.1",
+  "changed": [
+   "0.2"
+  ],
+  "text": "0e9f674b7912",
+  "meaning": "14ee35e7530f"
+ },
+ "everyday/side-and-of :: 30 seconds of Plank": {
+  "since": "0.1",
+  "changed": [
+   "0.2"
+  ],
+  "text": "3a8739ffbbed",
+  "meaning": "64d705596fa5"
+ },
+ "everyday/side-and-of :: 3 sets of 10 reps of Goblet Squat": {
+  "since": "0.2",
+  "text": "a88555b2eff4",
+  "meaning": "e1deee934c8d"
+ },
+ "everyday/side-and-of :: 3/4 Sit-Up": {
+  "since": "0.1",
+  "text": "dc17d0807115",
+  "meaning": "c95a75795f25"
+ },
+ "everyday/side-and-of :: 10 Push-Up / Dip": {
+  "since": "0.1",
+  "text": "1857dec6477b",
+  "meaning": "0be7cdbd484a"
+ },
+ "everyday/max :: max reps Push-Up": {
+  "since": "0.2",
+  "text": "fa9c9a1ad2aa",
+  "meaning": "5cb382525138"
+ },
+ "everyday/max :: max effort Push-Up": {
+  "since": "0.2",
+  "text": "fa9c9a1ad2aa",
+  "meaning": "5cb382525138"
+ },
+ "everyday/max :: max cal Row": {
+  "since": "0.2",
+  "text": "4447f3dafb7a",
+  "meaning": "a6847d9bf785"
+ },
+ "everyday/max :: max calories Row": {
+  "since": "0.2",
+  "text": "4447f3dafb7a",
+  "meaning": "a6847d9bf785"
+ },
+ "everyday/max :: max distance Row": {
+  "since": "0.2",
+  "text": "2e075474db06",
+  "meaning": "44513212e82f"
+ },
+ "everyday/max :: 1min max reps Push-Up": {
+  "since": "0.2",
+  "text": "09f187213142",
+  "meaning": "0f7e0b636efa"
+ },
+ "everyday/max :: 1min max cal Row": {
+  "since": "0.2",
+  "text": "8e4c05b00976",
+  "meaning": "3a861657c342"
+ },
+ "everyday/max :: AMRAP Push-Up": {
+  "since": "0.2",
+  "text": "fa9c9a1ad2aa",
+  "meaning": "5cb382525138"
+ },
+ "everyday/max :: 3xAMRAP Push-Up": {
+  "since": "0.2",
+  "text": "8f71e39c186b",
+  "meaning": "cfe2db35731b"
+ },
+ "everyday/max :: 3 sets of AMRAP Push-Up": {
+  "since": "0.2",
+  "text": "8f71e39c186b",
+  "meaning": "cfe2db35731b"
+ },
+ "everyday/amount-last :: Back Squat 5x5": {
+  "since": "0.2",
+  "text": "95edc23a4dfe",
+  "meaning": "ac79f14bbbb0"
+ },
+ "everyday/amount-last :: Back Squat 5x5 @ 225lb": {
+  "since": "0.2",
+  "text": "954a9945bbc7",
+  "meaning": "d1de9d1c3f0b"
+ },
+ "everyday/amount-last :: Back Squat @ 225lb 5x5": {
+  "since": "0.1",
+  "changed": [
+   "0.2"
+  ],
+  "text": "954a9945bbc7",
+  "meaning": "d1de9d1c3f0b"
+ },
+ "everyday/amount-last :: Back Squat 4×5": {
+  "since": "0.2",
+  "text": "22eb009cef07",
+  "meaning": "e9dfbe8815df"
+ },
+ "everyday/amount-last :: Plank 3x30s": {
+  "since": "0.2",
+  "text": "f724a19b9a46",
+  "meaning": "2fbcf781c07a"
+ },
+ "everyday/amount-last :: Run 5k": {
+  "since": "0.2",
+  "text": "7a9f5b0975da",
+  "meaning": "108a1419f510"
+ },
+ "everyday/amount-last :: Plank for 30 seconds": {
+  "since": "0.2",
+  "text": "3a8739ffbbed",
+  "meaning": "64d705596fa5"
+ },
+ "everyday/amount-last :: Deadlift, 5 sets x 10 reps": {
+  "since": "0.2",
+  "text": "2785a3b37a74",
+  "meaning": "5acb6e0fda18"
+ },
+ "everyday/amount-last :: 5x5 Back Squat, rest 3min": {
+  "since": "0.2",
+  "text": "b8b4b080235e",
+  "meaning": "e8221db7f364"
+ },
+ "everyday/amount-last :: Lunge 3x12/leg": {
+  "since": "0.2",
+  "text": "e5f7da23e2e2",
+  "meaning": "0d0fb62ca16e"
+ },
+ "everyday/amount-last :: Supermans x 10 reps": {
+  "since": "0.2",
+  "text": "a7810bef3a9c",
+  "meaning": "f328127f54d0"
+ },
+ "everyday/amount-last :: Back Squat 5x5, tempo 31X1": {
+  "since": "0.2",
+  "text": "09ec03123e1d",
+  "meaning": "aaf8f9605d33"
+ },
+ "everyday/amount-last :: Run 5k or Row 5k": {
+  "since": "0.2",
+  "text": "0fd824a07372",
+  "meaning": "b3f6e884c49a"
+ },
+ "everyday/amount-last :: Bear Walk 2": {
+  "since": "0.1",
+  "text": "c61ff89ef82d",
+  "meaning": "76e71a039376"
+ },
+ "everyday/amount-last :: Push-Up 20": {
+  "since": "0.1",
+  "text": "553119136b42",
+  "meaning": "fc95cff57132"
+ },
+ "everyday/amount-last :: 20 Walking Lunge 50ft": {
+  "since": null,
+  "text": "18209c907a00",
+  "meaning": "8621025a5cff"
+ },
+ "everyday/amount-last :: Bench Press 4x5, 1x5+": {
+  "since": null,
+  "text": "4caaf9e8ca44",
+  "meaning": "9de18bc6494e"
+ },
+ "everyday/amount-last :: 400m Run @ 95% 5k": {
+  "since": "0.1",
+  "text": "742cb2dcabe4",
+  "meaning": "a487de40932a"
+ },
+ "everyday/rest-between-sets :: 5x5 Back Squat @ 225lb, rest 3min": {
+  "since": "0.2",
+  "text": "fa4ed6a9d0ca",
+  "meaning": "c92087b712ac"
+ },
+ "everyday/rest-between-sets :: 4x500m Row, 2 min rest": {
+  "since": "0.2",
+  "text": "31db43b8993e",
+  "meaning": "795972734626"
+ },
+ "everyday/rest-between-sets :: 3x10 Curl, rest 90 sec, tempo 31X1": {
+  "since": "0.2",
+  "text": "131b8795f0dc",
+  "meaning": "5cb5c2bd0ff1"
+ },
+ "everyday/rest-between-sets :: 10 Curl, rest 60s, 3 sets": {
+  "since": "0.2",
+  "text": "81318ca78e89",
+  "meaning": "e15c243bcbbb"
+ },
+ "everyday/rest-between-sets :: 6x400m Run, rest 200m Jog": {
+  "since": "0.2",
+  "text": "e5b8e5d5add1",
+  "meaning": "8b5a89cc0140"
+ },
+ "everyday/rest-between-sets :: 3x10 Curl, rest as needed": {
+  "since": "0.2",
+  "text": "944350edbf3e",
+  "meaning": "62c128e834d6"
+ },
+ "everyday/rest-between-sets :: 3x10 Curl, rest = work": {
+  "since": "0.2",
+  "text": "5e4621f00223",
+  "meaning": "0ac909644986"
+ },
+ "everyday/rest-between-sets :: 3x10 Curl, rest 2min after last": {
+  "since": "0.2",
+  "text": "c4a373600c66",
+  "meaning": "7c1aa0b4974c"
+ },
+ "everyday/rest-between-sets :: 3xmax Bike, rest until HR < 130bpm": {
+  "since": "0.2",
+  "text": "381ac3224c23",
+  "meaning": "bcfd5b8bd15c"
+ },
+ "everyday/rest-between-sets :: 10 Curl, rest 60s": {
+  "since": null,
+  "text": "64d204f8b632",
+  "meaning": "f7e17b07e45a"
+ },
+ "everyday/rest-between-sets :: 1x5 Curl, rest 60s": {
+  "since": null,
+  "text": "c900fccc402b",
+  "meaning": "2a96d4912eba"
+ },
+ "everyday/rest-between-sets :: 3x10 Curl, rest 2-3min": {
+  "since": null,
+  "text": "a9e185a88cff",
+  "meaning": "d14480176201"
+ },
+ "sets-after-a-number :: 5x5 Back Squat @ RPE 8": {
+  "since": "0.1",
+  "respelled": [
+   "0.2"
+  ],
+  "text": "4cffebe9529b",
+  "meaning": "62b450541c61"
+ },
+ "sets-after-a-number :: 5 Back Squat @ RPE 8 x5": {
+  "since": "0.1",
+  "respelled": [
+   "0.2"
+  ],
+  "text": "4cffebe9529b",
+  "meaning": "62b450541c61"
+ },
+ "sets-after-a-number :: Back Squat @ RPE 8 5x5": {
+  "since": "0.1",
+  "changed": [
+   "0.2"
+  ],
+  "text": "4cffebe9529b",
+  "meaning": "62b450541c61"
+ },
+ "sets-after-a-number :: 3 sets of Back Squat @ RPE 8": {
+  "since": "0.2",
+  "text": "8c54783b25c7",
+  "meaning": "083b8ba21400"
+ },
+ "sets-after-a-number :: 4x8 Bench Press @ RIR 2": {
+  "since": "0.1",
+  "respelled": [
+   "0.2"
+  ],
+  "text": "693575016bbf",
+  "meaning": "459fc3f91b68"
+ },
+ "sets-after-a-number :: 3x500m Row @ zone 2": {
+  "since": "0.2",
+  "text": "fda8790337c6",
+  "meaning": "7f1c3aabe2a3"
+ },
+ "sets-after-a-number :: 3x500m Row @ zone 2, rest 2min": {
+  "since": "0.2",
+  "text": "fddaf8cb9610",
+  "meaning": "9dac27a3f72f"
+ },
+ "sets-after-a-number :: 3x10 Leg Press @ level 5": {
+  "since": "0.1",
+  "respelled": [
+   "0.2"
+  ],
+  "text": "5ec7dcc31f7f",
+  "meaning": "49b8db5a274b"
+ },
+ "sets-after-a-number :: 5x5 Back Squat @ tempo 3010": {
+  "since": "0.1",
+  "respelled": [
+   "0.2"
+  ],
+  "text": "6c69d90caca8",
+  "meaning": "b185a75b7e6b"
+ },
+ "sets-after-a-number :: 5 Back Squat @ tempo 30X1 x5": {
+  "since": "0.1",
+  "respelled": [
+   "0.2"
+  ],
+  "text": "f24b786854db",
+  "meaning": "a6513a64197b"
+ },
+ "sets-after-a-number :: 3x30s Kettlebell Figure 8": {
+  "since": "0.2",
+  "text": "2f769c312ff6",
+  "meaning": "7c084adce317"
+ },
+ "sets-after-a-number :: 3 sets of Bear Walk 2": {
+  "since": "0.2",
+  "text": "c792491e5feb",
+  "meaning": "e135012d2d01"
+ },
+ "sets-after-a-number :: Back Squat @ heavy 5 x 5": {
+  "since": "0.1",
+  "changed": [
+   "0.2"
+  ],
+  "text": "f105f4b15ba4",
+  "meaning": "7fb5b5c525af"
+ },
+ "sets-after-a-number :: Run @ tempo 5 x 1km": {
+  "since": "0.1",
+  "changed": [
+   "0.2"
+  ],
+  "text": "2fab0d4f5e88",
+  "meaning": "aab01cf7cb07"
+ },
+ "sets-after-a-number :: Run @ tempo 10x 400m": {
+  "since": "0.1",
+  "changed": [
+   "0.2"
+  ],
+  "text": "96ea8b5486cb",
+  "meaning": "b062bcdbb278"
+ },
+ "sets-after-a-number :: Bike @ zone 2 x 20min": {
+  "since": "0.1",
+  "changed": [
+   "0.2"
+  ],
+  "text": "ab7714f7913c",
+  "meaning": "e1b630874e42"
+ },
+ "sets-after-a-number :: 3x5 Back Squat @ RPE 8 @tiebreak": {
+  "since": "0.1",
+  "respelled": [
+   "0.2"
+  ],
+  "text": "4a1025e9baf7",
+  "meaning": "4818c1fc40be"
+ },
+ "whitespace-and-case :: 10   Thruster   @   95lb": {
+  "since": "0.1",
+  "text": "e0e8a40942eb",
+  "meaning": "14e518a2a571"
+ },
+ "whitespace-and-case :: 10 THRUSTER @ 95LB": {
+  "since": "0.1",
+  "text": "97b4fa409f79",
+  "meaning": "95899d90fef4"
+ },
+ "whitespace-and-case :: 10 thruster @ 95lb": {
+  "since": "0.1",
+  "text": "c8604c601929",
+  "meaning": "94d71a78bc9b"
+ },
+ "per-round-unit :: 5 Back Squat @ 135lb, +10lb each round": {
+  "since": "0.2",
+  "text": "02649eadda5e",
+  "meaning": "9f3c220ba5e5"
+ },
+ "per-round-unit :: 5 Back Squat @ 60kg, +2.5kg each round": {
+  "since": "0.2",
+  "text": "77c074db1ebb",
+  "meaning": "d73d263477ee"
+ },
+ "per-round-unit :: 200m Run, +100m each round": {
+  "since": "0.2",
+  "text": "1e2f1af3ad51",
+  "meaning": "e2ecfc5382e4"
+ },
+ "per-round-unit :: 30s Plank, -5s each round": {
+  "since": "0.2",
+  "text": "15456b371db2",
+  "meaning": "b839101cff77"
+ },
+ "per-round-unit :: 1min Plank, +30 seconds each round": {
+  "since": "0.2",
+  "text": "7cea4712fbf9",
+  "meaning": "15ac669c0fdd"
+ },
+ "per-round-unit :: 5 Back Squat @ 75%, +5% each round": {
+  "since": null,
+  "text": "73396c6a653c",
+  "meaning": "a77f82acc002"
+ },
+ "or :: 8 Pull-Up or Ring Row, unscored": {
+  "since": "0.1",
+  "changed": [
+   "0.2"
+  ],
+  "text": "a13016a30946",
+  "meaning": "29bd15f69b94"
+ },
+ "or :: 8 Pull-Up or Ring Row, +1 each round": {
+  "since": "0.1",
+  "changed": [
+   "0.2"
+  ],
+  "text": "e87a329979a6",
+  "meaning": "b92db2e09aaa"
+ },
+ "or :: 8 Pull-Up or Ring Row, tempo 30X1": {
+  "since": "0.1",
+  "changed": [
+   "0.2"
+  ],
+  "text": "582215f798dd",
+  "meaning": "4a97fa878607"
+ },
+ "or :: 8 Pull-Up or Ring Row, wibble": {
+  "since": null,
+  "changed": [
+   "0.2"
+  ],
+  "text": "3dac2bfb1322",
+  "meaning": "68ed77fcc3c2"
+ },
+ "or :: 8 Pull-Up or Ring Row @tiebreak": {
+  "since": "0.1",
+  "changed": [
+   "0.2"
+  ],
+  "text": "6addc40adecd",
+  "meaning": "138d5b50719c"
+ },
+ "or :: 8 Pull-Up, unbroken or Ring Row": {
+  "since": "0.1",
+  "respelled": [
+   "0.2"
+  ],
+  "text": "860df2998cba",
+  "meaning": "a324d98ebf98"
+ },
+ "or :: 10 Deadlift or Kettlebell Swing @ 50lb": {
+  "since": "0.1",
+  "changed": [
+   "0.2"
+  ],
+  "text": "cf3054355ff5",
+  "meaning": "223f9f8c0395"
+ },
+ "or :: 20 Kettlebell Swing @ 24kg or 15 Dumbbell Snatch @ 50lb, unscored": {
+  "since": "0.2",
+  "text": "a9dbf2bdbc9c",
+  "meaning": "6594882f449f"
+ },
+ "or :: 20 Kettlebell Swing @ 24kg or Dumbbell Snatch": {
+  "since": "0.1",
+  "text": "4f76d1faf4ab",
+  "meaning": "8e2acc4478dc"
+ },
+ "or :: 10 Deadlift (155/225) or 20 Kettlebell Swing (35/53)": {
+  "since": "0.2",
+  "text": "606cc9830437",
+  "meaning": "adc9283804b3"
+ },
+ "or :: 5x5 Back Squat or Front Squat": {
+  "since": "0.1",
+  "text": "c2fcbc77eba0",
+  "meaning": "62a75afa7d51"
+ },
+ "or :: 5x5 Back Squat or 3x10 Front Squat": {
+  "since": "0.1",
+  "changed": [
+   "0.2"
+  ],
+  "text": "37cb77e0b1f4",
+  "meaning": "2db81d221ffd"
+ },
+ "or :: 5x5 Back Squat or Front Squat, rest 3min": {
+  "since": "0.1",
+  "changed": [
+   "0.2"
+  ],
+  "text": "cef5283dad7e",
+  "meaning": "033d1966d079"
+ },
+ "or :: 12/leg Lunge or Step-Up": {
+  "since": "0.2",
+  "text": "cedae6f5c222",
+  "meaning": "a2ca23e2a1f8"
+ },
+ "or :: 1min max cal Bike or Row": {
+  "since": "0.2",
+  "text": "4a9b4ddff7de",
+  "meaning": "a244460e0350"
+ },
+ "or :: 10 Thruster @ 95lb or 65lb": {
+  "since": "0.1",
+  "text": "e220080c0ac6",
+  "meaning": "030fcdca9898"
+ },
+ "or :: 10 Floor Press": {
+  "since": "0.2",
+  "text": "617663128b9f",
+  "meaning": "c49b08050843"
+ },
+ "or :: 10 Adductor": {
+  "since": "0.2",
+  "text": "3326b71bd5ba",
+  "meaning": "60b00df4bf5e"
+ },
+ "unreached :: until HR > 160bpm Bike": {
+  "since": "0.1",
+  "text": "41fa824b07f9",
+  "meaning": "d62fc36c362b"
+ },
+ "unreached :: Bike until heart rate > 160bpm": {
+  "since": "0.1",
+  "text": "41fa824b07f9",
+  "meaning": "d62fc36c362b"
+ },
+ "unreached :: 1 set of 10 Curl": {
+  "since": "0.2",
+  "text": "8849d969aea0",
+  "meaning": "e1ebef941cf8"
+ },
+ "unreached :: 1h 30s Bike": {
+  "since": "0.2",
+  "text": "241f10137e10",
+  "meaning": "6cd0519a9bb0"
+ },
+ "unreached :: Lunge 12/leg": {
+  "since": "0.2",
+  "text": "cedd87da1105",
+  "meaning": "2c66fc1dac71"
+ },
+ "unreached :: 100-150yo Row": {
+  "since": null,
+  "text": "0fba06ed7da1",
+  "meaning": "683a95e7d128"
+ },
+ "word-start :: 10 Standing Reach": {
+  "since": "0.2",
+  "text": "603e027ff794",
+  "meaning": "8708f35ee464"
+ },
+ "word-start :: 10 Super Side": {
+  "since": "0.2",
+  "text": "50afeb33b0ca",
+  "meaning": "8ab8068515d3"
+ },
+ "word-start :: 10 Basalt": {
+  "since": "0.2",
+  "text": "d44efe42c289",
+  "meaning": "b6f053ab32b7"
+ },
+ "block/repeat :: rounds": {
+  "since": "0.1",
+  "text": "334d876299b7",
+  "meaning": "700d65b00951"
+ },
+ "block/repeat :: round singular": {
+  "since": "0.1",
+  "text": "48ae44478b6d",
+  "meaning": "c673f8455b9f"
+ },
+ "block/repeat :: sets": {
+  "since": "0.1",
+  "text": "46ba4b2b9757",
+  "meaning": "c070863b11c8"
+ },
+ "block/repeat :: rounds for time": {
+  "since": "0.1",
+  "text": "8a84ef885b4a",
+  "meaning": "1d660fa10818"
+ },
+ "block/repeat :: rft": {
+  "since": "0.1",
+  "text": "8a84ef885b4a",
+  "meaning": "1d660fa10818"
+ },
+ "block/repeat :: rft lowercase": {
+  "since": "0.1",
+  "text": "8a84ef885b4a",
+  "meaning": "1d660fa10818"
+ },
+ "block/repeat :: rft tight": {
+  "since": "0.1",
+  "text": "8a84ef885b4a",
+  "meaning": "1d660fa10818"
+ },
+ "block/repeat :: rft with a target and a cap": {
+  "since": "0.1",
+  "text": "70b3fe0559a5",
+  "meaning": "15215a3922e0"
+ },
+ "block/repeat :: rft after a comma": {
+  "since": "0.1",
+  "text": "c1b9a7863b00",
+  "meaning": "804cb92af358"
+ },
+ "block/repeat :: rft with no count": {
+  "since": null,
+  "text": "7dde19eb699b",
+  "meaning": "a6a3f2b28de3"
+ },
+ "block/repeat :: rft is a whole word": {
+  "since": null,
+  "text": "b90eb3797c3f",
+  "meaning": "ff925c57e3ff"
+ },
+ "block/sequence :: for time": {
+  "since": "0.1",
+  "text": "9c6f427c02b6",
+  "meaning": "70d4ea476307"
+ },
+ "block/sequence :: bare sequence": {
+  "since": "0.1",
+  "text": "7eaa50e89eb0",
+  "meaning": "f46f1555aabe"
+ },
+ "block/amrap :: amrap": {
+  "since": "0.1",
+  "text": "d77baae1d1fd",
+  "meaning": "fc5e78c8f32f"
+ },
+ "block/amrap :: amrap bare minutes": {
+  "since": "0.1",
+  "text": "d77baae1d1fd",
+  "meaning": "fc5e78c8f32f"
+ },
+ "block/amrap :: amrap spaced min": {
+  "since": "0.2",
+  "text": "5fa78e8a3354",
+  "meaning": "bc1bcdbcb4bf"
+ },
+ "block/amrap :: amrap minutes": {
+  "since": "0.2",
+  "text": "d77baae1d1fd",
+  "meaning": "fc5e78c8f32f"
+ },
+ "block/amrap :: amrap compound": {
+  "since": "0.2",
+  "text": "2dba390495d5",
+  "meaning": "675be9e896ed"
+ },
+ "block/clock :: emom spaced min": {
+  "since": "0.2",
+  "text": "6a71366a06fe",
+  "meaning": "11f5a116c0a8"
+ },
+ "block/clock :: every seconds spelled out": {
+  "since": "0.2",
+  "text": "a2fe280c7f29",
+  "meaning": "cd4fa180b237"
+ },
+ "block/clock :: every minutes for minutes": {
+  "since": "0.2",
+  "text": "b6f86363f622",
+  "meaning": "0588213001f9"
+ },
+ "block/ladder :: en dashes": {
+  "since": "0.2",
+  "text": "be6d9ebc2303",
+  "meaning": "1e11dd8b6f90"
+ },
+ "block/work :: inline body, spaced unit": {
+  "since": "0.2",
+  "text": "2996fc4fc88b",
+  "meaning": "1f11814c15e1"
+ },
+ "interrupt :: spaced unit": {
+  "since": "0.2",
+  "text": "f54a184855d3",
+  "meaning": "6108cce24e1e"
+ },
+ "rest :: hyphenated active recovery": {
+  "since": "0.2",
+  "text": "8ac008c9b57b",
+  "meaning": "a43b10183318"
+ },
+ "block/clock :: every, clock form": {
+  "since": "0.2",
+  "text": "a2fe280c7f29",
+  "meaning": "cd4fa180b237"
+ },
+ "interrupt :: clock form": {
+  "since": "0.2",
+  "text": "cfc9feac9d4a",
+  "meaning": "3d55ab6fdaad"
+ },
+ "block/work :: inline body, clock form": {
+  "since": "0.1",
+  "text": "7a4a479855a8",
+  "meaning": "8040b773169f"
+ },
+ "rest :: hr": {
+  "since": "0.2",
+  "text": "0c52368a1c73",
+  "meaning": "12448f81a75c"
+ },
+ "block/amrap :: amrap unbounded": {
+  "since": "0.1",
+  "text": "47179eba260c",
+  "meaning": "97dfd289301c"
+ },
+ "block/amrap :: for duration": {
+  "since": "0.1",
+  "text": "4c4fc30f9074",
+  "meaning": "f0c3275b4670"
+ },
+ "block/clock :: emom": {
+  "since": "0.1",
+  "text": "26e9c5c7df61",
+  "meaning": "737eeac74532"
+ },
+ "block/clock :: e2mom": {
+  "since": "0.1",
+  "text": "5d35179cee18",
+  "meaning": "a8fd7634175c"
+ },
+ "block/clock :: every until failure": {
+  "since": "0.1",
+  "text": "f6d399315816",
+  "meaning": "c7308dc966dd"
+ },
+ "block/clock :: every x count": {
+  "since": "0.1",
+  "text": "8e6c9b403889",
+  "meaning": "53930a21d530"
+ },
+ "block/clock :: every bare": {
+  "since": "0.1",
+  "text": "73bafe58cadf",
+  "meaning": "b5bf8a13fd17"
+ },
+ "block/clock :: every for a duration": {
+  "since": "0.1",
+  "text": "6065da5a555c",
+  "meaning": "dc80bf5d6d56"
+ },
+ "block/clock :: every for whole minutes": {
+  "since": "0.1",
+  "text": "5d35179cee18",
+  "meaning": "a8fd7634175c"
+ },
+ "block/clock :: work window": {
+  "since": "0.1",
+  "text": "9c6131520035",
+  "meaning": "6325fd7df346"
+ },
+ "block/clock :: minute entry": {
+  "since": "0.1",
+  "text": "ddd91e03457e",
+  "meaning": "3f89d06db0b1"
+ },
+ "block/clock :: minute entry long": {
+  "since": "0.1",
+  "text": "ddd91e03457e",
+  "meaning": "3f89d06db0b1"
+ },
+ "block/ladder :: dash scheme": {
+  "since": "0.1",
+  "text": "3d76a25a28a8",
+  "meaning": "fd710ff58001"
+ },
+ "block/ladder :: run scheme": {
+  "since": "0.1",
+  "text": "27fdbd1444a0",
+  "meaning": "bdfc4e1fd9e6"
+ },
+ "block/ladder :: pyramid": {
+  "since": "0.1",
+  "text": "97cd171da963",
+  "meaning": "c395606da5c5"
+ },
+ "block/ladder :: descending run": {
+  "since": "0.1",
+  "text": "4a3b7c881f33",
+  "meaning": "cbe962d1ce3b"
+ },
+ "block/ladder :: scheme with unit": {
+  "since": "0.1",
+  "text": "3b7aec4147bf",
+  "meaning": "684e47061c81"
+ },
+ "block/ladder :: interval pyramid": {
+  "since": "0.1",
+  "text": "0d17093c9fee",
+  "meaning": "a51fc72a9462"
+ },
+ "block/other :: attempts": {
+  "since": "0.1",
+  "text": "7d2d5b198f43",
+  "meaning": "f4ecf3658f4b"
+ },
+ "block/other :: team of": {
+  "since": "0.1",
+  "text": "1efc09da95e1",
+  "meaning": "786568827705"
+ },
+ "block/other :: tally": {
+  "since": "0.1",
+  "text": "ac5226eac36f",
+  "meaning": "fef0d642b4d1"
+ },
+ "block/other :: superset": {
+  "since": "0.1",
+  "text": "620c1a944baf",
+  "meaning": "4951cb1c52eb"
+ },
+ "block/other :: complex": {
+  "since": "0.1",
+  "text": "16ad722a0e66",
+  "meaning": "4841de123659"
+ },
+ "block/other :: build to": {
+  "since": "0.1",
+  "text": "93bbcf16192d",
+  "meaning": "3f61f8bd75ef"
+ },
+ "block/other :: build to without a label": {
+  "since": "0.1",
+  "text": "c6770c99a42c",
+  "meaning": "8359f69f2a69"
+ },
+ "block/other :: unrecognized header": {
+  "since": null,
+  "text": "acaae90fe491",
+  "meaning": "088db5040c52"
+ },
+ "block/other :: kind-word header with no parameter": {
+  "since": null,
+  "text": "c512fc8358a0",
+  "meaning": "56ba4f166923"
+ },
+ "block/section :: warmup": {
+  "since": "0.1",
+  "text": "156217e01c66",
+  "meaning": "47574958e305"
+ },
+ "block/section :: strength": {
+  "since": "0.1",
+  "text": "763a2c4aec03",
+  "meaning": "5fc7f40a6ac5"
+ },
+ "block/section :: conditioning": {
+  "since": "0.1",
+  "text": "d42a1148d238",
+  "meaning": "48cffc536343"
+ },
+ "block/section :: cooldown": {
+  "since": "0.1",
+  "text": "de7615369f64",
+  "meaning": "843ff6e8ffad"
+ },
+ "block/section :: accessory": {
+  "since": "0.1",
+  "text": "e2b6438a3cf8",
+  "meaning": "6a6794a6d079"
+ },
+ "block/section :: skill": {
+  "since": "0.1",
+  "text": "020edfaf66d7",
+  "meaning": "712732494374"
+ },
+ "block/section :: custom label": {
+  "since": "0.2",
+  "text": "f05f727a3b06",
+  "meaning": "86bc93e7b166"
+ },
+ "block/section :: custom label keeps its case": {
+  "since": "0.2",
+  "text": "fd51eadfa3fb",
+  "meaning": "8257b107c4a1"
+ },
+ "block/section :: custom label with a hyphen": {
+  "since": "0.2",
+  "text": "dc9e09f9a1a1",
+  "meaning": "287ecd1f0a2e"
+ },
+ "block/section :: custom label past a section word": {
+  "since": "0.2",
+  "text": "6d69c97586e9",
+  "meaning": "fcef868dcb54"
+ },
+ "block/modifier :: cap": {
+  "since": "0.1",
+  "text": "95ba72fd0de1",
+  "meaning": "f13224021e90"
+ },
+ "block/modifier :: carry on overrun": {
+  "since": "0.1",
+  "text": "a539988ec30d",
+  "meaning": "0370e15f180f"
+ },
+ "block/modifier :: cut on overrun": {
+  "since": "0.1",
+  "text": "43ffb6be7854",
+  "meaning": "475af8ee46cb"
+ },
+ "block/modifier :: fail on overrun": {
+  "since": "0.1",
+  "text": "8fea8cfe2ac5",
+  "meaning": "684a4d1331f8"
+ },
+ "block/modifier :: wearing": {
+  "since": "0.1",
+  "text": "eb7b1e046359",
+  "meaning": "ac53437864b4"
+ },
+ "block/modifier :: as label": {
+  "since": "0.1",
+  "text": "334d876299b7",
+  "meaning": "ef1ebeaa0785"
+ },
+ "block/modifier :: inherited target": {
+  "since": "0.1",
+  "text": "11c2b2f41ed4",
+  "meaning": "52114ead08f9"
+ },
+ "block/modifier :: flags": {
+  "since": "0.1",
+  "text": "5b82b5f3ec39",
+  "meaning": "dbedb33df02a"
+ },
+ "block/modifier :: target after a comma": {
+  "since": "0.1",
+  "text": "f5423070d478",
+  "meaning": "4a6f38545723"
+ },
+ "block/modifier :: stray comma": {
+  "since": "0.1",
+  "text": "334d876299b7",
+  "meaning": "700d65b00951"
+ },
+ "block/modifier :: target then for time": {
+  "since": "0.1",
+  "text": "9cd153ceacf0",
+  "meaning": "205270919aad"
+ },
+ "block/modifier :: for time then target": {
+  "since": "0.1",
+  "text": "9cd153ceacf0",
+  "meaning": "205270919aad"
+ },
+ "block/modifier :: relative target then for time": {
+  "since": "0.1",
+  "text": "d99c486f3540",
+  "meaning": "5faf6092065e"
+ },
+ "block/modifier :: bare for time then target": {
+  "since": "0.1",
+  "text": "1cbdd1eca306",
+  "meaning": "b3f1f6623690"
+ },
+ "block/modifier :: target, for time, then a cap": {
+  "since": "0.1",
+  "text": "70b3fe0559a5",
+  "meaning": "15215a3922e0"
+ },
+ "block/modifier :: prose target on a header": {
+  "since": "0.1",
+  "text": "6866edd2ac68",
+  "meaning": "b99be0e34300"
+ },
+ "block/modifier :: target after a comma then for time": {
+  "since": "0.1",
+  "text": "9cd153ceacf0",
+  "meaning": "205270919aad"
+ },
+ "block/modifier :: for time then target after a comma": {
+  "since": "0.1",
+  "text": "9cd153ceacf0",
+  "meaning": "205270919aad"
+ },
+ "block/modifier :: two targets after a comma": {
+  "since": "0.1",
+  "text": "adf730b2c750",
+  "meaning": "ac3a91462716"
+ },
+ "block/modifier :: unknown modifier": {
+  "since": null,
+  "text": "26d5e9477c72",
+  "meaning": "fd5540a235ae"
+ },
+ "block/modifier :: unknown modifier beside a flag": {
+  "since": null,
+  "text": "5fa7aa99240a",
+  "meaning": "ca181f8a5818"
+ },
+ "block/modifier :: a typo of a flag": {
+  "since": null,
+  "text": "3aacd110a834",
+  "meaning": "dbdc9f56c72b"
+ },
+ "block/modifier :: unknown modifier beside a cap": {
+  "since": null,
+  "text": "64c18c26a49c",
+  "meaning": "d5fbdac6c4af"
+ },
+ "block/modifier :: unrecognized kind and an unknown modifier": {
+  "since": null,
+  "text": "e43bf1bc7740",
+  "meaning": "b8c0fb10846f"
+ },
+ "block/order :: for time then rounds": {
+  "since": "0.1",
+  "text": "c1b9a7863b00",
+  "meaning": "804cb92af358"
+ },
+ "block/order :: for time then a ladder": {
+  "since": "0.1",
+  "text": "866417696342",
+  "meaning": "6f784776034a"
+ },
+ "block/order :: for time then an amrap": {
+  "since": "0.1",
+  "text": "812b82778d3a",
+  "meaning": "3ed26b83edc2"
+ },
+ "block/order :: for time then a team": {
+  "since": "0.1",
+  "text": "a896870a92d9",
+  "meaning": "a9606142f1e3"
+ },
+ "block/order :: for time then a clock": {
+  "since": "0.1",
+  "text": "419b047d1e3b",
+  "meaning": "720622a5ee09"
+ },
+ "block/order :: kind after a modifier": {
+  "since": "0.1",
+  "text": "124bf1f3dc7a",
+  "meaning": "15f2186e77e6"
+ },
+ "block/order :: unreadable head then rounds": {
+  "since": null,
+  "text": "48811b4ee65b",
+  "meaning": "0d18c3eae285"
+ },
+ "block/order :: flag-shaped head then rounds": {
+  "since": null,
+  "text": "f9f9c72961a2",
+  "meaning": "b6f0a7c4d286"
+ },
+ "block/order :: two kinds": {
+  "since": null,
+  "text": "b881068f89ed",
+  "meaning": "658ecc68b942"
+ },
+ "block/order :: ladder for time": {
+  "since": "0.1",
+  "text": "866417696342",
+  "meaning": "6f784776034a"
+ },
+ "block/order :: amrap for time": {
+  "since": "0.1",
+  "text": "812b82778d3a",
+  "meaning": "3ed26b83edc2"
+ },
+ "block/order :: team for time": {
+  "since": "0.1",
+  "text": "a896870a92d9",
+  "meaning": "a9606142f1e3"
+ },
+ "block/order :: clock for time": {
+  "since": "0.1",
+  "text": "419b047d1e3b",
+  "meaning": "720622a5ee09"
+ },
+ "score :: simple": {
+  "since": "0.1",
+  "text": "959d97477bbd",
+  "meaning": "d43ca05557ac"
+ },
+ "score :: rounds + reps": {
+  "since": "0.1",
+  "text": "3470921c910f",
+  "meaning": "50fb548236ff"
+ },
+ "score :: per round": {
+  "since": "0.1",
+  "text": "48c031daff9b",
+  "meaning": "ba15042fb463"
+ },
+ "score :: min per round": {
+  "since": "0.1",
+  "text": "160dab8f3758",
+  "meaning": "2c09bd71089b"
+ },
+ "score :: max per round": {
+  "since": "0.1",
+  "text": "ebaefa13072b",
+  "meaning": "763f3474f377"
+ },
+ "score :: sum per round": {
+  "since": "0.1",
+  "text": "7e37edc84217",
+  "meaning": "551dda941c35"
+ },
+ "score :: sum of blocks": {
+  "since": "0.1",
+  "text": "83695196dc58",
+  "meaning": "e09042a41acd"
+ },
+ "score :: on cap": {
+  "since": "0.1",
+  "text": "44880044e51d",
+  "meaning": "78ebb7a221c1"
+ },
+ "score :: tiebreak": {
+  "since": "0.1",
+  "text": "8dc5c6ed0671",
+  "meaning": "c46939c9bffa"
+ },
+ "score :: brace form": {
+  "since": "0.1",
+  "text": "8dc5c6ed0671",
+  "meaning": "c46939c9bffa"
+ },
+ "score :: on a block": {
+  "since": "0.1",
+  "text": "27c72687557b",
+  "meaning": "1d660fa10818"
+ },
+ "score :: rounds + reps per round": {
+  "since": "0.1",
+  "text": "1160032aef1f",
+  "meaning": "2fe27dda8f56"
+ },
+ "score :: brace form without a primary": {
+  "since": "0.1",
+  "text": "f32b11cbc067",
+  "meaning": "a6494ef28e17"
+ },
+ "score :: brace form with only an on cap": {
+  "since": "0.1",
+  "text": "edb76ea38b63",
+  "meaning": "6f65ac8d61b0"
+ },
+ "score :: brace form empty": {
+  "since": "0.1",
+  "text": "1f75edfde426",
+  "meaning": "4379bfa82a6f"
+ },
+ "score :: brace form with every field": {
+  "since": "0.1",
+  "text": "ce6d4f6a5cbc",
+  "meaning": "e0df812bd4e8"
+ },
+ "score :: nested block form": {
+  "since": null,
+  "text": "c4020924d6f7",
+  "meaning": "6e3034c7d01f"
+ },
+ "score :: nested block form with a tiebreak": {
+  "since": null,
+  "text": "c4020924d6f7",
+  "meaning": "6e3034c7d01f"
+ },
+ "score :: nested block form on a block": {
+  "since": null,
+  "text": "e19c57a3a9b6",
+  "meaning": "89e53dab9db4"
+ },
+ "score :: sibling lines, the spelling that works": {
+  "since": "0.1",
+  "text": "9f66b9f8f335",
+  "meaning": "c8137fa219b8"
+ },
+ "preamble :: title": {
+  "since": "0.1",
+  "text": "fa758945180e",
+  "meaning": "3c2391fa113f"
+ },
+ "preamble :: directive": {
+  "since": "0.1",
+  "text": "e3c521c3691e",
+  "meaning": "4dbdf45a94e8"
+ },
+ "preamble :: directives many": {
+  "since": "0.1",
+  "text": "c9e08fa02390",
+  "meaning": "5b6fbfc85a8f"
+ },
+ "preamble :: version directive": {
+  "since": "0.1",
+  "text": "de2ac7dbd469",
+  "meaning": "7eba7a5cc74d"
+ },
+ "preamble :: namespaced id": {
+  "since": "0.1",
+  "text": "6276da98727c",
+  "meaning": "82d16be40536"
+ },
+ "preamble :: directive with commas": {
+  "since": "0.1",
+  "text": "e3745df3d792",
+  "meaning": "efa22b6fee6a"
+ },
+ "preamble :: date directive": {
+  "since": "0.1",
+  "text": "0d91f56d7e63",
+  "meaning": "c9e55ecfaef5"
+ },
+ "preamble :: directive with no value": {
+  "since": "0.1",
+  "text": "e847138cc81d",
+  "meaning": "88807aab1920"
+ },
+ "preamble :: comment own line": {
+  "since": "0.1",
+  "text": "69b8a43b6861",
+  "meaning": "9f8fcf06f97a"
+ },
+ "preamble :: comment trailing": {
+  "since": "0.1",
+  "text": "eb1dc52392b3",
+  "meaning": "9f8fcf06f97a"
+ },
+ "variants :: nested": {
+  "since": "0.1",
+  "text": "0887ea22e0ea",
+  "meaning": "b53644de4bee"
+ },
+ "variants :: inline brace": {
+  "since": "0.1",
+  "text": "0887ea22e0ea",
+  "meaning": "b53644de4bee"
+ },
+ "variants :: unreadable variant": {
+  "since": null,
+  "text": "589052476ed9",
+  "meaning": "5d6ba0e7c6f6"
+ },
+ "variants :: unreadable field": {
+  "since": null,
+  "text": "5849d449af39",
+  "meaning": "5eeaf43cb224"
+ },
+ "divisions :: rx split alone": {
+  "since": "0.1",
+  "text": "b71628e8cd37",
+  "meaning": "b7930dfa80e8"
+ },
+ "divisions :: rx split unlabelled": {
+  "since": "0.1",
+  "text": "c449b2e61edb",
+  "meaning": "0616f8f21cc5"
+ },
+ "divisions :: movement-keyed table": {
+  "since": "0.1",
+  "text": "32172b580c91",
+  "meaning": "e3f3ab176d07"
+ },
+ "divisions :: table swaps a movement": {
+  "since": "0.1",
+  "text": "aa532bae9e39",
+  "meaning": "802450ce4460"
+ },
+ "divisions :: table with a load and a height": {
+  "since": "0.1",
+  "text": "37dabbbe2e79",
+  "meaning": "02bd95b94dec"
+ },
+ "divisions :: split and table together": {
+  "since": "0.1",
+  "text": "38ed59671455",
+  "meaning": "1cc42c1125f8"
+ },
+ "divisions :: slash load on a header": {
+  "since": "0.1",
+  "text": "f1c562f6646a",
+  "meaning": "acea1bb181a2"
+ },
+ "divisions :: paren split on a header": {
+  "since": null,
+  "text": "061261961d13",
+  "meaning": "2c8e2155ead6"
+ },
+ "rest :: duration": {
+  "since": "0.1",
+  "text": "d8ca5cdb0506",
+  "meaning": "ed0778cc1148"
+ },
+ "rest :: seconds": {
+  "since": "0.1",
+  "text": "f0f8f0500527",
+  "meaning": "1b3bb3d4d183"
+ },
+ "rest :: bare minutes word": {
+  "since": "0.1",
+  "text": "d8ca5cdb0506",
+  "meaning": "ed0778cc1148"
+ },
+ "rest :: as needed": {
+  "since": "0.1",
+  "text": "b0f24c99a67b",
+  "meaning": "7499a0642479"
+ },
+ "rest :: equal to work": {
+  "since": "0.1",
+  "text": "afcf18398a21",
+  "meaning": "0bcb49124014"
+ },
+ "rest :: equal to work words": {
+  "since": "0.1",
+  "text": "afcf18398a21",
+  "meaning": "0bcb49124014"
+ },
+ "rest :: after last": {
+  "since": "0.1",
+  "text": "27d1086244e0",
+  "meaning": "1c44cc0c24eb"
+ },
+ "rest :: active recovery": {
+  "since": "0.1",
+  "text": "657af3aa9d40",
+  "meaning": "41682997db28"
+ },
+ "rest :: threshold": {
+  "since": "0.1",
+  "text": "8cec634c38c2",
+  "meaning": "f22cc2778a1e"
+ },
+ "rest :: threshold zone": {
+  "since": "0.1",
+  "text": "d98451f58644",
+  "meaning": "96caaa1156d1"
+ },
+ "rest :: loose spacing": {
+  "since": "0.1",
+  "text": "f0f8f0500527",
+  "meaning": "1b3bb3d4d183"
+ },
+ "rest :: bare minutes": {
+  "since": "0.1",
+  "text": "d8ca5cdb0506",
+  "meaning": "ed0778cc1148"
+ },
+ "rest :: clock": {
+  "since": "0.1",
+  "text": "f0f8f0500527",
+  "meaning": "1b3bb3d4d183"
+ },
+ "rest :: as needed after last": {
+  "since": "0.1",
+  "text": "e1b4938069ff",
+  "meaning": "df1ec3a7911b"
+ },
+ "rest :: equal to work after last": {
+  "since": "0.1",
+  "text": "886b30527ccb",
+  "meaning": "570d0de39d50"
+ },
+ "rest :: equal to work words after last": {
+  "since": "0.1",
+  "text": "886b30527ccb",
+  "meaning": "570d0de39d50"
+ },
+ "rest :: active recovery after last": {
+  "since": "0.1",
+  "text": "5c6243c6c7d7",
+  "meaning": "649b7e6289fb"
+ },
+ "rest :: threshold after last": {
+  "since": "0.1",
+  "text": "06e71f020864",
+  "meaning": "c5b7cfbabf65"
+ },
+ "rest :: threshold zone after last": {
+  "since": "0.1",
+  "text": "8a9ed67f1291",
+  "meaning": "6718d370fee1"
+ },
+ "rest :: seconds after last": {
+  "since": "0.1",
+  "text": "b38094a697b7",
+  "meaning": "39e6c2de0ce8"
+ },
+ "rest :: clock after last": {
+  "since": "0.1",
+  "text": "b38094a697b7",
+  "meaning": "39e6c2de0ce8"
+ },
+ "rest :: bare minutes after last": {
+  "since": "0.1",
+  "text": "9fa32af4bd02",
+  "meaning": "947ab1c54904"
+ },
+ "rest :: loose spacing after last": {
+  "since": "0.1",
+  "text": "b38094a697b7",
+  "meaning": "39e6c2de0ce8"
+ },
+ "rest :: after last with no bound": {
+  "since": "0.1",
+  "text": "2d45b800c65b",
+  "meaning": "39c2e071f8f9"
+ },
+ "rest :: spelled-out seconds": {
+  "since": "0.1",
+  "text": "172381a18a54",
+  "meaning": "750094077ac8"
+ },
+ "rest :: spelled-out second singular": {
+  "since": "0.1",
+  "text": "92b2ac52dd32",
+  "meaning": "0d687d6bd8fa"
+ },
+ "rest :: spelled-out secs": {
+  "since": "0.1",
+  "text": "bd33b3c6758e",
+  "meaning": "a46244948aab"
+ },
+ "rest :: spelled-out sec": {
+  "since": "0.1",
+  "text": "172381a18a54",
+  "meaning": "750094077ac8"
+ },
+ "rest :: spelled-out minutes": {
+  "since": "0.1",
+  "text": "4aba04661d16",
+  "meaning": "3b63e0784c03"
+ },
+ "rest :: spelled-out minutes long": {
+  "since": "0.1",
+  "text": "5ef92c3cf818",
+  "meaning": "1fb1ff88b5b3"
+ },
+ "rest :: spelled-out minute singular": {
+  "since": "0.1",
+  "text": "8b74593d5244",
+  "meaning": "249b9c2faf08"
+ },
+ "rest :: spelled-out hours": {
+  "since": "0.1",
+  "text": "eae1584c907e",
+  "meaning": "124f18b0302b"
+ },
+ "rest :: spelled-out hours plural": {
+  "since": "0.1",
+  "text": "a78cbc951fbd",
+  "meaning": "395ce1cfd743"
+ },
+ "rest :: spelled-out compound": {
+  "since": "0.1",
+  "text": "6e87cd8db488",
+  "meaning": "0a61feda7755"
+ },
+ "rest :: spelled-out seconds after last": {
+  "since": "0.1",
+  "text": "628eb3747100",
+  "meaning": "0dc45164c971"
+ },
+ "rest :: spelled-out active recovery": {
+  "since": "0.1",
+  "text": "82cb07bdf456",
+  "meaning": "ba97be772748"
+ },
+ "structure :: interrupt overlay": {
+  "since": "0.1",
+  "text": "8f73e899477b",
+  "meaning": "c424f05610c9"
+ },
+ "structure :: interrupt overlay unbounded": {
+  "since": "0.1",
+  "text": "869f290f937b",
+  "meaning": "a9516a8b3958"
+ },
+ "structure :: interrupt overlay until failure": {
+  "since": "0.1",
+  "text": "92980af59c6d",
+  "meaning": "f06d95506694"
+ },
+ "structure :: interrupt overlay x count": {
+  "since": "0.1",
+  "text": "718dc0677843",
+  "meaning": "ffe948c86cee"
+ },
+ "structure :: interrupt overlay for a window": {
+  "since": "0.1",
+  "text": "8dfa3f078bf8",
+  "meaning": "6639ba62cb4f"
+ },
+ "structure :: choice block": {
+  "since": "0.1",
+  "text": "ff595846bbba",
+  "meaning": "c126447ba3d6"
+ },
+ "structure :: inline brace body": {
+  "since": "0.1",
+  "text": "2996fc4fc88b",
+  "meaning": "1f11814c15e1"
+ },
+ "structure :: nested blocks": {
+  "since": "0.1",
+  "text": "fa3b52a69510",
+  "meaning": "ca4309122118"
+ },
+ "structure :: deep nesting": {
+  "since": "0.1",
+  "text": "072380faf220",
+  "meaning": "3d461865f2f9"
+ },
+ "structure :: many top-level blocks": {
+  "since": "0.1",
+  "text": "f3e38edfdeab",
+  "meaning": "9fd5af779987"
+ },
+ "structure :: nested blocks, no dash": {
+  "since": "0.1",
+  "text": "fa3b52a69510",
+  "meaning": "ca4309122118"
+ },
+ "partner :: partner rotation": {
+  "since": "0.1",
+  "text": "4f55eceaee0a",
+  "meaning": "902f4f424e77"
+ },
+ "partner :: partner rotation inside rounds": {
+  "since": "0.1",
+  "text": "270ae1f77c07",
+  "meaning": "6120c8a20245"
+ },
+ "partner :: partner rotation with a load and a note": {
+  "since": "0.1",
+  "text": "94f5d04992dd",
+  "meaning": "b4490b3f5606"
+ },
+ "partner :: partner rotation with three": {
+  "since": "0.1",
+  "text": "427f09aadea6",
+  "meaning": "7d7acbe967a0"
+ },
+ "partner :: team of 2 beside it": {
+  "since": "0.1",
+  "text": "27233e86bb97",
+  "meaning": "a396f87f1527"
+ },
+ "adoption :: flat block": {
+  "since": "0.1",
+  "text": "087aee54ee6f",
+  "meaning": "b1b599921342"
+ },
+ "adoption :: flat block, blank line between": {
+  "since": "0.1",
+  "text": "996fbe029288",
+  "meaning": "58c51606ca63"
+ },
+ "adoption :: flat block with a rest": {
+  "since": "0.1",
+  "text": "8b74593d5244",
+  "meaning": "249b9c2faf08"
+ },
+ "adoption :: a container ends a flat block": {
+  "since": null,
+  "text": "ed4cfc5c4ae4",
+  "meaning": "1f78d9d6e916"
+ },
+ "adoption :: a half-indented block is inside the run": {
+  "since": "0.1",
+  "text": "b634c99d2fc5",
+  "meaning": "eccf87942b30"
+ },
+ "adoption :: a half-indented file does not come back out": {
+  "since": "0.1",
+  "text": "424c8f9df597",
+  "meaning": "49d000810197"
+ },
+ "adoption :: an empty container adopts a container": {
+  "since": "0.1",
+  "text": "27cbf850d223",
+  "meaning": "708421ccd7e1"
+ },
+ "adoption :: flat sections in order": {
+  "since": "0.1",
+  "text": "dc8a076a584a",
+  "meaning": "acdcb0785d3c"
+ },
+ "adoption :: a flat score is the workouts": {
+  "since": "0.1",
+  "text": "e937259e6f42",
+  "meaning": "7eaf35ad8cc8"
+ },
+ "adoption :: a flat score and tiebreak together": {
+  "since": "0.1",
+  "text": "cc755d5fba65",
+  "meaning": "b07abdd655b9"
+ },
+ "adoption :: a deliberate dedent still leaves": {
+  "since": "0.1",
+  "text": "9f70f2b81418",
+  "meaning": "5f98dab1eca1"
+ },
+ "adoption :: a deliberate dedent still leaves, score": {
+  "since": "0.1",
+  "text": "4b263bb0baeb",
+  "meaning": "ba58a649c23c"
+ },
+ "emom-entries :: three minutes, four times": {
+  "since": "0.1",
+  "changed": [
+   "0.2"
+  ],
+  "text": "998d9c309ff8",
+  "meaning": "e01e7fde860c"
+ },
+ "emom-entries :: a cycle that does not come out even": {
+  "since": "0.1",
+  "changed": [
+   "0.2"
+  ],
+  "text": "28c9fcac1a5e",
+  "meaning": "29ed4b8fab69"
+ },
+ "emom-entries :: a step beside the entries": {
+  "since": "0.1",
+  "changed": [
+   "0.2"
+  ],
+  "text": "93e6bb3d0c86",
+  "meaning": "bf237f0fc175"
+ },
+ "emom-entries :: the same under `every`": {
+  "since": "0.1",
+  "changed": [
+   "0.2"
+  ],
+  "text": "17034822e485",
+  "meaning": "757282a1724a"
+ },
+ "per-round :: a load that climbs": {
+  "since": "0.2",
+  "text": "dd8c377bae59",
+  "meaning": "916a04be43ee"
+ },
+ "per-round :: a load on the header": {
+  "since": "0.2",
+  "text": "cd8aec1e2e65",
+  "meaning": "b0ba579ce864"
+ },
+ "per-round :: in a counted interval": {
+  "since": "0.2",
+  "text": "6b8c5c3b7187",
+  "meaning": "daad09685a09"
+ },
+ "per-round :: with no round count": {
+  "since": "0.2",
+  "text": "06e896ce2583",
+  "meaning": "26ea1b81cb81"
+ },
+ "per-round :: reps going down": {
+  "since": "0.2",
+  "text": "fa68402c48fb",
+  "meaning": "3e577f86f2a9"
+ },
+ "header :: `for time` after a comma": {
+  "since": "0.1",
+  "text": "05f1456832ee",
+  "meaning": "a01abc1734e3"
+ },
+ "choice :: each line says its own": {
+  "since": "0.2",
+  "text": "d3c5e8666f1e",
+  "meaning": "44d808f2e843"
+ },
+ "choice :: sets from the line above": {
+  "since": "0.1",
+  "changed": [
+   "0.2"
+  ],
+  "text": "fecb783573c8",
+  "meaning": "2592b36e4cf9"
+ },
+ "choice :: an `or` on one of its lines": {
+  "since": "0.1",
+  "changed": [
+   "0.2"
+  ],
+  "text": "a8fa9ebfac26",
+  "meaning": "056c2937d2d8"
+ },
+ "refused :: an unknown block header": {
+  "since": null,
+  "text": "b19d9bded55a",
+  "meaning": "17e64ba62d19"
+ },
+ "refused :: a rest it cannot read": {
+  "since": null,
+  "text": "f108c477b254",
+  "meaning": "e09f439a00d8"
+ },
+ "refused :: a note under a step": {
+  "since": null,
+  "changed": [
+   "0.2"
+  ],
+  "text": "a4ccabc01f8d",
+  "meaning": "3450dfebbb82"
+ },
+ "refused :: a step under a step": {
+  "since": null,
+  "changed": [
+   "0.2"
+  ],
+  "text": "de2cbba53efa",
+  "meaning": "a15f150adafe"
+ },
+ "refused :: two scores": {
+  "since": null,
+  "text": "a7a46104dc84",
+  "meaning": "8a6fe868271e"
+ },
+ "refused :: a tiebreak with no score": {
+  "since": null,
+  "text": "b1ee41629e17",
+  "meaning": "aa306056010f"
+ },
+ "refused :: `on cap:` with no score": {
+  "since": null,
+  "text": "b1ee41629e17",
+  "meaning": "aa306056010f"
+ },
+ "goals :: a title over the rules": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "3c18db78daad"
+ },
+ "goals :: no repeat": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "8939858ed544"
+ },
+ "goals :: no repeat, all defaults": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "a7e5f6e703da"
+ },
+ "goals :: cover muscles, per block": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "deebaeb7b31c"
+ },
+ "goals :: cover, a bound with no unit": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "7393ea1505b4"
+ },
+ "goals :: limit": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "91f1e0494793"
+ },
+ "goals :: limit by time": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "4bdb3d16bb3d"
+ },
+ "goals :: limit by distance": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "4ed4e2a5af07"
+ },
+ "goals :: balance": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "b9f194664b6c"
+ },
+ "goals :: balance, all defaults": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "2c9f860cff87"
+ },
+ "goals :: progress by a share": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "cd4461403598"
+ },
+ "goals :: progress by an amount": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "0dac8728473c"
+ },
+ "goals :: progress by load": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "7b645ed02e27"
+ },
+ "goals :: progress by load in pounds": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "b7b28ed694d9"
+ },
+ "goals :: refused: an unknown rule": {
+  "since": null,
+  "text": "e3b0c44298fc",
+  "meaning": "76525b85af76"
+ },
+ "goals :: refused: an unknown measure": {
+  "since": null,
+  "text": "e3b0c44298fc",
+  "meaning": "76525b85af76"
+ },
+ "goals :: refused: an unknown muscle": {
+  "since": null,
+  "text": "e3b0c44298fc",
+  "meaning": "76525b85af76"
+ },
+ "program :: named slots": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "2dbe8cd1b15e"
+ },
+ "program :: slots with no name": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "3b226bdb9f64"
+ },
+ "program :: refused: no sessions": {
+  "since": null,
+  "text": "e3b0c44298fc",
+  "meaning": "6a18a3252a99"
+ },
+ "result :: every plain field": {
+  "since": "0.1",
+  "text": "0cca7fea8d9a",
+  "meaning": "cfe6222b1ff4"
+ },
+ "result :: a time of day": {
+  "since": "0.1",
+  "text": "b7c9608b9d86",
+  "meaning": "763e085fa443"
+ },
+ "result :: no id, and everything under it": {
+  "since": "0.1",
+  "text": "dd85289a3316",
+  "meaning": "1fbc8857222b"
+ },
+ "result :: a snapshot kept word for word": {
+  "since": "0.1",
+  "text": "0516761ee262",
+  "meaning": "45dd91bd2008"
+ },
+ "result :: two notes": {
+  "since": "0.1",
+  "text": "94edacb6f199",
+  "meaning": "f0e9766df08a"
+ },
+ "result :: loads": {
+  "since": "0.1",
+  "text": "c409492c2322",
+  "meaning": "a5a7675930f6"
+ },
+ "result :: loads that change between rounds": {
+  "since": "0.2",
+  "text": "ab069e7ae0d4",
+  "meaning": "b2eedc5acbca"
+ },
+ "result :: a load over the one prescribed": {
+  "since": "0.1",
+  "text": "bd6cacce7042",
+  "meaning": "ef79e9d6dcfe"
+ },
+ "result :: a load over a height": {
+  "since": "0.1",
+  "text": "1c7e85b74f94",
+  "meaning": "2fb65fa7d33a"
+ },
+ "result :: a division": {
+  "since": "0.1",
+  "text": "57579cc5df78",
+  "meaning": "4a445785648b"
+ },
+ "result :: paused": {
+  "since": "0.2",
+  "text": "c7e38f2cc3ae",
+  "meaning": "4f831a8d630c"
+ },
+ "result :: wdl": {
+  "since": "0.2",
+  "text": "81af5518bf53",
+  "meaning": "8d5b25afe844"
+ },
+ "result :: times": {
+  "since": "0.2",
+  "text": "3ea416906d1e",
+  "meaning": "7481a57dbb58"
+ },
+ "result :: times in rounds": {
+  "since": "0.2",
+  "text": "b777547b4323",
+  "meaning": "254b5f32972c"
+ },
+ "result :: times in rounds inside rounds": {
+  "since": "0.2",
+  "text": "52b0b7cd55ac",
+  "meaning": "0665b2ea360d"
+ },
+ "result :: times shared across a round": {
+  "since": "0.2",
+  "text": "26664abc1654",
+  "meaning": "a1204e210e19"
+ },
+ "result :: times unfinished and skipped": {
+  "since": "0.2",
+  "text": "40c20d4304c5",
+  "meaning": "733b8492e7e9"
+ },
+ "result :: refused: a time with no amount": {
+  "since": null,
+  "text": "34b0abc05f5e",
+  "meaning": "b6e7504e9f1d"
+ },
+ "result :: refused: a load with no weight": {
+  "since": null,
+  "text": "34b0abc05f5e",
+  "meaning": "b6e7504e9f1d"
+ },
+ "result :: refused: a load that is no weight": {
+  "since": null,
+  "text": "f24ebb02fff9",
+  "meaning": "5ece25b3a6cb"
+ },
+ "result :: refused: an unknown field": {
+  "since": null,
+  "text": "34b0abc05f5e",
+  "meaning": "31dff0af91c3"
+ },
+ "result :: refused: another way to write the day": {
+  "since": null,
+  "text": "dd9208b1fa23",
+  "meaning": "770465a4f47e"
+ },
+ "result :: refused: nothing says what it is of": {
+  "since": null,
+  "text": "b9c8d4f79a53",
+  "meaning": "7d2efaffd624"
+ },
+ "corpus :: 01-5-5-back-squat.wdl": {
+  "since": "0.1",
+  "text": "d8ca5cdb0506",
+  "meaning": "9ebe32936182"
+ },
+ "corpus :: 02-partner-amrap.wdl": {
+  "since": "0.1",
+  "text": "fc6754bde0ef",
+  "meaning": "a5fe9dd0cc67"
+ },
+ "corpus :: 03-one-mile-run.wdl": {
+  "since": "0.1",
+  "text": "67b724328eb8",
+  "meaning": "7907553ea33b"
+ },
+ "corpus :: 04-fran.wdl": {
+  "since": "0.1",
+  "text": "6724a5acf819",
+  "meaning": "f05948990ec0"
+ },
+ "corpus :: 05-cindy.wdl": {
+  "since": "0.1",
+  "text": "6308e6eec27f",
+  "meaning": "b5b6e4ceb4e1"
+ },
+ "corpus :: 06-grace.wdl": {
+  "since": "0.1",
+  "text": "579a8a8d9844",
+  "meaning": "5b5cbc5151fb"
+ },
+ "corpus :: 07-helen.wdl": {
+  "since": "0.1",
+  "text": "5a0de4c02e3f",
+  "meaning": "51b5133c114d"
+ },
+ "corpus :: 08-annie.wdl": {
+  "since": "0.1",
+  "text": "b954bee50736",
+  "meaning": "8e147aa3bf20"
+ },
+ "corpus :: 09-barbara.wdl": {
+  "since": "0.1",
+  "text": "fe503c1fdec0",
+  "meaning": "8e091450b912"
+ },
+ "corpus :: 10-chelsea.wdl": {
+  "since": "0.1",
+  "text": "9e0f8e2bee28",
+  "meaning": "712b63ffbbf0"
+ },
+ "corpus :: 100-sweet-spot-bike.wdl": {
+  "since": "0.1",
+  "text": "6400d8f3780e",
+  "meaning": "ddc66de73963"
+ },
+ "corpus :: 101-over-unders.wdl": {
+  "since": "0.1",
+  "text": "8c3f9faf02e5",
+  "meaning": "48b0b3364831"
+ },
+ "corpus :: 102-brick.wdl": {
+  "since": "0.1",
+  "text": "c275d01e9677",
+  "meaning": "a56de0b6d81f"
+ },
+ "corpus :: 103-tempo-run.wdl": {
+  "since": "0.1",
+  "text": "3382b74f4858",
+  "meaning": "04ac546814f8"
+ },
+ "corpus :: 104-navy-seal-pst.wdl": {
+  "since": "0.1",
+  "text": "945007331165",
+  "meaning": "d56f29ed6938"
+ },
+ "corpus :: 105-acft.wdl": {
+  "since": "0.1",
+  "text": "c03e6d7935de",
+  "meaning": "ae8272ff69ca"
+ },
+ "corpus :: 106-fgb-style-test.wdl": {
+  "since": "0.1",
+  "text": "de9047c2729c",
+  "meaning": "2263e85980b2"
+ },
+ "corpus :: 107-strongman-medley.wdl": {
+  "since": "0.1",
+  "text": "daf4a357541c",
+  "meaning": "b1e6d7e4fd94"
+ },
+ "corpus :: 108-tire-and-sled.wdl": {
+  "since": "0.2",
+  "text": "aa83d91731dc",
+  "meaning": "122dc89c64a5"
+ },
+ "corpus :: 109-log-press-emom.wdl": {
+  "since": "0.1",
+  "changed": [
+   "0.2"
+  ],
+  "text": "deaeb06f70ab",
+  "meaning": "1f7e3564c622"
+ },
+ "corpus :: 11-mary.wdl": {
+  "since": "0.1",
+  "text": "4b2af0750e33",
+  "meaning": "b1bdfea09b5d"
+ },
+ "corpus :: 110-deck-of-cards.wdl": {
+  "since": "0.1",
+  "text": "21e2269136a4",
+  "meaning": "7a918fd42b57"
+ },
+ "corpus :: 111-open-22-2.wdl": {
+  "since": "0.1",
+  "text": "06ee17b1919a",
+  "meaning": "5bdf9896a0f7"
+ },
+ "corpus :: 112-the-ladder.wdl": {
+  "since": "0.1",
+  "text": "e39f3c996e9b",
+  "meaning": "9dc20034ed76"
+ },
+ "corpus :: 113-king-kb-ladder.wdl": {
+  "since": "0.2",
+  "text": "7cf0bff0dc95",
+  "meaning": "ac8303f153d5"
+ },
+ "corpus :: 114-pyramid-intervals.wdl": {
+  "since": "0.1",
+  "text": "8925f3427bd3",
+  "meaning": "d9760e39fc95"
+ },
+ "corpus :: 115-randy.wdl": {
+  "since": "0.1",
+  "text": "a9971619cd83",
+  "meaning": "4a0d9d3b14ed"
+ },
+ "corpus :: 116-tommy-v.wdl": {
+  "since": "0.1",
+  "text": "d40a389181ec",
+  "meaning": "70208250dbfe"
+ },
+ "corpus :: 117-the-seven.wdl": {
+  "since": "0.1",
+  "text": "ae73a40da893",
+  "meaning": "9534acdb117e"
+ },
+ "corpus :: 118-wittman.wdl": {
+  "since": "0.1",
+  "text": "c185872df209",
+  "meaning": "3bb93af73064"
+ },
+ "corpus :: 119-glen.wdl": {
+  "since": "0.1",
+  "text": "47d2edf419ae",
+  "meaning": "916ea5e718ad"
+ },
+ "corpus :: 12-dt.wdl": {
+  "since": "0.1",
+  "text": "86eba3df77e2",
+  "meaning": "c8bf5be35aee"
+ },
+ "corpus :: 120-blake.wdl": {
+  "since": null,
+  "text": "07dd71bb6579",
+  "meaning": "78795f24b0e2"
+ },
+ "corpus :: 121-white.wdl": {
+  "since": null,
+  "text": "af293f9bf072",
+  "meaning": "3b7b06c61c4d"
+ },
+ "corpus :: 122-hansen.wdl": {
+  "since": "0.1",
+  "text": "595592d1a7c6",
+  "meaning": "972b379eaa0b"
+ },
+ "corpus :: 123-mcghee.wdl": {
+  "since": "0.1",
+  "text": "41c2d2b1668d",
+  "meaning": "19a7e1d9bb66"
+ },
+ "corpus :: 124-badger.wdl": {
+  "since": "0.1",
+  "text": "727566ca0359",
+  "meaning": "168a5a1b00dc"
+ },
+ "corpus :: 125-joshie.wdl": {
+  "since": "0.2",
+  "text": "87d04aa73aaa",
+  "meaning": "64cd55c36abd"
+ },
+ "corpus :: 126-jason.wdl": {
+  "since": "0.1",
+  "text": "9b16620a4889",
+  "meaning": "27e48b762237"
+ },
+ "corpus :: 127-rankel.wdl": {
+  "since": "0.1",
+  "text": "03198a8a5cb9",
+  "meaning": "cc12cabec5dc"
+ },
+ "corpus :: 128-ricky.wdl": {
+  "since": "0.2",
+  "text": "8d494dd1a167",
+  "meaning": "5a92de70c7de"
+ },
+ "corpus :: 129-collin.wdl": {
+  "since": "0.1",
+  "text": "f2ba53caf555",
+  "meaning": "0ac1f112232b"
+ },
+ "corpus :: 13-filthy-fifty.wdl": {
+  "since": "0.1",
+  "text": "f119df0a057b",
+  "meaning": "43b23d527b09"
+ },
+ "corpus :: 130-tk.wdl": {
+  "since": "0.1",
+  "text": "ff1e497662b6",
+  "meaning": "2d0b725ec1f0"
+ },
+ "corpus :: 131-luce.wdl": {
+  "since": "0.1",
+  "text": "51aedaa4990d",
+  "meaning": "2b77138950e8"
+ },
+ "corpus :: 132-war-frank.wdl": {
+  "since": "0.1",
+  "text": "93709f2189d2",
+  "meaning": "8e85f0b4e013"
+ },
+ "corpus :: 133-adrian.wdl": {
+  "since": "0.1",
+  "text": "e2bc948570f2",
+  "meaning": "f113ecd434c3"
+ },
+ "corpus :: 134-bert.wdl": {
+  "since": "0.1",
+  "text": "b4b35b0fd2c5",
+  "meaning": "50599b0e6856"
+ },
+ "corpus :: 135-open-11-1.wdl": {
+  "since": "0.1",
+  "text": "2bb111ef69ad",
+  "meaning": "4ca872a56d07"
+ },
+ "corpus :: 136-open-12-1.wdl": {
+  "since": "0.1",
+  "text": "e9aac9713637",
+  "meaning": "ef9d878da262"
+ },
+ "corpus :: 137-open-13-1.wdl": {
+  "since": "0.1",
+  "text": "90391d7a25fa",
+  "meaning": "e438f4816970"
+ },
+ "corpus :: 138-open-14-4.wdl": {
+  "since": "0.1",
+  "text": "fd90477a832d",
+  "meaning": "7c20abaa7b0f"
+ },
+ "corpus :: 139-open-15-5.wdl": {
+  "since": "0.1",
+  "text": "455b13339c08",
+  "meaning": "4f9a27ee36c9"
+ },
+ "corpus :: 14-murph.wdl": {
+  "since": "0.1",
+  "text": "71449985cc56",
+  "meaning": "66a3b2f0dc95"
+ },
+ "corpus :: 140-open-16-1.wdl": {
+  "since": "0.1",
+  "text": "81fa36a24d03",
+  "meaning": "7d2635bc14d5"
+ },
+ "corpus :: 141-open-17-1.wdl": {
+  "since": "0.1",
+  "text": "00b84acb7880",
+  "meaning": "715f7f8c8785"
+ },
+ "corpus :: 142-open-18-1.wdl": {
+  "since": "0.1",
+  "text": "90f91138004e",
+  "meaning": "74b58dc32067"
+ },
+ "corpus :: 143-open-19-1.wdl": {
+  "since": "0.1",
+  "text": "5252cdf06ea4",
+  "meaning": "b110b6bc9ae4"
+ },
+ "corpus :: 144-open-20-1.wdl": {
+  "since": "0.1",
+  "text": "1a5a2af4d807",
+  "meaning": "802400526543"
+ },
+ "corpus :: 145-open-21-1.wdl": {
+  "since": "0.1",
+  "text": "c4cbd0dacc85",
+  "meaning": "384e9f1c54bc"
+ },
+ "corpus :: 146-open-23-1.wdl": {
+  "since": "0.1",
+  "text": "2140f13482cb",
+  "meaning": "b792b4337c4d"
+ },
+ "corpus :: 147-oly-complex.wdl": {
+  "since": "0.1",
+  "text": "a15f5232d959",
+  "meaning": "528f585ef6a3"
+ },
+ "corpus :: 148-snatch-technique.wdl": {
+  "since": "0.1",
+  "text": "5798ca691ddf",
+  "meaning": "75c28aa51440"
+ },
+ "corpus :: 149-powerlifting-meet.wdl": {
+  "since": "0.1",
+  "text": "f232e6f284e3",
+  "meaning": "78ab58619d09"
+ },
+ "corpus :: 15-linda.wdl": {
+  "since": "0.1",
+  "text": "0da010ba65ce",
+  "meaning": "44beed9edd35"
+ },
+ "corpus :: 150-smolov-base.wdl": {
+  "since": "0.1",
+  "text": "40d6b124d48d",
+  "meaning": "f86a5ddd5447"
+ },
+ "corpus :: 151-gzclp-t1.wdl": {
+  "since": "0.1",
+  "text": "01b53d2de97d",
+  "meaning": "1ec334709910"
+ },
+ "corpus :: 152-pause-squat.wdl": {
+  "since": "0.1",
+  "text": "cbf4980d8eb8",
+  "meaning": "b6fa756b948c"
+ },
+ "corpus :: 153-drop-set.wdl": {
+  "since": "0.1",
+  "text": "69349ece1247",
+  "meaning": "370ee5c7fb9c"
+ },
+ "corpus :: 154-wendler-joker.wdl": {
+  "since": "0.1",
+  "text": "52b568c3d74e",
+  "meaning": "213c926d356d"
+ },
+ "corpus :: 155-simple-and-sinister.wdl": {
+  "since": "0.2",
+  "text": "3bf17fe5c617",
+  "meaning": "93e6389f7e13"
+ },
+ "corpus :: 156-kb-abc.wdl": {
+  "since": "0.1",
+  "text": "27693927f163",
+  "meaning": "e0c3213efedf"
+ },
+ "corpus :: 157-kb-snatch-test.wdl": {
+  "since": "0.1",
+  "text": "4d6bfb21fccc",
+  "meaning": "dfaae4e3c739"
+ },
+ "corpus :: 158-fartlek.wdl": {
+  "since": "0.1",
+  "text": "6ce71762c45d",
+  "meaning": "6a8bca7a3c57"
+ },
+ "corpus :: 159-progression-run.wdl": {
+  "since": "0.1",
+  "text": "83a6a71f04eb",
+  "meaning": "ed9b6116e1df"
+ },
+ "corpus :: 16-bear-complex.wdl": {
+  "since": "0.1",
+  "text": "32912dcba358",
+  "meaning": "40a824d57aa8"
+ },
+ "corpus :: 160-track-1000s.wdl": {
+  "since": "0.1",
+  "text": "f4254c7eb4a8",
+  "meaning": "45d841f9968c"
+ },
+ "corpus :: 161-descending-row-ladder.wdl": {
+  "since": "0.1",
+  "text": "be39d51e3abc",
+  "meaning": "ab9ffe178651"
+ },
+ "corpus :: 162-c2-30min.wdl": {
+  "since": "0.1",
+  "text": "c006d028419c",
+  "meaning": "b57d4234102d"
+ },
+ "corpus :: 163-bike-sprints.wdl": {
+  "since": "0.1",
+  "text": "491e6dd64b14",
+  "meaning": "e1846f78a619"
+ },
+ "corpus :: 164-swim-descend.wdl": {
+  "since": "0.1",
+  "text": "7b3838d31d05",
+  "meaning": "e5b06b12e179"
+ },
+ "corpus :: 165-triathlon-brick.wdl": {
+  "since": "0.1",
+  "text": "eddc5317808b",
+  "meaning": "a143db8c8429"
+ },
+ "corpus :: 166-tempo-intervals.wdl": {
+  "since": "0.1",
+  "text": "865485d8c55e",
+  "meaning": "ec1640d21d1e"
+ },
+ "corpus :: 167-handstand-practice.wdl": {
+  "since": "0.1",
+  "text": "1e8e1ad265ed",
+  "meaning": "ca1097416406"
+ },
+ "corpus :: 168-muscle-up-emom.wdl": {
+  "since": "0.1",
+  "changed": [
+   "0.2"
+  ],
+  "text": "1626023db140",
+  "meaning": "7e4ffc6f71be"
+ },
+ "corpus :: 169-strict-pull-ladder.wdl": {
+  "since": "0.1",
+  "text": "d6805d5a09ee",
+  "meaning": "fb816b481120"
+ },
+ "corpus :: 17-kalsu.wdl": {
+  "since": "0.1",
+  "text": "130e943f6a3c",
+  "meaning": "67d4903c29f2"
+ },
+ "corpus :: 170-l-sit.wdl": {
+  "since": "0.1",
+  "text": "997928db23dc",
+  "meaning": "ada378ce0a28"
+ },
+ "corpus :: 171-upper-accessory.wdl": {
+  "since": "0.2",
+  "text": "adc6edab80f5",
+  "meaning": "294f830a73d4"
+ },
+ "corpus :: 172-leg-day.wdl": {
+  "since": "0.2",
+  "text": "b00cc0ea83e8",
+  "meaning": "2f5801f35232"
+ },
+ "corpus :: 173-core-circuit.wdl": {
+  "since": "0.2",
+  "text": "733e1ff9fd6c",
+  "meaning": "9f975a35f04c"
+ },
+ "corpus :: 174-hyrox-pro.wdl": {
+  "since": "0.1",
+  "text": "d3063853afd1",
+  "meaning": "13832bb34df0"
+ },
+ "corpus :: 175-hyrox-half-sim.wdl": {
+  "since": "0.1",
+  "text": "2aab5790db55",
+  "meaning": "90355f3a7b24"
+ },
+ "corpus :: 176-compromised-running.wdl": {
+  "since": "0.1",
+  "text": "f463d0e615c5",
+  "meaning": "ebb4e8bf253e"
+ },
+ "corpus :: 177-sled-intervals.wdl": {
+  "since": "0.1",
+  "text": "d197689ef181",
+  "meaning": "0abdd95e9583"
+ },
+ "corpus :: 178-ruck-march.wdl": {
+  "since": "0.1",
+  "text": "e37900a97264",
+  "meaning": "7c1288ff2dbb"
+ },
+ "corpus :: 179-usmc-pft.wdl": {
+  "since": "0.1",
+  "text": "743388806840",
+  "meaning": "52460ad3cf84"
+ },
+ "corpus :: 18-fight-gone-bad.wdl": {
+  "since": "0.1",
+  "text": "2847cd7b33d4",
+  "meaning": "5f6fc428db8a"
+ },
+ "corpus :: 180-tactical-circuit.wdl": {
+  "since": "0.1",
+  "text": "591df3afdf40",
+  "meaning": "e17cdef49ead"
+ },
+ "corpus :: 181-general-warmup.wdl": {
+  "since": "0.1",
+  "text": "720ed1c869b0",
+  "meaning": "56cd5146dc1c"
+ },
+ "corpus :: 182-barbell-warmup.wdl": {
+  "since": "0.1",
+  "text": "cb4dd22fb1be",
+  "meaning": "f9d0aaddfe7f"
+ },
+ "corpus :: 183-accumulate.wdl": {
+  "since": null,
+  "text": "ace26c6fa497",
+  "meaning": "b934f1a7e74a"
+ },
+ "corpus :: 184-max-unbroken.wdl": {
+  "since": "0.1",
+  "text": "2a097fb6cb21",
+  "meaning": "4d30037a6c23"
+ },
+ "corpus :: 185-density-block.wdl": {
+  "since": "0.1",
+  "text": "f5eeee6ac15a",
+  "meaning": "5de225196965"
+ },
+ "corpus :: 186-amrap-intervals.wdl": {
+  "since": "0.1",
+  "text": "152e00fc1fb7",
+  "meaning": "8ceb5f8c5f6b"
+ },
+ "corpus :: 187-team-relay.wdl": {
+  "since": "0.1",
+  "text": "a438b4492ece",
+  "meaning": "cfae322da61f"
+ },
+ "corpus :: 188-buy-in-cash-out.wdl": {
+  "since": "0.1",
+  "text": "ad9f67430c22",
+  "meaning": "91d26c93aa92"
+ },
+ "corpus :: 189-death-by-two.wdl": {
+  "since": "0.1",
+  "text": "8a62377fd6ba",
+  "meaning": "eb0d278278fe"
+ },
+ "corpus :: 19-tabata-this.wdl": {
+  "since": "0.1",
+  "text": "26eb557df7e4",
+  "meaning": "b9d23298dc0f"
+ },
+ "corpus :: 190-tabata-squat.wdl": {
+  "since": "0.1",
+  "text": "8fcfa24c812d",
+  "meaning": "79be2ded5e5e"
+ },
+ "corpus :: 20-death-by-burpees.wdl": {
+  "since": "0.1",
+  "text": "ec49a8bb3360",
+  "meaning": "20d34238e9a5"
+ },
+ "corpus :: 21-open-24-1.wdl": {
+  "since": "0.1",
+  "text": "8f1c45f30426",
+  "meaning": "2bb02f04ff84"
+ },
+ "corpus :: 22-open-24-2.wdl": {
+  "since": "0.1",
+  "text": "49e51b746c26",
+  "meaning": "5d452b49c538"
+ },
+ "corpus :: 23-open-24-3.wdl": {
+  "since": "0.1",
+  "text": "b5f6499d9fab",
+  "meaning": "46bf15ad913f"
+ },
+ "corpus :: 24-open-25-1.wdl": {
+  "since": "0.1",
+  "text": "2a85214177fb",
+  "meaning": "97e12253e192"
+ },
+ "corpus :: 25-open-25-2.wdl": {
+  "since": "0.1",
+  "text": "6b22235629bc",
+  "meaning": "0ba26a2a2cfc"
+ },
+ "corpus :: 26-open-25-3.wdl": {
+  "since": "0.1",
+  "text": "ab53b817d916",
+  "meaning": "3beba72b7f97"
+ },
+ "corpus :: 27-remainder.wdl": {
+  "since": "0.1",
+  "text": "fd73da4ccd3c",
+  "meaning": "48e4d28714c7"
+ },
+ "corpus :: 28-e2mom-alternating.wdl": {
+  "since": "0.1",
+  "changed": [
+   "0.2"
+  ],
+  "text": "dae394e4ef0c",
+  "meaning": "0451fd9a8c8f"
+ },
+ "corpus :: 29-building-to-a-heavy-double.wdl": {
+  "since": "0.1",
+  "text": "9edc448414bb",
+  "meaning": "5a2daec48449"
+ },
+ "corpus :: 30-5-3-1-week-1.wdl": {
+  "since": "0.1",
+  "text": "cde6bbd833a2",
+  "meaning": "ea89ab46911d"
+ },
+ "corpus :: 31-build-to-a-heavy-single.wdl": {
+  "since": "0.1",
+  "text": "365ebda5af4c",
+  "meaning": "a85c948b77bb"
+ },
+ "corpus :: 32-cross-block-reference.wdl": {
+  "since": "0.1",
+  "text": "c265f945110a",
+  "meaning": "9273dac80ea0"
+ },
+ "corpus :: 33-crossfit-total.wdl": {
+  "since": "0.1",
+  "text": "dcac4b201afc",
+  "meaning": "736a06d2930c"
+ },
+ "corpus :: 34-tempo-front-squat.wdl": {
+  "since": "0.1",
+  "text": "dad328cba4dd",
+  "meaning": "1b609e38b240"
+ },
+ "corpus :: 35-interval-run.wdl": {
+  "since": "0.1",
+  "text": "08ccd49bfe97",
+  "meaning": "06304b69ad08"
+ },
+ "corpus :: 36-rowing-pyramid.wdl": {
+  "since": "0.1",
+  "text": "6366fc3a3cb6",
+  "meaning": "7c69a50931c7"
+ },
+ "corpus :: 37-bike-intervals.wdl": {
+  "since": "0.1",
+  "text": "0290f7b0bdb8",
+  "meaning": "fb478c0b3a64"
+ },
+ "corpus :: 38-swim-send-off.wdl": {
+  "since": "0.1",
+  "text": "d3edacb4e0a8",
+  "meaning": "b66d5a8fcce0"
+ },
+ "corpus :: 39-hyrox-open.wdl": {
+  "since": "0.1",
+  "text": "c1117307f02a",
+  "meaning": "8ba3c7387f55"
+ },
+ "corpus :: 40-hyrox-doubles.wdl": {
+  "since": "0.1",
+  "text": "53aa2b401a5b",
+  "meaning": "f1497996de95"
+ },
+ "corpus :: 41-angie.wdl": {
+  "since": "0.1",
+  "text": "0a1bdcdaa1ca",
+  "meaning": "69b62d5fa52d"
+ },
+ "corpus :: 42-diane.wdl": {
+  "since": "0.1",
+  "text": "3983705fd4d0",
+  "meaning": "f1df866723ac"
+ },
+ "corpus :: 43-elizabeth.wdl": {
+  "since": "0.1",
+  "text": "3f0a66042fa6",
+  "meaning": "95ca34f68380"
+ },
+ "corpus :: 44-isabel.wdl": {
+  "since": "0.1",
+  "text": "7e09b4e07c6f",
+  "meaning": "985ff581dc0a"
+ },
+ "corpus :: 45-jackie.wdl": {
+  "since": "0.1",
+  "text": "4270eb37f3d9",
+  "meaning": "4cb33c2e8ba3"
+ },
+ "corpus :: 46-karen.wdl": {
+  "since": "0.1",
+  "text": "cf9c08dbe462",
+  "meaning": "3a88768a9b26"
+ },
+ "corpus :: 47-nancy.wdl": {
+  "since": "0.1",
+  "text": "5946b1d48ea5",
+  "meaning": "2be9a6d80aa0"
+ },
+ "corpus :: 48-amanda.wdl": {
+  "since": "0.1",
+  "text": "9a3171e4a04f",
+  "meaning": "55690f503c95"
+ },
+ "corpus :: 49-nasty-girls.wdl": {
+  "since": "0.1",
+  "text": "b72ac8f9ef00",
+  "meaning": "cad14a062835"
+ },
+ "corpus :: 50-eva.wdl": {
+  "since": "0.1",
+  "text": "8b64cb002ccd",
+  "meaning": "58f21178aecd"
+ },
+ "corpus :: 51-kelly.wdl": {
+  "since": "0.1",
+  "text": "16a8008b0507",
+  "meaning": "a090d8a323bf"
+ },
+ "corpus :: 52-lynne.wdl": {
+  "since": "0.1",
+  "text": "71765bcec31c",
+  "meaning": "3441b616b9bc"
+ },
+ "corpus :: 53-nicole.wdl": {
+  "since": "0.1",
+  "text": "2ef1cbd1616b",
+  "meaning": "7ba6a491c95a"
+ },
+ "corpus :: 54-gwen.wdl": {
+  "since": "0.1",
+  "text": "8803a1f79946",
+  "meaning": "7682cce49fa7"
+ },
+ "corpus :: 55-maggie.wdl": {
+  "since": "0.1",
+  "text": "04b58fc79f35",
+  "meaning": "b65e7fc55b5e"
+ },
+ "corpus :: 56-nutts.wdl": {
+  "since": "0.1",
+  "text": "bc0b517467d1",
+  "meaning": "e0d8d4c8639a"
+ },
+ "corpus :: 57-hope.wdl": {
+  "since": "0.1",
+  "text": "dcbdad074191",
+  "meaning": "731d769e7213"
+ },
+ "corpus :: 58-candy.wdl": {
+  "since": "0.1",
+  "text": "7af5eeccb5e3",
+  "meaning": "a296c68812d5"
+ },
+ "corpus :: 59-lola.wdl": {
+  "since": "0.1",
+  "text": "43006fb23945",
+  "meaning": "52bae92a2a9f"
+ },
+ "corpus :: 60-haley.wdl": {
+  "since": "0.1",
+  "text": "68badd623c61",
+  "meaning": "6d2bc10acfec"
+ },
+ "corpus :: 61-jt.wdl": {
+  "since": "0.1",
+  "text": "235d9c3938d9",
+  "meaning": "33f47fed0752"
+ },
+ "corpus :: 62-michael.wdl": {
+  "since": "0.1",
+  "text": "944f7ae7727e",
+  "meaning": "53db3d48b251"
+ },
+ "corpus :: 63-daniel.wdl": {
+  "since": "0.1",
+  "text": "ed4b45026c45",
+  "meaning": "45335944665e"
+ },
+ "corpus :: 64-josh.wdl": {
+  "since": "0.1",
+  "text": "933f4388a571",
+  "meaning": "bd07dd2ea14f"
+ },
+ "corpus :: 65-jerry.wdl": {
+  "since": "0.1",
+  "text": "001fcbbf01b3",
+  "meaning": "003343932420"
+ },
+ "corpus :: 66-nate.wdl": {
+  "since": "0.1",
+  "text": "8772fb5bcfc0",
+  "meaning": "9c93c9a0dcd0"
+ },
+ "corpus :: 67-danny.wdl": {
+  "since": "0.1",
+  "text": "a6ec9d0430cf",
+  "meaning": "93846e187d82"
+ },
+ "corpus :: 68-johnson.wdl": {
+  "since": "0.1",
+  "text": "75cd5751ca05",
+  "meaning": "669703a56418"
+ },
+ "corpus :: 69-moore.wdl": {
+  "since": "0.1",
+  "text": "a07d9767f26a",
+  "meaning": "3b09f8d4d42b"
+ },
+ "corpus :: 70-stephen.wdl": {
+  "since": "0.1",
+  "text": "b291c2f99f24",
+  "meaning": "2743aabeb194"
+ },
+ "corpus :: 71-holbrook.wdl": {
+  "since": "0.1",
+  "text": "c8b19d1759bf",
+  "meaning": "c7a716a677ab"
+ },
+ "corpus :: 72-hammer.wdl": {
+  "since": "0.1",
+  "text": "355423122296",
+  "meaning": "12904699131d"
+ },
+ "corpus :: 73-hall.wdl": {
+  "since": "0.1",
+  "text": "3bdb2177572d",
+  "meaning": "0d8d1c64739a"
+ },
+ "corpus :: 74-severin.wdl": {
+  "since": "0.1",
+  "text": "7d95b9ca92f0",
+  "meaning": "04500af4f547"
+ },
+ "corpus :: 75-lumberjack-20.wdl": {
+  "since": "0.1",
+  "text": "f079b8b19958",
+  "meaning": "e037ce1077ef"
+ },
+ "corpus :: 76-clovis.wdl": {
+  "since": "0.1",
+  "text": "75bb8fba8889",
+  "meaning": "4a992da9fb0e"
+ },
+ "corpus :: 77-tiff.wdl": {
+  "since": "0.1",
+  "text": "3ee2776c8922",
+  "meaning": "80e7e4b4e735"
+ },
+ "corpus :: 78-kev.wdl": {
+  "since": "0.1",
+  "text": "efa67d2dea84",
+  "meaning": "619fbd0608cb"
+ },
+ "corpus :: 79-horton.wdl": {
+  "since": "0.1",
+  "text": "45d175924759",
+  "meaning": "00e8d1a34610"
+ },
+ "corpus :: 80-jj.wdl": {
+  "since": "0.1",
+  "text": "42ad2c253a37",
+  "meaning": "2ff66f5b6820"
+ },
+ "corpus :: 81-santora.wdl": {
+  "since": "0.1",
+  "text": "0f408b9fe14a",
+  "meaning": "6c4f91e47ff6"
+ },
+ "corpus :: 82-hidalgo.wdl": {
+  "since": null,
+  "text": "86f156a3fe0d",
+  "meaning": "74192a7bfb48"
+ },
+ "corpus :: 83-bull.wdl": {
+  "since": "0.1",
+  "text": "7112636cffce",
+  "meaning": "e88208f56f75"
+ },
+ "corpus :: 84-carse.wdl": {
+  "since": "0.1",
+  "text": "b251c757877f",
+  "meaning": "b01fc98d2ce2"
+ },
+ "corpus :: 85-dallas-5.wdl": {
+  "since": "0.1",
+  "text": "c21854bdbe6f",
+  "meaning": "c6a95dd73984"
+ },
+ "corpus :: 86-manuel.wdl": {
+  "since": "0.1",
+  "text": "5d3dd5858086",
+  "meaning": "f1e96fc0ce30"
+ },
+ "corpus :: 87-starting-strength.wdl": {
+  "since": "0.1",
+  "text": "a963c9f881d1",
+  "meaning": "dccf812f51d2"
+ },
+ "corpus :: 88-531-week2.wdl": {
+  "since": "0.1",
+  "text": "99ebb436b60f",
+  "meaning": "9ecce51423ed"
+ },
+ "corpus :: 89-texas-method.wdl": {
+  "since": "0.1",
+  "text": "e8501f4ed147",
+  "meaning": "fe6dba3cb4c4"
+ },
+ "corpus :: 90-wave-loading.wdl": {
+  "since": "0.1",
+  "text": "897955c247bc",
+  "meaning": "7dd68efbde61"
+ },
+ "corpus :: 91-bodybuilding-hypertrophy.wdl": {
+  "since": "0.2",
+  "text": "389f6114d486",
+  "meaning": "0a7418e19cea"
+ },
+ "corpus :: 92-cluster-sets.wdl": {
+  "since": "0.1",
+  "text": "7bd3d5ee3f3a",
+  "meaning": "f25feb13a758"
+ },
+ "corpus :: 93-find-3rm.wdl": {
+  "since": "0.1",
+  "text": "cbf3e4af118d",
+  "meaning": "79ceccdce760"
+ },
+ "corpus :: 94-emom-squat-ladder.wdl": {
+  "since": "0.1",
+  "text": "8f4d81111499",
+  "meaning": "60c0d033ea9c"
+ },
+ "corpus :: 95-cooper-test.wdl": {
+  "since": "0.1",
+  "text": "970193f1c40b",
+  "meaning": "33e6ee047cfe"
+ },
+ "corpus :: 96-2k-row-test.wdl": {
+  "since": "0.1",
+  "text": "09b71ecb8b2a",
+  "meaning": "53541458ff71"
+ },
+ "corpus :: 97-yasso-800s.wdl": {
+  "since": "0.1",
+  "text": "4ae4b7d2646b",
+  "meaning": "14a59fdd69d6"
+ },
+ "corpus :: 98-hill-repeats.wdl": {
+  "since": "0.1",
+  "text": "e15dcbcdd59b",
+  "meaning": "d4376fe9e6eb"
+ },
+ "corpus :: 99-swim-pyramid.wdl": {
+  "since": "0.1",
+  "text": "223fb236a4b1",
+  "meaning": "f62c7c3a5e24"
+ },
+ "corpus :: goals/ramp-the-pull.wdlg": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "6c0c0e50d332"
+ },
+ "corpus :: goals/ramp-the-squat.wdlg": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "57369342d071"
+ },
+ "corpus :: goals/rotate-muscles.wdlg": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "4ada8f9869a1"
+ },
+ "corpus :: programs/ramp-block/ramp-block.wdlp": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "b894770c5161"
+ },
+ "corpus :: programs/winter-build/winter-build.wdlp": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "3b1e1ec9f290"
+ },
+ "corpus :: results/2026-08-21-fran.wdlr": {
+  "since": "0.1",
+  "text": "5d4c9c488056",
+  "meaning": "556c73ef4b34"
+ },
+ "corpus :: results/2026-08-22-hyrox.wdlr": {
+  "since": "0.1",
+  "text": "59b960d71205",
+  "meaning": "a747969c7ef6"
+ },
+ "corpus :: results/2026-12-27-dt.wdlr": {
+  "since": "0.2",
+  "text": "2ceb0d2b8a90",
+  "meaning": "d9c97fd6f2f3"
+ },
+ "corpus :: results/squat-block/2026-08-10-back-squat.wdlr": {
+  "since": "0.1",
+  "text": "3056bbb776b1",
+  "meaning": "a20d75c747e9"
+ },
+ "corpus :: results/squat-block/2026-08-17-back-squat.wdlr": {
+  "since": "0.1",
+  "text": "ef08166ffe1d",
+  "meaning": "45bd10000f57"
+ },
+ "corpus :: results/squat-block/2026-08-24-back-squat.wdlr": {
+  "since": "0.1",
+  "text": "cc05fb16ef12",
+  "meaning": "ad4c25cc07c8"
+ }
+}

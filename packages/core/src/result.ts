@@ -61,6 +61,7 @@ import type { SeriesEntry } from './goals.ts';
 import { readLines, type Line } from './lines.ts';
 import { parse } from './parse.ts';
 import { compile } from './timeline.ts';
+import { WDL_VERSION } from './version.ts';
 import { loadKilograms, parseDuration, parseTarget } from './units.ts';
 import { resolve, movementLookup, sameMovement, withTargets, type ResolveOptions } from './variants.ts';
 
@@ -143,6 +144,12 @@ export interface Result {
   /** Seconds the clock stood still, which the times leave out. */
   paused?: number;
   notes: string[];
+  /**
+   * The WDL version that read the workout (`version.ts`). The snapshot is kept word for
+   * word and never brought up to date, so this is what says how to take it. A record
+   * from before the field existed was read by 0.2.
+   */
+  wdl?: string;
   /**
    * The workout text as it was on the day, held **verbatim**.
    *
@@ -232,6 +239,10 @@ export function parseResult(source: string): Result {
           if (!movement || !written) { fail(child.line, `loads: expected "<movement> @ <load>", got "${text}"`); continue; }
           r.loads.push({ movement, value: written, line: child.line });
         }
+        return;
+      case 'wdl':
+        if (/^\d+\.\d+$/.test(value)) r.wdl = value;
+        else fail(node.line, `wdl: expected a version like ${WDL_VERSION}, got "${value}"`);
         return;
       case 'snapshot':
         r.snapshot = slice(raw, node.line, node.indent);
@@ -468,6 +479,7 @@ export function formatResult(r: Result): string {
     for (const l of r.loads) out.push(`  - ${l.movement} @ ${l.value}`);
   }
   if (r.times.length) out.push('', ...writeTimes(r));
+  if (r.wdl) out.push('', `wdl: ${r.wdl}`);
   if (r.snapshot !== undefined) {
     out.push('', 'snapshot:');
     for (const l of r.snapshot.split('\n')) out.push(l.trim() ? `  ${l}` : '');
@@ -482,8 +494,8 @@ export function formatResult(r: Result): string {
  * later is held back until somebody decides otherwise.
  */
 export function forOthers(r: Result): Result {
-  const { workout, division, score, splits, loads, times, paused, snapshot } = r;
-  return { workout, date: r.date?.slice(0, 10), division, score, splits, loads, times, paused, snapshot, notes: [], errors: [] };
+  const { workout, division, score, splits, loads, times, paused, wdl, snapshot } = r;
+  return { workout, date: r.date?.slice(0, 10), division, score, splits, loads, times, paused, wdl, snapshot, notes: [], errors: [] };
 }
 
 // --- the instantiation ------------------------------------------------------
@@ -827,6 +839,7 @@ export function resultData(r: Result, opts: ResolveOptions = {}) {
     used: r.loads.map((l) => ({ movement: named(l.movement), each: loadsOf(l).map(measure) })),
     splits: r.splits,
     notes: r.notes,
+    wdl: r.wdl ?? null,
     snapshot: r.snapshot ?? null,
   };
 }

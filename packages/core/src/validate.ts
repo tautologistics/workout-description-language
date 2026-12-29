@@ -138,7 +138,7 @@ function heldSchemeMessage(written: string, s: Step): string {
 const HAS_ROUNDS = new Set(['repeat', 'ladder', 'clock', 'amrap', 'attempts']);
 
 /**
- * The fixed section vocabulary (`sectionWord` in `spec/grammar-0.1.ohm`), lower-
+ * The fixed section vocabulary (`sectionWord` in `spec/grammar.ohm`), lower-
  * cased the way `blockKind_section` canonicalises it. A `type: 'section'` block
  * whose name is outside this set came from the grammar's `customSection` — a bare
  * label the author coined — and that reclassification is said out loud below.

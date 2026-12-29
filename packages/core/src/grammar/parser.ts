@@ -1,7 +1,7 @@
 /**
  * The grammar, compiled, with every area's semantics on it.
  *
- * `spec/grammar-0.1.ohm` is one grammar with several start rules, and this is the
+ * `spec/grammar.ohm` is one grammar with several start rules, and this is the
  * one place that compiles it and attaches meaning: the shared lexical layer from
  * `lexical-semantics.ts`, the step line from `step-semantics.ts`, the block header
  * from `block-semantics.ts`. They are separate files and a single semantics object
@@ -10,7 +10,7 @@
  *
  * The grammar source is **handed in** rather than read, for the same reason the
  * movement registry is (see `../env.ts`): nothing under `src/` opens a file or
- * knows a path. A Node host reads `spec/grammar-0.1.ohm`; a browser fetches it.
+ * knows a path. A Node host reads `spec/grammar.ohm`; a browser fetches it.
  *
  * `makeParser` takes the text; `wdl()` below is the one `parse.ts` uses, which
  * asks `env.ts` for it and keeps the compiled result.
@@ -41,7 +41,7 @@ export interface WdlParser {
    * The compiled grammar itself. Exposed so a caller can *read* the rules
    * rather than only match against them — `block-affordances.ts` walks the
    * `blockModifier_*` cases to learn what a header can take next, so the
-   * builder's affordance is derived from `spec/grammar-0.1.ohm` and cannot lag
+   * builder's affordance is derived from `spec/grammar.ohm` and cannot lag
    * it. An `ohm.Grammar`; typed loosely because the vendored shim carries no
    * types for this path.
    */

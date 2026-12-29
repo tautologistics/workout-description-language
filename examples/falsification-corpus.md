@@ -8,7 +8,7 @@ Workouts are real, drawn from CrossFit benchmarks, CrossFit Open 2024–25, Hyro
 
 **Result: 18 ✅ · 6 ⚠️ · 16 ❌.** Eleven distinct gaps (F1–F11), four of them structural.
 
-> **Second pass, against the revised model:** all 40 now encode in [spec-0.1](../spec/spec-0.1.md) §13. That round surfaced eleven *notation* problems (N1–N11, spec §14) — four already fixed, seven needing decisions — but no further structural gaps. F1–F11 are closed.
+> **Second pass, against the revised model:** all 40 now encode in [spec](../spec/spec.md) §13. That round surfaced eleven *notation* problems (N1–N11, spec §14) — four already fixed, seven needing decisions — but no further structural gaps. F1–F11 are closed.
 
 ---
 

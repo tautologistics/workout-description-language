@@ -28,8 +28,8 @@ are how the language finds out what it needs to grow.
 
 ## Ground rules
 
-- **The spec is authoritative:** `spec/spec-0.1.md` in the WDL repo for the
-  format, and `spec/grammar-0.1.ohm` where the prose and the grammar disagree. [references/cheatsheet.md](references/cheatsheet.md)
+- **The spec is authoritative:** `spec/spec.md` in the WDL repo for the
+  format, and `spec/grammar.ohm` where the prose and the grammar disagree. [references/cheatsheet.md](references/cheatsheet.md)
   is a quick map *into* the spec, not a replacement for it. If the cheatsheet
   and the spec disagree, the spec wins, and you fix the cheatsheet.
 - **The at-rest text has to read on a whiteboard.** That's a hard constraint
@@ -58,7 +58,7 @@ WDL=$(sh <skill>/scripts/wdl-home.sh)
 ```
 
 (`<skill>` is this skill's own directory.) It prints the path of a **WDL
-checkout**, a directory with `spec/spec-0.1.md` and `packages/core/bin/wdl.ts`,
+checkout**, a directory with `spec/spec.md` and `packages/core/bin/wdl.ts`,
 found in this order:
 
 1. **`$WDL_HOME`**, if set and valid.
@@ -77,8 +77,8 @@ or queue entry into it (step 6 says what to do instead).
 If the script fails (no git, no network), fall back in this order:
 
 - If you can fetch web pages, read the spec straight from GitHub:
-  `https://raw.githubusercontent.com/tautologistics/workout-description-language/main/spec/spec-0.1.md`
-  (and `.../spec/grammar-0.1.ohm`). Then skip step 4.
+  `https://raw.githubusercontent.com/tautologistics/workout-description-language/main/spec/spec.md`
+  (and `.../spec/grammar.ohm`). Then skip step 4.
 - Otherwise, write from [references/cheatsheet.md](references/cheatsheet.md)
   alone and skip step 4.
 

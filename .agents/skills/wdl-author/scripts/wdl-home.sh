@@ -19,7 +19,7 @@ REPO_URL="${WDL_REPO_URL:-https://github.com/tautologistics/workout-description-
 CACHE_ROOT="${WDL_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/wdl-author}"
 CACHE="$CACHE_ROOT/workout-description-language"
 
-is_checkout() { [ -f "$1/spec/spec-0.1.md" ] && [ -f "$1/packages/core/bin/wdl.ts" ]; }
+is_checkout() { [ -f "$1/spec/spec.md" ] && [ -f "$1/packages/core/bin/wdl.ts" ]; }
 
 if [ -n "${WDL_HOME:-}" ] && is_checkout "$WDL_HOME"; then
   echo "wdl-home: \$WDL_HOME" >&2

@@ -1,6 +1,6 @@
 # WDL cheatsheet: "I want to express…"
 
-A map into `spec/spec-0.1.md` (in the WDL repo), organized by what
+A map into `spec/spec.md` (in the WDL repo), organized by what
 you're trying to say. Every ```` ```wdl ```` example here passes `wdl check`.
 `scripts/verify-cheatsheet.sh` re-checks them all, so run it after you edit this
 file. If anything here disagrees with the spec, the spec wins.
@@ -8,7 +8,7 @@ file. If anything here disagrees with the spec, the spec wins.
 ## Shape of a file
 
 ```wdl
-@wdl 0.1
+@wdl 0.2
 @tags conditioning
 
 # Fran

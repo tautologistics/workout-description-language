@@ -1,8 +1,8 @@
-// WDL 0.1 — normative grammar, phase 2.
+// WDL — normative grammar, phase 2.
 //
 // Status: this file states every kind of line phase 2 reads — the step line, the
 // block header with its comma modifiers, rest, score, and the preamble
-// (directives, title, variants). What is left to prose in spec-0.1.md is the
+// (directives, title, variants). What is left to prose in spec.md is the
 // *assembly*: which score an `on cap:` line qualifies, which variant a field
 // belongs to, which block a child belongs to. Those are questions about several
 // lines and this is a grammar over one.
@@ -22,7 +22,7 @@
 // `scoreQualifierLine`, `directiveLine`, `titleLine`, `variantLine`, `fieldLine` —
 // and `amountLast`, which is not a kind of line but a question about one: see it.
 //
-// This grammar is normative: where it and spec-0.1.md disagree, this file is
+// This grammar is normative: where it and spec.md disagree, this file is
 // right and the prose is a bug. It carries no semantic actions on purpose —
 // what each production *means* is a separate semantics file, so this stays
 // readable as a contract and portable to any implementation.
@@ -44,7 +44,7 @@
 // `src/` opens a file.
 //
 // Verified, on every run: `packages/core/test/grammar.test.ts` feeds every line
-// of every kind in examples/corpus, in spec-0.1.md and in the vocabulary suite to
+// of every kind in examples/corpus, in spec.md and in the vocabulary suite to
 // the start rule for its kind, and derives the counts rather than asserting them.
 // The lines no rule reads are listed there with a reason each, and a line that
 // starts reading fails as stale. What each line *means* is pinned in

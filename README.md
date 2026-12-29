@@ -14,13 +14,13 @@ for time:
 
 ## Status
 
-Spec 0.1 draft with a working reference parser, formatter, and CLI. The shipped
+A draft specification ([its versions, and what each one added](spec/versions.md)) with a working reference parser, formatter, and CLI. The shipped
 core — `packages/core/src/` — installs nothing and runs on Node 22+ via native
 TypeScript type stripping; build and generation toolchains elsewhere in the repo
 are free to have their own dependencies.
 
 The one library it runs is `ohm-js`, which executes
-[spec/grammar-0.1.ohm](spec/grammar-0.1.ohm) — the normative grammar, which is
+[spec/grammar.ohm](spec/grammar.ohm) — the normative grammar, which is
 the file the parser runs rather than a description of it. It is MIT, has no
 dependencies of its own, ships as a single file, and that file is **vendored**
 into `packages/core/src/grammar/vendor/` and imported by relative path: the core
@@ -45,7 +45,7 @@ node packages/core/bin/wdl.ts export --to zwo examples/corpus/37-bike-intervals.
 
 | Path | What's there |
 |---|---|
-| [`spec/spec-0.1.md`](spec/spec-0.1.md) | The notation. §13 encodes all 40 corpus workouts; §14 records what that found. |
+| [`spec/spec.md`](spec/spec.md) | The notation. §13 encodes all 40 corpus workouts; §14 records what that found. |
 | [`examples/corpus/`](examples/corpus) | 190 workouts as `.wdl` files, each one parsed, round-tripped and snapshotted by the tests. |
 | [`examples/falsification-corpus.md`](examples/falsification-corpus.md) | The model test: what broke, and why. |
 | [`packages/core/`](packages/core) | Reference implementation: parser, formatter, timeline compiler, validator, goal checker, generator, exporters, `wdl` CLI. |
@@ -57,7 +57,7 @@ node packages/core/bin/wdl.ts export --to zwo examples/corpus/37-bike-intervals.
 ## Reading order
 
 1. [Product vision and roadmap](docs/product_vision_and_roadmap.md) — what this is for and the core model
-2. [Spec 0.1](spec/spec-0.1.md) — the notation
+2. [The specification](spec/spec.md) — the notation
 3. [Falsification corpus](examples/falsification-corpus.md) — how the model was tested
 4. [Prior art](docs/prior_art.md) — what already exists and why none of it covers this
 5. [Movement registry design](docs/movement_registry_design.md) — movement identity and normalization
@@ -74,7 +74,7 @@ and queued. The live queue is
 
 *Corrected 2026-11-21.* This section used to name a tree-sitter grammar and a
 language-neutral conformance suite as the next step. The formal grammar was
-built instead as [`spec/grammar-0.1.ohm`](spec/grammar-0.1.ohm), the file the
+built instead as [`spec/grammar.ohm`](spec/grammar.ohm), the file the
 parser actually runs. A conformance suite for third-party implementations was
 declined, because the format isn't seeking adoption (see
 [deliberately-not-done](docs/context/topics/deliberately-not-done.md)).
