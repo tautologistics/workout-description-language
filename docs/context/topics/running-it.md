@@ -441,6 +441,10 @@ PocketBase, so **the static builder + board are served from PocketBase's own
 that tree at `/` for every path that is not `/api/…` or `/_/…`. `/` redirects
 to `/apps/builder/`. Item 20 adds the frontend that calls `/api/…`.
 
+**That proxy answers a `%25` in an address with a bare 500** *(found 2026-12-29, on the live site)*, so
+a filter can't hold a `%`, though PocketBase takes it as a pattern. Nothing local shows it: try a new
+kind of query against the live site, reading only, before relying on it.
+
 Deploy the static apps by hand (needs SSH to the VPS):
 
 ```bash

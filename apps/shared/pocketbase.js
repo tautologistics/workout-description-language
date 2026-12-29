@@ -1085,18 +1085,41 @@ export async function shareSession(id, textForOthers) {
 }
 
 /**
- * The sessions one account shares, in the order of their ids: the server doesn't say
- * when in the day one was. Asked for as a guest, like the library, since everyone gets the same.
+ * Shared sessions, all that `query` leaves, in the order of their ids: the server doesn't
+ * say when in the day one was. Asked for as a guest, like the library, since everyone gets the same.
  */
-export async function listPublicSessions(handle) {
+async function sharedSessions(query) {
   const all = [];
   for (let page = 1; ; page++) {
-    const q = new URLSearchParams({ filter: `handle="${filterValue(handle)}"`, sort: 'id', perPage: '200', page: String(page) });
+    const q = new URLSearchParams({ sort: 'id', perPage: '200', ...query, page: String(page) });
     const data = await call(`${PUBLIC_SESSIONS}?${q}`, { auth: false });
     all.push(...(data.items ?? []));
     if (page >= (data.totalPages ?? 1)) return all;
   }
 }
+
+/** The ones an account shares. */
+export const listPublicSessions = (handle) => sharedSessions({ filter: `handle="${filterValue(handle)}"` });
+
+/**
+ * The ones of a workout, by its ID (`crossfit:fran`), whoever did them (DEC-070). Which
+ * workout a session was of is the first line of its text, as `formatResult` in the core
+ * writes it. The server can only be asked for the words anywhere in it, which brings
+ * `fran-2` along, so the line is read here. (A pattern with a `%` could ask for the line,
+ * but the web server in front of the live database answers any `%` with an error.)
+ */
+async function ofWorkout(id, query) {
+  if (!/^[a-z0-9-]+:[a-z0-9-]+$/.test(id)) return [];
+  const rows = await sharedSessions({ filter: `source~"result: ${id}"`, ...query });
+  return rows.filter((r) => /^result: (\S+)(?:\s|$)/.exec(r.source)?.[1].toLowerCase() === id);
+}
+export const listWorkoutSessions = (id) => ofWorkout(id);
+
+/** How many of those there are, and of how many people, fetching no more of each than that line. */
+export async function countWorkoutSessions(id) {
+  return headcount(await ofWorkout(id, { fields: `handle,source:excerpt(${id.length + 20})`, perPage: '1000' }));
+}
+export const headcount = (rows) => ({ sessions: rows.length, people: new Set(rows.map((r) => r.handle)).size });
 
 /** One shared session, `{ id, handle, source }`. A private one is a 404, like one that never was. */
 export function getPublicSession(id) {

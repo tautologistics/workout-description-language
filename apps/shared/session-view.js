@@ -65,12 +65,12 @@ export const numbers = (s) => {
 
 const used = (load) => `${load.movement} ${loadsOf(load).join(', ')}`;
 
-/** A session in a list: `{ item, box, link }`, for a page to add to. */
-export function sessionCard(s, href) {
+/** A session in a list, under its workout's title or `name`: `{ item, box, link }`, for a page to add to. */
+export function sessionCard(s, href, name = s.title) {
   const item = make('li');
   const box = make('div', 'card');
   const heading = make('h2');
-  const link = make('a', '', s.title);
+  const link = make('a', '', name);
   link.href = href;
   heading.append(link);
   box.append(heading, make('p', 'from', when(s)), make('p', 'numbers', numbers(s)));

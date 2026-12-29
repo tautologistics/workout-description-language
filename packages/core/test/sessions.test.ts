@@ -4,7 +4,7 @@
  * The collection's rules are checked against a real PocketBase when their
  * migration changes (pb_migrations/README.md).
  */
-import { mkdtempSync, mkdirSync, copyFileSync, readdirSync, readFileSync, existsSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, copyFileSync, readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
@@ -106,6 +106,18 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 const tmp = mkdtempSync(join(tmpdir(), 'wdl-sessions-'));
 mkdirSync(join(tmp, 'fixtures'));
 copyFileSync(join(root, 'fixtures/users.json'), join(tmp, 'fixtures/users.json'));
+{
+  // Other people's sessions, for the ones of one workout (DEC-070): the text others see as the core writes it.
+  const [hyrox, tabata] = ['org0hyrox000001', 'org0tabata00001'];
+  const did = (owner: string, workout: string, over = {}) => ({
+    owner, shared: formatResult(forOthers(parseResult(`result:${workout}\ndate: 2026-12-27 18:05\nsnapshot:\n  result: crossfit:fran\n  - 10 Burpees\n`))), ...over,
+  });
+  writeFileSync(join(tmp, 'fixtures/sessions.local.json'), JSON.stringify({ records: [
+    did(hyrox, ' crossfit:fran'), did(hyrox, ' crossfit:fran'), did(tabata, ' crossfit:fran'),
+    did(tabata, ' crossfit:fran', { shared: '' }), did(tabata, ' crossfit:fran', { deleted: '2026-12-29' }),
+    did(tabata, ' crossfit:fran-2'), did(tabata, ' x:crossfit:fran'), did(tabata, ''),
+  ].map((r, i) => ({ id: `other${i}`, sessionId: `o${i}`, at: '', source: 'result: x', deleted: '', ...r })) }));
+}
 const api = createMockApi(tmp);
 const server = createServer(async (req, res) => {
   if (!await api(req, res, new URL(req.url!, 'http://x'))) { res.writeHead(404); res.end(); }
@@ -121,6 +133,17 @@ try {
   g.fetch = (u: string, o: any) => was.fetch(String(u).startsWith('/') ? base + u : u, o);
   // @ts-ignore a query, so this is a client of its own and not listing.test's
   const pb: any = await import('../../../apps/shared/pocketbase.js?sessions');
+  got['of one workout'] = [(await pb.listWorkoutSessions('crossfit:fran')).map((r: any) => r.id), await pb.countWorkoutSessions('crossfit:fran')];
+  got['of another'] = await Promise.all(['crossfit:fran-2', 'crossfit:fra', 'crossfit:helen'].map((id) => pb.countWorkoutSessions(id)));
+  {
+    const calm = g.fetch;
+    let sent: string[] = [];
+    g.fetch = (u: string, o: any) => { sent.push(String(u)); return calm(u, o); };
+    got['not an ID'] = [await Promise.all(['%:%', 'crossfit:%', 'a:b" || id!="', 'fran', ''].map(async (id) => (await pb.listWorkoutSessions(id)).length)), sent.length];
+    await pb.countWorkoutSessions('crossfit:fran');
+    got['a % on the way'] = [sent.length, sent.some((u) => /%25/.test(u))];
+    g.fetch = calm;
+  }
   const a = await pb.saveSession(one);
   const b = await pb.saveSession({ ...one, source: 'result: z' });
   got['saved twice, one row'] = [a.id === b.id, (await pb.listSessions()).map((r: any) => r.source)];
@@ -235,6 +258,17 @@ describe('sessions — saving one never loses it', () => {
   it('leaves the device once it is saved', () => eq(got['left on the device'], []));
   it('a change made while it was on its way still waits', () => eq(got['the later change still waits'], ['result: later']));
   it('says when the browser will not keep it', () => eq(got['storage refused'], false));
+});
+
+describe('sessions — everyone’s of one workout', () => {
+  it('are the public ones with its ID, and as many people as did them', () => {
+    eq(got['of one workout'], [['other0', 'other1', 'other2'], { sessions: 3, people: 2 }]);
+  });
+  it('and not of one whose ID only starts the same', () => {
+    eq(got['of another'], [{ sessions: 1, people: 1 }, { sessions: 0, people: 0 }, { sessions: 0, people: 0 }]);
+  });
+  it('asked without a %, which the live site answers with an error', () => eq(got['a % on the way'], [1, false]));
+  it('nothing is asked for what can’t be an ID', () => eq(got['not an ID'], [[0, 0, 0, 0, 0], 0]));
 });
 
 describe('sessions — showing one to everyone', () => {

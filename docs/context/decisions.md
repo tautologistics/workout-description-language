@@ -369,6 +369,13 @@ notes and the time of day, and the view `public_sessions` shows it. A setting sa
 start as, private unless changed. A page for each person, `apps/people/`, and for settings.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-065-a-session-is-private-until-its-owner-shares-it-and-others-get-a-copy-written-for-them)
 
+## DEC-070 — A workout's public sessions are found by the first line of what is shared
+Status: built 2026-12-29 on Chris's ask.
+A workout's page says how many public sessions there are and by how many people, and links to them,
+newest day first, at `apps/people/?w=<id>`. Asked of `public_sessions` as it was: no database change.
+Private sessions aren't counted.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-070-a-workouts-public-sessions-are-found-by-the-first-line-of-what-is-shared)
+
 ## DEC-051 — A session saved to an account is its owner's alone, and is kept on the device until the server answers
 Status: active. Chris asked for saving to an account and progress over time, 2026-12-27; the shape is ours.
 A `sessions` collection holds one `.wdlr` a row. No one else can read it. Showing one to others is DEC-065.
