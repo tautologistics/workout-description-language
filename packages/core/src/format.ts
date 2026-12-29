@@ -88,7 +88,7 @@ function nameText(s: Step, scheme?: Scheme): string {
 
 function stepText(s: Step, scheme?: Scheme): string {
   const alts = alternatives(s);
-  if (alts.length === 1) return `- ${amountText(s, scheme)}${trailText(s)}`;
+  if (alts.length === 1) return withTrail(`- ${amountText(s, scheme)}`, s);
 
   // `A or B`. What an alternative says for itself goes beside it, and what they
   // all say goes last, where the reader (spec, "Pick one of") gives it to all.
@@ -99,7 +99,7 @@ function stepText(s: Step, scheme?: Scheme): string {
   for (const o of own) delete o.rest;
   let out = '- ';
   alts.forEach((alt, i) => {
-    if (i === 0) { out += amountText(alt, scheme) + trailText(own[0]); return; }
+    if (i === 0) { out = withTrail(out + amountText(alt, scheme), own[0]); return; }
     // An alternative measured the same way as the first says only its name —
     // writing `1min Bike or 1min Row` where `1min Bike or Row` was meant is how a
     // format starts reading like a form. After a target of the one before, the
@@ -109,7 +109,7 @@ function stepText(s: Step, scheme?: Scheme): string {
     const said = i === alts.length - 1 ? { ...alt, rest } : own[i];
     const [front, after] = bareName ? ['', said] : ownAmount(own[i], said, alt);
     out += ` or ${bareName ? nameText(alt, scheme) : front ? `${front}${nameText(alt, scheme)}` : amountText(alt, scheme)}`;
-    out += trailText(after);
+    out = withTrail(out, after);
   });
   return out;
 }
@@ -159,9 +159,18 @@ function fitsInline(s: Step): boolean {
     && new Set(alts.flatMap((a) => (a.rest ? [restText(a.rest)] : []))).size < 2;
 }
 
-/** Everything a step says after its movement. */
-function trailText(s: Step): string {
-  let out = '';
+/**
+ * Text whose last word is a bare number, `@ RPE 8` or `Kettlebell Figure 8`. An `x5`
+ * put straight after one makes an amount of it, `8 x5`, to the grammar and to a
+ * reader. So the set count goes behind a comma there, `@ RPE 8, 5 sets`, whatever
+ * the text in front is: a target and a name are both open text, and a list of the
+ * ones that end this way would never be complete (DEC-066).
+ */
+const ENDS_IN_A_NUMBER = /\s\d[\d.–-]*$/;
+
+/** A line that ends in the movement, and everything the step says after it. */
+function withTrail(line: string, s: Step): string {
+  let out = line;
   // Laterality and side attach to the movement, so they precede the targets —
   // `10 Dumbbell Curl each arm @ 2x35lb`, not `… @ 2x35lb each arm`. All three
   // counting modes emit in the same position (spec §4).
@@ -181,9 +190,14 @@ function trailText(s: Step): string {
 
   // Team words trail the target, since they qualify the whole prescription.
   if (s.team) out += ` ${s.team}`;
-  if (s.sets) out += ` x${s.sets}`;
-
   const quals: string[] = [];
+  if (s.sets) {
+    if (ENDS_IN_A_NUMBER.test(out)) quals.push(`${s.sets} ${s.sets === 1 ? 'set' : 'sets'}`);
+    else out += ` x${s.sets}`;
+  }
+  // Before the commas: after one, `@tiebreak` is part of the modifier's text.
+  if (s.flags.includes('tiebreak')) out += ' @tiebreak';
+
   if (s.tempo) quals.push(`tempo ${s.tempo}`);
   if (s.measures === 'calories') quals.push('count cal');
   if (s.measures === 'distance') quals.push('count distance');
@@ -200,7 +214,6 @@ function trailText(s: Step): string {
   // several unknowns is kept, which is the part that could carry meaning.
   for (const u of s.unknown ?? []) quals.push(u);
   if (quals.length) out += ', ' + quals.join(', ');
-  if (s.flags.includes('tiebreak')) out += ' @tiebreak';
   return out;
 }
 
@@ -386,7 +399,7 @@ function emit(n: Node, depth: number, out: string[], scheme?: Scheme) {
           for (const c of alt.comments) out.push(`${pad}${IND}// ${c}`);
           // `3 sets of Row` under `10 Curl` says there is no count to take from it.
           const [front, rest] = i > 0 && alt.quantity.kind === 'open' ? ownAmount(alt, alt, alt) : ['', alt];
-          out.push(`${pad}${IND}${front ? `- ${front}${nameText(alt, scheme)}${trailText(rest)}` : stepText(alt, scheme)}`);
+          out.push(`${pad}${IND}${front ? withTrail(`- ${front}${nameText(alt, scheme)}`, rest) : stepText(alt, scheme)}`);
           for (const l of alt.strayLines ?? []) out.push(`${pad}${IND}${IND}${l}`);
         });
         return;

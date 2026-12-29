@@ -405,7 +405,25 @@ WDL {
   targetAtom<stop> = targetChar<stop>+
   targetChar<stop> = ~"@" ~"," ~(space+ stop) ~nextStep
                      ~(space+ caseInsensitive<"to"> ~wordChar)
-                     ~(space+ (setsAfter | trailingQualifier) partEnd) any
+                     ~(space+ (setsAfter | trailingQualifier) partEnd)
+                     (numberedTarget | wordChar+ | any)
+
+  // `RPE 8`, `RIR 2`, `tempo 3010`, `zone 2`, `level 5`: a word that says nothing
+  // without its number, so the number is the target's and never the front of a set
+  // count. Without this the `8 x5` of `5 Back Squat @ RPE 8 x5` is eight sets of
+  // five, and that is how it read from 2026-12-26 to 2026-12-29 (DEC-066). A word
+  // that is whole on its own gives its number up: `@ heavy 5 x 5` is five fives.
+  //
+  // A list, so only for what people type. `fmt` does not lean on it: it never
+  // writes `xN` straight after a bare number (`withTrail` in `format.ts`).
+  // Matched where a word starts, which is why `targetChar` takes words whole.
+  numberedTarget = needsNumber ~wordChar space+ integer ~wordChar     -- number
+                 | caseInsensitive<"tempo"> space+ tempoFigure ~wordChar     -- tempo
+  needsNumber = caseInsensitive<"rpe"> | caseInsensitive<"rir">
+                     | caseInsensitive<"zone"> | caseInsensitive<"level">
+  // Three or four beats, `301` or `30X1`. Fewer is a count: `Run @ tempo 5 x 1km`.
+  tempoFigure = digit digit tempoBeat tempoBeat?
+  tempoBeat = digit | caseInsensitive<"x">
 
   // `(split)` / `(both)` / `(total)` name how the count is performed; `(each arm)`
   // names it *and* the axis it is performed across — arm, leg, side, hand, or

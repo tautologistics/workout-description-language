@@ -3435,7 +3435,7 @@
   "fixpoint": true
  },
  "flags :: 10 Deadlift building @tiebreak": {
-  "canonical": "for time:\n  - 10 Deadlifts, building @tiebreak",
+  "canonical": "for time:\n  - 10 Deadlifts @tiebreak, building",
   "errors": [],
   "ast": {
    "body": [
@@ -6413,7 +6413,7 @@
   "fixpoint": true
  },
  "combinations :: 18 Thruster @ 115lb @tiebreak, unbroken": {
-  "canonical": "for time:\n  - 18 Thrusters @ 115lb, unbroken @tiebreak",
+  "canonical": "for time:\n  - 18 Thrusters @ 115lb @tiebreak, unbroken",
   "errors": [],
   "ast": {
    "body": [
@@ -12208,6 +12208,564 @@
        "sets": 3,
        "unknown": [
         "rest 2-3min"
+       ]
+      }
+     ],
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "time",
+      "raw": "time"
+     },
+     "type": "sequence"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "sets-after-a-number :: 5x5 Back Squat @ RPE 8": {
+  "canonical": "for time:\n  - 5 Back Squats @ RPE 8, 5 sets",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Back Squat",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 5
+       },
+       "sets": 5,
+       "targets": [
+        {
+         "kind": "effort",
+         "text": "RPE 8"
+        }
+       ]
+      }
+     ],
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "time",
+      "raw": "time"
+     },
+     "type": "sequence"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "sets-after-a-number :: 5 Back Squat @ RPE 8 x5": {
+  "canonical": "for time:\n  - 5 Back Squats @ RPE 8, 5 sets",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Back Squat",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 5
+       },
+       "sets": 5,
+       "targets": [
+        {
+         "kind": "effort",
+         "text": "RPE 8"
+        }
+       ]
+      }
+     ],
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "time",
+      "raw": "time"
+     },
+     "type": "sequence"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "sets-after-a-number :: Back Squat @ RPE 8 5x5": {
+  "canonical": "for time:\n  - 5 Back Squats @ RPE 8, 5 sets",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Back Squat",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 5
+       },
+       "sets": 5,
+       "targets": [
+        {
+         "kind": "effort",
+         "text": "RPE 8"
+        }
+       ]
+      }
+     ],
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "time",
+      "raw": "time"
+     },
+     "type": "sequence"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "sets-after-a-number :: 3 sets of Back Squat @ RPE 8": {
+  "canonical": "for time:\n  - Back Squat @ RPE 8, 3 sets",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Back Squat",
+       "node": "step",
+       "quantity": {
+        "kind": "open"
+       },
+       "sets": 3,
+       "targets": [
+        {
+         "kind": "effort",
+         "text": "RPE 8"
+        }
+       ]
+      }
+     ],
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "time",
+      "raw": "time"
+     },
+     "type": "sequence"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "sets-after-a-number :: 4x8 Bench Press @ RIR 2": {
+  "canonical": "for time:\n  - 8 Bench Presses @ RIR 2, 4 sets",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Bench Press",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 8
+       },
+       "sets": 4,
+       "targets": [
+        {
+         "kind": "effort",
+         "text": "RIR 2"
+        }
+       ]
+      }
+     ],
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "time",
+      "raw": "time"
+     },
+     "type": "sequence"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "sets-after-a-number :: 3x500m Row @ zone 2": {
+  "canonical": "for time:\n  - 500m Row @ zone 2, 3 sets",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Row",
+       "node": "step",
+       "quantity": {
+        "kind": "distance",
+        "unit": "m",
+        "value": 500
+       },
+       "sets": 3,
+       "targets": [
+        {
+         "kind": "raw",
+         "text": "zone 2"
+        }
+       ]
+      }
+     ],
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "time",
+      "raw": "time"
+     },
+     "type": "sequence"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "sets-after-a-number :: 3x500m Row @ zone 2, rest 2min": {
+  "canonical": "for time:\n  - 500m Row @ zone 2, 3 sets, rest 2min",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Row",
+       "node": "step",
+       "quantity": {
+        "kind": "distance",
+        "unit": "m",
+        "value": 500
+       },
+       "rest": {
+        "afterLast": false,
+        "duration": {
+         "kind": "duration",
+         "seconds": 120
+        },
+        "node": "rest"
+       },
+       "sets": 3,
+       "targets": [
+        {
+         "kind": "raw",
+         "text": "zone 2"
+        }
+       ]
+      }
+     ],
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "time",
+      "raw": "time"
+     },
+     "type": "sequence"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "sets-after-a-number :: 3x10 Leg Press @ level 5": {
+  "canonical": "for time:\n  - 10 Leg Presses @ level 5, 3 sets",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Leg Press",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 10
+       },
+       "sets": 3,
+       "targets": [
+        {
+         "kind": "raw",
+         "text": "level 5"
+        }
+       ]
+      }
+     ],
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "time",
+      "raw": "time"
+     },
+     "type": "sequence"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "sets-after-a-number :: 5x5 Back Squat @ tempo 3010": {
+  "canonical": "for time:\n  - 5 Back Squats @ tempo 3010, 5 sets",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Back Squat",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 5
+       },
+       "sets": 5,
+       "targets": [
+        {
+         "kind": "raw",
+         "text": "tempo 3010"
+        }
+       ]
+      }
+     ],
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "time",
+      "raw": "time"
+     },
+     "type": "sequence"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "sets-after-a-number :: 5 Back Squat @ tempo 30X1 x5": {
+  "canonical": "for time:\n  - 5 Back Squats @ tempo 30X1 x5",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Back Squat",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 5
+       },
+       "sets": 5,
+       "targets": [
+        {
+         "kind": "raw",
+         "text": "tempo 30X1"
+        }
+       ]
+      }
+     ],
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "time",
+      "raw": "time"
+     },
+     "type": "sequence"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "sets-after-a-number :: 3x30s Kettlebell Figure 8": {
+  "canonical": "for time:\n  - 30s Kettlebell Figure 8, 3 sets",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Kettlebell Figure 8",
+       "node": "step",
+       "quantity": {
+        "kind": "duration",
+        "seconds": 30
+       },
+       "sets": 3
+      }
+     ],
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "time",
+      "raw": "time"
+     },
+     "type": "sequence"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "sets-after-a-number :: 3 sets of Bear Walk 2": {
+  "canonical": "for time:\n  - Bear Walk 2, 3 sets",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Bear Walk 2",
+       "node": "step",
+       "quantity": {
+        "kind": "open"
+       },
+       "sets": 3
+      }
+     ],
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "time",
+      "raw": "time"
+     },
+     "type": "sequence"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "sets-after-a-number :: Back Squat @ heavy 5 x 5": {
+  "canonical": "for time:\n  - 5 Back Squats @ heavy x5",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Back Squat",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 5
+       },
+       "sets": 5,
+       "targets": [
+        {
+         "kind": "load",
+         "load": {
+          "kind": "qualitative",
+          "value": "heavy"
+         }
+        }
+       ]
+      }
+     ],
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "time",
+      "raw": "time"
+     },
+     "type": "sequence"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "sets-after-a-number :: Run @ tempo 5 x 1km": {
+  "canonical": "for time:\n  - 1km Run @ tempo x5",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Run",
+       "node": "step",
+       "quantity": {
+        "kind": "distance",
+        "unit": "km",
+        "value": 1
+       },
+       "sets": 5,
+       "targets": [
+        {
+         "kind": "raw",
+         "text": "tempo"
+        }
+       ]
+      }
+     ],
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "time",
+      "raw": "time"
+     },
+     "type": "sequence"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "sets-after-a-number :: 3x5 Back Squat @ RPE 8 @tiebreak": {
+  "canonical": "for time:\n  - 5 Back Squats @ RPE 8 @tiebreak, 3 sets",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "flags": [
+        "tiebreak"
+       ],
+       "movement": "Back Squat",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 5
+       },
+       "sets": 3,
+       "targets": [
+        {
+         "kind": "effort",
+         "text": "RPE 8"
+        }
        ]
       }
      ],
