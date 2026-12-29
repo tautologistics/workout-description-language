@@ -7,7 +7,8 @@ name: Deploy
 #
 # This repo is public and so are these logs. Everything about the server is a
 # secret, not a variable, and ssh's own messages, which name it, stay in a file.
-# There is no pull_request trigger, so a fork's code never runs beside a secret.
+# There is no pull_request trigger, so a fork's code never runs beside a secret. The
+# tests are in test.yaml, which pull requests run too, and which is given no secrets.
 
 on:
   push:
@@ -24,33 +25,7 @@ concurrency:
 
 jobs:
   test:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - name: Checkout source
-        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
-        with:
-          persist-credentials: false
-
-      - name: Set up Node 22, as on the VPS
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
-        with:
-          node-version: 22
-
-      - name: Core suite
-        run: npm --prefix packages/core test
-
-      - name: Build and stage the site, and check that every page and module loads
-        run: node scripts/deploy-web.mjs --stage-only --skip-tests
-
-      # From source, checked by Go against its public checksum log. Same version as on the VPS.
-      - name: Install age, which encrypts the backups
-        run: |
-          GOBIN="$RUNNER_TEMP/bin" go install filippo.io/age/cmd/age@v1.4.0 filippo.io/age/cmd/age-keygen@v1.4.0
-          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-
-      - name: Deploy and backup scripts, against a pretend VPS
-        run: node --test deploy/dreamhost/deploy.test.mjs deploy/pocketbase/backup-to-s3.test.mjs deploy/pocketbase/pb_hooks.test.mjs
+    uses: ./.github/workflows/test.yaml
 
   # A job's `if` cannot read secrets, so this job reads whether one is there.
   configured:
