@@ -22,12 +22,12 @@
 import { readLines } from '../../build/web/core/lines.js';
 import {
   add as addLines, move as moveLines, moveTo as moveToLine, remove as removeLines,
-  duplicate as duplicateLines, logicalText, replaceLogical, logicalEnd,
+  duplicate as duplicateLines, group as groupLines, ungroup as ungroupLines, removeAll, logicalText, replaceLogical, logicalEnd,
 } from '../../build/web/core/edit.js';
 import { numbersIn, nudge } from '../../build/web/core/line-numbers.js';
 import { parse } from '../../build/web/core/parse.js';
 import { wdl } from '../../build/web/core/grammar/parser.js';
-import { blockModifierOptions, blockKindCompletions } from '../../build/web/core/block-affordances.js';
+import { blockModifierOptions, blockKindCompletions, blockTypes, retyped } from '../../build/web/core/block-affordances.js';
 import { format } from '../../build/web/core/format.js';
 import { compile } from '../../build/web/core/timeline.js';
 import { formatQuantity, formatCount } from '../../build/web/core/units.js';
@@ -162,6 +162,7 @@ let blockAffordances = null;
 const headerAffordances = () => (blockAffordances ??= {
   modifiers: blockModifierOptions(wdl().grammar),
   completions: blockKindCompletions(wdl().grammar),
+  types: blockTypes(wdl()),
 });
 
 const text = () => `${lines.join('\n')}\n`;
@@ -184,10 +185,11 @@ function place({ lines: next, line }) {
 
 const move = (line, dir) => { place(moveLines(lines, line, dir)); };
 const duplicate = (line) => { place(duplicateLines(lines, line)); };
-function remove(line) {
+const remove = (line) => { takeOut(removeLines(lines, line)); };
+/** Draw what is left after a delete, and say how much went. */
+function takeOut(next) {
   const count = (list) => list.filter((l) => !/^\s*-?\s*$/.test(l)).length;
   const was = lines;
-  const next = removeLines(lines, line);
   if (next.lines === lines) return;
   // What is left of an emptied block is an empty line to type in. Otherwise the
   // tools close: they would open on a line nobody picked.
@@ -639,11 +641,13 @@ function paintRow(row) {
   const kind = kindOfRow(line, value);
   row.dataset.kind = kind;
   row.classList.toggle('bad', read.errorOf.has(line));
-  const on = line === picked;
+  const on = grouping ? isGrouped(row) : line === picked;
   row.classList.toggle('on', on);
+  row.classList.toggle('stays', !!grouping && !canGroup(row));
   const say = row.querySelector('.line');
   say.replaceChildren(...rowText(line, value, kind));
-  say.setAttribute('aria-expanded', String(on));
+  say.setAttribute(grouping ? 'aria-pressed' : 'aria-expanded', String(on));
+  say.removeAttribute(grouping ? 'aria-expanded' : 'aria-pressed');
 }
 
 const GRIP = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
@@ -662,6 +666,7 @@ const STAYS = /^(?:[#@]|(?:score|on cap|tiebreak|variants)\s*:)/i;
 
 function renderOutline() {
   const held = focusInTools();
+  setGrouping(null);   // it went by lines that may have moved
   if (outline.contains(tools)) el('dock').append(tools);   // or clearing the rows would take it along
   readOutline();
   if (picked != null && !lines[picked - 1]?.trim()) picked = null;
@@ -729,6 +734,7 @@ function renderOutline() {
 
 /** Pick a line, or none. With `type`, start typing in it. */
 function pickLine(line, { type = false } = {}) {
+  stopGrouping();
   const was = rowOf(picked);
   picked = line;
   if (was) paintRow(was);
@@ -751,6 +757,9 @@ const ICONS = {
   up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
   down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  group: '<path d="M8 4H5v16h3M16 4h3v16h-3M9 9h6M9 15h6"/>',
+  ungroup: '<path d="M8 4H5v16h3" stroke-dasharray="3 3"/><path d="M11 9h8M11 15h8"/>',
+  cancel: '<path d="m6 6 12 12M18 6 6 18"/>',
   delete: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
 };
 
@@ -793,6 +802,7 @@ const reveal = (row) => {
 
 /** Everything in the tools but the text, which may be being typed in. */
 function showControls() {
+  if (grouping) { showGrouping(); return; }
   const line = picked;
   const value = lineInput.value;
   const error = read.errorOf.get(line);
@@ -814,12 +824,8 @@ function showControls() {
     return box;
   }));
 
-  const chips = lineChips(line, value);
-  el('line-chips').replaceChildren(...chips.map((c, i) => {
-    const b = button(`chip ${i}`, c.label, c.act, { className: 'line-chip', say: c.say });
-    if (c.on !== undefined) b.setAttribute('aria-pressed', String(c.on));
-    return b;
-  }));
+  showChips('line-types', typeChips(line, value));
+  showChips('line-chips', lineChips(line, value));
 
   const can = (dir) => moveLines(lines, line, dir).lines !== lines;
   const acts = [
@@ -827,13 +833,141 @@ function showControls() {
     button('up', 'Up', () => move(line, -1), { icon: 'up' }),
     button('down', 'Down', () => move(line, 1), { icon: 'down' }),
     button('copy', 'Copy', () => duplicate(line), { icon: 'copy' }),
+    button('group', 'Group', () => startGrouping(line), { icon: 'group', say: 'Group: put lines in a block' }),
+    button('ungroup', 'Ungroup', () => ungroup(line), { icon: 'ungroup', say: 'Ungroup: take the block away and keep its lines' }),
     button('delete', 'Delete', () => remove(line), { icon: 'delete' }),
   ];
   acts[1].disabled = !can(-1);
   acts[2].disabled = !can(1);
   acts[3].disabled = STAYS.test(value);
-  if (!namesMovement(line)) acts.shift();
-  el('line-acts').replaceChildren(...acts);
+  const row = rowOf(line);
+  const has = { swap: namesMovement(line), group: canGroup(row), ungroup: canGroup(row) && isBlockRow(row) };
+  el('line-acts').replaceChildren(...acts.filter((b) => has[b.dataset.key] ?? true));
+}
+
+function showChips(where, chips) {
+  el(where).replaceChildren(...chips.map((c, i) => {
+    const b = button(`${where} ${i}`, c.label, c.act, { className: 'line-chip', say: c.say });
+    if (c.on !== undefined) b.setAttribute('aria-pressed', String(c.on));
+    b.disabled = !!c.disabled;
+    return b;
+  }));
+}
+
+// --- blocks: around lines, away again, and into another type ---
+
+/** The lines picked to go in a block together, or null when that isn't going on. */
+let grouping = null;
+const setGrouping = (next) => {
+  grouping = next;
+  outline.classList.toggle('grouping', !!next);
+  tools.classList.toggle('grouping', !!next);
+  el('add').parentElement.hidden = !!next;
+};
+
+const isBlockRow = (row) => !!row.closest('.item')?.classList.contains('block') && row.parentElement.dataset.line === row.dataset.line;
+/** Work can go in a block. The title, a score and the variants can't, and a comment goes with what it is above. */
+const canGroup = (row) => row.dataset.comment === undefined && !/^(?:title|directive|comment)$/.test(row.dataset.kind)
+  && row.closest('.item').dataset.fixed === undefined;
+/** Picked itself, or in a block that is. */
+const isGrouped = (row) => {
+  for (let item = canGroup(row) ? row.closest('.item') : null; item; item = item.parentElement.closest('.item')) {
+    if (grouping.has(Number(item.dataset.line))) return true;
+  }
+  return false;
+};
+
+const paintRows = () => { for (const row of outline.querySelectorAll('.row')) paintRow(row); };
+
+function startGrouping(line) {
+  if (typed) render();
+  setGrouping(new Set([line]));
+  paintRows();
+  showTools();
+  rowOf(line)?.querySelector('.line').focus({ preventScroll: true });
+}
+
+function stopGrouping() {
+  if (!grouping) return;
+  setGrouping(null);
+  paintRows();
+}
+
+/** Pick one more line for the block, or leave it out again. */
+function toggleGrouped(row) {
+  const line = Number(row.dataset.line);
+  if (!canGroup(row)) return;
+  if (grouping.has(line)) grouping.delete(line);
+  else if (!isGrouped(row)) {
+    // What is in a block goes along with it.
+    for (const inside of row.closest('.item').querySelectorAll('.item')) if (isBlockRow(row)) grouping.delete(Number(inside.dataset.line));
+    grouping.add(line);
+  }
+  paintRows();
+  showControls();
+  fitFoot();
+}
+
+function showGrouping() {
+  const picks = [...grouping];
+  setHint(`${picks.length} picked. Press the lines that go together, then the block to put them in.`);
+  el('line-error').hidden = true;
+  el('line-numbers').replaceChildren();
+  el('line-types').replaceChildren();
+  showChips('line-chips', headerAffordances().types.map((t) => ({
+    label: t.label, say: `${t.label}: ${t.say}`, disabled: !picks.length,
+    act: () => {
+      if (place(groupLines(lines, picks, `${t.header}:`))) afterType(t);
+      else setHint('These lines can’t go in one block.');
+    },
+  })));
+  const drop = button('delete', 'Delete', () => { takeOut(removeAll(lines, picks)); }, { icon: 'delete' });
+  drop.disabled = !picks.length;
+  const cancel = () => { const line = picked; stopGrouping(); pickLine(line); };
+  el('line-acts').replaceChildren(drop, button('cancel', 'Cancel', cancel, { icon: 'cancel' }));
+}
+
+function ungroup(line) {
+  const was = said(line);
+  const next = ungroupLines(lines, line);
+  if (next.lines === lines) return;
+  apply(next.lines, null);
+  rowOf(next.line)?.querySelector('.line').focus({ preventScroll: true });
+  notice(`Took away “${was}” and kept its lines.`, { undo: true });
+}
+
+/** A block's line as what is before its words, the words, and its colon and all after it. */
+const headerParts = (value) => value.match(/^(\s*-?\s*)(.*?)(:(?:\s.*)?)?$/).slice(1).map((p) => p ?? '');
+
+/** What the block is, and what else it can be made into. */
+function typeChips(line, value) {
+  const block = read.blockOf.get(line);
+  if (!block) return [];
+  const [bullet, , tail] = headerParts(value);
+  return headerAffordances().types.map((t) => ({
+    label: t.label, say: `${t.label}: ${t.say}`, on: t.is(block),
+    act: () => {
+      if (t.is(block)) return;
+      rewrite(`${bullet}${retyped(block, t, wdl())}${tail || ':'}`);
+      afterType(t, block);
+    },
+  }));
+}
+
+/** What is left to say or to type, once a block is of another type. */
+function afterType(type, was) {
+  const block = read.blockOf.get(picked);
+  if (block?.type === 'section') {
+    const [bullet, words] = headerParts(lineInput.value);
+    lineInput.focus({ preventScroll: true });
+    lineInput.setSelectionRange(bullet.length, bullet.length + words.split(',')[0].length);
+    setHint('Type the name of this part.');
+    return;
+  }
+  const counts = (kind) => !!block?.children.some((n) => n.node === 'step' && n.quantity.kind === kind);
+  if (block?.type === 'ladder' && counts('reps')) setHint(`${type.header} counts for the lines without a count. Take a line’s own count off to use it.`);
+  else if (was?.type === 'ladder' && counts('open')) setHint('The lines that went by the ladder have no count now.');
+  fitFoot();
 }
 
 /** Rewrite the picked line. `at` is where to go on typing, if there is more to type. */
@@ -905,9 +1039,8 @@ function lineChips(line, value) {
 
 function headerChips(block, value) {
   const { modifiers, completions } = headerAffordances();
-  const colon = value.indexOf(':');
-  const head = colon === -1 ? value : value.slice(0, colon);
-  const tail = colon === -1 ? '' : value.slice(colon);
+  const [bullet, words, tail] = headerParts(value);
+  const head = bullet + words;
   // The kind is the first comma segment. A completion applies only while that
   // is just the kind word, which also keeps `for time:` from being offered
   // `for`'s duration, since its first segment is two words.
@@ -920,6 +1053,8 @@ function headerChips(block, value) {
   }
   for (const m of modifiers) {
     if (m.present?.(head)) continue;
+    // A block that runs for a set time needs no cap and isn't a race.
+    if (block.duration && /_(?:cap|forTime)$/.test(m.rule)) continue;
     const base = head.trimEnd();
     chips.push({ label: m.insert, say: m.label, act: () => rewrite(`${base ? `${base}, ` : ''}${m.insert}${tail}`) });
   }
@@ -1090,6 +1225,7 @@ outline.addEventListener('click', (e) => {
   const row = e.target.closest('.row');
   if (!row) return;
   const line = Number(row.dataset.line);
+  if (grouping) { toggleGrouped(row); return; }
   if (typed) render();
   if (line !== picked) pickLine(line, { type: e.detail > 0 && typesAtOnce() });
   else if (e.detail > 0 && typesAtOnce()) typeInLine();
@@ -1105,7 +1241,13 @@ outline.addEventListener('keydown', (e) => {
   if (!e.target.matches('.row .line') || e.metaKey || e.ctrlKey) return;
   const line = Number(e.target.closest('.row').dataset.line);
   const by = { ArrowUp: -1, ArrowDown: 1 }[e.key];
-  if (by) {
+  if (grouping) {
+    // Enter and Space press the row, which picks it.
+    if (!by) return;
+    e.preventDefault();
+    const rows = [...outline.querySelectorAll('.row .line')];
+    rows[rows.indexOf(e.target) + by]?.focus();
+  } else if (by) {
     e.preventDefault();
     if (e.altKey) { move(line, by); return; }
     picked ??= line;
@@ -1202,6 +1344,7 @@ rowDrag({
     const inside = row.matches('[data-comment]') ? 0 : row.closest('.item').querySelectorAll('.kids .row').length;
     return row.querySelector('.line').textContent + (inside ? ` + ${inside} line${inside === 1 ? '' : 's'}` : '');
   },
+  can: () => !grouping,
   onStart: () => { tools.hidden = true; dragging = true; fitFoot(); },
   onEnd: () => { tools.hidden = picked == null; dragging = false; fitFoot(); },
   onDrop: (line, target, where) => { place(moveToLine(lines, line, target, where)); },
@@ -1891,6 +2034,7 @@ function blockOf(line) {
 }
 
 function openAdd(where = placeOf(picked)) {
+  stopGrouping();
   if (typed) render();
   let added = false;
   const fromText = document.activeElement === el('text');

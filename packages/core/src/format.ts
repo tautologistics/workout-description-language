@@ -290,7 +290,8 @@ function formatScheme(scheme: number[]): string {
   return scheme.length > 3 ? points.join('..') : scheme.join('-');
 }
 
-function headerText(b: Block): string {
+/** A block's own line, with its colon. */
+export function headerText(b: Block): string {
   let head = '';
   switch (b.type) {
     case 'repeat': head = `${b.count} ${b.flags.includes('sets') ? 'sets' : 'rounds'}`; break;

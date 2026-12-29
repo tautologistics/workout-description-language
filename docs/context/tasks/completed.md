@@ -4193,3 +4193,10 @@ clean and formats to itself. `make test` 2164/2164. Not deployed.
 pass captured 2026-09-03. Chris asked for it from a Pixel 10, chose the mockup, and added full
 screen and the tap on the steps while it was being built. Left for a real phone: whether full screen
 and the tap feel right in Fennec and in Chrome.
+
+---
+
+**~~The editor redesign.~~ DONE 2026-12-29 (DEC-055, 056, 058, 060, 061, 064).** Chris asked for a
+review of the whole editor and chose all six parts of
+[the plan](../../editor_redesign_plan.md) on 2026-12-28; each was a pull request that Chris merged.
+Left for a real phone: dragging and typing on it were tried in a desktop browser at phone sizes.

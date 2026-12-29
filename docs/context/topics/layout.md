@@ -51,6 +51,7 @@ docs/syntax-gaps/      inbox of syntax-gap reports: workouts WDL cannot yet say 
 docs/context/          this directory: the project's memory. Start at README.md.
 docs/                  product_vision_and_roadmap.md, prior art, design notes.
                        browse_page_plan.md and browse_page_mockup.html: the browse page, stage by stage.
+                       syntax_versioning_plan.md: version numbers for the syntax (SV1, not built).
 deploy/                hosting the public instance: the PocketBase process unit (user
                        systemd — pocketbase.user.service — plus a system unit and a
                        cron keepalive as alternatives), the workouts collection as a

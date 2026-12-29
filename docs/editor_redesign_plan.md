@@ -1,6 +1,6 @@
 # Workout editor: review and redesign plan
 
-*Written 2026-12-28 against `8ef5548`. Status: Chris chose the whole redesign the same day. Parts 1 to 4 are built (DEC-055, DEC-056, DEC-058, DEC-060); parts 5 and 6 are not. Asked for on 2026-12-28: revisit the whole editor so that adjusting, rearranging and editing a workout is easier.*
+*Written 2026-12-28 against `8ef5548`. Status: Chris chose the whole redesign the same day. All six parts are built (DEC-055, DEC-056, DEC-058, DEC-060, DEC-061, DEC-064). Asked for on 2026-12-28: revisit the whole editor so that adjusting, rearranging and editing a workout is easier.*
 
 **Make every edit safe first, then make the common ones one tap.** Today's worst problems are not about looks: edits can drop steps out of a workout, and nothing can be undone. Parts 1 and 2 fix that and are needed whatever happens to the design. Parts 3 to 6 are the redesign.
 
@@ -69,7 +69,7 @@ Each part is one pull request and useful by itself. Merging publishes the apps. 
    and it drags up to half or down to close. The small map makes way for the picked line's tools and
    the keyboard, which use the same corner.
 5. **Add and swap.** *(Built 2026-12-29.)* Typed amounts, Enter to add, and the new home for movement sets.
-6. **Blocks.** Group, ungroup, and changing the type.
+6. **Blocks.** *(Built 2026-12-29.)* Group, ungroup, and changing the type.
 
 Parts 3 to 6 change the same three files, so they go one after another. Parts 3 and 4 need a try on a real phone before the merge.
 

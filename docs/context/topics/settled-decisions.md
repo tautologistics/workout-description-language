@@ -3334,6 +3334,28 @@ is queued as C1 (tasks/current.md).
 - **Whether the header folds into More is measured** (`fitHeader`) above 820 px, because the account's
   name and handle decide how much room it takes.
 
+### DEC-064 A block goes around lines, away, or into another type, and its lines stay
+*Status: built 2026-12-29, part 6 and the last of [the editor redesign](../../editor_redesign_plan.md).*
+
+- **Three edits in `edit.ts`,** `group`, `ungroup` and `removeAll`, worked out on the tree and read back
+  like the others (DEC-056). The tests try them on the library workouts, indented and flat: nothing
+  is lost and no new error appears.
+- **Lines need not be neighbours.** They come to the first of them, in the order they are written. A
+  block picked brings what is in it, and one that is emptied keeps an empty line. The title, a score
+  and the variants can't go in a block.
+- **In a file nobody indented, the new block is indented.** Written flat it would read right and look
+  like it stood beside the block it is in.
+- **A block's `score:` stays when the block goes,** and then says how to score what it was in. If that
+  has a score, the block's goes with the block.
+- **What a block can be made into is in `block-affordances.ts`,** by the grammar's `blockKind_*` names,
+  and a test fails when the grammar has a kind that is neither offered nor left out on purpose. Left
+  out are the kinds that mean nothing until more is said, like a build or a team.
+- **A change of type keeps the rest of the line,** and the count or the time where the new type has one.
+  A block that runs for a set time has no cap and isn't scored by the clock, so there a cap becomes the
+  time and `for time` goes. The line is written the way `fmt` writes it.
+- **The lines inside are not touched.** `10 Push-Up` in a block that becomes 21-15-9 keeps its 10, and
+  the tools say so, since taking counts off is a second thing nobody asked for.
+
 ### DEC-061 One sheet adds lines and swaps movements, and Movements is a window of its own
 *Status: built 2026-12-29, part 5 of [the editor redesign](../../editor_redesign_plan.md).*
 

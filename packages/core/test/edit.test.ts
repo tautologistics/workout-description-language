@@ -417,6 +417,65 @@ describe('edit: adding', () => {
   });
 });
 
+describe('edit: a block around lines, and away again', () => {
+  const TWO = L('# T\nfor time:\n  - 10 Push-Up\n  - 15 Air Squat\n  - 20 Pull-Up\n\ncooldown:\n  - 400m Run\n');
+  const at = (l: string[], text: string) => l.findIndex((x) => x.trim() === text) + 1;
+
+  it('puts lines that stand together in a block, where they were', () => {
+    const out = edit.group(TWO, [4, 5], '3 rounds:');
+    eq(T(out.lines), '# T\nfor time:\n  - 10 Push-Up\n  3 rounds:\n    - 15 Air Squat\n    - 20 Pull-Up\n\ncooldown:\n  - 400m Run\n');
+    eq(out.line, 4);
+  });
+
+  it('brings lines from elsewhere to the first of them, and leaves an empty line in a block they emptied', () => {
+    const { lines } = edit.group(TWO, [8, 5, 3], '3 rounds:');
+    eq(T(lines), '# T\nfor time:\n  3 rounds:\n    - 10 Push-Up\n    - 20 Pull-Up\n    - 400m Run\n  - 15 Air Squat\n\ncooldown:\n  -\n');
+  });
+
+  it('takes whole blocks, with the blank line between them, and what is in one goes along once', () => {
+    const { lines } = edit.group(TWO, [2, 4, 7], '3 rounds:');
+    eq(T(lines), '# T\n\n3 rounds:\n  for time:\n    - 10 Push-Up\n    - 15 Air Squat\n    - 20 Pull-Up\n\n  cooldown:\n    - 400m Run\n');
+  });
+
+  it('shows the new block as one in a file that nobody indented', () => {
+    const flat = L('for time:\n- 10 Push-Up\n- 15 Air Squat\n- 20 Pull-Up\n');
+    eq(T(edit.group(flat, [3, 4], '3 rounds:').lines), 'for time:\n  - 10 Push-Up\n  3 rounds:\n    - 15 Air Squat\n    - 20 Pull-Up\n');
+  });
+
+  it('leaves the title, a score and a table of variants alone', () => {
+    const lines = L('# T\nscore: reps\n\nfor time:\n  - 10 Push-Up\n\nvariants:\n  women: @ 65lb\n');
+    for (const line of [1, 2, 7, 8]) {
+      eq(edit.group(lines, [line, 5], '3 rounds:').lines, lines, `line ${line} in a block`);
+      eq(edit.ungroup(lines, line).lines, lines, `line ${line} ungrouped`);
+    }
+  });
+
+  it('takes a block away and keeps its lines, and the comments', () => {
+    const lines = L('# T\n// the buy-in\nfor time:\n  // easy\n  - 10 Push-Up\n  - 15 Air Squat\n\ncooldown:\n  - 400m Run\n');
+    const out = edit.ungroup(lines, 3);
+    eq(T(out.lines), '# T\n// the buy-in\n// easy\n- 10 Push-Up\n- 15 Air Squat\n\ncooldown:\n  - 400m Run\n');
+    eq(out.lines[out.line - 1], '- 10 Push-Up');
+  });
+
+  it('keeps the lines out of a block above that would take them in', () => {
+    const flat = L('for time:\n- 10 Push-Up\ncooldown:\n- 400m Run\n');
+    const { lines } = edit.ungroup(flat, 3);
+    eq(readLines(T(lines)).map((n) => n.text), ['for time:', '- 400m Run']);
+  });
+
+  it('gives a block’s score to what it was in, unless that has one', () => {
+    const block = 'for time:\n  - 10 Push-Up\n  score: load\n';
+    eq(T(edit.ungroup(L(block), 1).lines), '- 10 Push-Up\nscore: load\n');
+    eq(T(edit.ungroup(L(`score: reps\n\n${block}`), 3).lines), 'score: reps\n\n- 10 Push-Up\n');
+  });
+
+  it('takes several lines out at once', () => {
+    eq(T(edit.removeAll(TWO, [3, 5]).lines), '# T\nfor time:\n  - 15 Air Squat\n\ncooldown:\n  - 400m Run\n');
+    eq(edit.removeAll(TWO, [2, 4, 8]).lines.filter((l) => l.trim()), ['# T', 'cooldown:', '  -']);
+    ok(at(edit.removeAll(TWO, [3, 4, 5]).lines, '-') === 3, 'an emptied block stays, with an empty line');
+  });
+});
+
 describe('edit: every move of every library workout', () => {
   // The rule these edits exist to keep: nothing is lost, and nothing ends up
   // where the parser doesn't read it. Tried on each workout as written and with
@@ -469,6 +528,46 @@ describe('edit: every move of every library workout', () => {
       }
     }
     ok(tried > 3000, `${tried} moves`);
+    eq([...wrong], []);
+  });
+
+  it('groups any two lines and takes any block away, and loses nothing else', () => {
+    let tried = 0;
+    const wrong = new Set<string>();
+    for (const f of files) for (const flat of [false, true]) {
+      const lines = L(readFileSync(f, 'utf8')).map((l) => (flat ? l.trimStart() : l));
+      const [was, bad] = [words(lines), errors(lines)];
+      const name = `${f.split('/').pop()}${flat ? ' flat' : ''}`;
+      const map = spans(lines);
+      const work: number[] = [];
+      const walk = (nodes: any[]) => nodes.forEach((n) => {
+        if (!n.line || /^(?:[#@]|score|on cap|tiebreak|variants)/i.test(n.text)) return;
+        work.push(n.line);
+        walk(n.children);
+      });
+      walk(readLines(T(lines)));
+      const texts = (nodes: any[]): string[] => nodes.flatMap((n) => [n.text, ...texts(n.children)]);
+      for (const a of work) for (const b of work) {
+        if (b < a || (work.length > 6 && b > work[work.indexOf(a) + 2])) continue;
+        tried++;
+        const out = edit.group(lines, [a, b], '97 rounds:');
+        const box = (function find(nodes: any[]): any { for (const n of nodes) { if (n.line === out.line) return n; const x = find(n.children); if (x) return x; } })(readLines(T(out.lines)));
+        const holds = [a, b].every((l) => texts(box?.children ?? []).includes(map.get(l)!.node.text));
+        if (box?.text !== '97 rounds:' || !holds || errors(out.lines) > bad || String(words(out.lines)) !== String([...was, '97 rounds:'].sort())) wrong.add(`${name}: group ${a} and ${b}`);
+        // And away again: the same words, and nothing left of the block.
+        const back = edit.ungroup(out.lines, out.line);
+        if (String(words(back.lines)) !== String(was) || errors(back.lines) > bad) wrong.add(`${name}: group ${a} and ${b}, and back`);
+      }
+      for (const a of work) {
+        const { node } = map.get(a)!;
+        if (!node.text.endsWith(':') || !node.children.length) continue;
+        tried++;
+        const out = edit.ungroup(lines, a);
+        const left = words(out.lines).length;
+        if (out.lines === lines || left < was.length - 1 - node.children.filter((k) => /^(?:score|on cap|tiebreak)/i.test(k.text)).length) wrong.add(`${name}: ungroup ${node.text}`);
+      }
+    }
+    ok(tried > 1000, `${tried} tried`);
     eq([...wrong], []);
   });
 });
