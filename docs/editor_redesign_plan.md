@@ -49,7 +49,7 @@ Ranked by how often it happens and what it costs. "Live" was seen in the editor,
 - Enter opening the movement list.
 - Canonicalise in the toolbar. It shows with the text, as "Tidy up".
 - The body map and goals under the workout on a phone. They move to the drawer.
-- Movement-set management and the admin's edit and copy icons inside the movement picker. They need a new home before part 5; that isn't designed yet.
+- Movement-set management and the admin's edit and copy icons inside the movement picker. They have a Movements window of their own (Chris, 2026-12-29).
 
 ### Which earlier choices this changes
 
@@ -68,7 +68,7 @@ Each part is one pull request and useful by itself. Merging publishes the apps. 
    there, with a mark when there is something to look at. A tap opens it to a third of the screen,
    and it drags up to half or down to close. The small map makes way for the picked line's tools and
    the keyboard, which use the same corner.
-5. **Add and swap.** Typed amounts, Enter to add, and the new home for movement sets.
+5. **Add and swap.** *(Built 2026-12-29.)* Typed amounts, Enter to add, and the new home for movement sets.
 6. **Blocks.** Group, ungroup, and changing the type.
 
 Parts 3 to 6 change the same three files, so they go one after another. Parts 3 and 4 need a try on a real phone before the merge.
