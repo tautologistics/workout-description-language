@@ -92,11 +92,13 @@ partial round, is left to be typed.
 **Movement times need Next at the end of each movement.** Three presses at once after
 three movements say when the three were over and not how long each took, so they are
 recorded as one time, *together*. A second is the least that counts as a time. The rules are in `session.js` and
-[results-0.1.md](../../spec/results-0.1.md), "Times".
+[results.md](../../spec/results.md), "Times".
 
 **The weights are asked for when a workout is opened**, before Start, if any movement has one
 to put down. *Skip for now*, or Start, puts the question away for that session. A reload during
-a session doesn't ask, and **Weights** opens the same panel at any time.
+a session doesn't ask, and **Weights** opens the same panel at any time. The workout that the front
+page opens (`?try`) goes straight to Start: not asked until it is started over. `try` leaves the address
+at once, so a link passed on asks.
 
 **They are offered and not assumed.** Every movement with something to pick up, a box
 or a band has a row, before the start behind **Weights** and afterwards in the result.

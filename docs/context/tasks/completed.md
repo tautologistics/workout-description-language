@@ -646,7 +646,7 @@ framing the item asked to carry into the design carried the whole way: the head
 of a result names what it is a result *of*, a `snapshot:` holds the workout text
 verbatim, `instantiate()` applies the division and then the recorded loads, and
 everything downstream reads an ordinary workout. Spec
-[results-0.1.md](../../../spec/results-0.1.md); decisions in
+[results-0.1.md](../../../spec/results.md); decisions in
 [settled-decisions.md](../topics/settled-decisions.md); 1742 → 1773 passing, 1 pending.
 
 **The one deviation from the roadmap sketch is a spelling.** §3.2 wrote

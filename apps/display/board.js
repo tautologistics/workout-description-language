@@ -34,6 +34,7 @@ import { divisions, resolve } from '../../build/web/core/variants.js';
 import { clockText, declaredScore } from '../../build/web/core/result.js';
 import { movementRecords, weightRows } from '../../build/web/core/weights.js';
 import { provide, has } from '../../build/web/core/env.js';
+import { WDL_VERSION } from '../../build/web/core/version.js';
 import { exposures, musclesFor } from '../../build/web/core/muscles.js';
 import { mountBody, paintBody, aggregateStates, highlightStates, attachZoom } from '../shared/body-map.js';
 import { getByAnyId as pbGetByAnyId, linkKey } from '../shared/pocketbase.js';
@@ -50,7 +51,7 @@ import { readRun, sessionOf } from './watch.js';
 
 // The core is handed its data; it reads no files itself. On Node that is
 // packages/core/node.ts, here it is a fetch.
-const GRAMMAR = '../../spec/grammar-0.1.ohm';
+const GRAMMAR = '../../spec/grammar.ohm';
 const REGISTRY = '../../registry/movements.json';
 const CANONICAL = '../../registry/movements.canonical.json';
 const MUSCLES = '../../registry/muscles.json';
@@ -783,13 +784,10 @@ function reset() {
 /**
  * The weights come up by themselves when a workout is put on the board, since a
  * session nobody was reminded to give them to has none (Chris, 2026-12-29). Never
- * once it has begun: a session picked up after a reload was asked already. Nor from the
- * front page (`?try`), where Start is the first thing to see; Weights is still a button.
+ * once it has begun: a session picked up after a reload was asked already. Nor for the
+ * workout the front page opened, where Start is the first thing to see (`firstLook`).
  */
-const askWeights = () => {
-  if (new URLSearchParams(location.search).has('try')) return;
-  if (state.workout && state.at < 0 && !leading()) panel.ask();
-};
+const askWeights = () => { if (state.workout && state.at < 0 && !leading() && state.source !== firstLook) panel.ask(); };
 
 /** Reset, by the person. The session is put away first, because this is one stray press from an hour's work. */
 function startOver() {
@@ -797,6 +795,7 @@ function startOver() {
   const was = state.at >= 0 && totalElapsed() >= 1 ? snapshot() : null;
   if (was) keep.putAway(was);
   reset();
+  firstLook = null;
   if (was) offerKept(was, `The session you had, ${clockText(was.total)}, is put away.`, 'Bring it back');
   else said();
   askWeights();
@@ -971,6 +970,7 @@ function measured() {
         marks: log.marks, end: state.end ?? { at: totalElapsed(), how: 'cut' }, cues: state.cues, levels: state.levels,
       }) : [],
       paused: Math.round(state.paused) || undefined,
+      wdl: WDL_VERSION,
       snapshot: state.source.replace(/\n+$/, ''),
     },
   };
@@ -1207,6 +1207,17 @@ const readHash = () => {
     division: at ? decodeURIComponent(at[1]) : '',
   };
 };
+
+/**
+ * The workout the front page opened (`?try#<source>`), until it is started over: its
+ * weights are not asked for. `try` is taken out of the address at once, because the address
+ * is what gets shared, and whoever opens it next is asked like anybody.
+ */
+let firstLook = null;
+if (new URLSearchParams(location.search).has('try')) {
+  firstLook = readHash().source;
+  history.replaceState(null, '', location.pathname + location.hash);
+}
 
 const writeHash = () => {
   location.hash = encodeURIComponent(state.source)

@@ -15,6 +15,7 @@ make serve       # build, then node scripts/serve.mjs 8081  (override PORT=NNNN;
 make registry    # node scripts/build-canonical.ts — rebuild registry/ from its sources
 node scripts/home-shots.mjs  # take the front page's pictures again, after the board, builder or sessions page changes its looks. Needs Playwright; its header says how
 make goldens     # regenerate the golden files, then show what moved
+make versions    # date every form in the vocabulary and write spec/versions.md; see "Changing the language"
 make aliases     # node scripts/check-aliases.mjs — names two records answer to, and who wins
 make watch:plans # node scripts/watch-plans.mjs — the workouts built into watch/garmin/ (FILES="a.wdl b.wdl", or the usual four)
 make corpora     # node scripts/describe-corpora.mjs — are SOURCES.json/.md still right
@@ -381,6 +382,24 @@ Anything that calls `parse` outside the CLI must be handed the grammar first —
 `test/golden/` do this; `required('grammar')` throws by name if something new
 forgets.
 
+## Changing the language
+
+A change to what text is read, what it means or how `fmt` writes it is a new version, in the same
+pull request ([DEC-071](settled-decisions.md#dec-071-one-number-for-the-language-and-a-record-that-is-measured)).
+The suite fails until it is:
+
+1. Add a case for the form to `packages/core/test/golden/vocabulary.ts`, or to `records.ts` beside it for
+   goals, programs and results. No test notices a missing case in `records.ts`.
+2. Add an entry at the end of `packages/core/src/version.ts`, with a line for each thing that was added,
+   changed or respelled. Set the same number in `packages/core/package.json`, `spec/spec.md` and the
+   `wdl-author` cheatsheet.
+3. Run `make versions` (`ARGS=--show` prints every text that moved, before and after). It asks the earlier
+   parsers, so it needs the full history and `git fetch origin main`.
+
+A new case for a form that always worked needs only step 3. If `make versions` says texts read
+differently and you meant no change, you have found a bug. Two branches that both claim a number conflict
+in `version.ts`, and the second to merge takes the next one.
+
 ## Checks on a pull request
 
 - **Tests:** `.github/workflows/test.yaml` runs on every pull request, and `deploy.yaml` calls the same
@@ -474,7 +493,7 @@ host / user / secret in it. The raw `node scripts/deploy-web.mjs` form does
 `scripts/deploy-web.mjs` runs the core suite (bails on red), runs
 `build-web.mjs`, assembles a repo-shaped tree under `build/deploy/pb_public/`
 (the apps fetch by relative path, so the served tree mirrors the repo — `apps/`,
-`build/web/core/`, `spec/grammar-0.1.ohm`, `registry/{movements,movements.canonical,muscles}.json`,
+`build/web/core/`, `spec/grammar.ohm`, `registry/{movements,movements.canonical,muscles}.json`,
 `examples/goals/`, plus a generated `index.html`), then `rsync -az --delete` it
 to `~/pb/pb_public/`. No PocketBase restart needed. Flags: `--dry-run`,
 `--stage-only`, `--ssh`/`WDL_DEPLOY_SSH`, `--remote-dir`/`WDL_DEPLOY_DIR`. Full

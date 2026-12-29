@@ -40,7 +40,7 @@ AMRAP 12min:
 export const example = (id) => EXAMPLES.find((e) => e.id === id).source;
 
 /**
- * The board with this workout on it. `try` has the board go to Start without asking for
- * weights first (`askWeights` in board.js): a first look shouldn't open on a form.
+ * The board with this workout on it. `try` has the board show Start without asking for
+ * weights first (`firstLook` in board.js): a first look shouldn't open on a form.
  */
 export const boardLink = (source) => `/apps/display/?try#${encodeURIComponent(source.trimEnd())}`;

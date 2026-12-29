@@ -1,6 +1,6 @@
 /**
  * The builder's "what can this block header take next" affordance is derived
- * from `spec/grammar-0.1.ohm`, and this file is what keeps the derivation
+ * from `spec/grammar.ohm`, and this file is what keeps the derivation
  * honest: the moment the grammar grows a `blockModifier_*` case with no
  * annotation, or an annotation names a rule the grammar dropped, or an
  * annotation's "already present" probe uses a word the rule cannot match, one

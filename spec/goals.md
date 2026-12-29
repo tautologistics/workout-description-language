@@ -1,4 +1,4 @@
-# Goals 0.1
+# Goals
 
 A goals file states what a workout is *for*. It is a separate artifact from the
 workout, supplied alongside it, and nothing in it ever appears in a `.wdl`.
@@ -208,7 +208,7 @@ series of **results**, not of a series of workout files:
 wdl result --goals ramp-the-squat.wdlg week1.wdlr week2.wdlr week3.wdlr
 ```
 
-See [results-0.1.md](results-0.1.md). A load the *author* wrote into the file is
+See [results.md](results.md). A load the *author* wrote into the file is
 read where it is written, because that one was stated in the file — which is the
 same exception that makes divisions resolve at the workout layer (§10.1).
 

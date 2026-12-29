@@ -36,6 +36,7 @@ import './truth.test.ts';
 import './golden.test.ts';
 import './workouts-canonical.test.ts';
 import './vocabulary.test.ts';
+import './versions.test.ts';
 import './grammar.test.ts';
 import './block-affordances.test.ts';
 import './interop.test.ts';

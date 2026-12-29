@@ -1,6 +1,6 @@
 # Syntax versioning: plan
 
-*Written 2026-12-29 against `30f1541`. Status: design only, nothing built. Asked for by Chris on 2026-12-29, for "at some point": a syntax version "captured everywhere in the library", so it is clear "what things are supported or changed in what versions". Queue entry: SV1 in [context/tasks/current.md](context/tasks/current.md).*
+*Written 2026-12-29 against `30f1541`. Status: part 1 is built (DEC-071), part 2 is not. Asked for by Chris on 2026-12-29, for "at some point": a syntax version "captured everywhere in the library", so it is clear "what things are supported or changed in what versions". Queue entry: SV1 in [context/tasks/current.md](context/tasks/current.md).*
 
 **One number for the whole language, kept in one file in core, and a generated record of which version first read each form.** The number goes up in the same pull request that changes the language, and a test fails if a reading changes without it. The first number after 0.1 is **0.2**, and it holds everything since the site first went public on 2026-08-30.
 
@@ -84,11 +84,11 @@ Everything else is derived from it or checked against it:
 
 **Sessions are the one record worth stamping.** A `.wdlr` holds the workout's text word for word and is never rewritten, so it can't be brought up to date the way a workout can. So the field arrives with the number, in part 1. **A record without it counts as 0.2**: accounts have only held sessions since 2026-12-27, when nearly all of 0.2 was in the parser. The `date:` can't stand in for it. It says when the workout was done, it can be typed, and every session so far is older than the day 0.2 gets its number. No migration is needed, because the record is stored as text.
 
-**The files in `spec/` lose the number from their names** (`grammar.ohm`, `spec.md`, `goals.md`, `results.md`), once. Otherwise 0.2 lives in `grammar-0.1.ohm`, or every version renames a file that the apps, the deploy list and the tests all fetch by path: 169 mentions in 47 files. Git tags `wdl-0.1`, `wdl-0.2` keep the old texts.
+**The files in `spec/` lose the number from their names** (`grammar.ohm`, `spec.md`, `goals.md`, `results.md`), once. Otherwise 0.2 lives in `grammar-0.1.ohm`, or every version renames a file that the apps, the deploy list and the tests all fetch by path: 169 mentions in 47 files. Git keeps the old texts.
 
 ## What keeps it honest
 
-**The ledger**, `packages/core/test/golden/ledger.json`, is generated. It has one entry for each vocabulary form and each corpus workout:
+**The ledger**, `packages/core/test/golden/ledger.json`, is generated. It has one entry for each vocabulary form and each example file, goals, programs and results included:
 
 ```json
 "modifiers :: 8..1 Jump Squat": { "since": "0.2", "changed": [], "text": "<hash>", "meaning": "<hash>" }
@@ -100,7 +100,7 @@ Everything else is derived from it or checked against it:
 
 Three tests:
 
-1. **No silent change.** Every reading is computed again and must match. A failure names the forms and says to add a version. `make wdl:ledger` then records them under the new number, and refuses if that number is already on `main` with different readings.
+1. **No silent change.** Every reading is computed again and must match. A failure names the forms and says to add a version. `make wdl:ledger` then records them under the new number, and refuses if that number is already on `main` with different readings. *As built: `make versions`, which asks every earlier version's parser, so a form added to the vocabulary late still gets its true version.*
 2. **No unrecorded form.** Every named alternative in the grammar is reached by at least one vocabulary case.
 3. **The rest agree**: `package.json`, `spec/versions.md` and the newest entry in `VERSIONS`.
 
@@ -143,7 +143,7 @@ Built from the measurement and the commits after `973d80a`, which is the parser 
 
 Two pull requests, neither with a database step.
 
-1. **The number and the record.** Rename the `spec/` files. `version.ts`, the ledger, the three tests, `spec/versions.md`, `wdl --version`, the builder's suggestion, and `wdl:` in result records and their JSON. Fill the vocabulary gaps. Tag `wdl-0.1` at `973d80a`, and `wdl-0.2` at the merge. To give each form its `since`, run the 0.1 parser over the vocabulary: `git archive 973d80a packages/core spec registry` runs as it is on Node 22.
+1. **The number and the record.** Rename the `spec/` files. `version.ts`, the ledger, the three tests, `spec/versions.md`, `wdl --version`, the builder's suggestion, and `wdl:` in result records and their JSON. Fill the vocabulary gaps. No tags: a version's parser is the commit that added it to `version.ts`. To give each form its `since`, run the 0.1 parser over the vocabulary: `git archive 973d80a packages/core spec registry` runs as it is on Node 22.
 2. **Acting on it.** The checker's rule, `fmt` raising the line, the board's warning.
 
 Do part 1 before the next change to the language. Each one that lands first has to be sorted by hand later.

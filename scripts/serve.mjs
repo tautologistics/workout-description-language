@@ -34,7 +34,7 @@ const TYPES = {
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   // The grammar is fetched by the web apps and read by people, and both want it
-  // as text: `src/` opens no files, so a browser hands `spec/grammar-0.1.ohm`
+  // as text: `src/` opens no files, so a browser hands `spec/grammar.ohm`
   // to `makeParser` the same way Node does.
   '.ohm': 'text/plain; charset=utf-8',
   '.wdl': 'text/plain; charset=utf-8',

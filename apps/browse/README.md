@@ -1,6 +1,7 @@
 # Browse
 
-The public library, readable without an account. `/` lands here.
+The public library, readable without an account. `/` sends whoever has used the apps
+here, and shows everyone else the [front page](../home/README.md).
 
 ```bash
 make serve
