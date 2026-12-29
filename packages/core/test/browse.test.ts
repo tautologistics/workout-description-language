@@ -79,17 +79,50 @@ describe('browse — search', () => {
   });
 });
 
+describe('browse — the order', () => {
+  // As a load writes them: by name, some 50 ms apart. Then one by hand, and a second load.
+  const added = (title: string, created: string) => row({ wdlId: `x:${title}`, title, created: `2026-12-27 ${created}Z` });
+  const list = toEntries([
+    added('Alpha', '21:09:59.900'), added('Bravo', '21:09:59.950'), added('Charlie', '21:10:00.010'),
+    added('Mike', '21:12:00.000'), added('Lima', '21:12:30.000'),
+    added('Yankee', '23:00:00.000'), added('Zulu', '23:00:00.050'),
+  ]);
+  const order = (sort?: string, q = '') => select(list, { q, libraries: [], sort }).map((e: any) => e.title).join(' ');
+  it('is by title unless asked otherwise', () => {
+    eq(order(), 'Alpha Bravo Charlie Lima Mike Yankee Zulu');
+    eq(order('title'), order());
+    eq(order('title-desc'), 'Zulu Yankee Mike Lima Charlie Bravo Alpha');
+  });
+  it('is by when they were added, and by title within one load', () => {
+    eq(order('newest'), 'Yankee Zulu Lima Mike Alpha Bravo Charlie');
+    eq(order('oldest'), 'Alpha Bravo Charlie Mike Lima Yankee Zulu');
+    eq(order('newest', 'a'), 'Alpha');
+  });
+  it('puts a workout with no date first where the oldest are first', () => {
+    const some = toEntries([row({ title: 'New', created: '2026-12-27 21:09:59.900Z' }), row({ title: 'Undated' })]);
+    eq(select(some, { ...all, sort: 'oldest' }).map((e: any) => e.title), ['Undated', 'New']);
+  });
+  it('is offered on the page as the address calls it', () => {
+    const html = readFileSync(join(root, 'apps/browse/index.html'), 'utf8');
+    const offered = [...html.matchAll(/<option value="([^"]+)"/g)].map((m) => m[1]);
+    eq(offered, ['title', 'title-desc', 'newest', 'oldest']);
+    for (const sort of offered) eq(readView(`?sort=${sort}`).sort, sort);
+  });
+});
+
 describe('browse — the address', () => {
   it('goes out and comes back', () => {
     for (const v of [
-      { q: '', libraries: [], workout: '' },
-      { q: 'pull-up & "row" 100%', libraries: ['crossfit', 'tabata'], workout: 'crossfit:fran' },
+      { q: '', libraries: [], sort: 'title', workout: '' },
+      { q: 'pull-up & "row" 100%', libraries: ['crossfit', 'tabata'], sort: 'newest', workout: 'crossfit:fran' },
     ]) eq(readView(writeView(v)), v);
     eq(writeView({}), '');
+    eq(writeView({ libraries: ['breakfast-club'], sort: 'newest' }), '?lib=breakfast-club&sort=newest');
     eq(writeView({ workout: 'crossfit:fran' }), '?w=crossfit:fran');
   });
   it('drops what it does not know', () => {
-    eq(readView('?lib=nope,hyrox,hyrox&x=1'), { q: '', libraries: ['hyrox'], workout: '' });
+    eq(readView('?lib=nope,hyrox,hyrox&x=1'), { q: '', libraries: ['hyrox'], sort: 'title', workout: '' });
+    for (const sort of ['popular', '', 'constructor']) eq(readView(`?sort=${sort}`).sort, 'title');
   });
 });
 
@@ -122,6 +155,7 @@ describe('browse — the request', () => {
     const filter = asked[0].params.get('filter');
     ok(filter.startsWith('visibility="public" && (owner="'), filter);
     ok(LIBRARIES.every((l: any) => filter.includes(`owner="${l.id}"`)));
+    ok(asked[0].params.get('fields').split(',').includes('created'), 'when each was added');
     ok(asked.every((a) => !a.headers.Authorization), 'no token sent');
   });
 });

@@ -11,6 +11,8 @@ open http://localhost:8081/apps/sessions/
   the core. Which sessions are the same workout and how they compare is
   [`../shared/session-model.js`](../shared/session-model.js), with no DOM, tested by
   `packages/core/test/sessions.test.ts`.
+- **The newest is first,** by when a session began, not when it was saved. `?sort=oldest` turns the
+  list round.
 - **`?s=<id>` is one session.** Where the workout was done more than once, every time is set
   side by side: the weights and time for each movement, and each round.
 - **`?s=<id>&edit` corrects one**, with the board's own result panel

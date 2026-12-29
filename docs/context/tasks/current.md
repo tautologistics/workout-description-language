@@ -44,6 +44,13 @@ Need a design pass or a decision first:
   [../../syntax_versioning_plan.md](../../syntax_versioning_plan.md). Part 1 is cheapest before the
   next change to the language.
 
+- **FV1: stars, featured workouts, and sorting by most popular.** Chris, 2026-12-29, for "down the
+  road": "favorite certain workouts, to star them. And then workouts could also be featured or sorted
+  by most popular too." To settle first: whether anyone sees what a person starred, who picks what is
+  featured, and what popular counts (stars, or times it was done, which only private sessions know).
+  Each needs a collection or column of its own. The page is ready for another order: one line in
+  `SORTS` in `apps/shared/browse-model.js`, and one option in `apps/browse/index.html`.
+
 Chris's own, not session work:
 
 - **BK1: automated backups to Wasabi and Backblaze B2.** The script, its tests and the

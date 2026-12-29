@@ -33,7 +33,15 @@
     <p class="lead">Run a workout on the board and save it to your account, and it shows here with its times and weights. Only you can see them, except any you make public.</p>
     <p id="yours" class="from" hidden><a id="yours-link">Your public page</a></p>
 
-    <p id="count" class="count" role="status">Loading your sessions…</p>
+    <div class="above">
+      <p id="count" class="count" role="status">Loading your sessions…</p>
+      <label id="sort-by" class="sort" hidden>Sort
+        <select id="sort" autocomplete="off">
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+        </select>
+      </label>
+    </div>
     <ul id="cards" class="cards"></ul>
 
     <div id="none" class="notice" hidden>
