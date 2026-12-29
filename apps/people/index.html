@@ -12,8 +12,8 @@
 <body>
 
 <!--
-  What one person has made public: `?u=<handle>` lists their sessions, and
-  `&s=<id>` opens one. No account needed. The server hands over only what the
+  What people have made public: `?u=<handle>` lists one person's sessions,
+  `?w=<workout>` everyone's of one workout, and `&s=<id>` opens one. No account needed. The server hands over only what the
   person's own app wrote for others, so there is nothing here to hide.
 -->
 
@@ -28,6 +28,7 @@
 
 <main>
   <section id="list">
+    <a id="workout" class="back" hidden>The workout</a>
     <h1 id="who" tabindex="-1"></h1>
     <p id="count" class="count" role="status">Loading…</p>
     <ul id="cards" class="cards"></ul>

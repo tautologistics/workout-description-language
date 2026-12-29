@@ -1085,18 +1085,37 @@ export async function shareSession(id, textForOthers) {
 }
 
 /**
- * The sessions one account shares, in the order of their ids: the server doesn't say
- * when in the day one was. Asked for as a guest, like the library, since everyone gets the same.
+ * Shared sessions, all that `query` leaves, in the order of their ids: the server doesn't
+ * say when in the day one was. Asked for as a guest, like the library, since everyone gets the same.
  */
-export async function listPublicSessions(handle) {
+async function sharedSessions(query) {
   const all = [];
   for (let page = 1; ; page++) {
-    const q = new URLSearchParams({ filter: `handle="${filterValue(handle)}"`, sort: 'id', perPage: '200', page: String(page) });
+    const q = new URLSearchParams({ sort: 'id', perPage: '200', ...query, page: String(page) });
     const data = await call(`${PUBLIC_SESSIONS}?${q}`, { auth: false });
     all.push(...(data.items ?? []));
     if (page >= (data.totalPages ?? 1)) return all;
   }
 }
+
+/** The ones an account shares. */
+export const listPublicSessions = (handle) => sharedSessions({ filter: `handle="${filterValue(handle)}"` });
+
+/**
+ * The ones of a workout, by its ID (`crossfit:fran`), whoever did them (DEC-070). Which
+ * workout a session was of is the first line of its text, whole, so that's what is asked
+ * for: `formatResult` in the core writes it. A `%` stands for anything, so only what can
+ * be an ID is let into the filter.
+ */
+const ofWorkout = async (id, query) => (/^[a-z0-9-]+:[a-z0-9-]+$/.test(id)
+  ? sharedSessions({ filter: `source~"result: ${id}\n%"`, ...query }) : []);
+export const listWorkoutSessions = (id) => ofWorkout(id);
+
+/** How many of those there are, and of how many people, without fetching what is in them. */
+export async function countWorkoutSessions(id) {
+  return headcount(await ofWorkout(id, { fields: 'handle', perPage: '1000' }));
+}
+export const headcount = (rows) => ({ sessions: rows.length, people: new Set(rows.map((r) => r.handle)).size });
 
 /** One shared session, `{ id, handle, source }`. A private one is a 404, like one that never was. */
 export function getPublicSession(id) {

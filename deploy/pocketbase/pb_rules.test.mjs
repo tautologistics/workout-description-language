@@ -154,6 +154,32 @@ test('a session is its owner\'s alone until it is shared, and then only what was
   assert.equal((await send('GET', `public_sessions/records?filter=${encodeURIComponent('handle="ann-lee"')}`)).items.length, 1);
   assert.equal((await send('GET', `public_sessions/records?filter=${encodeURIComponent('handle="bob"')}`)).items.length, 0);
 
+  // The sessions of one workout, asked for the way the apps do (DEC-070): the filter leans on how
+  // PocketBase reads a pattern with a line break in it.
+  {
+    const bob = await person('bob-two', false);
+    const did = async (who, shared) => (await send('POST', 'sessions/records', who.token, { owner: who.id, sessionId: `w${Math.random()}`, at: '2026-12-27T23:05:00Z', source: 'result: crossfit:fran\n', shared })).id;
+    const fran = 'result: crossfit:fran\ndate: 2026-12-27\n';
+    const theirs = [await did(ann, fran), await did(ann, 'result: crossfit:fran\n'), await did(bob, fran)];
+    const rest = [await did(bob, ''), await did(bob, 'result: crossfit:fran-2\ndate: 2026-12-27\n'), await did(bob, 'result: hyrox:fran\n\nsnapshot:\n  result: crossfit:fran\n')];
+    globalThis.location = { origin: base };
+    globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
+    const plain = globalThis.fetch;
+    globalThis.fetch = (u, o) => plain(String(u).startsWith('/') ? base + u : u, o);
+    try {
+      const pb = await import('../../apps/shared/pocketbase.js');
+      assert.deepEqual((await pb.listWorkoutSessions('crossfit:fran')).map((r) => r.id), [...theirs].sort());
+      assert.deepEqual(await pb.countWorkoutSessions('crossfit:fran'), { sessions: 3, people: 2 });
+      assert.deepEqual(await pb.countWorkoutSessions('crossfit:fran-2'), { sessions: 1, people: 1 });
+      assert.deepEqual(await pb.countWorkoutSessions('crossfit:fra'), { sessions: 0, people: 0 });
+    } finally {
+      globalThis.fetch = plain;
+      delete globalThis.location;
+      delete globalThis.localStorage;
+    }
+    for (const id of [...theirs, ...rest]) for (const who of [ann, bob]) await change(id, { deleted: '2026-12-29T00:00:00Z' }, who.token);
+  }
+
   // An app that doesn't know about sharing can't correct a shared session and leave the old one on show.
   assert.equal((await change(open.id, { source: 'result: y\n' })).status, 404);
   assert.equal((await change(open.id, { source: 'result: y\n', shared: 'result: y\n' })).status, 200);

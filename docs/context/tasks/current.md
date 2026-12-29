@@ -47,7 +47,10 @@ Need a design pass or a decision first:
 - **FV1: stars, featured workouts, and sorting by most popular.** Chris, 2026-12-29, for "down the
   road": "favorite certain workouts, to star them. And then workouts could also be featured or sorted
   by most popular too." To settle first: whether anyone sees what a person starred, who picks what is
-  featured, and what popular counts (stars, or times it was done, which only private sessions know).
+  featured, and what popular counts (stars, or times it was done).
+  *Since [DEC-070](../topics/settled-decisions.md#dec-070-a-workouts-public-sessions-are-found-by-the-first-line-of-what-is-shared)*
+  the public sessions and people of one workout can be counted. An order needs that for all of them at
+  once: a database view with a row for each workout, which could then also count private ones.
   Each needs a collection or column of its own. The page is ready for another order: one line in
   `SORTS` in `apps/shared/browse-model.js`, and one option in `apps/browse/index.html`.
 

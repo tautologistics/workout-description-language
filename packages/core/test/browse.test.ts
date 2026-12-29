@@ -7,7 +7,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it, eq, ok } from './lib.ts';
 // @ts-ignore plain browser modules with no types
-import { board, preview, toEntries, select, readView, writeView } from '../../../apps/shared/browse-model.js';
+import { board, preview, toEntries, select, readView, writeView, sessionsBy, sessionsOf } from '../../../apps/shared/browse-model.js';
 // @ts-ignore
 import { LIBRARIES } from '../../../apps/shared/libraries.js';
 
@@ -147,6 +147,14 @@ try {
   if (saved.location === undefined) delete g.location;
   if (saved.localStorage === undefined) delete g.localStorage;
 }
+
+describe('browse — who has done a workout', () => {
+  it('is said in words, one of each too', () => {
+    eq([[1, 1], [3, 1], [8, 3]].map(([sessions, people]) => sessionsBy({ sessions, people })),
+      ['1 public session by 1 person', '3 public sessions by 1 person', '8 public sessions by 3 people']);
+  });
+  it('and has an address that reads', () => eq(sessionsOf('crossfit:fran'), '../people/?w=crossfit:fran'));
+});
 
 describe('browse — the request', () => {
   it('asks for public library rows only, as a guest, until a page comes up short', () => {
