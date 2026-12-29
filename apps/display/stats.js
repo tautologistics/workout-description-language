@@ -137,6 +137,7 @@ const count = (id, label, n, of) => ({
  *   at, cues       position, for a workout with none
  *   step, total    seconds on this cue, seconds on the workout
  *   inRound, inBlock   seconds, from `roundClock`
+ *   holding        whether the step is a timed one whose clock waits for a press
  *   section        seconds left on the section that repeats, when it has a clock
  *   cap            seconds left on the cap
  *   lead           seconds left before it starts, while the board counts down to that
@@ -160,6 +161,8 @@ export function slots(s) {
   // the step where there is no round to time instead.
   if (s.lead !== undefined) {
     out.push({ id: 'step', label: 'Starts in', value: String(Math.max(0, Math.ceil(s.lead - 0.001))), room: '00', tone: 'live' });
+  } else if (s.holding) {
+    out.push({ id: 'step', label: 'Timer ready', value: down(s.cue.seconds), room: '00:00' });
   } else if (timed) {
     const left = s.cue.seconds - s.step;
     out.push(left < 0

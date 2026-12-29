@@ -2493,6 +2493,19 @@ block. Chris did not accept losing the labels.
   been edited since.
 - **The same workout** is the same `@id`. Without one it is the title and the text with the numbers
   taken out, so more weight is still the same workout and two called `WOD` are not.
+- **Any saved session can be corrected from the sessions page** (Chris, 2026-12-29: a wrong weight
+  could only be put right while the workout was still on the board). It is the board's own result
+  panel (`recordPanel`), opened on the saved record, so there is one form and one set of
+  corrections, and it saves over the same row.
+  - A record names movements and not lines, so `cuesDone` in `session-model.js` walks it beside
+    its own snapshot to find which weight goes with which round. A test holds that to what the
+    board had, for every example workout.
+  - The board may still hold the same session, on the screen or put away by *Start over*. It takes
+    the correction from this device's storage (`keep.correct`), or its next save would undo it. A
+    session still going takes only the weights and the notes. *Not covered:* a board on another
+    device, which still saves what it has.
+  - Edit and Delete are on each card and under the title. Delete had been the last button of the
+    page, below the times and the workout, and on a phone nobody scrolled to it.
 - **Not covered:** charts, sharing a session, importing a `.wdlr` made by hand, and finding a
   session by name.
 
@@ -3063,11 +3076,32 @@ is queued as C1 (tasks/current.md).
 - **Full screen is asked for by Start** (Chris: "if it gives more screen real estate"), on a touch
   screen only. Leaving it, by Back or by the browser, changes nothing in the workout. It is given
   back when the workout is over, because the result has a form to type in.
+- *Since 2026-12-29 a timed movement can wait to be started, and then a tap on the steps starts it (DEC-063).*
+- **Corrected 2026-12-29: a press is judged by the touch, not by `click`.** Chris, after a workout
+  with it: "I'm fatigued, I'm running around, I'm quickly trying to tap the screen [...] There might
+  be a little movement, but it's going to be roughly a touch or a tap. And it without fail took a
+  bunch of times". The first version acted on `click` and allowed 12px. Android sends no click for a
+  finger that slid some 15px, was held half a second, or came down beside another one, and with
+  `touch-action: manipulation` Chrome took a slide for a scroll with nothing to scroll. The button
+  lost presses the same way. Now `press.js` follows each finger from down to up, on the steps and on
+  every button under them, and the browser may take a touch only on the list, and only up and down.
+- **What is in doubt counts,** because Back undoes a wrong press and nothing undoes a lost one. Still
+  no press: the list went more than 16px with the finger, the finger went more than 90px, it rested
+  on the steps for 2 seconds, or the step changed under it.
+  *Rejected: a larger number in the old check.* The click it waited for would still not have come.
+  *Rejected: acting when the finger lands.* Every scroll of the list would begin with a Next.
+- **A tap where only the button works is answered** with a ring around the button. Silence there reads
+  as a lost tap, and before DEC-063 a whole minute of a hold was such a silence.
+- **Whether it gets worse with time is not known.** Chris saw it more on longer movements. Nothing in
+  the board changes while a movement goes on except the clocks: no layer over it, no element replaced,
+  and the wake lock touches nothing that takes a press. Not to be seen from here: whether Android
+  dims the screen and spends the first touch on waking it.
 - **No video to keep the screen on.** Chris: it "could interfere with the music I listen to over headphones".
 - **Start over is under More** and never beside Back.
 - **Nothing is under 15px, and nothing to press is under 44px.** Type is in `rem`, so it follows
   the size set on the phone.
-- Words and rules are in `apps/display/glance.js`, tested in `glance.test.ts`.
+- Words and rules are in `apps/display/glance.js`, tested in `glance.test.ts`; what is a press is in
+  `press.js`, tested in `press.test.ts`.
 
 ### DEC-062 Start counts down first, and the workout begins when the countdown is out
 *Status: built 2026-12-29. Chris: "hitting start should have a countdown. The default should be like a 10-second countdown, and tapping next will skip it", with a place "on the dashboard loading page where one can set a countdown on or off and the length".*
@@ -3094,6 +3128,47 @@ is queued as C1 (tasks/current.md).
   is a question for Chris first.
 - The choice is in `apps/display/countdown.js`, tested in `countdown.test.ts`; the number in the bar
   comes from `slots` (`lead`), like every other.
+
+### DEC-063 A timed movement waits for a press, unless a clock brought you to it
+*Status: built 2026-12-29. Chris: "for movements that are timed. Like, for example, 1 minute dead hang. [...] Jumping immediately to timer means that your movement, or the moving to the station or setup, is eating into the time meant for the exercise. So instead of like tapping at the end of the movement for a timed one, the tap should be at the beginning to initiate the timer." Which timed movements that covers is ours.*
+
+- **One question decides it: did a clock bring you here?** `startsBy()` in `session.js` answers it once,
+  when the movement is reached, and the answer is kept with the mark. So a reload waits for what it
+  waited for, and a change to the rule never changes a session that has begun.
+- **It waits** after work that ends with a press, after a section or another timed movement in a
+  workout that has such work, and between sets of the same line, `3x30s Plank`. With no rest written
+  there the rest is the person's: with none at all it would be one plank of 90 seconds.
+- **It doesn't wait** as the first movement or after a rest, taken or skipped, since that was the
+  time to get ready. Nor after another timed movement in a block with nothing but clocks in it.
+- **Why the block and not only the movement before.** `1min Wall Ball` then `1min Row` in Fight Gone
+  Bad is a running clock, and so are two efforts on one bike. The same two lines after a run and
+  between burpees, `1min Plank, 1min Wall Sit`, are two places to get to, for someone who is pressing
+  anyway. The text of the two is alike and only what is around them tells them apart. The smallest
+  block that holds both is asked, so a run before the intervals doesn't stop them.
+  *Rejected: every timed movement waits.* Intervals on a bike would need a hand every minute.
+  *Rejected: none does after another one.* The second hold would lose what the first no longer does.
+- **On a cadence the interval starts it.** Until this, `every 1min: 30s Handstand Hold` began the
+  second hold at 0:30, with the board saying "Round starts in 0:30" beside it, and ten minutes were
+  over in five.
+- **The rest of the workout goes on:** the total, a cap, an AMRAP's window and the round's time.
+  A window or a cap can end the workout while it waits.
+- **Getting there is a `rest` in the record,** as the wait for the next minute of an EMOM already
+  was, so the times add up (DEC-050), a hold of a minute is a minute, and old records and old
+  readers need nothing new. A second mark on the same cue, `go`, is where the clock started.
+  *Rejected: a word of its own, `setup`.* The format would gain a kind of time that only this board
+  writes. Where the session ends before it was started, the hold isn't in the record.
+- **Someone who did the hold by their own count and then pressed twice** has the whole time under the
+  movement, because a clock that ran under two seconds timed nothing.
+- **On a phone a tap on the steps starts it,** and after that only the button, *Skip ahead*, ends it
+  early (DEC-057).
+- **A press in the first 0.7 seconds is not taken,** as after the countdown (DEC-062): the second half
+  of a double tap would start a hold with nobody on the bar, or skip one just started. A key held
+  down is one press everywhere on the board.
+- **Back** stops the clock and has it ready again, whole. From the movement after, Back does the same.
+- **A phone that slept past several timed steps catches up with all of them.** It stopped at the
+  first one whose time was all gone and gave it again.
+- **Not covered:** `45s Side Plank each side` has one clock of 45 seconds for both sides, as before
+  ([known-debts.md](known-debts.md)).
 
 ### DEC-055 Every edit in the builder is a step, and the draft stays on the device
 *Status: built 2026-12-28, part 1 of [the editor redesign](../../editor_redesign_plan.md), which Chris chose whole the same day.*

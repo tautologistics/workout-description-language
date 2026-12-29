@@ -452,6 +452,13 @@ skips it and Cancel calls it off. No time in the record includes it. No sound, a
 resuming.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-062-start-counts-down-first-and-the-workout-begins-when-the-countdown-is-out)
 
+## DEC-063 — A timed movement waits for a press, unless a clock brought you to it
+Status: built 2026-12-29 on Chris's ask.
+Its time is for the movement and not for getting there. The board shows the whole of it and starts it
+on a press, and goes on by itself when it is out. No wait after the start or a rest, in a block that
+is all clocks, or on a cadence, where the interval starts it. Getting there is recorded as a rest.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-063-a-timed-movement-waits-for-a-press-unless-a-clock-brought-you-to-it)
+
 ## DEC-055 — Every edit in the builder is a step, and the draft stays on the device
 Status: built 2026-12-28, part 1 of the editor redesign Chris chose that day.
 Undo covers every edit and every workout opened, and brings back what Save writes to. An unsaved

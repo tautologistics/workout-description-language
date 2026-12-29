@@ -6,6 +6,9 @@
  * weights, the text and the file, is drawn from that one object. The text can be
  * edited too: it is read back into the record, so an edit there is an edit
  * everywhere.
+ *
+ * The sessions page corrects a saved session with this same panel. There the
+ * measured half is what the record already says.
  */
 
 import {
@@ -25,11 +28,77 @@ const node = (tag, props = {}, ...children) => {
   return e;
 };
 
+/** What goes in `<section id="record">`. A page shows the parts it has a use for. */
+const PARTS = `
+  <div class="record-head">
+    <div>
+      <h2 id="record-title">Result</h2>
+      <p class="hint" id="record-when"></p>
+    </div>
+    <button id="record-undo" class="phone" type="button">Undo the finish</button>
+    <button id="record-close" type="button">Close</button>
+  </div>
+
+  <div class="record-part after">
+    <label class="record-field">Score
+      <input id="record-score" autocomplete="off">
+    </label>
+    <p class="hint" id="record-score-note"></p>
+    <div id="record-reps" class="phone">
+      <span id="record-reps-where"></span>
+      <span class="stepper">
+        <button type="button" class="nudge" data-by="-1" aria-label="One rep less">−</button>
+        <output id="record-reps-n">0</output>
+        <button type="button" class="nudge" data-by="1" aria-label="One rep more">+</button>
+      </span>
+    </div>
+  </div>
+
+  <div class="record-part" id="weights-part">
+    <!-- On a phone the division is chosen on the screen this one covers. -->
+    <div id="weights-division" class="choice phone" role="group" aria-label="Division"></div>
+    <div class="part-head">
+      <h3 class="after">Weights used</h3>
+      <button id="weights-as-written" type="button" hidden>Used the weights as written</button>
+    </div>
+    <div id="weights"></div>
+    <select id="weight-add" aria-label="Add a weight to another movement"></select>
+  </div>
+
+  <div class="record-part after">
+    <h3>Times</h3>
+    <div id="times"></div>
+  </div>
+
+  <div class="record-part after">
+    <label class="record-field">Notes
+      <textarea id="record-notes" rows="2"></textarea>
+    </label>
+  </div>
+
+  <details class="record-part after">
+    <summary>As text</summary>
+    <textarea id="record-text" spellcheck="false" aria-label="The result as text"></textarea>
+  </details>
+
+  <div class="record-go"><button id="record-done" type="button">Done</button></div>
+  <p id="record-problem" class="record-problem" role="alert" hidden></p>
+  <div class="record-actions after">
+    <button id="record-account" class="primary" type="button" hidden>Save to your account</button>
+    <a id="record-sessions" href="../sessions/" hidden>Your sessions</a>
+    <button id="record-ways" class="phone" type="button" aria-expanded="false">Other ways to save</button>
+    <button id="record-json" type="button">Save as JSON</button>
+    <button id="record-save" type="button">Save as .wdlr</button>
+    <button id="record-copy" type="button">Copy text</button>
+    <span id="record-said" class="said" role="status"></span>
+  </div>
+`;
+
 /**
  *   measured()  `{ fields, note, scoredBy, partway }`: what the board observed, as fields
  *               of a `Result`, what it could not tell, what the workout is scored by, and
  *               the full rounds and the movement it was left on, where reps are left to count
- *   rows()      the rows of `weightRows` for this session
+ *   rows(record) the rows of `weightRows` for this session
  *   look        registry records for a name
  *   live()      whether the clock is running
  *   small()     whether this is a phone, where the times are drawn a round at a time
@@ -38,9 +107,14 @@ const node = (tag, props = {}, ...children) => {
  *   changed()   something here is worth keeping
  *   shown()     what the panel shows has moved on
  *   closed()    it was put away by the person
+ *   title()     what the panel is called, once there is a result in it
+ *   saved       the record is of a session that is over and saved, so every part shows
  */
-export function recordPanel({ measured, rows, look, live, small, undo, lists, changed, shown = () => {}, closed = () => {} }) {
+export function recordPanel({
+  measured, rows, look, live, small, undo, lists, changed, shown = () => {}, closed = () => {}, title = () => 'Result', saved = false,
+}) {
   const panel = el('record');
+  panel.innerHTML = PARTS;
   const text = el('record-text');
   const said = (message) => { el('record-said').textContent = message; };
 
@@ -205,7 +279,7 @@ export function recordPanel({ measured, rows, look, live, small, undo, lists, ch
   const showing = (all) => all.filter((r) => r.sized || added.has(r.key) || recorded(record.loads, r, look));
 
   function weights() {
-    const all = rows();
+    const all = rows(record);
     const shown = showing(all)
       .map((r) => (r.sized ? r : { ...r, sizes: { ...r.sizes, weight: true } }));
     const usual = usualUnit(all);
@@ -282,6 +356,11 @@ export function recordPanel({ measured, rows, look, live, small, undo, lists, ch
 
   // --- drawing ---------------------------------------------------------------
 
+  /** A record kept by hand may have a day and no time. */
+  const dayAndTime = (date) => (!date ? '' : date.includes('T')
+    ? new Date(date).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
+    : new Date(`${date}T00:00`).toLocaleDateString([], { dateStyle: 'medium' }));
+
   /** The rounds are the board's to count; the reps of the last one are asked for, by a phone's buttons. */
   let reps;
   function drawReps(partway) {
@@ -303,14 +382,13 @@ export function recordPanel({ measured, rows, look, live, small, undo, lists, ch
   function draw() {
     const { note, scoredBy, partway } = measured();
     const data = resultData(record);
-    const begun = record.times.length > 0;
+    const begun = saved || record.times.length > 0;
     panel.classList.toggle('before', !begun);
     panel.classList.toggle('asking', asking);
-    el('record-title').textContent = begun ? 'Result' : asking ? 'What weights will you use?' : 'Weights';
+    el('record-title').textContent = begun ? title() : asking ? 'What weights will you use?' : 'Weights';
     const rounds = roundsOf(record).filter((r) => !r.within.length && !r.unfinished);
     el('record-when').textContent = begun ? [
-      data.date ? new Date(data.date).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '',
-      clockText(totalOf(record)), rounds.length > 1 ? `${rounds.length} ${rounds[0].is.word}s` : '',
+      dayAndTime(data.date), record.times.length ? clockText(totalOf(record)) : '', rounds.length > 1 ? `${rounds.length} ${rounds[0].is.word}s` : '',
       record.paused ? `paused ${clockText(record.paused)}` : '',
     ].filter(Boolean).join(' · ')
       : asking ? `For your own record${data.title ? ` of ${data.title}` : ''}, so you can compare next time. You can also do it afterwards.`
@@ -404,13 +482,13 @@ export function recordPanel({ measured, rows, look, live, small, undo, lists, ch
       if (panel.hidden) return;
       refresh();
       if (seen !== drawn) draw();
-      if (shape !== shapeOf(rows()) && !el('weights').contains(document.activeElement)) weights();
+      if (shape !== shapeOf(rows(record)) && !el('weights').contains(document.activeElement)) weights();
     },
     /** The screen turned into a phone's, or out of one. */
     redraw() { if (!panel.hidden) draw(); },
     /** How many movements take a weight, and how many have one. */
     tally() {
-      const list = showing(rows());
+      const list = showing(rows(record));
       return { all: list.length, set: list.filter((r) => recorded(record.loads, r, look)).length };
     },
     clear() { empty(); api.close(); },
@@ -424,6 +502,13 @@ export function recordPanel({ measured, rows, look, live, small, undo, lists, ch
       seen = JSON.stringify([now.fields.times, now.fields.paused, now.fields.division]);
       scored = now.fields.score;
       raw = formatResult(read) === kept ? undefined : kept;
+    },
+    /** What was typed into another copy of this record, where this one has gone on since. */
+    take(kept) {
+      const { loads, notes, errors } = parseResult(kept);
+      if (errors.length) return;
+      record = { ...record, loads, notes };
+      raw = undefined;
     },
   };
   /** On a phone the files wait behind one button, under the way that needs no file. */
