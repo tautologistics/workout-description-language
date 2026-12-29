@@ -2,6 +2,9 @@
 
 ## Changes
 
+- **2026-12-29: the text beside the blocks, a drawer on a phone, and Save in the header ([DEC-060](../topics/settled-decisions.md#dec-060-the-text-stands-beside-the-blocks-and-on-a-phone-the-rest-is-a-drawer)).** Part 4 of the
+  [editor redesign](../../editor_redesign_plan.md). New: `apps/builder/drawer.js`. `wdl.side` replaces `wdl.analysis-tab` in the browser's storage, so everybody starts on Text. The save panel moved out of the Workouts menu.
+
 - **2026-12-28: tap a line in the builder for its tools, and drag rows with a finger ([DEC-058](../topics/settled-decisions.md#dec-058-one-lines-tools-at-a-time-and-its-numbers-come-from-its-text)).** Part 3 of the
   [editor redesign](../../editor_redesign_plan.md). New: `apps/builder/row-drag.js`, `packages/core/src/line-numbers.ts` with `line-numbers.test.ts`, `moveTo(…, 'end')` for the end of a block, an Add button for each block, and a More menu that makes the header fit a phone.
 
@@ -21,6 +24,7 @@
   top of the builder's Workouts menu says what a save will do. New migration `1798600000_admin_adds_org_workouts.js`,
   the key guard in `pb_hooks/` goes by a new row's owner too, and `pb_rules.test.mjs` asks a real PocketBase
   (`make test:deploy`). **Needs `make deploy:db`**; until then only adding to an organization is refused.
+  Corrected the same day: a text already saved as your own went on being saved there, whatever organization its ID named.
 
 - **2026-12-29: an ID with only its prefix left is made from the title.** Chris deleted the end of
   an ID, left `@id <organization>`, and the save doubled the name. The rule and the reading and

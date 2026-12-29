@@ -489,6 +489,13 @@ for the title, text and ID. `make workouts:load` still overwrites such an edit u
 `make workouts:dump` is run first (DEC-052).
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-048-an-admin-may-save-over-an-organizations-workout-and-the-builder-asks-which-every-time)
 
+## DEC-060 — The text stands beside the blocks, and on a phone the rest is a drawer
+Status: built 2026-12-29, part 4 of the editor redesign.
+On a computer the margin has the tabs Text, Analysis and Reads as, next to the blocks. On a phone
+Blocks and Text take turns, and Analysis and Reads as are in a drawer that a small body map in the
+corner opens. Save is a button in the header.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-060-the-text-stands-beside-the-blocks-and-on-a-phone-the-rest-is-a-drawer)
+
 ## DEC-059 — An ID is which workout it is, so another ID saves a new one, and the `@id` line says whose
 Status: built 2026-12-29 on Chris's ask; needs `make deploy:db`.
 Saving under a changed ID adds a workout and leaves the one that was open alone; changing an ID is

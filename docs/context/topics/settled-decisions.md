@@ -2958,10 +2958,15 @@ is queued as C1 (tasks/current.md).
 - **An admin's pick is the prefix in the text**, not a setting next to it: picking an account writes
   its prefix on the `@id` line, and typing or pasting one picks the account. Two places could disagree, and
   the wrong one would publish. Everyone else sees no pick, and their own prefix is written as before.
-- **The line counts only where it changed** since the workout was opened or saved. A text can be
+- **The slug counts only where it changed** since the workout was opened or saved. A text can be
   stored under another ID than it asks for (`-2` for one that is taken, or no slug), and saving it
-  again must not add a copy each time. For the same reason the editor shows the stored `@id` line
-  after a save.
+  again must not add a copy each time. *Corrected the same day:* this first held for the prefix
+  too. The builder before it saved `@id <organization>:x` as the admin's own and left that line on screen and in the
+  draft, so the prefix hadn't "changed", every save stayed under their own, and the pick jumped back. A stored
+  workout always has its owner's prefix, so any other one the user may save to now decides.
+  For the same reason the editor shows the stored `@id` line after a save.
+- **A prefix that can't be used gets a reason** in the save panel, someone else's or a mistyped one
+  included. It is replaced, and used to be without a word. Save opens the panel for it (DEC-060).
 - **A new one under an organization is `public`**, the only visibility the rule admits: the view
   rule doesn't know about admins, so a private one would be lost to the admin who made it.
 - **The rule** (`1798600000_admin_adds_org_workouts.js`): `users.admin`, for an owner with `users.org`, `public`,
@@ -3142,4 +3147,36 @@ is queued as C1 (tasks/current.md).
   admins could use.
 - **On a phone the header fits:** the file buttons, the link to the browse page and the account are in
   a More menu, and the page scrolls as one instead of the outline scrolling in half of it.
+
+### DEC-060 The text stands beside the blocks, and on a phone the rest is a drawer
+*Status: built 2026-12-29, part 4 of [the editor redesign](../../editor_redesign_plan.md).*
+
+- **What it changes.** Outline and Text were two tabs of one pane since 2026-08-29, because people
+  type in only one at a time. They do, but with the text in view they see what an edit did, and pick
+  up the syntax. The centred document with a margin (direction C) stays.
+- **Three tabs and not a Check tab.** The mockup had Text and Check, with Check holding all of
+  Analysis and Reads as. Analysis with its map and goals is long, and Reads as would sit under it.
+- **The same line is marked in both.** Picking a line marks it in the text, and the caret in the text
+  marks its row. The caret doesn't pick the row, because its tools would open and push the rows about
+  at every line.
+- **The drawer is Chris's,** 2026-12-28: "a mini version of it in the corner with just the muscle
+  groups when collapsed", and a tap takes it to "third or half of the screen". `apps/builder/drawer.js`
+  stops at closed, a third and half. The map comes first in it, after anything that is wrong.
+- **The number on the small map** counts errors and warnings. The parser's questions are not counted:
+  every dumbbell movement asks one, so the number would always be there.
+- **One thing at a time at the foot of a phone's screen,** decided in `fitFoot`: the picked line's
+  tools, then the keyboard, then the drawer or its map.
+- **Save does it at once where it can mean one thing,** and opens a panel where it can't: a workout of
+  an organization's, a changed ID, a prefix that can't be honored, and for an admin a new one (DEC-059, whose words and buttons moved
+  here from the Workouts menu). The arrow beside it always opens the panel. It is blue while something
+  is unsaved and says Saved when nothing is. Ctrl or ⌘ S does the same.
+- **Canonicalise is "Tidy up"** and shows with the text, which is what it rewrites. It is off when
+  there is nothing to tidy. That replaces the "edited" badge, which read as "unsaved".
+- **What is wrong leads to the line.** A press on a problem picks the line it is about.
+- **A header menu hangs from the header's edge, not from its button,** up to 1100 px. Part 3 put the More
+  menu's right edge at its button's and let it be as wide as what was in it. Signed in, the account row
+  made it wider than a phone, and it ran off the left edge (Chris, 2026-12-29). It had been looked at
+  only signed out. So look at a header change signed in too, as an admin with a long name.
+- **Whether the header folds into More is measured** (`fitHeader`) above 820 px, because the account's
+  name and handle decide how much room it takes.
 

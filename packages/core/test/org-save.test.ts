@@ -145,6 +145,31 @@ describe('org save — what a save will do (DEC-059)', () => {
     eq([plan(doc('chris:old'), theirs), plan(doc('hyrox:old'), theirs), plan(doc('crossfit:old'), own), plan(doc('crossfit:x')), plan(doc('tabata'))],
       ['new chris:old', 'new hyrox:old', 'new crossfit:old', 'new crossfit:x', 'new tabata:old-title']);
   });
+  it('also when the text was saved as the user\'s own before that was possible', () => {
+    // What the builder left on screen, and in a kept draft: the row is the user's, the line still names the organization.
+    const kept = { wdlId: 'chris:test', org: null };
+    const text = doc('crossfit:test');
+    eq(plan(text, kept, text), 'new crossfit:test');
+    eq(plan(doc('crossfit:other'), kept, text), 'new crossfit:other');
+    eq(plan(withIdHandle(text, 'chris', ['chris']), kept, text), 'over chris:test');
+  });
+  it('picking an account always lands on it', () => {
+    for (const open of [null, theirs, own, { wdlId: 'chris:old-2', org: null }, { wdlId: '', org: null }]) {
+      for (const line of ['', 'old', 'crossfit', 'crossfit:old', 'chris:old', 'hyrox:x', 'ann:old']) {
+        for (const saved of ['', 'crossfit:old', 'chris:old']) {
+          for (const to of ['chris', ...LIBRARIES.map((l: any) => l.handle)]) {
+            const { org: at, unmet } = savePlan(withIdHandle(doc(line), to, ['chris']), { open, saved: doc(saved), handle: 'chris', admin: true });
+            eq([at?.handle ?? 'chris', unmet], [to, '']);
+          }
+        }
+      }
+    }
+  });
+  it('says which prefix it can\'t honor', () => {
+    const unmet = (id: string, admin: boolean, open: any = null) => savePlan(doc(id), { open, handle: 'chris', admin }).unmet;
+    eq([unmet('crossfit:x', true), unmet('chris:x', false), unmet('x', false), unmet('', true)], ['', '', '', '']);
+    eq([unmet('crossfit:x', false), unmet('crossfit', false), unmet('ann:x', true), unmet('cross fit:x', true, theirs)], ['crossfit', 'crossfit', 'ann', 'cross-fit']);
+  });
   it('a prefix nobody here has doesn\'t move it', () => eq([plan(doc('ann:old'), theirs), plan(doc('ann:x'))], ['over crossfit:old', 'new chris:x']));
   it('is the user\'s own for everyone who is no admin', () => {
     eq([plan(doc('crossfit:x'), null, '', false), plan(doc('crossfit:old'), own, undefined, false)], ['new chris:x', 'over chris:old']);
@@ -153,7 +178,7 @@ describe('org save — what a save will do (DEC-059)', () => {
     const took2 = { wdlId: 'crossfit:old-2', org };
     eq(plan(doc('crossfit:old', 'New'), took2, doc('crossfit:old')), 'over crossfit:old-2');
     eq(plan(doc('', 'New'), own, doc('')), 'over chris:old');
-    eq(plan(doc('crossfit:fran'), { wdlId: '', org: undefined }, doc('crossfit:fran')), 'over chris:fran');
+    eq(plan(doc('fran'), { wdlId: '', org: undefined }, doc('fran')), 'over chris:fran');
   });
   it('picking an account writes its prefix and leaves the rest', () => {
     eq([doc('x:old'), doc('crossfit'), doc('fran'), '- 5 Burpees\n'].map((t) => withIdHandle(t, 'hyrox', ['chris']).match(/^@id.*/m)[0]),

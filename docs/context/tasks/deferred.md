@@ -123,9 +123,9 @@ ready to start, with what it touches, is in [current.md](current.md).
   [known-debts.md](../topics/known-debts.md) entry. `make test` 2064/2064,
   unmoved.
 
-- **A mobile-usability pass across the builder and ~~board~~.** *The board's half is done
-  (2026-12-28, DEC-057), and the builder's is the editor redesign, item 9 in
-  [current.md](current.md).* *Captured 2026-09-03
+- **~~A mobile-usability pass across the builder and board.~~** *Both layouts are built: the
+  board's 2026-12-28 (DEC-057), the builder's 2026-12-29 (DEC-058, DEC-060). Adding movements on a
+  phone is part 5 of the editor redesign, item 9 in [current.md](current.md).* *Captured 2026-09-03
   (Chris) — the same "once functionality and UI have settled" framing as the
   security audit, **not** a next task.* Chris: things "don't fit too well" on a
   phone today and the builder is "more difficult to use on a mobile device than
