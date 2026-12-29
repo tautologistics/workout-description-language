@@ -57,7 +57,7 @@ function drawList({ handle, workout }, { sessions, of }) {
   if (!sessions.length) {
     // The same for nobody by that name and for somebody who shares nothing.
     if (!workout) none(name, `Nothing public under ${name}.`);
-    else none(name, 'No public sessions of this workout.', of && [of.href, 'The workout']);
+    else none(name, 'No public sessions of this workout.', of && [of.href, 'See the workout']);
     return;
   }
   view('list');
@@ -92,9 +92,9 @@ function drawSession(s) {
   // Where it can't be opened there is nothing to tell a stranger about it.
   sourceLine(s.result, () => undefined).then((said) => {
     if (!said || mine !== turn) return;
-    const all = make('a', '', "Everyone's public sessions of it");
+    const all = make('a', 'all', "Everyone's public sessions of it");
     all.href = sessionsOf(savedId(s.result).toLowerCase());
-    el('source').replaceChildren(...said, make('br'), all);
+    el('source').replaceChildren(...said, all);
     el('source').hidden = false;
   });
 }
