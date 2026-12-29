@@ -4,6 +4,20 @@ Things that are wrong, known to be wrong, and left that way for now. Check here
 when something looks odd before treating it as a discovery.
 
 
+## Ten curated movements show no muscles in the builder (found 2026-12-28)
+
+Toes-to-Bar, Clean and Jerk, Chest-to-Bar Pull-Up, Knees-to-Elbow, Ground to Overhead, Atlas Stone
+to Shoulder, Dumbbell Hang Clean to Overhead, Straight-Arm Pulldown, Wide-Grip Lat Pulldown and
+Reverse Lunge With Twist. Seen on the live site with Toes-to-Bar: the step adds nothing to the body map.
+
+`build-movements.mjs` makes a canonical id from the title (`slug()` drops "to" and "and"), so curated
+`toes-to-bar` is canonical `toes-bar`. `applyDbLayer` matches database rows to the canonical list by
+id, finds no match, and appends a second Toes-to-Bar. The name is then `ambiguous`, and `musclesFor`
+answers nothing. `wdl check` and the tests never see it, because they read the files without the
+database rows. 38 curated ids differ this way; these ten are the ones whose title stops resolving.
+**Likely fix:** the canonical record keeps the curated id. Check `sameAs` and `variantOf`, which name
+canonical ids. Not queued.
+
 ## ~~The outline's buttons and the tree disagree~~ (found and closed 2026-12-28)
 
 Closed by [DEC-056](settled-decisions.md#dec-056-an-edit-in-the-outline-is-a-move-in-the-tree-and-it-is-read-back):

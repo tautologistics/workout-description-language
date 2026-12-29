@@ -150,6 +150,24 @@ describe('registry', () => {
     }
   });
 
+  it('knows single-unders and shoulder-to-overhead as people write them', () => {
+    // Both registries: `validate` reads the curated one, the muscle map the other.
+    for (const r of [reg, canonicalRegistry()]) {
+      for (const [input, id] of [
+        ['Single-Unders', 'single-under'], ['single under', 'single-under'],
+        ['singles', 'single-under'], ['single skips', 'single-under'],
+        ['Shoulder-to-Overhead', 'shoulder-overhead'], ['shoulder to OH', 'shoulder-overhead'],
+        ['S2OH', 'shoulder-overhead'], ['S2O', 'shoulder-overhead'], ['STOH', 'shoulder-overhead'],
+        ['bar hang', 'deadhang'], ['Dead Hang', 'deadhang'],
+      ] as const) {
+        const hit = r.resolve(input);
+        ok(hit.status === 'ok' && hit.entry.id === id, `${input} -> ${JSON.stringify(hit)}`);
+      }
+      // Left out on purpose: `SU` is written for sit-ups and step-ups as well.
+      eq(r.resolve('SU').status, 'unregistered');
+    }
+  });
+
   it('MB and medball expand to medicine ball', () => {
     for (const input of ['MB Chest Pass', 'Medball Chest Pass', 'medball chest passes', 'Medicine Ball Chest Pass']) {
       const r = reg.resolve(input);

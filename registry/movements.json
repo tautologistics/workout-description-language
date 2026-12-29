@@ -18281,6 +18281,80 @@
    "load": "total",
    "lateralityAxis": "side",
    "defaultLaterality": "per-side"
+  },
+  {
+   "id": "single-under",
+   "title": "Single-Under",
+   "aliases": [
+    "singles",
+    "single skips"
+   ],
+   "equipment": [
+    "jump rope"
+   ],
+   "pattern": [
+    "locomotion"
+   ],
+   "muscles": {
+    "primary": [
+     "calves"
+    ],
+    "secondary": [
+     "hamstrings",
+     "glutes"
+    ]
+   },
+   "laterality": [
+    "both"
+   ],
+   "defaultLaterality": "both",
+   "related": [
+    "double-under"
+   ]
+  },
+  {
+   "id": "shoulder-overhead",
+   "title": "Shoulder-to-Overhead",
+   "aliases": [
+    "s2o",
+    "s2oh",
+    "stoh",
+    "shoulder to oh"
+   ],
+   "muscles": {
+    "primary": [
+     "shoulders",
+     "triceps"
+    ],
+    "secondary": [
+     "quads",
+     "glutes",
+     "traps"
+    ]
+   },
+   "implements": 1,
+   "load": "total",
+   "equipment": [
+    "barbell"
+   ],
+   "pattern": [
+    "vertical-push"
+   ],
+   "laterality": [
+    "both"
+   ],
+   "defaultLaterality": "both",
+   "related": [
+    "push-press",
+    "push-jerk"
+   ]
+  },
+  {
+   "id": "deadhang",
+   "title": "Deadhang",
+   "aliases": [
+    "bar hang"
+   ]
   }
  ],
  "$sources": {
