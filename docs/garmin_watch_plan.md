@@ -45,9 +45,9 @@ The browser prepares it, when **Send to watch** is pressed. The server has no pa
 
 ### The watch sends presses, not times
 
-It sends what `trail()` in `apps/display/session.js` holds: which cue, which pass, at what moment, and whether a press or the clock did it. The rules for what counts as a time (joining presses that came too close, a rest inside an EMOM) stay in one place, and DEC-050 stands: one record, written by one piece of code.
+It sends what `trail()` in `apps/display/session.js` holds: which cue, which pass, at what moment, and whether a press or the clock did it. A timed movement that waits for its press (DEC-063, pull request 35) has a second mark, `go`, where its clock started, and its first mark keeps what it waited for (`starts`). `timesOf` needs both to write the time before the hold as a rest. The rules for what counts as a time (joining presses that came too close, a rest inside an EMOM) stay in one place, and DEC-050 stands: one record, written by one piece of code.
 
-The cursor is the one thing written twice: when a timed step ends, when a section loops, when a cap stops everything. A shared file of test cases holds the two together. JavaScript generates it from the board's rules, and both the core suite and the watch's unit tests run it.
+The cursor is the one thing written twice: when a timed step ends, when a section loops, when a waiting hold starts, when a cap stops everything. A shared file of test cases holds the two together. JavaScript generates it from the board's rules, and both the core suite and the watch's unit tests run it. Whether a timed movement waits is worked out on WEX by `startsBy()` and sent with the prepared list, for each way of reaching it, so the watch only looks it up.
 
 ### Pair with a code, not with Google
 
@@ -63,7 +63,7 @@ The token can fetch the workouts sent to that watch and add runs, and nothing el
 
 | Button | During a workout |
 |---|---|
-| Upper right | Next. Before the start, Start. During the countdown, skip it. |
+| Upper right | Next. Before the start, Start. During the countdown, skip it. On a timed movement that waits, start its clock. |
 | Lower right | Back, which undoes a press. It never leaves the app mid-workout. |
 | Up, down | The movement, or times and heart rate |
 | Menu (hold up) | Pause, Stop here, Discard |
