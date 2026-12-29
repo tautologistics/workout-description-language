@@ -24,6 +24,7 @@
   top of the builder's Workouts menu says what a save will do. New migration `1798600000_admin_adds_org_workouts.js`,
   the key guard in `pb_hooks/` goes by a new row's owner too, and `pb_rules.test.mjs` asks a real PocketBase
   (`make test:deploy`). **Needs `make deploy:db`**; until then only adding to an organization is refused.
+  Corrected the same day: a text already saved as your own went on being saved there, whatever organization its ID named.
 
 - **2026-12-29: an ID with only its prefix left is made from the title.** Chris deleted the end of
   an ID, left `@id <organization>`, and the save doubled the name. The rule and the reading and

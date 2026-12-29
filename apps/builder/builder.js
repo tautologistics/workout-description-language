@@ -4065,8 +4065,8 @@ const planned = () => savePlan(text(), {
 // --- Save ---
 // One button in the header. Where saving can mean only one thing it does that,
 // and where it can't, it opens its panel: an organization's workout is
-// everyone's, a changed ID makes another workout, and an admin picks whose a new
-// one is (DEC-059). The panel is drawn again as you type, because its words say
+// everyone's, a changed ID makes another workout, an admin picks whose a new one
+// is, and the ID can name an account the user can't save to (DEC-059). The panel is drawn again as you type, because its words say
 // what a press will do.
 
 const savePanel = el('save-panel');
@@ -4077,12 +4077,14 @@ function openSave(open) {
   renderSave();
 }
 
+/** Nothing to save: no changes, and the text doesn't ask for another ID or account either. */
+const isSaved = (isNew) => !!opened() && !history.dirty && !isNew;
+
 function pressSave() {
   if (!currentUser()) { saveWorkout(); return; }   // which says what it needs
-  const { org, isNew } = planned();
-  const asks = org || (isNew && (opened() || currentUser().admin));
-  const done = opened() && !history.dirty;
-  if (asks || done) openSave(savePanel.hidden); else saveWorkout();
+  const { org, isNew, unmet } = planned();
+  const asks = org || unmet || (isNew && (opened() || currentUser().admin));
+  if (asks || isSaved(isNew)) openSave(savePanel.hidden); else saveWorkout();
 }
 el('save-now').onclick = pressSave;
 el('save-more').onclick = () => openSave(savePanel.hidden);
@@ -4118,11 +4120,11 @@ function renderSave() {
   el('save-more').hidden = !user;
   if (!user) savePanel.hidden = true;
   const open = opened();
-  const done = !!open && !history.dirty;
+  const { org, isNew, wdlId, unmet } = user ? planned() : {};
+  const done = isSaved(isNew);
   el('save-now').textContent = done ? 'Saved' : 'Save';
-  el('save').classList.toggle('wanted', history.dirty);
+  el('save').classList.toggle('wanted', !done && (history.dirty || !!open));
   if (savePanel.hidden) return;
-  const { org, isNew, wdlId } = planned();
   const actions = document.createElement('div');
   actions.className = 'menu-row';
   const button = (label, onclick) => {
@@ -4137,13 +4139,17 @@ function renderSave() {
     : org ? `Save to ${org.label}` : open ? 'Save' : 'Save to my workouts', () => saveWorkout());
   if (isNew) {
     if (org) say.push(`Adds ${wdlId}, which everyone can see.`);
-    else if (open) say.push(`Adds ${wdlId} to your workouts.`);
+    else if (open || unmet) say.push(`Adds ${wdlId} to your workouts.`);
     if (open) say.push(`${open.wdlId || 'The one you opened'} stays as it was.`);
     if (open && open.org?.handle === org?.handle) button('Change its ID instead…', () => changeId(open, wdlId));
   } else if (org) {
     say.push(`Changes ${open.wdlId} for everyone. To save a new one, change the ID.`);
   } else {
     button('Save as copy', saveAsCopy);
+  }
+  if (unmet) {
+    const theirs = LIBRARIES.find((l) => l.handle === unmet);
+    say.push(theirs ? `Only an admin can save to ${theirs.label}.` : `“${unmet}:” is no account you can save to.`);
   }
 
   const rows = [actions];
@@ -4311,7 +4317,7 @@ async function saveWorkout({ newId = false } = {}) {
       saidOfSave(`Saved${where}. Its ID changed from ${open.wdlId} to ${rec.wdlId}, so links with the old one no longer open it.`);
     } else if (!over && (open || org)) {
       saidOfSave(`Saved${where} as a new workout, ${rec.wdlId}.${open ? ` ${open.wdlId || 'The other one'} is unchanged.` : ''}`);
-    } else saidOfSave(org ? `Saved to ${org.label} as ${rec.wdlId}.` : 'Saved.');
+    } else saidOfSave(org ? `Saved to ${org.label} as ${rec.wdlId}.` : over ? 'Saved.' : `Saved to your workouts as ${rec.wdlId}.`);
   } catch (e) {
     saidOfSave(`Could not save: ${e.message}`);
     if (e.auth) showAuthNotice(e.message, { offerSignIn: e.auth !== 'forbidden' });
