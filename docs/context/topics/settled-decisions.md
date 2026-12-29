@@ -2825,6 +2825,28 @@ is queued as C1 (tasks/current.md).
   and three sets of eight; `400m Run @ 95% 5k` is still a pace.
 - **Not covered:** `Push-Up x 20` is twenty sets (Chris, 2026-09-03).
 
+### DEC-071 One small button beside the title copies the link
+*Status: built 2026-12-29. Chris: "a reusable component that uses the typical double overlapping square icon for copy to be used everywhere", "typically next to the title of the page or the object being viewed". The rest is ours.*
+
+- **One component.** `copyLink(title)` in `apps/shared/copy-link.js`, with `copy-link.css`, puts the button
+  beside a title, and `.to(address)` says what it copies. It replaced three "Copy link" buttons that each did
+  it their own way. A new page with something to share uses this one.
+- **The link is for whoever gets it, not a copy of the address bar.** An owner's session page copies the
+  session's public page. An unlisted workout goes by its record's id, since `?w=<handle>:<slug>` finds only
+  what is listed (`linkKey`).
+- **Where nobody else could open it there is no button,** rather than one that is off: a private session or
+  workout, one that *may* be public (the answer was lost), your own list of sessions, the settings.
+- **Where it is:** the browse list, with its search, libraries and order; a workout there; a person's page; a
+  public session; your own session while it is public; the builder, for a saved workout that isn't private;
+  the board.
+- **On the board, a workout that isn't saved has its text in the address,** so that link works for anyone. The
+  same goes once a division is picked. A workout without a title has no button there.
+- **The builder's was in the Save panel,** under Sharing. An organization's workout had it alone in that row,
+  so for those the row is gone.
+- **Pressed, it turns into a tick and says so under the title,** over what is there, so nothing moves. Where the
+  browser refuses, the link is shown there instead, to copy by hand.
+- **It is 44 px for a thumb, and doesn't make the title's line taller:** `--title-line` says how tall that is.
+
 ### DEC-066 After a bare number, `fmt` writes a set count behind a comma
 *Status: active. Built 2026-12-29 on Chris's yes to fixing the lost sets; the spelling is the session's.*
 

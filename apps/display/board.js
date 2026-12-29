@@ -36,7 +36,8 @@ import { movementRecords, weightRows } from '../../build/web/core/weights.js';
 import { provide, has } from '../../build/web/core/env.js';
 import { exposures, musclesFor } from '../../build/web/core/muscles.js';
 import { mountBody, paintBody, aggregateStates, highlightStates, attachZoom } from '../shared/body-map.js';
-import { getByAnyId as pbGetByAnyId, linkKey } from '../shared/pocketbase.js';
+import { getByAnyId as pbGetByAnyId, linkKey, shareUrl } from '../shared/pocketbase.js';
+import { copyLink } from '../shared/copy-link.js';
 import { levels, onPass, roundClock, slots } from './stats.js';
 import { couldBe, roundsClosed, soon, startsBy, stay, timed, timesOf, trail, visits } from './session.js';
 import { keep } from './keep.js';
@@ -71,6 +72,9 @@ try {
 const el = (id) => document.getElementById(id);
 const bar = el('bar');
 const meta = el('meta');
+const titleLine = document.createElement('span');
+titleLine.className = 'title';
+const boardLink = copyLink(titleLine);
 const board = el('board');
 const controls = el('controls');
 const problems = el('problems');
@@ -248,10 +252,8 @@ function renderMeta() {
   if (!title && !id && !tags.length) { meta.hidden = true; return; }
   meta.hidden = false;
   if (title) {
-    const span = document.createElement('span');
-    span.className = 'title';
-    span.textContent = title;
-    meta.append(span);
+    titleLine.textContent = title;
+    meta.append(boardLink.box);
   }
   if (id) {
     const span = document.createElement('span');
@@ -1115,6 +1117,7 @@ const sharedId = () => new URLSearchParams(location.search).get('w') || '';
  * that resolved a record.
  */
 let editKey = '';
+const here = () => location.href;
 const showEditLink = () => { el('edit').hidden = el('ready-edit').hidden = !editKey; };
 
 /**
@@ -1133,6 +1136,8 @@ async function loadShared(id) {
     // keyed the way the builder's board link is.
     editKey = linkKey(rec);
     showEditLink();
+    // A division picked puts the workout in the address, and then that is the one to give.
+    if (rec.visibility !== 'private') boardLink.to(() => (location.hash ? here() : shareUrl(editKey)));
   } catch (e) {
     // A `private` record 404s for a stranger; a bad id 404s too. Either way the
     // board stays on its empty drop-zone with a line saying why.
@@ -1363,6 +1368,8 @@ function load(source, division = '', toUrl = true, pickUp = true) {
   renderMeta();
   reset();
   if (toUrl) writeHash();
+  // With the workout in the address, that opens it for anyone. For a saved one see `loadShared`.
+  boardLink.to(toUrl ? here : '');
 
   // A reload in the middle of a session, or just after one, carries on with it.
   const kept = pickUp && keep.current(source);
