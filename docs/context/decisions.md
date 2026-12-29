@@ -551,6 +551,13 @@ What a block can be made into comes from the grammar's kinds, and the change kee
 besides.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-064-a-block-goes-around-lines-away-or-into-another-type-and-its-lines-stay)
 
+## DEC-073 — A workout's text is colored by what each part is, the same everywhere
+Status: built 2026-12-29 on Chris's ask; the colors are Chris's pick of three.
+Blocks, amounts, weights and rest each have a color, in the builder's rows and text and wherever a
+workout is shown, but not on the board. The parts come from the text alone, without the core, and a
+test holds them to the parser.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-073-a-workouts-text-is-colored-by-what-each-part-is-the-same-everywhere)
+
 ## DEC-061 — One sheet adds lines and swaps movements, and Movements is a window of its own
 Status: built 2026-12-29, part 5 of the editor redesign.
 Type `20 wall ball 14lb`, press Enter, and go on with the next line. Swap uses the same sheet and
