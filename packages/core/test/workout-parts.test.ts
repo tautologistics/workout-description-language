@@ -11,7 +11,7 @@ import { describe, it, eq, ok } from './lib.ts';
 import { parse } from '../src/parse.ts';
 import { allCases } from './golden/vocabulary.ts';
 // @ts-ignore a plain browser module with no types
-import { readParts } from '../../../apps/shared/workout-parts.js';
+import { readParts, rowParts } from '../../../apps/shared/workout-parts.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 const examples = (readdirSync(join(root, 'examples'), { recursive: true }) as string[])
@@ -97,6 +97,36 @@ describe('workout parts — what is what', () => {
       eq(readParts(half).map(joined).join('\n'), half, JSON.stringify(half));
       // Text shown with no parts at all is how it looks when one went missing.
       ok(!half.trim() || readParts(half).some((l: any) => l.parts.some((p: any) => p.part)), JSON.stringify(half));
+    }
+  });
+  it('an inch mark, which opens no quote', () => {
+    eq(said('- 5x5 Box Jump @ 24", rest 1min'), ['mark:- amount:5x5 movement:Box Jump load:@ 24" mark:, rest:rest 1min']);
+    eq(said('- 10 20" Box Jump @ 20lb'), ['mark:- amount:10 movement:20" Box Jump load:@ 20lb']);
+    eq(differences('- 10 Box Jump 24" or 10 Step-Up\n- 5 Curl, note: "20, or 25" , unbroken'), []);
+    eq(said('- 5 Curl, note: "20, or 25", unbroken'), ['mark:- amount:5 movement:Curl mark:, detail:note: "20, or 25" mark:, detail:unbroken']);
+  });
+  it('a rest in a header', () => {
+    eq(said('3 rounds, rest 1min:\n5 rounds, 1min rest:'), ['repeat:3 rounds mark:, rest:rest 1min mark::', 'repeat:5 rounds mark:, rest:1min rest mark::']);
+  });
+  it('a comment with a brace in it takes the lines after it, as it does for the parser', () => {
+    eq(said('# A { // b\nfor time:\n  - 5 Squat'), ['title:# A { comment:// b', 'comment:for time:', 'comment:  - 5 Squat']);
+  });
+  it('a row says every word of its line, right or wrong', () => {
+    const plain = (s: string) => s.replace(/\s+/g, ' ').trim();
+    const wrong = ['- 1 mile Run @easy pace', '3 rounds: { 5 Squat } then rest', '8 rounds: { work 20s: Pull-Up', '8 rounds: { // tabata\n  - 5 Squat\n}',
+      '# A { // b\nfor time:', '- rest 1min', '-- 5 Squat', 'week 1:', ': 5', '- 5 Squat @', '} 5', '{ 5 Squat }', '- 10 Row(wibble) x'];
+    for (const [name, source] of [...sources, ...wrong.map((w) => [w, w])]) {
+      const raw = source.split('\n');
+      const read = readParts(source);
+      for (let i = 0; i < raw.length; i++) {
+        const from = i;
+        const open = () => { const t = raw.slice(from, i + 1).join(''); return t.split('{').length - t.split('}').length; };
+        while (open() > 0 && i + 1 < raw.length) i++;
+        const line = plain(raw.slice(from, i + 1).join(' '));
+        const row = plain(rowParts(read.slice(from, i + 1)).map((p: any) => p.text).join(''));
+        const bare = [line, line.replace(/^(?:-\s|#+|\/\/)\s*/, ''), line === '-' ? '' : line].flatMap((l) => [l, l.replace(/:$/, '')]).map(plain);
+        ok(bare.includes(row), `${name}: ${JSON.stringify(line)} is shown as ${JSON.stringify(row)}`);
+      }
     }
   });
   it('every workout as it is typed, letter by letter', () => {

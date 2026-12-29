@@ -50,7 +50,7 @@ import { createMovementEditor, movementRecordToEntry, movementEntryToRecord } fr
 import { indexOfMovementId, layerMovements, overlayRow } from '../shared/movement-layers.js';
 import { equipmentVocab, patternVocab } from '../shared/vocab.js';
 import { LIBRARIES } from '../shared/libraries.js';
-import { readParts } from '../shared/workout-parts.js';
+import { readParts, rowParts } from '../shared/workout-parts.js';
 import { partNodes } from '../shared/workout-text.js';
 import { savePlan, withIdHandle } from '../shared/workout-id.js';
 import * as sets from '../shared/sets.js';
@@ -601,23 +601,14 @@ const kindOfRow = (line, value) => (value.startsWith('//') ? 'comment'
   : read.kindOf.get(line) ?? (value.endsWith(':') ? 'header' : 'step'));
 
 /** The line as it is read: no `- `, no `#`, no `//` and no colon, each part in its color. */
-function rowText(line, value, kind) {
+function rowText(line, value) {
   const instead = value === '-' ? 'Empty line' : /^\/\/\s*$/.test(value) ? 'Empty comment' : /^#+\s*$/.test(value) ? 'No title' : '';
   if (instead) {
     const e = document.createElement('i');
     e.textContent = instead;
     return [e];
   }
-  // A line goes on over the next ones while a `{` is open.
-  const parts = read.parts.slice(line - 1, logicalEnd(lines, line)).flatMap((l) => [...l.parts, { part: '', text: ' ' }]);
-  while (parts.length && !parts[0].part) parts.shift();
-  while (parts.length && !parts.at(-1).part) parts.pop();
-  if (kind === 'title') parts[0] = { ...parts[0], text: parts[0].text.replace(/^#+\s*/, '') };
-  else if (kind === 'comment') parts[0] = { ...parts[0], text: parts[0].text.replace(/^\/\/\s*/, '') };
-  else {
-    if (parts[0]?.part === 'mark' && parts[0].text === '-') parts.shift();
-    if (parts.at(-1)?.part === 'mark' && parts.at(-1).text === ':') parts.pop();
-  }
+  const parts = rowParts(read.parts.slice(line - 1, logicalEnd(lines, line)));
   // The `@` stays on the line of its weight.
   return partNodes(parts.map((p) => (p.part === 'load' ? { ...p, text: p.text.replace(/^@ /, '@\u00a0') } : p)));
 }
@@ -635,7 +626,7 @@ function paintRow(row) {
   row.classList.toggle('on', on);
   row.classList.toggle('stays', !!grouping && !canGroup(row));
   const say = row.querySelector('.line');
-  say.replaceChildren(...rowText(line, value, kind));
+  say.replaceChildren(...rowText(line, value));
   say.setAttribute(grouping ? 'aria-pressed' : 'aria-expanded', String(on));
   say.removeAttribute(grouping ? 'aria-expanded' : 'aria-pressed');
 }

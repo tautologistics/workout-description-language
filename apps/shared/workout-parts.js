@@ -17,14 +17,15 @@ const UNIT = '(?:calories|calorie|cals?|c|reps?|kilomet(?:er|re)s?|kms?|k|met(?:
   + '|minutes?|mins?|m|seconds?|secs?|s|hours?|hrs?|h)';
 const END = String.raw`(?=[\s/,]|$)`;
 const TIME = String.raw`(?:\d+(?::[0-5]\d){1,2}|${N}${GAP}(?:hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s)(?![a-z])(?:\s*${N}${GAP}(?:minutes?|mins?|m|seconds?|secs?|s)(?![a-z]))*)`;
-const MAX = String.raw`(?:${TIME}\s+)?(?:max(?![a-z])|amrap\b(?!\s*\d))(?:${GAP}(?:effort|distance|${UNIT})\b)?`;
+const MAX = String.raw`(?:max(?![a-z])|amrap\b(?!\s*\d))(?:${GAP}(?:effort|distance|${UNIT})\b)?`;
 /** An amount that says what it is: it has a unit, or it is a range or a run. */
-const STATED = `(?:${MAX}`
+const MEASURED = `(?:${TIME}\\s+${MAX}`
   + String.raw`|\d+(?:\s*\.\.\s*\d+)+(?:${GAP}${UNIT}\b)?`
   + String.raw`|\d+(?:[-–]\d+){2,}(?:${GAP}${UNIT}\b)?`
   + String.raw`|\d+(?:\s*[-–]\s*|\s+to\s+)\d+(?:${GAP}${UNIT}\b|[a-z]+)?`
   + String.raw`|\d+\+(?:${GAP}reps?\b)?|${TIME}`
   + String.raw`|${N}${GAP}${UNIT}\b)${END}`;
+const STATED = `(?:${MEASURED}|${MAX}${END})`;
 const COUNT = String.raw`\d+${END}(?!${GAP}(?:degrees?|deg|handed|way)\b)`;
 const SETS = String.raw`(?:\d+\s*[x×]\s*|\d+${GAP}(?:rounds|sets)\s+(?:(?:[x×]|of\b)\s*)?|\d+${GAP}(?:round|set)\s+(?:[x×]|of\b)\s*)`;
 const SIDE = String.raw`(?:/${LIMB}\b|\s+\((?:both|split|per-side|total|${EACH})\)|\s+${EACH})`;
@@ -46,7 +47,7 @@ const TRAILING = [
   ['amount', sticky(String.raw`${SETS}(?:${STATED}|${COUNT})${SIDE}?`), true],
   ['amount', sticky(String.raw`[x×]\s*\d+(?:${GAP}(?:rounds?|sets?))?(?!\w)`), true],
   ['amount', sticky(String.raw`(?:for\s+)?\d+${GAP}(?:rounds?|sets?)\b`), true],
-  ['amount', sticky(String.raw`(?:for\s+|[x×]\s*)?${STATED}${SIDE}?`)],
+  ['amount', sticky(String.raw`(?:for\s+|[x×]\s*)?${MEASURED}${SIDE}?`)],
   ['amount', sticky(`${COUNT}${SIDE}`)],
   ['detail', sticky(`${EACH}`), true],
   ['detail', sticky(String.raw`(?:first|second|left|right)\s*(?:arm|leg|side)\b`), true],
@@ -125,7 +126,7 @@ class Line {
         const flag = text.slice(at).match(/^@[^\s,]+/)[0];
         this.add('detail', flag);
         end = edge(text, at + flag.length, OR);
-        this.named('', text.slice(at + flag.length, end));
+        this.named('detail', text.slice(at + flag.length, end));
       } else if (text[at] === '@') {
         end = edge(text, at + 1, OR_STEP);
         this.named('load', text.slice(at, end));
@@ -150,7 +151,7 @@ class Line {
     const end = edge(text, at, null);
     const all = text.slice(at, end);
     const word = all.trimStart();
-    this.add(/^rest\b/i.test(word) || /^\S.*\srest\s*$/i.test(word) && /^\d/.test(word) ? 'rest'
+    this.add(REST.test(word) ? 'rest'
       : /^wearing\b/i.test(word) ? 'load'
       : /^[+-]\s*\d.*\beach\s*round\b/i.test(word) ? 'amount'
       : 'detail', all);
@@ -183,6 +184,7 @@ class Line {
       : REPEAT.test(said) ? 'repeat'
       : ORDER.test(said) ? 'order'
       : first ? 'section'
+      : REST.test(said) ? 'rest'
       : /^wearing\b/i.test(said) ? 'load' : 'detail', text);
   }
 
@@ -249,6 +251,8 @@ class Line {
 
 const CLOCK = /^(?:amrap|e\d*mom|every|work|cap|build|min(?:ute)?\s*\d+$|for\s+\d[^]*)(?!\w)/i;
 const REPEAT = /^\d+(?:\s*(?:rounds?|sets?|attempts?)|(?:\.\.\d+|[-–]\d+)+(?:\s*[a-z]+)?)$/i;
+/** A rest after a comma, said either way round: `rest 90s`, `90s rest`. */
+const REST = /^(?:rest\b|\d[^]*\srest\s*$)/i;
 const ORDER = /^(?:team\s*of\s*\d+|partner\s*rotation|any\s*order|superset|complex|sequence|choice)$/i;
 
 /** Another way to do the step: `or`, `|`, or a `/` that isn't in a number. */
@@ -262,7 +266,8 @@ function edge(text, at, or) {
   let quoted = false;
   for (let i = at; i < text.length; i++) {
     const c = text[i];
-    if (c === '"') quoted = !quoted;
+    // After a number it is inches (`Box Jump @ 24", rest 1min`), unless it ends what a quote began.
+    if (c === '"') quoted = !quoted && !/\d/.test(text[i - 1] ?? '');
     if (quoted) continue;
     if (c === '(' || c === '{') depth++;
     else if (c === ')' || c === '}') depth--;
@@ -306,11 +311,10 @@ export function readParts(source) {
   for (let i = 0; i < raw.length; i++) {
     // A `{` keeps the next lines on this one until its `}`.
     let whole = raw[i];
-    const cut = commentAt(whole);
-    let code = whole.slice(0, cut);
     const from = i;
-    const open = () => (code.match(/\{/g)?.length ?? 0) - (code.match(/\}/g)?.length ?? 0);
-    if (open() > 0) while (open() > 0 && i + 1 < raw.length) { code += `\n${raw[++i]}`; whole = code; }
+    const open = () => (whole.match(/\{/g)?.length ?? 0) - (whole.match(/\}/g)?.length ?? 0);
+    while (open() > 0 && i + 1 < raw.length) whole += `\n${raw[++i]}`;
+    const code = whole.slice(0, commentAt(whole));
     const comment = whole.slice(code.length);
 
     const line = new Line();
@@ -347,4 +351,25 @@ export function readParts(source) {
     for (const parts of same ? rows : written.map((text) => (text ? [{ part: '', text }] : []))) out.push({ kind, parts });
   }
   return out;
+}
+
+/**
+ * The parts of one line as the editor's rows say it: no indent, no dash and no
+ * final colon, and no `#` or `//` where the row shows what it is another way.
+ * `lines` is that line's entries from `readParts`, more than one where a `{` holds
+ * the next ones on it.
+ */
+export function rowParts(lines) {
+  const parts = lines.flatMap(({ parts }) => [...parts, { part: '', text: ' ' }]);
+  const blank = (p) => p && !p.part && !p.text.trim();   // words can be without a part, and stay
+  while (blank(parts[0])) parts.shift();
+  while (blank(parts.at(-1))) parts.pop();
+  const [first] = parts;
+  if (first?.part === 'mark' && first.text === '-') parts.shift();
+  else if (first?.part === 'title') parts[0] = { ...first, text: first.text.replace(/^#+\s*/, '') };
+  else if (first?.part === 'comment') parts[0] = { ...first, text: first.text.replace(/^\/\/\s*/, '') };
+  const last = parts.at(-1);
+  if (last?.part === 'mark' && last.text === ':') parts.pop();
+  while (blank(parts[0])) parts.shift();
+  return parts;
 }
