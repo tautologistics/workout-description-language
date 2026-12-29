@@ -330,7 +330,7 @@ function paint() {
     ...(cue ? roundsAt(facing()).slice(1, -1) : [])
       .map((l) => `${l.word.toLowerCase()} ${l.round}${l.of ? `/${l.of}` : ''}`),
     cycle ? cycle.label : '',
-    lead ? 'press space to start now' : holding() && !timeUp ? 'press space to start its clock' : cue?.pacing === 'athlete' && !timeUp ? 'press space when done' : '',
+    lead ? 'press space to start now' : holding() && !timeUp ? 'press space to start the timer' : cue?.pacing === 'athlete' && !timeUp ? 'press space when done' : '',
     timeUp ? 'time — cap reached' : '',
     finished ? `${state.cues.length} cues` : '',
   ].filter(Boolean).join(' · ');

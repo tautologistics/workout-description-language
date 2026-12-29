@@ -56,7 +56,10 @@ the first round would say the workout is nearly over with a third of it left.
 
 **A timed cue counts down and advances itself; everything else waits.** That
 distinction is `run`'s, not this app's — the core already decides which cues end
-by themselves. A timed cue that overruns keeps counting, in red, rather than
+by themselves. *When it starts* is the board's (`startsBy` in `session.js`): after work that ended
+with a press, a timed movement shows its whole time and waits for one more, so that getting to the
+bar doesn't come off the hang. The first movement, one after a rest, one in a block that is all
+clocks and one on a cadence start by themselves. A timed cue that overruns keeps counting, in red, rather than
 sitting at zero pretending you finished.
 
 **An AMRAP loops rather than being expanded.** `run` emits one pass and reports
@@ -127,9 +130,9 @@ marked, and the choice is remembered.
 **Two colors mean something.** Yellow is the step you are on and the button that is waiting
 for you. A blue screen is time that is not work: a rest, or the countdown before the start. Where a clock moves the board on, the button is an outline.
 
-**A tap on the steps is Next**, anywhere on the movement, the one after it or the list. Only
-while the board waits for a press: a rest, a step with a clock, the countdown and a paused workout need the
-button. A drag or a scroll never counts. The steps flash when a tap has. To a screen reader and a
+**A tap on the steps is Next**, anywhere on the movement, the one after it or the list, and it
+starts a timed movement that waits. Only while the board waits for a press: a rest, a clock that is
+running down, the countdown and a paused workout need the button. A drag or a scroll never counts. The steps flash when a tap has. To a screen reader and a
 keyboard the button is the only way, so nothing is announced as pressable that is only text.
 For the first 0.4 seconds a new screen takes no press, because the second half of a double tap
 would land on a weight's plus button.
@@ -157,7 +160,7 @@ validation hints go quiet and it says so in the console.
 
 | | |
 |---|---|
-| `space` | start, or skip the countdown; then advance an athlete-paced cue, or pause a timed one |
+| `space` | start, or skip the countdown; then advance an athlete-paced cue, start a timed one that waits, or pause one that runs |
 | `→` `←` | next, back |
 | `e` | end the section you are in, when one repeats |
 | `r` | reset |

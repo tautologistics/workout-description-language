@@ -201,6 +201,11 @@ came before ended by the clock or was a rest that was really taken.
 On a cadence, the time between finishing a round early and the start of the next one is
 a `rest`, and it is written in the round the board had already moved to.
 
+A timed movement may wait on the board until its clock is started, so that a minute of
+dead hang is a minute on the bar. The time until then is a `rest` in front of it, and the
+movement's own time runs from the start of its clock. If the session or its section ended
+before that, only the `rest` is written.
+
 ## What the record means, applied
 
 Reading a result against its snapshot produces the **instantiation**: the

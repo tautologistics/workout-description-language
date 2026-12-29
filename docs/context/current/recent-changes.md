@@ -2,6 +2,7 @@
 
 ## Changes
 
+- **2026-12-29: a timed movement waits for a press ([DEC-063](../topics/settled-decisions.md#dec-063-a-timed-movement-waits-for-a-press-unless-a-clock-brought-you-to-it)).** `startsBy` in `session.js`, a second mark (`go`) where its clock starts, and `awaits`, `onCue` and `startCue` in `board.js`. Two fixes came with it: a timed step in an EMOM starts with its minute, and a phone that slept catches up over any number of timed steps. Checked in a real browser at phone and computer sizes, not on a real phone. No database step.
 - **2026-12-29: the board counts down after Start ([DEC-062](../topics/settled-decisions.md#dec-062-start-counts-down-first-and-the-workout-begins-when-the-countdown-is-out)).** New: `apps/display/countdown.js`, `countdown.test.ts`, and `begin()` in `board.js`, the one place a session starts from. Checked in a real browser at phone and computer sizes, not on a real phone. No database step.
 
 - **2026-12-29: the text beside the blocks, a drawer on a phone, and Save in the header ([DEC-060](../topics/settled-decisions.md#dec-060-the-text-stands-beside-the-blocks-and-on-a-phone-the-rest-is-a-drawer)).** Part 4 of the

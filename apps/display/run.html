@@ -37,7 +37,7 @@ const SETS={
  async desk(){
   const b=await go('hang',D,'desk');await b.click('#start');await b.skip(50);await b.key(' ');
   is('waits',[b.stat('step'),b.t('#stat-step .name'),b.stat('total'),b.t('#next').startsWith('Start the timer'),b.t('#now-label')],['1:00','Timer ready','0:50',true,'1:00 Dead Hang']);
-  is('says so',/press space to start its clock/.test(b.t('#now-sub')),true);
+  is('says so',/press space to start the timer/.test(b.t('#now-sub')),true);
   await b.key(' ');is('double space',b.t('#stat-step .name'),'Timer ready');await b.skip(1);await b.key(' ',{repeat:true});is('held space',b.t('#stat-step .name'),'Timer ready');
   await b.skip(13);is('still',[b.stat('step'),b.stat('total')],['1:00','1:04']);
   await b.key(' ');await b.skip(5);is('runs',[b.stat('step'),b.t('#stat-step .name'),b.t('#next').startsWith('Next'),b.stat('total')],['0:55','Step left',true,'1:09']);
