@@ -12,6 +12,7 @@ import { movementRecords, weightRows } from '../../build/web/core/weights.js';
 import {
   beginGoogleSignIn, canShare, currentHandle, currentUser, findSession, listSessions, refreshAuth, removeSession, shareSession,
 } from '../shared/pocketbase.js';
+import { copyLink } from '../shared/copy-link.js';
 import { sessionStore } from '../shared/session-store.js';
 import { cuesDone, merge, newestFirst, overTime } from '../shared/session-model.js';
 import {
@@ -26,6 +27,7 @@ import { fromWatch } from '../display/watch.js';
 
 const el = (id) => document.getElementById(id);
 const HOME = document.title;
+const publicLink = copyLink(el('title'));
 
 /** Making a session public or private that is under way. A save goes after it, so what the answers say of one is in order. */
 let sharing = Promise.resolve();
@@ -165,6 +167,8 @@ function drawShare(s) {
     : s.open === false ? 'Only you can see this session.' : 'Everyone may be able to see this session.';
   el('share-see').hidden = !s.open;
   el('share-see').href = publicPage(currentHandle() ?? '', s.id);
+  // This page is its owner's alone, so the link is to the public one, and only while there is one.
+  publicLink.to(s.id && canShare() && s.open ? publicPage(currentHandle() ?? '', s.id) : '');
   el('share-set').textContent = s.open === false ? 'Make it public' : 'Make it private';
 }
 

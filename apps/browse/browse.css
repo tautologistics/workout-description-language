@@ -233,7 +233,7 @@ pre {
 .notice p { margin: 0 0 .75rem; }
 
 @media (min-width: 40rem) {
-  main { padding-inline: 1.5rem; }
+  main { padding-inline: 1.5rem; --title-line: 2.45rem; }
   h1 { font-size: 2.125rem; }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

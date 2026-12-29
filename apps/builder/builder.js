@@ -52,6 +52,7 @@ import { indexOfMovementId, layerMovements, overlayRow } from '../shared/movemen
 import { equipmentVocab, patternVocab } from '../shared/vocab.js';
 import { LIBRARIES } from '../shared/libraries.js';
 import { savePlan, withIdHandle } from '../shared/workout-id.js';
+import { copyLink } from '../shared/copy-link.js';
 import * as sets from '../shared/sets.js';
 import * as fragments from '../shared/set-fragments.js';
 import * as goalsStore from '../shared/goals-store.js';
@@ -98,6 +99,7 @@ let lines = toLines(START);
  * opened through `openDocument`, or it can't be undone and isn't kept.
  */
 const history = editHistory(START);
+const docLink = copyLink(el('doc-title'));
 const drafts = draftStore({ tab: () => sessionStorage, device: () => localStorage, owner: () => currentUser()?.id });
 
 /** The workout this page's address names, if it does. */
@@ -1311,7 +1313,7 @@ const header = document.querySelector('header');
 function fitHeader() {
   const cluster = document.querySelector('.file-cluster');
   const more = el('more');
-  const spread = () => { more.hidden = true; header.querySelector('.mark').after(el('browse')); el('doc-title').after(cluster); header.append(el('identity')); };
+  const spread = () => { more.hidden = true; header.querySelector('.mark').after(el('browse')); docLink.box.after(cluster); header.append(el('identity')); };
   const fold = () => { more.hidden = false; el('more-panel').append(el('browse'), cluster, el('identity')); };
   if (narrow.matches) { if (!el('more-panel').contains(cluster)) fold(); return; }
   const wasOpen = more.open;
@@ -4375,6 +4377,7 @@ function renderSave() {
   el('save-more').hidden = !user;
   if (!user) savePanel.hidden = true;
   const open = opened();
+  docLink.to(open && (open.visibility || 'private') !== 'private' ? shareUrl(open.id) : '');
   const { org, isNew, wdlId, unmet } = user ? planned() : {};
   const done = isSaved(isNew);
   el('save-now').textContent = done ? 'Saved' : 'Save';
@@ -4410,7 +4413,8 @@ function renderSave() {
   const rows = [actions];
   if (currentUser().admin) rows.unshift(renderDestination(org));
   if (say.length) rows.push(hintP(say.join(' ')));
-  if (open) rows.push(renderShareRow(open));
+  // An admin's edit can't change who sees an organization's workout (DEC-048).
+  if (open && !open.org) rows.push(renderShareRow(open));
   savePanel.replaceChildren(...rows);
 }
 
@@ -4499,7 +4503,7 @@ function renderShareRow(open) {
       saidOfSave(want === 'private'
         ? 'Now private — the link resolves only for you.'
         : want === 'unlisted'
-          ? 'Now unlisted — anyone with the link can open it.'
+          ? 'Now unlisted — anyone with the link can open it. The button by the title copies it.'
           : 'Now public.');
     } catch (e) {
       sel.value = open.visibility || 'private';
@@ -4507,21 +4511,7 @@ function renderShareRow(open) {
     }
   };
 
-  const copy = document.createElement('button');
-  copy.textContent = 'Copy link';
-  copy.onclick = async () => {
-    const url = shareUrl(open.id);
-    try {
-      await navigator.clipboard.writeText(url);
-      saidOfSave('Link copied to the clipboard.');
-    } catch {
-      saidOfSave(url);
-    }
-  };
-
-  // An admin's edit can't change who sees an organization's workout (DEC-048).
-  if (open.org) row.append(copy);
-  else row.append(label, sel, copy);
+  row.append(label, sel);
   return row;
 }
 

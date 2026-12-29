@@ -544,6 +544,13 @@ the suite fails if a reading moves without it. `make versions` asks the earlier 
 first read each form. Workouts carry no version line; a saved session does.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-071-one-number-for-the-language-and-a-record-that-is-measured)
 
+## DEC-072 — One small button beside the title copies the link
+Status: built 2026-12-29 on Chris's ask.
+Two overlapping squares, the same on every page that shows something others can open, from
+`apps/shared/copy-link.js`. The link works for whoever gets it, so where nobody else could open
+the thing there is no button.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-072-one-small-button-beside-the-title-copies-the-link)
+
 ## DEC-066 — After a bare number, `fmt` writes a set count behind a comma
 Status: active. Built 2026-12-29 on Chris's yes to fixing the lost sets.
 `5x5 Back Squat @ RPE 8` comes out as `5 Back Squats @ RPE 8, 5 sets`. `@ RPE 8 x5` came out before,
