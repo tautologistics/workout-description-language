@@ -10,7 +10,7 @@
 :root{color-scheme:light dark;--stage:light-dark(#e7e8ea,#0b0c0f);--mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
 --ink:light-dark(#14161a,#eceef2);--dim:light-dark(#5f6573,#a0a7b5);--page:light-dark(#fbfbfa,#14161a);--panel:light-dark(#fff,#1a1d22);
 --rule:light-dark(#e3e4e8,#2b2f38);--edge:light-dark(#7b8191,#6f7787);--rail:light-dark(#a3a8b4,#565c6a);--accent:light-dark(#1f6feb,#6ea8ff);--on:light-dark(#fff,#0e1116);
---violet:light-dark(#8a1ccf,#c084ff);--blue:light-dark(#0f4c8a,#8ccfff);--olive:light-dark(#655700,#d2d66a);--green:light-dark(#00705a,#4fcaa2)}
+--violet:light-dark(#8a1ccf,#c084ff);--blue:light-dark(#0c5296,#8ccfff);--olive:light-dark(#655700,#d2d66a);--green:light-dark(#00705a,#4fcaa2)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -37,7 +37,7 @@ select{min-height:44px;padding:0 10px;border:1px solid var(--edge);border-radius
 .one h2{margin:0;font-size:18px;line-height:1.3}
 .key{margin:2px 0 10px;font-size:15px;line-height:1.55}
 .phone{flex:1;border:1px solid var(--edge);border-radius:18px;background:var(--page);overflow:hidden}
-.simd .phone{filter:url(#deutan)}.simg .phone{filter:grayscale(1)}
+.simd .one{filter:url(#deutan)}.simg .one{filter:grayscale(1)}
 @media(min-width:1000px){.one{display:flex}#schemes{display:none}.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}}
 
 /* the app */
@@ -47,7 +47,7 @@ select{min-height:44px;padding:0 10px;border:1px solid var(--edge);border-radius
 pre{margin:0;font:400 14px/1.55 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
 .page pre{padding:16px;border:1px solid var(--rule);border-radius:12px;background:var(--panel);font-size:16px;line-height:1.65}
 .btns{display:flex;gap:10px;margin-top:14px}
-.btns span{flex:1;display:grid;place-items:center;min-height:48px;border:1px solid var(--edge);border-radius:8px;background:var(--panel)}
+.btns span{flex:1;text-align:center;display:grid;place-items:center;min-height:48px;border:1px solid var(--edge);border-radius:8px;background:var(--panel)}
 .btns .go{border-color:var(--accent);background:var(--accent);color:var(--on);font-weight:600}
 .tabs{display:flex;border-bottom:1px solid var(--rule);background:var(--panel)}
 .tabs span{padding:10px 16px;color:var(--dim)}.tabs .is{color:var(--ink);font-weight:600;box-shadow:inset 0 -3px var(--accent)}
@@ -124,7 +124,8 @@ section ul{margin:0 0 10px;padding-left:20px}section li+li{margin-top:5px}
 <ul>
 <li>Color is never the only sign. Blocks are bold, end in a colon and have their box or indent, and comments are slanted.</li>
 <li>No red or orange, because the editor uses those for errors and warnings.</li>
-<li>Every color is easy to read on both backgrounds, at 4.8 to 1 or better. Four of today's seven colors in the light text editor fall short of 4.5 to 1.</li>
+<li>With red-green color blindness, blocks, amounts and weights stay apart. Rest turns gray, and still starts with the word rest. Try it under Seen with.</li>
+<li>Every color is easy to read on both backgrounds, at 4.8 to 1 or better. Five of today's seven colors in the light text editor fall short of 4.5 to 1.</li>
 </ul>
 <p>The first four workouts are from the library. The last is a sample I made up to show every part at once.</p>
 </section>
@@ -510,7 +511,7 @@ const LIB = [
 const NAMES = ['Today', '1. Blocks only', '2. Every part', '3. Counts and clock'];
 const KEYS = [
   'Strips for each kind of line, and a plain workout page.',
-  '<b data-p="clock">Blocks and score</b>, <span data-p="rest">rest</span>, and the rest in plain text.',
+  '<b data-p="clock">Blocks and score</b>, <span data-p="rest">rest</span>, everything else in plain text.',
   '<b data-p="clock">Blocks and score</b>, <span data-p="amount">how much</span>, movement, <span data-p="load">weight</span>, <span data-p="rest">rest</span>.',
   '<b data-p="amount">What you count</b>, <b data-p="clock">what the clock decides</b>, movement, <span data-p="load">weight</span>.',
 ];
