@@ -1077,14 +1077,17 @@ runs count as started by Chris. Each run then waits until Chris approves it on i
 
 "An earlier run was cut off while it changed the database" means that the script was killed,
 or the VPS went down, between step 2 and the end, with no chance to put things back. The
-files from before are in `~/pb/pb_database/before/`, and the snapshot is the newest
-`data-*-before-*.db` in `~/pb/pb_backups/`. On the VPS, look first:
+site can be down until somebody starts PocketBase, and a run then says "PocketBase is not
+answering, and a database run was cut off". The files from before are in
+`~/pb/pb_database/before/`, and the snapshot is that run's `data-<time>-before-<commit>.db`
+in `~/pb/pb_backups/`. On the VPS, look first:
 
 ```sh
 systemctl --user start pocketbase; sleep 2; curl -sS http://127.0.0.1:8090/api/health
 ls -l ~/pb/pb_database/before ~/pb/pb_migrations ~/pb/pb_hooks; ls -t ~/pb/pb_backups | head -3
 ```
 
+- **When `before/` is empty,** nothing had been changed yet. `rm -r ~/pb/pb_database` is all.
 - **To keep the new version,** when the site works: put back what is missing from
   `~/pb/pb_migrations` or `~/pb/pb_hooks`, if one of them is, then `rm -r ~/pb/pb_database`.
   Run the step again. It applies whatever is left.

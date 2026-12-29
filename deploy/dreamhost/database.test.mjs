@@ -68,14 +68,25 @@ const state = () => {
 const snapshots = (kind) => readdirSync(join(pb, 'pb_backups')).filter((name) => name.includes(`-${kind}`));
 
 /** Run the checkout's deploy.sh the way sshd runs a forced command. */
-function run(command, { onOut, tries } = {}) {
+function run(command, { onOut, onStart, tries } = {}) {
   return new Promise((done) => {
-    const child = spawn(join(checkout, 'deploy/dreamhost/deploy.sh'), [], { env: { ...env, SSH_ORIGINAL_COMMAND: command, TRIES: tries ?? '60' } });
+    // In a group of its own, so that a test can end it with all it started.
+    const child = spawn(join(checkout, 'deploy/dreamhost/deploy.sh'), [], { detached: true, env: { ...env, SSH_ORIGINAL_COMMAND: command, TRIES: tries ?? '60' } });
+    onStart?.(child);
     let out = '';
     for (const stream of [child.stdout, child.stderr]) stream.on('data', (chunk) => { out += chunk; onOut?.(out, child); });
     child.on('exit', (status, signal) => done({ status, signal, out }));
   });
 }
+/** Once the new files are in and the live migration has begun, which it writes to `slow`. */
+const whenChanging = (act) => async (child) => {
+  rmSync(flag('slow'), { force: true });
+  while (!existsSync(flag('slow')) && child.exitCode === null) await new Promise((next) => setTimeout(next, 10));
+  act(child);
+};
+const slowMigration = (name) => write(`${MIGRATIONS}/${name}`, `migrate((app) => {
+  if (${LIVE.replace('$app', 'app')}) { $os.writeFile("${flag('slow')}", "x", 0o644); sleep(1500); }
+}, () => {});\n`);
 function push(message, change) {
   change();
   git(work, 'add', '-A');
@@ -263,9 +274,8 @@ test('what somebody saved before a failed check is kept in a copy', real, async 
   copy.close();
 });
 
-test('told to stop while the live files are changed, it puts them back', real, () => comesToNothing('told to stop', () => write(`${MIGRATIONS}/1799000003_slow.js`,
-  `migrate((app) => { if (${LIVE.replace('$app', 'app')}) sleep(1500); }, () => {});\n`), {
-  says: /healthy, as before/, onOut: (text, child) => { if (/snapshot taken/.test(text)) child.kill('SIGTERM'); },
+test('told to stop while the live files are changed, it puts them back', real, () => comesToNothing('told to stop', () => slowMigration('1799000003_slow.js'), {
+  says: [/putting the database and its files back/, /healthy, as before/], onStart: whenChanging((child) => child.kill('SIGTERM')),
 }));
 
 test('a connection lost halfway does not stop it', real, async () => {
@@ -312,9 +322,10 @@ test('the key takes nothing else, and a service that systemd does not run is ref
 });
 
 test('cut off with no chance to put things back, it says so and leaves them to a person', real, async () => {
-  push('cut off', () => write(`${MIGRATIONS}/1799000006_slow.js`, `migrate((app) => { if (${LIVE.replace('$app', 'app')}) sleep(1500); }, () => {});\n`));
-  const { signal } = await run('database', { onOut: (text, child) => { if (/snapshot taken/.test(text)) child.kill('SIGKILL'); } });
+  push('cut off', () => slowMigration('1799000006_slow.js'));
+  const { signal } = await run('database', { onStart: whenChanging((child) => process.kill(-child.pid, 'SIGKILL')) });
   assert.equal(signal, 'SIGKILL');
+  for (const command of ['database', 'deploy']) assert.match((await run(command)).out, /not answering, and a database run was cut off/);
   systemctl('start');
   await up();
   const { status, out } = await run('database');

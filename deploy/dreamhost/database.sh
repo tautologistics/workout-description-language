@@ -14,20 +14,20 @@
 # The log is public: of what PocketBase says only the lines that name an error are shown.
 
 WORK="$PB_DIR/pb_database" # holds copies of the database, and is gone after each run
-UNDO="$WORK/before"        # what was moved out; there only while the live files are changed
+UNDO="$WORK/before"        # what was moved out; there from the stop until all is well, so a run that was cut off leaves it
 DATA="$PB_DIR/pb_data"
 BACKUPS="$PB_DIR/pb_backups"
 MINE=''; REHEARSAL=''; STOPPED=''; CHANGED=''; STARTED=''; BACKUP=''; STAMP=''
 
 # A command run over SSH may not be told where the user's systemd listens.
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
-# Without 9>&- whatever it starts could go on holding the lock.
-service() { systemctl --user "$1" pocketbase 9>&-; }
+# Without 9>&- and 3>&- whatever it starts could go on holding the lock and the connection.
+service() { systemctl --user "$1" pocketbase 9>&- 3>&-; }
 
 # hooksWatch: with it on, PocketBase starts without a hook that does not load, so a guard
 # would be gone and nothing would say so. dev: it prints every statement, with its values.
 STRICT=(--hooksWatch=false --dev=false)
-migrations() { "$PB_DIR/pocketbase" migrate up --dir "$1" "${STRICT[@]}" 9>&-; }
+migrations() { "$PB_DIR/pocketbase" migrate up --dir "$1" "${STRICT[@]}" 9>&- 3>&-; }
 
 fail() { # from here on something ran, so say what it said, and let finish_database undo it
   log "failed: $1"
@@ -83,6 +83,7 @@ finish_database() {
   local status=$? back=1
   trap '' INT TERM
   set +e
+  exec >&3 2>&3 # a signal can end the run inside a function whose output goes to $LOG
   stop_rehearsal
   if [ -n "$CHANGED" ]; then
     log "putting the database and its files back as they were"
@@ -102,6 +103,7 @@ finish_database() {
 
 database() {
   local target="$1" waiting file port since from=(deploy/pocketbase/pb_migrations deploy/pocketbase/pb_hooks)
+  exec 3>&1
   trap finish_database EXIT
   umask 077
 
@@ -141,7 +143,7 @@ database() {
   log "rehearsing on a copy"
   migrations "$WORK/pb_data" >"$LOG" 2>&1 || fail "the migrations, on a copy. Nothing changed"
   port="$(node -e 'const s = require("node:net").createServer().listen(0, "127.0.0.1", () => { console.log(s.address().port); s.close(); })')"
-  "$PB_DIR/pocketbase" serve --http "127.0.0.1:$port" --dir "$WORK/pb_data" "${STRICT[@]}" >"$LOG" 2>&1 9>&- &
+  "$PB_DIR/pocketbase" serve --http "127.0.0.1:$port" --dir "$WORK/pb_data" "${STRICT[@]}" >"$LOG" 2>&1 9>&- 3>&- &
   REHEARSAL=$!
   reads "http://127.0.0.1:$port" "$REHEARSAL" || fail "starting PocketBase on the copy and reading from it. Nothing changed"
   stop_rehearsal
@@ -149,6 +151,7 @@ database() {
 
   log "stopping PocketBase"
   since=$SECONDS
+  mkdir "$UNDO"
   STOPPED=1
   service stop >"$LOG" 2>&1 || fail "stopping PocketBase"
   BACKUP="data-$STAMP-before-${target:0:7}.db"
@@ -157,7 +160,6 @@ database() {
   log "snapshot taken and checked: $BACKUP"
 
   CHANGED=1
-  mkdir "$UNDO"
   for file in pb_migrations pb_hooks; do
     mv "$PB_DIR/$file" "$UNDO/$file"
     mv "$WORK/$file" "$PB_DIR/$file"

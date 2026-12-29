@@ -114,7 +114,10 @@ main() {
   git merge-base --is-ancestor "$target" origin/main 2>/dev/null || refuse "$target is not on origin/main"
   live="$(cat "$PB_DIR/pb_public/commit.txt" 2>/dev/null || true)"
 
-  answering || refuse "PocketBase is not answering at $BASE_URL"
+  if ! answering; then
+    [ ! -e "$PB_DIR/pb_database/before" ] || refuse "PocketBase is not answering, and a database run was cut off. See deploy/README.md, \"When a database run was cut off\""
+    refuse "PocketBase is not answering at $BASE_URL"
+  fi
   if [[ "$asked" == database* ]]; then
     source deploy/dreamhost/database.sh
     database "$target"
