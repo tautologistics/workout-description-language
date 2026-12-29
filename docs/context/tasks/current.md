@@ -33,6 +33,8 @@ No order has been set by Chris. Dispatchable as they stand:
 
 Need a design pass or a decision first:
 
+- **GW1: a Garmin watch app.** Feasible on a Fenix. Plan, proposed and not approved:
+  [../../garmin_watch_plan.md](../../garmin_watch_plan.md). Chris decides on stage 0, a trial app.
 - **C1** — `fmt` leaves a comment where it found it.
 - **F1** — formatting levels for `fmt` and Canonicalise (would settle C1 too).
 - **TM1** — a proper token mapping.
