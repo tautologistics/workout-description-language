@@ -45,11 +45,11 @@ let note = '';
 history.scrollRestoration = 'manual';
 
 const asked = () => new URLSearchParams(location.search).get('s') ?? '';
-/** Which way round the list is. Its address says so, and it stays while a session is open. */
-let sort = 'newest';
-const listHref = () => (sort === 'oldest' ? './?sort=oldest' : './');
+/** Which way round the list is. The address says so, an open session's too, for the way back. */
+const oldest = () => new URLSearchParams(location.search).get('sort') === 'oldest';
+const listHref = (turned = oldest()) => (turned ? './?sort=oldest' : './');
 const keyOf = (s) => s.id || s.sessionId;
-const href = (s) => `./?s=${encodeURIComponent(keyOf(s))}`;
+const href = (s) => `./?s=${encodeURIComponent(keyOf(s))}${oldest() ? '&sort=oldest' : ''}`;
 const editHref = (s) => `${href(s)}&edit`;
 const named = (s) => `${s.title}, ${when(s)}`;
 
@@ -79,10 +79,9 @@ function drawList() {
   el('sort-by').hidden = signedOut || !(sessions?.length > 1);
   if (signedOut) { el('yours').hidden = true; el('cards').replaceChildren(); el('none').hidden = true; el('failed').hidden = true; return; }
   if (!sessions) return;
-  if (!asked()) sort = new URLSearchParams(location.search).get('sort') === 'oldest' ? 'oldest' : 'newest';
-  el('sort').value = sort;
+  el('sort').value = oldest() ? 'oldest' : 'newest';
   const cards = sessions.map(card);
-  el('cards').replaceChildren(...(sort === 'oldest' ? cards.reverse() : cards));
+  el('cards').replaceChildren(...(oldest() ? cards.reverse() : cards));
   el('none').hidden = sessions.length > 0 || !el('failed').hidden;
   const count = sessions.length ? plural(sessions.length, 'session') : '';
   el('count').textContent = asked() ? `That session isn't in your account. ${count}` : count;
@@ -221,8 +220,7 @@ el('back').addEventListener('click', (e) => {
   toList();
 });
 el('sort').addEventListener('change', () => {
-  sort = el('sort').value;
-  history.replaceState(history.state, '', listHref());
+  history.replaceState(history.state, '', listHref(el('sort').value === 'oldest'));
   draw();
 });
 function toList() {
