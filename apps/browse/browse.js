@@ -9,6 +9,7 @@ import { listLibrary, countWorkoutSessions, currentUser, beginGoogleSignIn } fro
 import { LIBRARIES } from '../shared/libraries.js';
 import { toEntries, select, preview, readView, writeView, sessionsBy, sessionsOf } from '../shared/browse-model.js';
 import { workoutText } from '../shared/workout-text.js';
+import { copyLink } from '../shared/copy-link.js';
 
 const el = (id) => document.getElementById(id);
 const make = (tag, className, text) => {
@@ -18,6 +19,8 @@ const make = (tag, className, text) => {
   return node;
 };
 const HOME = document.title;
+const listLink = copyLink(el('list-title'));
+const workoutLink = copyLink(el('title'));
 
 /** `null` until the library has loaded. */
 let entries = null;
@@ -50,6 +53,7 @@ function card(entry) {
 function drawList(missing) {
   if (el('q').value.trim() !== view.q.trim()) el('q').value = view.q;
   el('sort').value = view.sort;
+  listLink.to(`./${writeView({ ...view, workout: '' })}`);
   for (const box of el('libraries').querySelectorAll('input')) box.checked = view.libraries.includes(box.value);
   if (!entries) return;
   const shown = select(entries, view);
@@ -64,6 +68,7 @@ function drawList(missing) {
 function drawWorkout(entry) {
   el('back').href = `./${writeView({ ...view, workout: '' })}`;
   el('title').textContent = entry.title;
+  workoutLink.to(`./${writeView({ workout: entry.key })}`);
   el('from').textContent = entry.library.label;
   el('text').replaceChildren(...workoutText(entry.text));
   const key = encodeURIComponent(entry.key);
@@ -145,16 +150,6 @@ el('libraries').addEventListener('change', () => go({
 }, { replace: true }));
 el('sort').addEventListener('change', () => go({ sort: el('sort').value, workout: '' }, { replace: true }));
 el('clear').addEventListener('click', () => { go({ q: '', libraries: [] }, { replace: true }); el('q').focus(); });
-
-el('link').addEventListener('click', async () => {
-  const url = new URL(`./${writeView({ workout: view.workout })}`, location.href).href;
-  try {
-    await navigator.clipboard.writeText(url);
-    el('said').textContent = 'Link copied.';
-  } catch {
-    el('said').textContent = url;
-  }
-});
 
 async function load() {
   el('failed').hidden = true;

@@ -96,10 +96,9 @@ header {
 
 /* The document title, read off `parse(text()).workout.title` and repainted by
    `render()`. Centred, and allowed to shrink before the controls do. */
+header .copy-link { flex: 1 1 8rem; min-width: 8rem; justify-content: center; --title-line: 1.35rem; }
+header .copy-link > p { left: 50%; translate: -50%; }
 .doc-title {
-  flex: 1 1 8rem;
-  min-width: 8rem;
-  text-align: center;
   font-size: .9rem;
   font-weight: 600;
   white-space: nowrap;
@@ -731,14 +730,14 @@ button:hover, .button:hover { border-color: var(--dim); }
 
   /* The header is the workout's name and two menus; the rest is in the first. */
   header { padding-inline: .75rem; gap: .4rem; }
-  .doc-title { min-width: 3rem; }
+  header .copy-link { min-width: 3rem; justify-content: start; }
+  header .copy-link > p { left: 0; translate: none; }
   .step-btn { width: 2.75rem; height: 2.5rem; }
   .steps { margin-left: auto; align-self: center; }
   .toolbar-btn { margin-inline: .25rem; }
   #canon { order: 1; }
   .save > button { min-height: 2.5rem; }
   header > .file-cluster, header > #browse { display: none; }
-  .doc-title { text-align: left; }
   .menu > summary { min-height: 2.5rem; display: flex; align-items: center; gap: .3rem; }
 }
 @media (max-width: 480px) {

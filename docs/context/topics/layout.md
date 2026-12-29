@@ -56,7 +56,7 @@ docs/                  product_vision_and_roadmap.md, prior art, design notes.
                        browse_page_plan.md and browse_page_mockup.html: the browse page, stage by stage.
                        text_colors_mockup.html: the three color schemes of DEC-073, with a page to try them on.
                        garmin_watch_plan.md: the watch app, stage by stage (GW1).
-                       syntax_versioning_plan.md: version numbers for the syntax (SV1, part 1 built).
+                       syntax_versioning_plan.md: version numbers for the syntax (SV1, built).
 deploy/                hosting the public instance: the PocketBase process unit (user
                        systemd — pocketbase.user.service — plus a system unit and a
                        cron keepalive as alternatives), the workouts collection as a

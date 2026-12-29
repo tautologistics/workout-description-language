@@ -11,6 +11,7 @@ import { savedId, workoutLink } from '../shared/session-model.js';
 import {
   boardLink, make, plural, reading, sessionCard, sessionParts, sourceLine, summary, toSession,
 } from '../shared/session-view.js';
+import { copyLink } from '../shared/copy-link.js';
 import { publicPage } from '../shared/share.js';
 
 const el = (id) => document.getElementById(id);
@@ -37,6 +38,8 @@ let turn = 0;
 /** The session opened last, and where its list was left. */
 let from = { list: '', id: '', y: 0 };
 history.scrollRestoration = 'manual';
+const personLink = copyLink(el('who'));
+const sessionLink = copyLink(el('title'));
 
 function view(is) {
   el('list').hidden = is === 'session';
@@ -45,6 +48,7 @@ function view(is) {
   el('none').hidden = is !== 'none';
   el('workout').hidden = true;
   if (is !== 'list') el('count').textContent = '';
+  personLink.to('');   // until there is a list to show
 }
 
 /** `go` is where to go from here, `[address, words]`. */
@@ -69,6 +73,7 @@ function drawList({ handle, workout }, { sessions, of }) {
   view('list');
   el('who').textContent = name;
   document.title = `${workout ? `${name}, public sessions` : name} — WEX`;
+  personLink.to(workout ? sessionsOf(workout) : publicPage(handle));
   el('count').textContent = workout ? sessionsBy(headcount(sessions)) : plural(sessions.length, 'public session');
   if (of) el('workout').href = of.href;
   el('workout').hidden = !of;
@@ -88,11 +93,11 @@ function drawSession(s) {
   el('back').href = publicPage(s.handle);
   el('back').textContent = `All of @${s.handle}'s public sessions`;
   el('title').textContent = s.title;
+  sessionLink.to(publicPage(s.handle, s.id));
   el('when').textContent = summary(s);
   el('parts').replaceChildren(...sessionParts(s));
   el('again').hidden = !s.result.snapshot;
   el('again').href = boardLink(s.result);
-  el('said').textContent = '';
   const mine = turn;
   el('source').hidden = true;
   // Where it can't be opened there is nothing to tell a stranger about it.
@@ -165,9 +170,5 @@ document.querySelector('main').addEventListener('click', (e) => {
 });
 addEventListener('popstate', () => draw({ moved: true }));
 el('retry').addEventListener('click', () => draw());
-el('link').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText(location.href); el('said').textContent = 'Link copied'; }
-  catch { el('said').textContent = location.href; }
-});
 
 draw();
