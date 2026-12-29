@@ -2466,7 +2466,7 @@ block. Chris did not accept losing the labels.
 - Tests: `truth.test.ts` (sums by hand), `result.test.ts`, `validate.test.ts`;
   golden `vocabulary.json` gained the two `unscored` forms (additions only).
 
-### DEC-064 A session is private until its owner shares it, and others get a copy written for them
+### DEC-065 A session is private until its owner shares it, and others get a copy written for them
 *Status: active. Chris, 2026-12-29: a "default visibility for sessions being public or private", "on each session being able to set it as public or private", "a public page for each user that you can see all of their public sessions, as well as a session view for any session that's public". The default starts at private ("Keep private", the same day). How it works is ours. Changes [DEC-051](#dec-051-a-session-saved-to-an-account-is-its-owners-alone-and-is-kept-on-the-device-until-the-server-answers).*
 
 - **`sessions` is as closed as before.** What others read is `public_sessions`, a view in the
@@ -2512,7 +2512,7 @@ block. Chris did not accept losing the labels.
 - **One row is one `.wdlr`** (DEC-050), in `source`. The only fact copied into a column is when it
   began, which the list is ordered by. *Rejected: columns for the times, the score and the
   weights.* They would be a second account of the session, out of date at the first correction.
-- *Corrected 2026-12-29 by [DEC-064](#dec-064-a-session-is-private-until-its-owner-shares-it-and-others-get-a-copy-written-for-them): the owner can show a session to everyone. Nobody else reads the row itself even then, so the next point stands for the collection.*
+- *Corrected 2026-12-29 by [DEC-065](#dec-065-a-session-is-private-until-its-owner-shares-it-and-others-get-a-copy-written-for-them): the owner can show a session to everyone. Nobody else reads the row itself even then, so the next point stands for the collection.*
 - **Only the owner reads it.** There is no `visibility`, and admins are not let in either, which
   sets it apart from workouts, sets and goals. A PocketBase superuser and the backups still hold
   everything, so the page says "only you can see them" about the app and not about the server.

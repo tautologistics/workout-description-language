@@ -1,5 +1,5 @@
 /**
- * The settings page: what an account can choose about itself (DEC-064). The handle
+ * The settings page: what an account can choose about itself (DEC-065). The handle
  * used to be changed from the builder's account menu, and that now leads here.
  */
 import {

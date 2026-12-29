@@ -1,5 +1,5 @@
 /**
- * Who may add a workout, and to whom (DEC-059), and who sees a session (DEC-064), asked
+ * Who may add a workout, and to whom (DEC-059), and who sees a session (DEC-065), asked
  * of a real PocketBase with this directory's migrations and hooks on an empty data
  * directory. The mock `/api` lets most things through, so it can't say.
  *

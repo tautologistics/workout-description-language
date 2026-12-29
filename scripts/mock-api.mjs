@@ -54,7 +54,7 @@
  *   GET    /api/collections/sessions/records/:id     — one of your own; 404 otherwise
  *   POST   /api/collections/sessions/records         — save; the bare 400 signed out or for another owner, 400 validation_not_unique on a `sessionId` you already have
  *   PATCH  /api/collections/sessions/records/:id     — change, share or soft-delete your own; 404 otherwise
- *   GET    /api/collections/public_sessions/records  — the shared ones, open to anyone: id, handle, source (DEC-064)
+ *   GET    /api/collections/public_sessions/records  — the shared ones, open to anyone: id, handle, source (DEC-065)
  *   GET    /api/collections/public_sessions/records/:id — one of them; 404 for a private or deleted one
  *
  * Query params honoured on the list routes, only as far as the client uses

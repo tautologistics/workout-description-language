@@ -459,7 +459,7 @@ export async function updateHandle(h) {
 
 /**
  * Whether the signed-in account can share sessions at all, and whether a new one
- * starts out shared (DEC-064). A server without that migration sends no such field,
+ * starts out shared (DEC-065). A server without that migration sends no such field,
  * and the apps then offer nothing to do with sharing.
  */
 export const canShare = () => typeof currentUser()?.shareSessions === 'boolean';
@@ -973,7 +973,7 @@ export function removeGoal(id) {
 // `source`, and it is its owner's alone. `session-store.js` is what the pages
 // call to save: it keeps the session on the device until this has answered.
 //
-// `shared` is what others may see of it, empty while it is private (DEC-064), and
+// `shared` is what others may see of it, empty while it is private (DEC-065), and
 // `public_sessions` is where they see it. `share.js` says what goes in.
 
 /** The signed-in user's sessions, newest first. All of them: progress is read across years. */

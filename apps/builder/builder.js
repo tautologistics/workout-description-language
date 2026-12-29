@@ -4100,7 +4100,7 @@ function drawIdentity() {
   who.className = 'who';
   // The handle is missing right after a first sign-in, while `ensureHandle()` assigns one.
   who.textContent = [user.name || user.email || 'Signed in', user.handle && `@${user.handle}`].filter(Boolean).join(' ');
-  const settings = document.createElement('a');   // where the handle is changed (DEC-064)
+  const settings = document.createElement('a');   // where the handle is changed (DEC-065)
   settings.className = 'to-settings';
   settings.href = '../settings/';
   settings.textContent = 'Settings';

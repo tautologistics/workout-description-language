@@ -1,5 +1,5 @@
 /**
- * What one person has made public (DEC-064). A session is drawn by the same code as
+ * What one person has made public (DEC-065). A session is drawn by the same code as
  * on its owner's page, from the text its owner's app wrote for others.
  */
 import { getPublicSession, listPublicSessions } from '../shared/pocketbase.js';

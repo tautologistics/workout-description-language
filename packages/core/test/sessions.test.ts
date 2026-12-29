@@ -105,7 +105,7 @@ try {
   got['saved twice, one row'] = [a.id === b.id, (await pb.listSessions()).map((r: any) => r.source)];
   await Promise.all([1, 2, 3].map(() => pb.saveSession({ ...one, sessionId: 's2' })));
   got['three at once, one row'] = (await pb.listSessions()).filter((r: any) => r.sessionId === 's2').length;
-  // Shared, corrected by somebody who only knows it is saved, made private elsewhere, and corrected again (DEC-064).
+  // Shared, corrected by somebody who only knows it is saved, made private elsewhere, and corrected again (DEC-065).
   // `textForOthers` from the source: the suite runs before there is a build to import `share.js` with.
   const textForOthers = (source: string) => formatResult(forOthers(parseResult(source)));
   await pb.updateHandle('sam-ple');

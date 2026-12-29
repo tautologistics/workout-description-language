@@ -1,5 +1,5 @@
 /**
- * Showing a session to everyone (DEC-064): what they see, the words for it, and the
+ * Showing a session to everyone (DEC-065): what they see, the words for it, and the
  * choice, which is the same on the board and where a session is corrected.
  */
 import { forOthers, formatResult, parseResult } from '../../build/web/core/result.js';

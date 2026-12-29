@@ -362,7 +362,7 @@ Binary and data discarded.
   person; a user, a guest and a bad token can't add to an organization; own workouts and movement sets
   behave as before. Without the migration, or without the hook, the test fails. `down 1` / `up` is clean.
 
-- `1798700000_share_sessions.js` — a session's owner can show it to everyone (DEC-064): `sessions.shared`,
+- `1798700000_share_sessions.js` — a session's owner can show it to everyone (DEC-065): `sessions.shared`,
   the view `public_sessions`, and `users.shareSessions`. Checked on a throwaway v0.40.1 instance by
   `../pb_rules.test.mjs`, as the owner, another user, an admin, a guest and a bad token. The view gives an
   id, a handle and the shared text and nothing else; the private row still opens for nobody but its

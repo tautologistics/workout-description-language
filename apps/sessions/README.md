@@ -26,7 +26,7 @@ open http://localhost:8081/apps/sessions/
   and is sent when the page opens.
 - **Only the owner can read a session.** The rules are in
   `deploy/pocketbase/pb_migrations/1798500000_create_sessions.js`. One made public is read by others
-  through a view that has what `../shared/share.js` wrote for them (DEC-064), on the
+  through a view that has what `../shared/share.js` wrote for them (DEC-065), on the
   [people page](../people/README.md).
 - **How a session is drawn is [`../shared/session-view.js`](../shared/session-view.js)**, for this page and
   that one.

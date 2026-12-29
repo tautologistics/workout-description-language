@@ -1,6 +1,6 @@
 /// <reference path="../pb_data/types.d.ts" />
 
-// Sessions a person has chosen to show to everyone (DEC-064).
+// Sessions a person has chosen to show to everyone (DEC-065).
 //
 // `sessions` stays its owner's alone: its list, view, create and delete rules don't
 // change. What others get is `public_sessions`, a view with three columns: the

@@ -1,6 +1,6 @@
 # People
 
-What one person has made public (DEC-064), for anyone, signed in or not.
+What one person has made public (DEC-065), for anyone, signed in or not.
 
 ```bash
 make serve
