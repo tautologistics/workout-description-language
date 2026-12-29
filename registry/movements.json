@@ -18335,7 +18335,9 @@
    "implements": 1,
    "load": "total",
    "equipment": [
-    "barbell"
+    "barbell",
+    "dumbbell",
+    "plate"
    ],
    "pattern": [
     "vertical-push"

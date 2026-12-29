@@ -65,10 +65,9 @@ workouts".
 
 - **Single-Under, Shoulder-to-Overhead** — both **new**; **Bar Hang** — alias of
   `deadhang`. Raised from a workout Chris sent, 2026-12-28 ("Add both").
-  **Closed 2026-12-28** in the committed registry; the live DB still needs them
-  (`make movements:load:dry`, expect 3 created and 0 updated, then
-  `make movements:load`). **Load before the next `make movements:dump`, or the
-  dump drops all three.**
+  **Closed 2026-12-28** in the committed registry, and loaded into the live DB
+  the same day. Dumbbell and plate were then added to Shoulder-to-Overhead in
+  the app, and the file has them too.
   - Muscles come from the relatives. Single-under: calves, with hamstrings and
     glutes, as Garmin's Jump Rope and the merged Double-Under. Shoulder-to-overhead:
     shoulders and triceps, with quads, glutes and traps, the part Push Press and
