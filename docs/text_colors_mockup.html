@@ -346,7 +346,7 @@ class Line {
       const head = brace ? brace[1].slice(0, -1) : body ? body[1] : said.slice(0, -1);
       this.header(head);
       this.add('mark', ':');
-      if (brace) this.braces(brace[2]);
+      if (brace) { if (!this.braces(brace[2])) this.add('', brace[2]); }
       else if (body) {
         const lead = body[2].match(/^\s*/)[0];
         this.add('', lead);
