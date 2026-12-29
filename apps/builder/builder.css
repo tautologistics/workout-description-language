@@ -33,17 +33,6 @@
      divider that is deliberately far fainter. Keep --rail clearly darker than
      --rule here and clearly lighter than it in the dark block. */
   --rail: #a3a8b4;
-  /* One colour per Outline row kind — a thin left marker on the row, and (R9)
-     the Text tab's syntax highlight, so the two views read as one language.
-     R9's highlighter consumes these exact tokens; name them for the line kind,
-     never the hue. Defined in both themes. */
-  --kind-title: #7048e8;
-  --kind-directive: #868e96;
-  --kind-section: #2f9e44;
-  --kind-header: #e8590c;
-  --kind-step: #1971c2;
-  --kind-rest: #0c8599;
-  --kind-comment: #adb5bd;
   /* A cycling palette for repeating blocks — distinct from --accent (which
      stays cycle 0's colour, so a single cycle looks unchanged) and from
      --warn/--error/--ask, which carry their own meaning and would be a false
@@ -66,13 +55,6 @@
     --error: #ff7a68;
     --ask: #b79be8;
     --rail: #565c6a;
-    --kind-title: #b197fc;
-    --kind-directive: #909aa8;
-    --kind-section: #69db7c;
-    --kind-header: #ffa94d;
-    --kind-step: #74c0fc;
-    --kind-rest: #66d9e8;
-    --kind-comment: #6c7686;
     --cycle-2: #4ddb9e;
     --cycle-3: #e8c34a;
     --cycle-4: #ff8fd0;
@@ -320,8 +302,7 @@ button:disabled { opacity: .5; cursor: default; }
   min-height: 2rem;
   padding: .3rem .6rem;
   border: 0;
-  border-left: 3px solid transparent;
-  border-radius: .2rem .4rem .4rem .2rem;
+  border-radius: .4rem;
   background: none;
   color: inherit;
   font: inherit;
@@ -333,20 +314,8 @@ button:disabled { opacity: .5; cursor: default; }
 .outline .row .line:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .outline .row .line i { font-style: normal; color: var(--dim); }
 
-/* A thin edge in the colour of what the line is, one --kind-* for each kind. The
-   Text tab colours its lines with the same ones. */
-.outline .row[data-kind="title"]     .line { border-left-color: var(--kind-title); }
-.outline .row[data-kind="directive"] .line { border-left-color: var(--kind-directive); }
-.outline .row[data-kind="section"]   .line { border-left-color: var(--kind-section); }
-.outline .row[data-kind="header"]    .line { border-left-color: var(--kind-header); }
-.outline .row[data-kind="step"]      .line { border-left-color: var(--kind-step); }
-.outline .row[data-kind="rest"]      .line { border-left-color: var(--kind-rest); }
-.outline .row[data-kind="comment"]   .line { border-left-color: var(--kind-comment); }
-
-.outline .row[data-kind="title"] .line { font-size: 1.15rem; font-weight: 700; }
-.outline .row[data-kind="directive"] .line { min-height: 0; padding-block: .1rem; color: var(--dim); font-size: .82rem; }
-.outline .row[data-kind="section"] .line, .outline .row[data-kind="header"] .line { font-weight: 650; }
-.outline .row[data-kind="comment"] .line { color: var(--dim); font-style: italic; }
+.outline .row[data-kind="title"] .line { font-size: 1.15rem; }
+.outline .row[data-kind="directive"] .line { min-height: 0; padding-block: .1rem; font-size: .82rem; }
 .outline .row.bad .line { box-shadow: inset 0 0 0 1px var(--error); }
 
 .add-here {
@@ -462,8 +431,8 @@ body.row-dragging { cursor: grabbing; user-select: none; -webkit-user-select: no
 /* The text is a transparent <textarea> over a syntax-highlight layer, so
    paste / undo / spellcheck / IME all keep working — the real control is still
    a textarea. The layer (#text-hl) holds the same text, one element to a line,
-   re-tokenised on every input in the colour of its kind (shared with the rows, so
-   the two views read as one language). The two elements MUST agree on every
+   repainted on every input in the colors of its parts (workout-text.css, shared
+   with the rows and the workout page). The two elements MUST agree on every
    text-metric property or the caret drifts off the glyphs — hence the shared
    rule below. `scrollbar-gutter` is reserved on both so a vertical scrollbar
    does not rewrap one and not the other. */
@@ -510,13 +479,10 @@ body.row-dragging { cursor: grabbing; user-select: none; -webkit-user-select: no
 #text-hl .on { background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: -1rem 0 0 color-mix(in srgb, var(--accent) 16%, transparent), 1rem 0 0 color-mix(in srgb, var(--accent) 16%, transparent); }
 .outline .row.at { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 
-#text-hl .k-title     { color: var(--kind-title); }
-#text-hl .k-directive { color: var(--kind-directive); }
-#text-hl .k-section   { color: var(--kind-section); }
-#text-hl .k-header    { color: var(--kind-header); }
-#text-hl .k-step      { color: var(--kind-step); }
-#text-hl .k-rest      { color: var(--kind-rest); }
-#text-hl .k-comment   { color: var(--kind-comment); font-style: italic; }
+/* Weight can change how wide a letter is, and the caret goes by the plain one, so
+   what is heavy elsewhere is drawn with a thicker line here. */
+#text-hl span { font-weight: inherit; }
+#text-hl :is(.p-clock, .p-repeat, .p-order, .p-section, .p-title) { -webkit-text-stroke: .035em currentColor; }
 
 /* --- the margin: tabs, a line on the workout, and a panel ----------------- */
 
@@ -533,15 +499,14 @@ body.row-dragging { cursor: grabbing; user-select: none; -webkit-user-select: no
 
 /* --- the directive metadata block ---------------------------------------------
    The `@key value` preamble read off `workout.directives`. It *describes* the
-   workout, so it reads as a bordered aside above the cue list, with the shared
-   `--kind-directive` accent the Outline and Text tabs give a directive line.
+   workout, so it reads as a bordered aside above the cue list.
    Read-only; hidden entirely for a workout that sets no directives. */
 .directives {
   margin-bottom: .7rem;
   padding: .45rem .6rem;
   font-size: .8rem;
   border: 1px solid var(--rule);
-  border-left: 3px solid var(--kind-directive);
+  border-left: 3px solid var(--rail);
   border-radius: .3rem;
   background: var(--page);
 }

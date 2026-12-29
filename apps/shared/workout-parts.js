@@ -341,8 +341,10 @@ export function readParts(source) {
         if (piece) row.push({ part, text: piece });
       });
     }
-    for (const parts of rows) out.push({ kind, parts });
-    if (rows.length !== i - from + 1) throw new Error('a line was lost');
+    // The text is what matters. If a part ever went missing, show it with no colors.
+    const written = raw.slice(from, i + 1);
+    const same = rows.map((parts) => parts.map((p) => p.text).join('')).join('\n') === written.join('\n');
+    for (const parts of same ? rows : written.map((text) => (text ? [{ part: '', text }] : []))) out.push({ kind, parts });
   }
   return out;
 }

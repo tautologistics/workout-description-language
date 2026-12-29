@@ -95,6 +95,18 @@ describe('workout parts — what is what', () => {
   it('text nobody has finished typing', () => {
     for (const half of ['-', '- ', '- 10', '@', '#', ':', '{', '8 rounds: { work', '- 5 Squat @', '- 5 Squat,', '- 5 or', 'rest', '"', '- (', '\r', '- 5 x']) {
       eq(readParts(half).map(joined).join('\n'), half, JSON.stringify(half));
+      // Text shown with no parts at all is how it looks when one went missing.
+      ok(!half.trim() || readParts(half).some((l: any) => l.parts.some((p: any) => p.part)), JSON.stringify(half));
+    }
+  });
+  it('every workout as it is typed, letter by letter', () => {
+    for (const [name, source] of examples.filter((_, i) => i % 12 === 0)) {
+      for (let n = 1; n <= source.length; n++) {
+        const typed = source.slice(0, n);
+        const lines = readParts(typed);
+        eq(lines.map(joined).join('\n'), typed, name);
+        ok(lines.every((l: any) => !joined(l).trim() || l.parts.some((p: any) => p.part)), `${name}: ${JSON.stringify(typed.slice(-30))}`);
+      }
     }
   });
   it('a long line of nothing sensible, in no time', () => {

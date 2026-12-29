@@ -50,6 +50,8 @@ import { createMovementEditor, movementRecordToEntry, movementEntryToRecord } fr
 import { indexOfMovementId, layerMovements, overlayRow } from '../shared/movement-layers.js';
 import { equipmentVocab, patternVocab } from '../shared/vocab.js';
 import { LIBRARIES } from '../shared/libraries.js';
+import { readParts } from '../shared/workout-parts.js';
+import { partNodes } from '../shared/workout-text.js';
 import { savePlan, withIdHandle } from '../shared/workout-id.js';
 import * as sets from '../shared/sets.js';
 import * as fragments from '../shared/set-fragments.js';
@@ -258,40 +260,22 @@ el('notice-undo').onclick = undo;
 
 // --- rendering ---------------------------------------------------------------
 
-// --- the text: the syntax-highlight layer ----------------------------------
+// --- the text: the colors behind it ----------------------------------------
 // A transparent `#text` <textarea> rides over `#text-hl`, a <pre> holding the
-// same text re-tokenised per keystroke. One colour per line kind, from the
-// shared `--kind-*` palette (R3) so the Outline rails and the raw text read as
-// one language. Purely lexical — the layer repaints on every `input` and cannot
-// wait for a parse — but it mirrors `renderOutline`'s `data-kind` vocabulary.
+// same text in its colors, one element to a line, repainted on every `input`.
+// The parts and their colors are the rows' and the workout page's too
+// (`../shared/workout-text.js`). They come from the text alone, because a line
+// half typed has no parse.
 
-const escapeHtml = (s) => s.replace(/[&<>]/g, (c) => (c === '&' ? '&amp;' : c === '<' ? '&lt;' : '&gt;'));
-
-const SECTION_LINE = /^(?:warm-?up|strength|skill|conditioning|accessory|cool-?down)\s*:$/i;
-
-/** The kind of a raw source line, '' for blank. Matches the Outline's markers:
- *  title (`#`) / directive (`@`) only at zero indent (they are preamble), then
- *  comment (`//`), rest (`rest …`), a recognised `section:` word, any other
- *  colon-terminated `header:`, and everything else a `step`. */
-function textLineKind(raw) {
-  const t = raw.trim();
-  if (!t) return '';
-  if (t.startsWith('//')) return 'comment';
-  if (!/^\s/.test(raw)) {
-    if (t.startsWith('#')) return 'title';
-    if (t.startsWith('@')) return 'directive';
-  }
-  if (/^rest(?:\s|$)/i.test(t)) return 'rest';
-  if (t.endsWith(':')) return SECTION_LINE.test(t) ? 'section' : 'header';
-  return 'step';
-}
-
-/** Repaint the highlight layer from the textarea's current value and re-sync
- *  its scroll. Cheap (O(text), full re-render) — the document is small. */
+/** Repaint the layer from the textarea's current value and re-sync its scroll.
+ *  Cheap (O(text), full re-render) — the document is small. */
 function paintTextHl() {
   const ta = el('text');
-  el('text-hl').innerHTML = ta.value.split('\n')
-    .map((line) => `<div class="k-${textLineKind(line) || 'none'}">${escapeHtml(line) || '<br>'}</div>`).join('');
+  el('text-hl').replaceChildren(...readParts(ta.value).map(({ parts }) => {
+    const row = document.createElement('div');
+    row.append(...(parts.length ? partNodes(parts) : [document.createElement('br')]));
+    return row;
+  }));
   markText();
   el('text-hl').scrollTop = ta.scrollTop;
   el('text-hl').scrollLeft = ta.scrollLeft;
@@ -587,14 +571,14 @@ const details = drawer({ panel: margin, handle: el('pull'), opener: el('mini'), 
 let shownView = 'outline';
 
 /** What the parser makes of each line, for the rows and the tools. */
-let read = { movementOf: new Map(), blockOf: new Map(), kindOf: new Map(), errorOf: new Map() };
+let read = { parts: [], movementOf: new Map(), blockOf: new Map(), kindOf: new Map(), errorOf: new Map() };
 function readOutline() {
   const { workout, errors } = parse(text());
   // Keyed by the AST's own line numbers. The row kind is driven off the parse
   // wherever the parse distinguishes it: a step, a rest, a `section` (the inert
   // labelled container `conditioning:` produces) or a `header` (every other
   // block). What the parser folds away is classed from the text, in `kindOfRow`.
-  read = { movementOf: new Map(), blockOf: new Map(), kindOf: new Map(), errorOf: new Map() };
+  read = { parts: readParts(text()), movementOf: new Map(), blockOf: new Map(), kindOf: new Map(), errorOf: new Map() };
   for (const e of errors) if (!read.errorOf.has(e.line)) read.errorOf.set(e.line, e.message);
   const collect = (nodes) => {
     for (const n of nodes) {
@@ -616,20 +600,26 @@ const kindOfRow = (line, value) => (value.startsWith('//') ? 'comment'
   : value.startsWith('@') ? 'directive'
   : read.kindOf.get(line) ?? (value.endsWith(':') ? 'header' : 'step'));
 
-/** The line as it is read: no `- ` and no colon, with the amount standing out. */
+/** The line as it is read: no `- `, no `#`, no `//` and no colon, each part in its color. */
 function rowText(line, value, kind) {
-  const part = (tag, words) => { const e = document.createElement(tag); e.textContent = words; return e; };
-  if (kind === 'comment') return [value.replace(/^\/\/\s*/, '') || 'Empty comment'];
-  if (kind === 'title') return [value.replace(/^#\s*/, '') || 'No title'];
-  if (kind === 'header' || kind === 'section') return [value.replace(/^-\s+/, '').replace(/:$/, '')];
-  if (kind !== 'step') return [value];
-  const step = value.replace(/^-\s*/, '');
-  if (!step) return [part('i', 'Empty line')];
-  const name = movementFragment(value);
-  const amount = step.slice(0, step.length - name.length);
-  const movement = read.movementOf.get(line);
-  const end = movement && name.startsWith(movement) ? movement.length : name.length;
-  return [part('b', amount), name.slice(0, end), part('i', name.slice(end).replace(/@ /g, '@\u00a0'))];
+  const instead = value === '-' ? 'Empty line' : /^\/\/\s*$/.test(value) ? 'Empty comment' : /^#+\s*$/.test(value) ? 'No title' : '';
+  if (instead) {
+    const e = document.createElement('i');
+    e.textContent = instead;
+    return [e];
+  }
+  // A line goes on over the next ones while a `{` is open.
+  const parts = read.parts.slice(line - 1, logicalEnd(lines, line)).flatMap((l) => [...l.parts, { part: '', text: ' ' }]);
+  while (parts.length && !parts[0].part) parts.shift();
+  while (parts.length && !parts.at(-1).part) parts.pop();
+  if (kind === 'title') parts[0] = { ...parts[0], text: parts[0].text.replace(/^#+\s*/, '') };
+  else if (kind === 'comment') parts[0] = { ...parts[0], text: parts[0].text.replace(/^\/\/\s*/, '') };
+  else {
+    if (parts[0]?.part === 'mark' && parts[0].text === '-') parts.shift();
+    if (parts.at(-1)?.part === 'mark' && parts.at(-1).text === ':') parts.pop();
+  }
+  // The `@` stays on the line of its weight.
+  return partNodes(parts.map((p) => (p.part === 'load' ? { ...p, text: p.text.replace(/^@ /, '@\u00a0') } : p)));
 }
 
 const rowOf = (line) => (line == null ? null : outline.querySelector(`.row[data-line="${line}"]`));

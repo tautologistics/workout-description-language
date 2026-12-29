@@ -8,6 +8,7 @@ import { clockText, loadsOf, parseResult, resultData, roundsOf, totalOf } from '
 import { getByAnyId, linkKey } from './pocketbase.js';
 import { savedId, titleOf, workoutKey, workoutLink } from './session-model.js';
 import { board } from './browse-model.js';
+import { workoutText } from './workout-text.js';
 import { timesView } from './times-view.js';
 
 const GRAMMAR = '../../spec/grammar-0.1.ohm';
@@ -100,7 +101,11 @@ export function sessionParts({ result, data }) {
   }
   if (data.movements.length) parts.push(part('Times', timesView(data)));
   if (result.notes.length) parts.push(part('Notes', make('p', 'notes', result.notes.join('\n'))));
-  if (result.snapshot) parts.push(part('The workout', make('pre', '', board(result.snapshot))));
+  if (result.snapshot) {
+    const written = make('pre');
+    written.append(...workoutText(board(result.snapshot)));
+    parts.push(part('The workout', written));
+  }
   return parts;
 }
 
