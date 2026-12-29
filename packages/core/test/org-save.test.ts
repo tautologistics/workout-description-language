@@ -158,17 +158,12 @@ describe('org save — what a save will do (DEC-059)', () => {
       for (const line of ['', 'old', 'crossfit', 'crossfit:old', 'chris:old', 'hyrox:x', 'ann:old']) {
         for (const saved of ['', 'crossfit:old', 'chris:old']) {
           for (const to of ['chris', ...LIBRARIES.map((l: any) => l.handle)]) {
-            const { org: at, unmet } = savePlan(withIdHandle(doc(line), to, ['chris']), { open, saved: doc(saved), handle: 'chris', admin: true });
-            eq([at?.handle ?? 'chris', unmet], [to, '']);
+            const { org: at } = savePlan(withIdHandle(doc(line), to, ['chris']), { open, saved: doc(saved), handle: 'chris', admin: true });
+            eq(at?.handle ?? 'chris', to);
           }
         }
       }
     }
-  });
-  it('says which prefix it can\'t honor', () => {
-    const unmet = (id: string, admin: boolean, open: any = null) => savePlan(doc(id), { open, handle: 'chris', admin }).unmet;
-    eq([unmet('crossfit:x', true), unmet('chris:x', false), unmet('x', false), unmet('', true)], ['', '', '', '']);
-    eq([unmet('crossfit:x', false), unmet('crossfit', false), unmet('ann:x', true), unmet('cross fit:x', true, theirs)], ['crossfit', 'crossfit', 'ann', 'cross-fit']);
   });
   it('a prefix nobody here has doesn\'t move it', () => eq([plan(doc('ann:old'), theirs), plan(doc('ann:x'))], ['over crossfit:old', 'new chris:x']));
   it('is the user\'s own for everyone who is no admin', () => {

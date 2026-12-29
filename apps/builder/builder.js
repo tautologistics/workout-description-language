@@ -3989,7 +3989,7 @@ let saveBox = null;
 function renderSaveBox() {
   if (!saveBox?.isConnected || !currentUser()) return;
   const open = opened();
-  const { org, isNew, wdlId, unmet } = planned();
+  const { org, isNew, wdlId } = planned();
   const actions = document.createElement('div');
   actions.className = 'menu-row';
   const button = (label, onclick) => {
@@ -4004,17 +4004,13 @@ function renderSaveBox() {
     : org ? `Save to ${org.label}` : open ? 'Save' : 'Save to my workouts', () => saveWorkout());
   if (isNew) {
     if (org) say.push(`Adds ${wdlId}, which everyone can see.`);
-    else if (open || unmet) say.push(`Adds ${wdlId} to your workouts.`);
+    else if (open) say.push(`Adds ${wdlId} to your workouts.`);
     if (open) say.push(`${open.wdlId || 'The one you opened'} stays as it was.`);
     if (open && open.org?.handle === org?.handle) button('Change its ID instead…', () => changeId(open, wdlId));
   } else if (org) {
     say.push(`Changes ${open.wdlId} for everyone. To save a new one, change the ID.`);
   } else {
     button('Save as copy', saveAsCopy);
-  }
-  if (unmet) {
-    const theirs = LIBRARIES.find((l) => l.handle === unmet);
-    say.push(theirs ? `Only an admin can save to ${theirs.label}.` : `“${unmet}:” is no account you can save to.`);
   }
 
   const rows = [actions];
@@ -4195,7 +4191,7 @@ async function saveWorkout({ newId = false } = {}) {
       flashMine(`Saved${where}. Its ID changed from ${open.wdlId} to ${rec.wdlId}, so links with the old one no longer open it.`);
     } else if (!over && (open || org)) {
       flashMine(`Saved${where} as a new workout, ${rec.wdlId}.${open ? ` ${open.wdlId || 'The other one'} is unchanged.` : ''}`);
-    } else flashMine(org ? `Saved to ${org.label} as ${rec.wdlId}.` : over ? 'Saved.' : `Saved to your workouts as ${rec.wdlId}.`);
+    } else flashMine(org ? `Saved to ${org.label} as ${rec.wdlId}.` : 'Saved.');
   } catch (e) {
     flashMine(`Could not save: ${e.message}`);
     if (e.auth) showAuthNotice(e.message, { offerSignIn: e.auth !== 'forbidden' });

@@ -92,8 +92,7 @@ export function writeIdLine(source, id) {
  *   admin   whether they may save to an organization
  *
  * Returns `org`, the `LIBRARIES` entry it goes to or null for the user's own;
- * `isNew`; `wdlId`, before any `-2` for one that is taken; and `unmet`, a prefix the
- * text has and the save can't honor, or `''`.
+ * `isNew`; and `wdlId`, before any `-2` for one that is taken.
  *
  * A prefix the user may save to always decides, also when `saved` had it already:
  * a workout is stored under its owner's, so another one there was never honored.
@@ -112,8 +111,7 @@ export function savePlan(text, { open = null, saved = '', handle, admin = false 
   const slug = baseSlug(text, [handle]);
   const had = slugOfIdValue(open?.wdlId);
   const isNew = !open || org?.handle !== open.org?.handle || (had !== '' && says.slug !== said.slug && slug !== had);
-  const to = org?.handle ?? handle;
-  return { org, isNew, wdlId: `${to}:${(!isNew && had) || slug}`, unmet: says.handle === to ? '' : says.handle };
+  return { org, isNew, wdlId: `${org?.handle ?? handle}:${(!isNew && had) || slug}` };
 }
 
 /** `text` with `handle` as its ID's prefix. Without a slug the title still gives it one. */
