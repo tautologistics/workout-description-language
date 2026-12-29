@@ -10,6 +10,8 @@ open http://localhost:8081/apps/browse/
 - **The workout as written leads each card.** That text is what the format is
   for. The page never loads the core: the grammar and the registry are about a
   hundred times the size of the library's text.
+- **The text is colored by what each part is** (DEC-073), from
+  [`../shared/workout-parts.js`](../shared/workout-parts.js), which works that out without the core.
 - **What a view holds** is in [`../shared/browse-model.js`](../shared/browse-model.js),
   with no DOM, and is tested by `packages/core/test/browse.test.ts`.
 - **The address is the view:** `?q=` a search, `?lib=` libraries, `?sort=` an order

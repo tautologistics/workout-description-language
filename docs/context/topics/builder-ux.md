@@ -562,7 +562,8 @@ defined beside `--rule` in both theme blocks and pointed at by
 full height (`.rails { align-self: stretch }`) so the levels read as continuous
 lines. R3 also defined the shared **`--kind-*`** row-kind colour tokens on the
 same pass (title / directive / section / header / step / rest / comment, both
-themes) — R9's Text-tab highlighter consumes them.
+themes) — R9's Text-tab highlighter consumes them. *Gone since 2026-12-29: the parts of
+the text are colored instead, [DEC-073](settled-decisions.md#dec-073-a-workouts-text-is-colored-by-what-each-part-is-the-same-everywhere).*
 *Touched: `apps/builder/builder.css`, `apps/builder/builder.js`.*
 
 ---
@@ -1563,7 +1564,8 @@ it rather than landing on the old three-column grid.
   paints a **syntax-highlight layer** (`<pre id="text-hl">`) behind the now
   transparent textarea — one colour per line kind from the same shared
   `--kind-*` palette the Outline rails use, so the two views read as one
-  language. Completion in the textarea (a caret-tracking popup) is still out of
+  language. *Since 2026-12-29 the parts of a line are colored, the same in both, and the
+  rails' colors are gone ([DEC-073](settled-decisions.md#dec-073-a-workouts-text-is-colored-by-what-each-part-is-the-same-everywhere)).* Completion in the textarea (a caret-tracking popup) is still out of
   scope — its own future item.
 - **The right side is a TABBED column**, sticky summary band (cues / cap /
   score) across both tabs:

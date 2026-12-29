@@ -396,6 +396,9 @@ The suite fails until it is:
 3. Run `make versions` (`ARGS=--show` prints every text that moved, before and after). It asks the earlier
    parsers, so it needs the full history and `git fetch origin main`.
 
+4. If `workout-parts.test.ts` fails, teach `apps/shared/workout-parts.js` the form. It colors a workout's
+   text without the grammar ([DEC-073](settled-decisions.md#dec-073-a-workouts-text-is-colored-by-what-each-part-is-the-same-everywhere)).
+
 A new case for a form that always worked needs only step 3. If `make versions` says texts read
 differently and you meant no change, you have found a bug. Two branches that both claim a number conflict
 in `version.ts`, and the second to merge takes the next one.

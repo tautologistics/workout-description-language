@@ -35,6 +35,12 @@ tab says that the line is empty.
   heading on its own and keeps the rules but not the errors, so an unknown rule there vanishes and the file
   checks clean. The same rule at the top level is an error. Found while recording what goals read as; not
   queued.
+- **An inch mark opens a quote inside braces and before a comment.** `3 rounds: { 10 Box Jump 24", 5 Squat }`
+  is one step: `splitTopLevel` in `lines.ts` takes the `"` for a quote, and the squats are held unread, with
+  no error. `10 Box Jump 24" // slow` is an unreadable step, because `splitComment` doesn't see the comment. The
+  colors show both steps of the first. The fix is a quote that can't open right after a digit, as in `edge`
+  in `apps/shared/workout-parts.js`; it changes what text means, so it needs a version. Found by the review
+  of the text colors; not queued.
 
 ## Syntax defects found 2026-12-01
 
