@@ -51,12 +51,15 @@ export function recordPanel({ measured, rows, look, live, small, undo, lists, ch
   let scored;         // the score the board measured then, to know one that was typed
   let shape = '';     // which rows are drawn
   let drawn = '';     // the state of the session on the screen
+  let asked = false;  // the weights have been put to this person, for this session
+  let asking = false; // and are on the screen because the board opened them
   const byRound = new Set();
   const added = new Set();   // movements with nothing to choose, given a weight anyway
 
   const empty = () => {
     record = { ...parseResult('result: x'), workout: undefined };
     raw = undefined; broken = ''; seen = ''; scored = undefined; shape = '';
+    asked = false;
     byRound.clear();
     added.clear();
   };
@@ -93,6 +96,10 @@ export function recordPanel({ measured, rows, look, live, small, undo, lists, ch
   const problem = () => {
     el('record-problem').textContent = broken;
     el('record-problem').hidden = !broken;
+    // Asked for, there is one button, and it says whether anything was answered.
+    const skip = asking && !record.loads.length;
+    el('record-done').textContent = skip ? 'Skip for now' : 'Done';
+    el('record-done').classList.toggle('primary', !skip);
     for (const id of ['record-json', 'record-save', 'record-copy']) el(id).disabled = !!broken;
     shown();
   };
@@ -239,7 +246,7 @@ export function recordPanel({ measured, rows, look, live, small, undo, lists, ch
       if (row.times.length > 1 && !values[1] && !(changes && row.times.length <= 12)) {
         line.append(node('button', {
           type: 'button', className: 'quiet',
-          textContent: apart ? 'Same every time' : 'Changed between rounds',
+          textContent: apart ? 'Same every time' : record.times.length ? 'Changed between rounds' : 'Changes between rounds',
           onclick: () => { if (apart) byRound.delete(row.key); else byRound.add(row.key); weights(); },
         }));
       }
@@ -298,13 +305,17 @@ export function recordPanel({ measured, rows, look, live, small, undo, lists, ch
     const data = resultData(record);
     const begun = record.times.length > 0;
     panel.classList.toggle('before', !begun);
-    el('record-title').textContent = begun ? 'Result' : 'Weights';
+    panel.classList.toggle('asking', asking);
+    el('record-title').textContent = begun ? 'Result' : asking ? 'What weights will you use?' : 'Weights';
     const rounds = roundsOf(record).filter((r) => !r.within.length && !r.unfinished);
     el('record-when').textContent = begun ? [
       data.date ? new Date(data.date).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : '',
       clockText(totalOf(record)), rounds.length > 1 ? `${rounds.length} ${rounds[0].is.word}s` : '',
       record.paused ? `paused ${clockText(record.paused)}` : '',
-    ].filter(Boolean).join(' · ') : 'Set what you will use, or do it afterwards.';
+    ].filter(Boolean).join(' · ')
+      : asking ? `For your own record${data.title ? ` of ${data.title}` : ''}, so you can compare next time. You can also do it afterwards.`
+      : 'Set what you will use, or do it afterwards.';
+    el('weights-as-written').textContent = begun ? 'Used the weights as written' : 'Use the weights as written';
     if (document.activeElement !== el('record-score')) el('record-score').value = record.score ?? '';
     el('record-score').placeholder = scoredBy ?? '';
     el('record-score-note').textContent = note ?? '';
@@ -366,7 +377,9 @@ export function recordPanel({ measured, rows, look, live, small, undo, lists, ch
     get now() { return { source: source(), date: record.date, broken: !!broken }; },
     said,
     /** `at` is the part to show first, by id. */
-    open(at) {
+    open(at, byItself = false) {
+      asked = true;
+      asking = byItself;
       refresh();
       draw();
       weights();
@@ -376,8 +389,14 @@ export function recordPanel({ measured, rows, look, live, small, undo, lists, ch
       ways(false);
       if (at) el(at).scrollIntoView(); else panel.scrollTop = 0;
     },
+    /**
+     * Opened by the board, before the start, where a movement has a weight to put
+     * down: once for a session, however it is put away.
+     */
+    ask() { if (!asked && api.tally().all) api.open(undefined, true); },
     close() {
       panel.hidden = true;
+      asking = false;
       document.body.classList.remove('recording');
     },
     /** The session moved on, or the registry arrived, while this may be open. */

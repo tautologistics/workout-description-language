@@ -2532,6 +2532,18 @@ block. Chris did not accept losing the labels.
 - **The prescribed weight is offered, not filled in.** It stands in the empty field, and one
   press takes it. An absent field is not a claim (`results-0.1.md`), so a session where nobody
   touched the weights says nothing about them.
+- **The board asks for the weights when a workout is opened** (Chris, 2026-12-29: "Whenever a new
+  dashboard is started, if there are any [weights] that could be recorded, it should show up. So as
+  a prompt and a reminder to enter them."). It is the same panel, opened by itself before Start:
+  - Once for a session. Skipping it, or pressing Start, is an answer. Another workout, or *Start
+    over*, is a new session and asks again. Another division redraws it and doesn't ask again.
+  - Never for a session that was picked up again, in the result, or where no movement has a
+    weight or a size to put down (`tally().all`, which counts `sized` rows).
+  - It never stands in the way of Start: on a computer Start and space work with it open, and on a
+    phone one button at the bottom closes it. *Rejected: a dialog over the board*, because the
+    weights are for the record and the workout doesn't need them.
+  - The movement list comes in two parts, and the second can show that a movement has a weight,
+    so the question may come up a moment after the board does.
 - **A list of weights goes by time round**, `Back Squat @ 60kg, 80kg`, not by line or by round
   number. It reads as people write it, needs no `times:` beside it, and the last value holds,
   so a workout with twenty rounds and one drop is two or three values.

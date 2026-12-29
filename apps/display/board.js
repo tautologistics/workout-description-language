@@ -684,6 +684,13 @@ function reset() {
   tick();
 }
 
+/**
+ * The weights come up by themselves when a workout is put on the board, since a
+ * session nobody was reminded to give them to has none (Chris, 2026-12-29). Never
+ * once it has begun: a session picked up after a reload was asked already.
+ */
+const askWeights = () => { if (state.workout && state.at < 0) panel.ask(); };
+
 /** Reset, by the person. The session is put away first, because this is one stray press from an hour's work. */
 function startOver() {
   const was = state.at >= 0 && totalElapsed() >= 1 ? snapshot() : null;
@@ -691,6 +698,7 @@ function startOver() {
   reset();
   if (was) offerKept(was, `The session you had, ${clockText(was.total)}, is put away.`, 'Bring it back');
   else said();
+  askWeights();
 }
 
 // --- keeping the session through a reload -------------------------------------
@@ -731,6 +739,7 @@ function persist() {
  * a pause. `reset` has run, and the workout it belongs to is loaded.
  */
 function restore(kept) {
+  panel.clear();
   state.id = kept.id;
   state.began = new Date(kept.began);
   for (const m of kept.marks) log.add(m.cue, m.lap, m.at, m.by);
@@ -1183,7 +1192,7 @@ function load(source, division = '', toUrl = true, pickUp = true) {
 
   // A reload in the middle of a session, or just after one, carries on with it.
   const kept = pickUp && keep.current(source);
-  if (!kept) return;
+  if (!kept) { askWeights(); return; }
   if (kept.division !== state.division && kept.division) chooseDivision(kept.division);
   restore(kept);
   if (kept.end || kept.account?.want) panel.open();
@@ -1202,6 +1211,7 @@ function chooseDivision(name) {
   writeHash();
   paint();
   tick();
+  panel.update();
 }
 
 // --- wiring -----------------------------------------------------------------
@@ -1332,5 +1342,6 @@ Promise.all([
     .then((data) => provide({ muscles: () => data.muscles })),
   corpus,
 ])
-  .then(() => { if (state.workout) { recue(); paint(); } })
+  // Some movements are only in the larger list, so a weight may come to light here.
+  .then(() => { if (state.workout) { recue(); paint(); askWeights(); } })
   .catch((e) => console.warn('no muscle data, the body map stays blank:', e.message));

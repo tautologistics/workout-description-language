@@ -351,7 +351,7 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .value-fields input[size="8"] { width: 8rem; text-align: left; }
 .value-fields .of-what { color: var(--dim); font-size: .9rem; }
 button.quiet { border-color: transparent; color: var(--dim); text-decoration: underline; text-underline-offset: .2em; padding-inline: .2rem; }
-#weight-add { margin-top: .8rem; }
+#weight-add { margin: .8rem 0 1.4rem; }
 
 .record-problem { margin: 1rem 0 0; color: var(--warn); }
 /* Always in reach: a long session's times would otherwise push saving out of sight. */
@@ -368,6 +368,13 @@ button.quiet { border-color: transparent; color: var(--dim); text-decoration: un
   background: #0f1114;
 }
 .record.before .record-actions { display: none; }
+/* Before the start there is one way on, and it is in reach however long the list. */
+.record-go { display: none; }
+.record.before:not([hidden]) { display: flex; flex-direction: column; }
+.record.before .record-go { position: sticky; bottom: -1.5rem; display: block; margin: auto -1.2rem -1.5rem; padding: .8rem 1.2rem; border-top: 1px solid var(--rule); background: #0f1114; }
+.record.asking #record-close { display: none; }
+/* What is wrong with the workout is not covered by a question nobody asked for. */
+.recording:has(.record.asking) .problems:not([hidden]) { display: block; }
 .record-actions .said { color: var(--dim); font-size: .9rem; }
 .record-actions a { color: var(--ink); text-underline-offset: .2em; }
 

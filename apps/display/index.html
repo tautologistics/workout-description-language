@@ -122,8 +122,10 @@
     </div>
 
     <div class="record-part" id="weights-part">
+      <!-- On a phone the division is chosen on the screen this one covers. -->
+      <div id="weights-division" class="choice phone" role="group" aria-label="Division"></div>
       <div class="part-head">
-        <h3>Weights used</h3>
+        <h3 class="after">Weights used</h3>
         <button id="weights-as-written" type="button" hidden>Used the weights as written</button>
       </div>
       <div id="weights"></div>
@@ -146,7 +148,7 @@
       <textarea id="record-text" spellcheck="false" aria-label="The result as text"></textarea>
     </details>
 
-    <button id="record-done" class="phone big" type="button">Done</button>
+    <div class="record-go"><button id="record-done" type="button">Done</button></div>
     <p id="record-problem" class="record-problem" role="alert" hidden></p>
     <div class="record-actions after">
       <button id="record-account" class="primary" type="button" hidden>Save to your account</button>

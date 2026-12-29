@@ -279,8 +279,9 @@ body[data-phase=ready] .kept { position: sticky; bottom: 0; border-top: 1px soli
 #times details .times-list { padding-left: .9rem; border-left: 3px solid var(--edge); }
 #times .times-list li:last-child { border-bottom: 0; }
 
-#record-done { display: none; margin-top: 1.4rem; }
-.record.before #record-done { display: grid; }
+.record.before .record-go { margin: auto -1.25rem -1.5rem; padding: .75rem 1rem 1rem; background: var(--deep); }
+#record-done { width: 100%; min-height: 4.25rem; border-radius: 1rem; font-size: 1.5rem; font-weight: 700; }
+.before #weights-division:not([hidden]) { display: flex; margin: 0 0 1rem; }
 
 .record-actions { margin: 1.7rem -1.25rem -1.5rem; gap: .5rem; padding: .75rem 1rem 1rem; background: var(--deep); }
 .record-actions > :is(button, a) { flex: 1 1 100%; min-height: 3.25rem; border-radius: .8rem; font-size: 1.0625rem; font-weight: 600; }
