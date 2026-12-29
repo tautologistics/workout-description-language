@@ -538,10 +538,11 @@ runs the watch's own cursor against the rules in `session.js`.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-068-the-watch-walks-a-list-wex-prepared-and-hands-back-presses-in-a-link)
 
 ## DEC-071 — One number for the language, and a record that is measured
-Status: active, 2026-12-29. Part 1 of the plan is built.
+Status: active, 2026-12-29. Both parts of the plan are built.
 `packages/core/src/version.ts` holds it. It goes up in the pull request that changes the language, and
 the suite fails if a reading moves without it. `make versions` asks the earlier parsers which version
-first read each form. Workouts carry no version line; a saved session does.
+first read each form. Workouts carry no version line; a saved session does. A file that names an older
+version is read by the current parser and told what changed, and one from a newer version is never written over.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-071-one-number-for-the-language-and-a-record-that-is-measured)
 
 ## DEC-066 — After a bare number, `fmt` writes a set count behind a comma

@@ -1,6 +1,6 @@
 # Syntax versioning: plan
 
-*Written 2026-12-29 against `30f1541`. Status: part 1 is built (DEC-071), part 2 is not. Asked for by Chris on 2026-12-29, for "at some point": a syntax version "captured everywhere in the library", so it is clear "what things are supported or changed in what versions". Queue entry: SV1 in [context/tasks/current.md](context/tasks/current.md).*
+*Written 2026-12-29 against `30f1541`. Status: built, both parts (DEC-071). Asked for by Chris on 2026-12-29, for "at some point": a syntax version "captured everywhere in the library", so it is clear "what things are supported or changed in what versions". Queue entry: SV1 in [context/tasks/completed.md](context/tasks/completed.md).*
 
 **One number for the whole language, kept in one file in core, and a generated record of which version first read each form.** The number goes up in the same pull request that changes the language, and a test fails if a reading changes without it. The first number after 0.1 is **0.2**, and it holds everything since the site first went public on 2026-08-30.
 
@@ -50,6 +50,8 @@ One rule in `validate`, so the command line, the builder and the board all have 
 There is **one parser, the current one**. Old versions are never run in the apps.
 
 `fmt` and Canonicalise write today's spelling, so they raise an older `@wdl` line to the current version. They never add one.
+
+*As built: Tidy up in the builder is off for a newer file, as `fmt -w` is. The note on an older file lists what changed, and `wdl result` asks the same of a record's `wdl:`.*
 
 ## One source of truth
 

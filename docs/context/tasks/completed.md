@@ -4200,3 +4200,11 @@ and the tap feel right in Fennec and in Chrome.
 review of the whole editor and chose all six parts of
 [the plan](../../editor_redesign_plan.md) on 2026-12-28; each was a pull request that Chris merged.
 Left for a real phone: dragging and typing on it were tried in a desktop browser at phone sizes.
+
+---
+
+**SV1. ~~Version numbers for the syntax.~~ DONE 2026-12-29 (DEC-071).** Chris asked for it that morning,
+"captured everywhere in the library", and said to start building in the afternoon. Two pull requests from
+[the plan](../../syntax_versioning_plan.md): the number, the record and its tests, then what the tools do
+with a file's `@wdl` line. Left out on purpose, with what would change that: the plan's "Not worth it while
+there is one site".

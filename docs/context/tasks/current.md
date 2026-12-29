@@ -39,11 +39,6 @@ Need a design pass or a decision first:
 - **C1** — `fmt` leaves a comment where it found it.
 - **F1** — formatting levels for `fmt` and Canonicalise (would settle C1 too).
 - **TM1** — a proper token mapping.
-- **SV1** — version numbers for the syntax. **Part 1 is built** (DEC-071): the number, the record, its
-  tests. Part 2 is next: the tools act on a file's `@wdl` line. Chris asked
-  2026-12-29, and said to start the same day. Designed in
-  [../../syntax_versioning_plan.md](../../syntax_versioning_plan.md).
-
 - **FV1: stars, featured workouts, and sorting by most popular.** Chris, 2026-12-29, for "down the
   road": "favorite certain workouts, to star them. And then workouts could also be featured or sorted
   by most popular too." To settle first: whether anyone sees what a person starred, who picks what is

@@ -5,6 +5,7 @@ import { alternatives, factor } from './options.ts';
 import type { Workout, Node, Step, Rest, Block, Interrupt, Score } from './ast.ts';
 import { formatQuantity, formatCount, formatDuration, formatTarget, formatRx, formatPerRound } from './units.ts';
 import type { Unit } from './ast.ts';
+import { compareVersions, WDL_VERSION } from './version.ts';
 
 /** Durations may legitimately be absent (`AMRAP:` inside a cap), so never assume. */
 const dur = (u?: Unit) => (u ? formatDuration(u) : '');
@@ -443,7 +444,11 @@ function emit(n: Node, depth: number, out: string[], scheme?: Scheme) {
 
 export function format(w: Workout): string {
   const out: string[] = [];
-  for (const [k, v] of Object.entries(w.directives)) out.push(`@${k}${v ? ' ' + v : ''}`);
+  for (const [k, v] of Object.entries(w.directives)) {
+    // What is written here is today's spelling, so an older number would no longer be true of it.
+    const older = k === 'wdl' && (compareVersions(v, WDL_VERSION) ?? 0) < 0;
+    out.push(`@${k}${v ? ` ${older ? WDL_VERSION : v}` : ''}`);
+  }
   if (out.length) out.push('');
   if (w.title) { out.push(`# ${w.title}`); out.push(''); }
 

@@ -3,6 +3,7 @@
 import '../node.ts';   // hands the core its data; src/ reads no files itself
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
+import type { Workout } from '../src/ast.ts';
 import { parse } from '../src/parse.ts';
 import { format } from '../src/format.ts';
 import { compile, outline, fmtClock } from '../src/timeline.ts';
@@ -17,7 +18,7 @@ import { parseGoals, check, checkSeries } from '../src/goals.ts';
 import { parseResult, checkResult, resultSeries } from '../src/result.ts';
 import { generate, generateProgram } from '../src/generate.ts';
 import { loadProgram, checkProgram } from '../node/program.ts';
-import { WDL_VERSION } from '../src/version.ts';
+import { checkVersion, isNewer, WDL_VERSION } from '../src/version.ts';
 
 const [cmd, ...args] = process.argv.slice(2);
 if (cmd === '--version') { console.log(`WDL ${WDL_VERSION}`); process.exit(0); }
@@ -89,6 +90,18 @@ for (const file of files) {
   process.exit(2);
 }
 
+/** Say it where a workout is newer than this. `check` has it from `validate`. */
+const warnIfNewer = (file: string, w: Workout) => {
+  const { wdl } = w.directives;
+  if (isNewer(wdl)) console.error(`${file}: warning: ${checkVersion(wdl)!.message}`);
+  return w;
+};
+/** A file that may have been misread is never written over. */
+const mayWrite = (file: string, w: Workout) => {
+  if (isNewer(w.directives.wdl)) console.error(`${file}: not written, since what this misreads would be lost`);
+  return !isNewer(w.directives.wdl);
+};
+
 // A program names its own goals and its own sessions, so it needs no flags.
 if (cmd === 'program') {
   let bad = 0;
@@ -98,6 +111,7 @@ if (cmd === 'program') {
       console.error(`${file}${e.line ? `:${e.line}` : ''}: ${e.message}`);
       bad++;
     }
+    for (const s of loaded.sessions) warnIfNewer(s.file, s.workout);
     if (!loaded.sessions.length) continue;
     const { perWorkout, findings } = checkProgram(loaded);
     if (loaded.program.title) console.log(loaded.program.title);
@@ -143,6 +157,7 @@ if (cmd === 'result') {
     for (const d of diagnostics) {
       const where = d.line ? `${file}:${d.line}` : file;
       console.log(`${where}: ${d.severity}: ${d.message}`);
+      for (const c of d.candidates ?? []) console.log(`    - ${c}`);
       if (d.severity === 'error') bad++;
     }
     if (!r.errors.length && !diagnostics.length) console.log(`${file}: ok`);
@@ -193,13 +208,13 @@ if (cmd === 'generate' && programPath) {
     c.entries.map((e) => ({ cycle: c.label, slot: e.slot, file: join(dir, e.file) })));
   const r = generateProgram(
     entries.map((e) => ({ name: `${e.cycle} · ${e.slot}`, slot: e.slot,
-      workout: parse(readFileSync(e.file, 'utf8')).workout })),
+      workout: warnIfNewer(e.file, parse(readFileSync(e.file, 'utf8')).workout) })),
     loaded.goals, { seed, equipment });
 
   let bad = 0;
   r.sessions.forEach((s, i) => {
     const out = format(s.workout);
-    if (write) writeFileSync(entries[i].file, out);
+    if (write) { if (mayWrite(entries[i].file, s.workout)) writeFileSync(entries[i].file, out); else bad++; }
     else { console.log(`--- ${entries[i].file}`); process.stdout.write(out); }
   });
   for (const h of r.unfilled) {
@@ -222,7 +237,7 @@ if (cmd === 'generate') {
 
   let bad = 0;
   for (const file of files) {
-    const r = generate(parse(readFileSync(file, 'utf8')).workout, goals, { seed, equipment });
+    const r = generate(warnIfNewer(file, parse(readFileSync(file, 'utf8')).workout), goals, { seed, equipment });
     process.stdout.write(format(r.workout));
     for (const h of r.unfilled) {
       const why = h.candidates.length
@@ -250,7 +265,7 @@ if (cmd === 'goals') {
   if (goals.title) console.log(`goals: ${goals.title}`);
 
   const series = files.map((f) => {
-    const w = parse(readFileSync(f, 'utf8')).workout;
+    const w = warnIfNewer(f, parse(readFileSync(f, 'utf8')).workout);
     return { name: w.title || basename(f).replace(/\.wdl$/i, ''), timeline: compile(w) };
   });
   const { perWorkout, findings } = checkSeries(series, goals);
@@ -285,6 +300,7 @@ for (const file of files) {
   // none of them knows whether the load came from an rx split or a `variants:`
   // entry. Applied before anything looks at the tree.
   let workout = parsed.workout;
+  if (cmd !== 'check') warnIfNewer(file, workout);
   if (variant) {
     const r = resolve(workout, variant);
     for (const d of r.diagnostics) {
@@ -296,7 +312,7 @@ for (const file of files) {
   }
   if (cmd === 'fmt') {
     const out = format(workout);
-    if (write) { if (out !== src) writeFileSync(file, out); }
+    if (write) { if (!mayWrite(file, workout)) failed++; else if (out !== src) writeFileSync(file, out); }
     else process.stdout.write(out);
   } else if (cmd === 'export') {
     const t = compile(workout);

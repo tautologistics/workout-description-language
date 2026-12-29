@@ -61,7 +61,7 @@ import type { SeriesEntry } from './goals.ts';
 import { readLines, type Line } from './lines.ts';
 import { parse } from './parse.ts';
 import { compile } from './timeline.ts';
-import { WDL_VERSION } from './version.ts';
+import { checkVersion, WDL_VERSION } from './version.ts';
 import { loadKilograms, parseDuration, parseTarget } from './units.ts';
 import { resolve, movementLookup, sameMovement, withTargets, type ResolveOptions } from './variants.ts';
 
@@ -649,6 +649,9 @@ export function checkResult(r: Result, opts: ResolveOptions = {}): ResultCheck {
         + 'stops meaning anything if the file changes' });
     return { diagnostics };
   }
+
+  const version = checkVersion(r.wdl ?? '0.2', 'recorded with');
+  if (version) diagnostics.push(version);
 
   const parsed = parse(r.snapshot);
   for (const e of parsed.errors) {

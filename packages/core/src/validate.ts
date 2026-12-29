@@ -21,13 +21,14 @@ import { applyPerRound, hasPerRoundBase, perRoundField, formatPerRound, formatCo
 import { alternatives } from './options.ts';
 import { changesEachRound } from './timeline.ts';
 import { wdl } from './grammar/parser.ts';
+import { checkVersion } from './version.ts';
 
 export interface Diagnostic {
   severity: 'error' | 'warning' | 'question' | 'note';
   code: string;
   message: string;
   line?: number;
-  /** Readings the author must choose between, for `question` diagnostics. */
+  /** Readings the author must choose between, for `question` diagnostics. In a note, what it is about. */
   candidates?: string[];
 }
 
@@ -191,6 +192,11 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
               + 'written, and nothing ranks by it' });
     }
   };
+
+  if (w.directives.wdl !== undefined) {
+    const said = checkVersion(w.directives.wdl);
+    if (said) add(said);
+  }
 
   // ---- structural checks -------------------------------------------------
 
