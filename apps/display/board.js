@@ -1307,7 +1307,7 @@ function load(source, division = '', toUrl = true, pickUp = true) {
   if (kept.division !== state.division && kept.division) chooseDivision(kept.division);
   restore(kept);
   if (kept.end || kept.account?.want) panel.open();
-  if (saver.resume()) return;
+  if (saver.resume(kept.account?.want)) return;
   if (!kept.end) {
     said(`Picked up where the page closed, at ${clockText(kept.total)}. The clock is stopped until you press Resume.`,
       'Start over', startOver);

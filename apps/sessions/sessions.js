@@ -44,7 +44,7 @@ const named = (s) => `${s.title}, ${when(s)}`;
 function card(s) {
   const { item, box, link } = sessionCard(s, href(s));
   link.dataset.key = keyOf(s);
-  if (s.open) box.append(make('p', 'tag', 'Public'));
+  if (s.open !== false) box.append(make('p', 'tag', s.open ? 'Public' : 'May be public'));
   if (s.waiting) box.append(make('p', 'tag', 'Not in your account yet'));
   const edit = make('a', '', 'Edit');
   edit.href = editHref(s);
@@ -142,13 +142,15 @@ async function drawSource(s) {
   box.hidden = false;
 }
 
-/** Who sees it, and the way to change that. One not in the account yet has nobody to show it to. */
+/** Who sees it, and the way to change that. One not in the account yet has nobody to show it to. `open` is null
+ * where a change may or may not have arrived, and then the way offered is the one that can't do harm. */
 function drawShare(s) {
   el('share').hidden = !s.id || !canShare();
-  el('share-is').textContent = s.open ? 'Everyone can see this session.' : 'Only you can see this session.';
+  el('share-is').textContent = s.open ? 'Everyone can see this session.'
+    : s.open === false ? 'Only you can see this session.' : 'Everyone may be able to see this session.';
   el('share-see').hidden = !s.open;
   el('share-see').href = publicPage(currentHandle() ?? '', s.id);
-  el('share-set').textContent = s.open ? 'Make it private' : 'Make it public';
+  el('share-set').textContent = s.open === false ? 'Make it public' : 'Make it private';
 }
 
 function drawSession(s) {
@@ -227,34 +229,42 @@ el('json').addEventListener('click', () => download(`${JSON.stringify(opened().d
 el('wdlr').addEventListener('click', () => download(opened().source, 'text/plain', 'wdlr'));
 el('delete').addEventListener('click', () => discard(opened()));
 
-el('share-set').addEventListener('click', async () => {
-  let s = opened();
-  if (!s.open && !confirm(`Make ${named(s)} public? ${OTHERS_SEE}`)) return;
+/** Making one public or private that is under way. A correction goes after it, so what each says of the session is in order. */
+let sharing = Promise.resolve();
+el('share-set').addEventListener('click', () => { sharing = share(opened()); });
+async function share(s) {
+  const open = s.open === false;
+  if (open && !confirm(`Make ${named(s)} public? ${OTHERS_SEE}`)) return;
   el('share-set').disabled = true;
-  try {
-    const row = await shareSession(s.id, s.open ? undefined : textForOthers);
-    keep.saved(s.sessionId, { owner: row.owner, source: row.source });
-    s.open = !!row.shared;
-    // Gone on to something else meanwhile, or signed out.
-    if (opened() !== s || editing()) return;
-    // Corrected elsewhere since this page read it: what others see is the newer one, so show that.
-    if (!s.waiting && row.source !== s.source) {
-      const now = toSession({ ...s, at: row.at, source: row.source });
-      sessions = sessions.map((x) => (x === s ? now : x)).sort(newestFirst);
-      s = now;
-    }
-    draw();
-    el('said').textContent = s.open ? 'Anyone can see it now, by its link or on your public page.' : 'It is off the public pages.';
-  } catch (e) {
-    el('said').textContent = `It could not be changed: ${e.message}`;
-  } finally { el('share-set').disabled = false; }
-});
+  let row;
+  let why = '';
+  try { row = await shareSession(s.id, open ? textForOthers : undefined); }
+  catch (e) {
+    // It may have arrived with the answer lost, so ask what is so.
+    row = await findSession(s.sessionId).catch(() => undefined);
+    if (!!row?.shared !== open || !row) why = `It ${row ? 'could not be changed' : 'may not have been changed'}: ${e.message}`;
+  }
+  el('share-set').disabled = false;
+  if (row) keep.saved(s.sessionId, { owner: row.owner, source: row.source });
+  s.open = row ? !!row.shared : null;
+  // Gone on to something else meanwhile, or signed out.
+  if (opened() !== s || editing()) return;
+  // Corrected elsewhere since this page read it: what others see is the newer one, so show that.
+  if (row && !s.waiting && row.source !== s.source) {
+    const now = toSession({ ...s, at: row.at, source: row.source });
+    sessions = sessions.map((x) => (x === s ? now : x)).sort(newestFirst);
+  }
+  draw();
+  el('said').textContent = why || (row.shared ? 'Anyone can see it now, by its link or on your public page.' : 'It is off the public pages.');
+}
 
 async function discard(s) {
   if (!confirm(`Delete ${named(s)}? Its times and weights go with it.`)) return;
   const say = (text) => { el(el('list').hidden ? 'said' : 'count').textContent = text; };
   try {
     // Its first save may have arrived with the answer lost, so one without an id is looked for.
+    // A sign-in that ran out would find nothing.
+    if (!s.id) { await refreshAuth(); if (!currentUser()) throw new Error('your sign-in has run out. Sign in and try again.'); }
     const id = s.id || (await findSession(s.sessionId))?.id;
     if (id) await removeSession(id);
     store.drop(s.sessionId);
@@ -362,6 +372,7 @@ async function saveEdit() {
   drawSave();
   let row;
   let why = '';
+  await sharing;
   try { row = await store.save(entry); }
   catch (e) {
     why = !e.kept ? `It could not be saved: ${e.message}`

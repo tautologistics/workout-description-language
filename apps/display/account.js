@@ -51,6 +51,7 @@ export function account({ button, link, share, say, session, keep }) {
     const { id, at, source } = session();
     const owner = currentUser().id;
     busy = true;
+    want = false;
     saves++;
     say('');
     draw();
@@ -59,8 +60,11 @@ export function account({ button, link, share, say, session, keep }) {
     const here = () => session().id === id;
     try {
       const row = await store.save({ sessionId: id, at, source });
+      // Unless it was thought better of while it was being saved.
+      const still = show && (!here() || pick.on);
       if (here()) saved = { owner, source };
-      if (show) {
+      if (still) {
+        draw();
         await shareSession(row.id, textForOthers).then(
           () => here() && say('Everyone can see it now.'),
           (e) => say(`It is saved, but making it public may not have worked. Your sessions page says who can see it. (${e.message})`),
@@ -102,22 +106,24 @@ export function account({ button, link, share, say, session, keep }) {
   addEventListener('wdl-auth-change', draw);
   // What new sessions start as may have been changed on another device.
   if (currentUser()) refreshAuth().then(draw);
+  // Back from the sign-in without signing in: the wish to save went with it.
+  addEventListener('pageshow', (e) => { if (e.persisted && want) { want = false; keep(); } });
 
   return {
     draw,
     flush,
-    dump: () => ({ saved, want, ...(!saved && pick.choice && { share: pick.choice }) }),
+    dump: () => ({ saved, want, ...(pick.choice && saved?.owner !== pick.choice.by && { share: pick.choice }) }),
     restore(kept) {
-      ({ saved, want = false } = kept ?? {});
+      saved = kept?.saved;
+      want = false;
       pick.set(false);
       if (kept?.share) pick.choose(kept.share);
       draw();
     },
     clear() { saved = undefined; want = false; pick.set(false); },
-    /** Back from signing in: what was asked for before leaving. Says whether it was. */
-    resume() {
-      if (!want) return false;
-      want = false;
+    /** Back from signing in: `wanted` is what was asked for before leaving, as `dump` put it. Says whether it was. */
+    resume(wanted) {
+      if (!wanted) return false;
       if (currentUser()) save(); else { say('You are not signed in, so it is not saved yet.'); keep(); }
       return true;
     },

@@ -149,6 +149,15 @@ try {
   g.fetch = async (u: string, o: any) => { if (o.method === 'PATCH') { g.fetch = calm; await pb.shareSession(a.id); } return calm(u, o); };
   await save({});
   got['made private just before'] = await sees();
+  // The other way about: made public in the moment before a correction that took it for private, and after one that did.
+  g.fetch = async (u: string, o: any) => { if (o.method === 'PATCH') { g.fetch = calm; await pb.shareSession(a.id, textForOthers); } return calm(u, o); };
+  await save({ source: dated.replace('x', 'z'), others: textForOthers(dated.replace('x', 'z')) });
+  got['made public just before'] = await sees();
+  await pb.shareSession(a.id);
+  g.fetch = async (u: string, o: any) => { if (o.method === 'PATCH') { g.fetch = calm; await save({}); } return calm(u, o); };
+  await pb.shareSession(a.id, textForOthers);
+  got['corrected while it was made public'] = await sees();
+  await pb.shareSession(a.id);
   // The page that shares it may hold an older one than the server.
   await save({ source: dated.replace('x', 'newer') });
   got['shared as it is now'] = (await pb.shareSession(a.id, textForOthers)).shared;
@@ -202,6 +211,7 @@ describe('sessions — showing one to everyone', () => {
   it('one made private elsewhere is not shown again by a correction', () => eq(got['private again, and still private when corrected'], []));
   it('a save shows it to nobody, whatever comes with it', () => eq(got['a save shows it to nobody'], []));
   it('nor by one that crossed with it', () => eq(got['made private just before'], []));
+  it('a correction that crosses with it reaches others too', () => eq([got['made public just before'], got['corrected while it was made public']], [['result: z\ndate: 2026-12-27\n'], ['result: x\ndate: 2026-12-27\n']]));
   it('is shown as the server has it, not as an old page does', () => eq(got['shared as it is now'], 'result: newer\ndate: 2026-12-27\n'));
   it('a deleted one is not brought back by a save that waited', () => eq(got['sent again after it was deleted'], [true, []]));
   it('a brace somebody typed does not pull the notes into the score', () => {

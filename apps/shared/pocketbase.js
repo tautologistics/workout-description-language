@@ -287,9 +287,9 @@ export async function completeSignInFromRedirect() {
  */
 export async function refreshAuth() {
   if (!auth?.token) return null;
-  // Signed out, or in as somebody else, before the answer came: it is not about this sign-in.
-  const { token } = auth;
-  const stale = () => auth?.token !== token;
+  // Signed out, in as somebody else, or a setting changed before the answer came: it is about what was before.
+  const was = auth;
+  const stale = () => auth !== was;
   try {
     const result = await call(`${USERS}/auth-refresh`, { method: 'POST', explain: false });
     if (stale()) return currentUser();
@@ -1028,12 +1028,12 @@ export async function saveSession({ sessionId, at, source, others }, { again = f
   const change = async (rec, retry = true) => {
     try {
       return await call(`${SESSIONS}/${encodeURIComponent(rec.id)}`, {
-        method: 'PATCH', body: { at, source, ...('shared' in rec && { shared: rec.shared ? others : '' }) },
+        method: 'PATCH', body: { at, source, ...(rec.shared && { shared: others }) },
       });
     } catch (e) {
-      // Made private since it was looked up, perhaps.
-      const now = retry && rec.shared && e.status === 404 && await there();
-      if (now && !now.shared) return change(now, false);
+      // The server refuses it where who can see it was changed since it was looked up.
+      const now = retry && e.status === 404 && await there();
+      if (now && !!now.shared !== !!rec.shared) return change(now, false);
       throw e;
     }
   };
@@ -1064,8 +1064,13 @@ export async function findSession(sessionId) {
 export async function shareSession(id, textForOthers) {
   const at = `${SESSIONS}/${encodeURIComponent(id)}`;
   if (!textForOthers) return call(at, { method: 'PATCH', body: { shared: '' } });
-  const { source } = await call(at);
-  return call(`${at}?share=yes`, { method: 'PATCH', body: { shared: textForOthers(source) } });
+  let { source } = await call(at);
+  for (;;) {
+    const row = await call(`${at}?share=yes`, { method: 'PATCH', body: { shared: textForOthers(source) } });
+    // Corrected between the two, by somebody who took it for private.
+    if (row.source === source) return row;
+    ({ source } = row);
+  }
 }
 
 /**
