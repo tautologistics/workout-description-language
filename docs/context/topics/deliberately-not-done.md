@@ -39,7 +39,7 @@ has a reason it is not one here. Check this before proposing one of them.
   (from the registry) and block-header rows (from the grammar) — see
   [topics/builder-ux.md](builder-ux.md) under "## Outline". It is not the
   declined thing: the *set* of block modifiers is enumerated from
-  `spec/grammar-0.1.ohm`'s `blockModifier_*` cases at runtime, not hand-listed.
+  `spec/grammar.ohm`'s `blockModifier_*` cases at runtime, not hand-listed.
   Only a label and a default string per case are hand-written, keyed by the
   grammar's own rule names, and `packages/core/test/block-affordances.test.ts`
   fails the moment that annotation drifts from the grammar. The grammar owns

@@ -3,7 +3,7 @@
  * row's "what this movement supports" panel, and, like it, derived rather than
  * hand-kept.
  *
- * The grammar (`spec/grammar-0.1.ohm`) is the source of truth for the *set*: the
+ * The grammar (`spec/grammar.ohm`) is the source of truth for the *set*: the
  * comma modifiers a header accepts are its `blockModifier_*` cases, and the
  * quantity a kind still needs is a `headerDuration` sitting in the kind's rule
  * body. What the grammar deliberately does not carry — it has no semantic

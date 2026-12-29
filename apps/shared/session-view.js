@@ -10,7 +10,7 @@ import { savedId, titleOf, workoutKey, workoutLink } from './session-model.js';
 import { board } from './browse-model.js';
 import { timesView } from './times-view.js';
 
-const GRAMMAR = '../../spec/grammar-0.1.ohm';
+const GRAMMAR = '../../spec/grammar.ohm';
 // Both lists, as on the board: a weight is kept under the name either one gives its
 // movement, and with one list missing it is matched to nothing, with no word said.
 const REGISTRY = '../../registry/movements.json';

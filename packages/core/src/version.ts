@@ -1,0 +1,83 @@
+/**
+ * Which WDL this is.
+ *
+ * One number, `MAJOR.MINOR`, for what text is read and what it means. It covers
+ * workouts, goals, programs and result records, and nothing else: not the movement
+ * registry, not the exporters, not the apps. **This list is the only place it is
+ * written by hand.** `spec/versions.md` and `test/golden/ledger.json` are generated
+ * from it, and `test/versions.test.ts` holds the rest to it.
+ *
+ * The number goes up in the pull request that changes the language, not in batches:
+ * a merge is live within minutes, so a batch would leave the site reading forms that
+ * no number names. Better messages, speed and registry edits are not a change. Add an
+ * entry at the end, then run `make versions`. See docs/context/topics/running-it.md,
+ * "Changing the language".
+ */
+
+/**
+ * What a version did.
+ *
+ *   added      text that was refused, held or misread into a name is read now
+ *   changed    text that checked clean means something else, or is refused
+ *   respelled  `fmt` writes it differently, and it means the same
+ */
+export type ChangeKind = 'added' | 'changed' | 'respelled';
+
+export interface VersionChange {
+  kind: ChangeKind;
+  /** One line, for somebody deciding whether it touches a workout of theirs. */
+  what: string;
+  /** Where the specification says it, `§8.1`. */
+  spec?: string;
+  /** The decision behind it, `DEC-049`. */
+  decision?: string;
+}
+
+export interface Version {
+  version: string;
+  /** The day it was merged, which is the day it was live. */
+  date: string;
+  /** The last commit of it. Only for a version older than this file: the rest are found by it. */
+  commit?: string;
+  changes: VersionChange[];
+}
+
+export const VERSIONS: Version[] = [
+  // The parser as it stood the day the site first went public. Nobody could have
+  // kept a workout in it before that, so its own history isn't numbered.
+  { version: '0.1', date: '2026-08-30', commit: '973d80a', changes: [] },
+  {
+    version: '0.2',
+    date: '2026-12-29',
+    changes: [
+      { kind: 'added', what: 'A set count in front of any amount: `3x8-12`, `3x30s`, `3 sets of 10`', spec: '§4', decision: 'DEC-040' },
+      { kind: 'added', what: 'A unit attached any way: `5k`, `30-second`, `AMRAP 20 min:`', spec: '§3', decision: 'DEC-040' },
+      { kind: 'added', what: 'A side beside the amount: `12/leg Lunge`, `10 per side Lunge`', spec: '§4', decision: 'DEC-040' },
+      { kind: 'added', what: 'A `max` that names what it counts: `max cal Row`, `max reps Pull-Up`', spec: '§4', decision: 'DEC-040' },
+      { kind: 'added', what: 'The amount after the movement: `Back Squat 5x5 @ 225lb`', spec: '§4', decision: 'DEC-041' },
+      { kind: 'added', what: 'The rest between sets on the line: `5x5 Back Squat, rest 3min`', spec: '§4', decision: 'DEC-042' },
+      { kind: 'added', what: '`10x Curl` as ten reps', spec: '§4' },
+      { kind: 'added', what: 'A run as a step\'s count: `8..1 Burpee`', spec: '§8.1', decision: 'DEC-049' },
+      { kind: 'added', what: 'A count that goes down: `-1 each round`', spec: '§8.1' },
+      { kind: 'added', what: 'A change each round with a unit: `+10lb each round`', spec: '§8.1', decision: 'DEC-037' },
+      { kind: 'added', what: '`±N each round` worked out inside a counted interval', spec: '§8.1', decision: 'DEC-031' },
+      { kind: 'added', what: '`score: tonnage`, and `unscored` on a step', spec: '§9.7', decision: 'DEC-036' },
+      { kind: 'added', what: 'Any plain label as a section: `Barbell movements:`', spec: '§11.1', decision: 'DEC-018' },
+      { kind: 'added', what: 'A side count in brackets, `(each arm)`, and `(each direction)`', spec: '§4', decision: 'DEC-019' },
+      { kind: 'added', what: 'An `or` separates only as a word of its own, so `Floor Press` is one movement' },
+      { kind: 'added', what: 'In a result: `times:`, `paused:`, `wdl:`, and a weight that changes between rounds', decision: 'DEC-050' },
+      { kind: 'changed', what: 'A load with no unit is pounds: `@ 95` is `@ 95lb`', spec: '§7' },
+      { kind: 'changed', what: 'An amount that 0.1 left in a load or a loose name is read: `Bike @ zone 2 x 20min`, `30 seconds of Plank`', spec: '§4', decision: 'DEC-041' },
+      { kind: 'changed', what: 'What follows the last `or` is said of every choice, where 0.1 dropped it', spec: '"Pick one of"', decision: 'DEC-053' },
+      { kind: 'changed', what: 'Each `min N:` of an EMOM counts once a cycle, where 0.1 counted it every minute', spec: '§5.5' },
+      { kind: 'changed', what: 'A line indented under a step is an error, where 0.1 dropped it', spec: '§11.1', decision: 'DEC-038' },
+      { kind: 'respelled', what: '`each arm` is written `(each arm)`', spec: '§4', decision: 'DEC-019' },
+      { kind: 'respelled', what: 'After a number with no unit the sets go behind a comma: `@ RPE 8, 5 sets`', spec: '§4', decision: 'DEC-066' },
+      { kind: 'respelled', what: '`count distance` is written back, where 0.1 lost it', spec: '§4' },
+      { kind: 'respelled', what: '`@tiebreak` goes before the commas', decision: 'DEC-066' },
+    ],
+  },
+];
+
+/** The version this core reads and writes. */
+export const WDL_VERSION = VERSIONS[VERSIONS.length - 1].version;

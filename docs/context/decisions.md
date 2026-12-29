@@ -66,7 +66,7 @@ bare specifier.
 
 ## DEC-009 — The grammar is the parser, reaches the core like data
 Status: active. Settled 2026-08-15 by queue item 0a.
-`parse.ts` matches `spec/grammar-0.1.ohm` and walks it; the grammar text is a
+`parse.ts` matches `spec/grammar.ohm` and walks it; the grammar text is a
 `CoreData` key beside the movement registry, handed over by `provide()`.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-009-the-grammar-is-the-parser-reaches-the-core-like-data)
 
@@ -529,6 +529,13 @@ The Garmin app in `watch/garmin/` reads no WDL and works out no times. It gets a
 the phone open the board with the presses in the address, where the session is saved as any other. A test
 runs the watch's own cursor against the rules in `session.js`.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-068-the-watch-walks-a-list-wex-prepared-and-hands-back-presses-in-a-link)
+
+## DEC-071 — One number for the language, and a record that is measured
+Status: active, 2026-12-29. Part 1 of the plan is built.
+`packages/core/src/version.ts` holds it. It goes up in the pull request that changes the language, and
+the suite fails if a reading moves without it. `make versions` asks the earlier parsers which version
+first read each form. Workouts carry no version line; a saved session does.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-071-one-number-for-the-language-and-a-record-that-is-measured)
 
 ## DEC-066 — After a bare number, `fmt` writes a set count behind a comma
 Status: active. Built 2026-12-29 on Chris's yes to fixing the lost sets.

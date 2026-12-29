@@ -1,10 +1,10 @@
-# Workout Definition Language — Specification 0.1 (Draft)
+# Workout Definition Language — Specification (draft)
 
 **Status: draft.** First notation for the semantic model in [product_vision_and_roadmap.md](../docs/product_vision_and_roadmap.md) §2, which was tested against 40 real workouts in [falsification-corpus.md](../examples/falsification-corpus.md). This document proposes syntax for all of it, including the two subsystems the corpus flagged as underspecified: **scoring** (§9) and **expressions** (§8).
 
 The test of this draft is §13 — the hardest workouts in the corpus, written out. If any of them reads badly, the notation is wrong, not the workout.
 
-File extension `.wdl`. Files may declare `@wdl 0.1`.
+File extension `.wdl`. This is WDL 0.2, and a file may say so with `@wdl 0.2`. What each version added and changed is in [versions.md](versions.md).
 
 ---
 
@@ -23,7 +23,7 @@ Restating from the spec development plan, because they decide every question bel
 ## 2. File structure
 
 ```wdl
-@wdl 0.1
+@wdl 0.2
 @id crossfit:fran
 @date 2026-08-09
 @tags conditioning, benchmark
@@ -114,7 +114,7 @@ A number that says *which* movement is part of its name, not an amount: `45 degr
 **The clock form takes two fields or three.** `1:30` is a minute and a half and
 `1:04:19` is an hour and change — the way anybody writes down a session that ran
 past the hour. *Added 2026-08-23: two fields was the whole of it until the first
-real result record ([results-0.1.md](results-0.1.md)) recorded a HYROX, whose score the language then could
+real result record ([results.md](results.md)) recorded a HYROX, whose score the language then could
 not read.*
 
 **Durations decompose into the largest units that express the value exactly.** Ninety seconds is written `1min30s`, not `90s`; forty-five seconds stays `45s`. One rule, no threshold — the alternative (seconds below some cutoff, decomposed above) is an arbitrary line that gets forgotten. Both spellings parse.
@@ -705,7 +705,7 @@ reads as *loaded*: anything checking whether a step carries a load gets a true
 answer and an honestly-unresolvable value, rather than the target falling out
 of every load-aware check the way free text does.
 
-`spec/grammar-0.1.ohm` states all of this in the `targetGroup` rule, and where
+`spec/grammar.ohm` states all of this in the `targetGroup` rule, and where
 this prose and that file disagree, that file is right.
 
 ---
@@ -883,7 +883,7 @@ AMRAP 40min:
 score: tonnage
 ```
 
-`score: tonnage` ranks by **total weight moved: reps × load, summed over every step that is not `unscored`.** It is a score (§9), not a goals measure: `measure: load` is the heaviest, not the total, and tonnage is the total on purpose. Higher is better. A result writes it as a weight — `41200lb`, `41,200 lb`, or a bare number (`results-0.1.md`).
+`score: tonnage` ranks by **total weight moved: reps × load, summed over every step that is not `unscored`.** It is a score (§9), not a goals measure: `measure: load` is the heaviest, not the total, and tonnage is the total on purpose. Higher is better. A result writes it as a weight — `41200lb`, `41,200 lb`, or a bare number (`results.md`).
 
 **`unscored` is a step flag**, written beside `unbroken` and `building`, and `wdl fmt` writes it after a comma (`- 8 Pull-Ups, unscored`). It means *the step is done, paces the round, and adds nothing to a score that adds steps up* — tonnage, or a `reps` total. It does **not** make the step optional: in an AMRAP's partial round an unscored step still takes its reps off the count, so skipping the pull-ups cannot buy tonnage. Against any other explicit score (`time`, `load`, …) it excludes nothing, and `wdl check` says so as a `note` (`unscored-no-effect`) rather than leave a flag that does nothing silent.
 
@@ -1467,7 +1467,7 @@ All 40 encode. Eleven problems surfaced (N1–N11), none structural — every on
 
 ---
 
-## 15. Deferred to 0.2+
+## 15. Deferred
 
 - Program-level constructs (multi-week progressions referencing workout files)
 - Partner relay ordering beyond shared/each/synchronized

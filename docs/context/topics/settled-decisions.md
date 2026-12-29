@@ -187,7 +187,7 @@ marks the ones worth a top-level pointer.
 
 - **The grammar is the parser, and it reaches the core the way data does.**
   Settled 2026-08-15 by queue item 0a. There is one reading of a WDL line in the
-  project: `parse.ts` matches `spec/grammar-0.1.ohm` and walks it. The grammar
+  project: `parse.ts` matches `spec/grammar.ohm` and walks it. The grammar
   *text* is a `CoreData` key beside the movement registry — `node.ts` reads the
   file, a browser fetches it, `required('grammar')` throws by name if nobody
   hands it over — because the rule that `src/` opens no files does not bend for
@@ -884,8 +884,8 @@ marks the ones worth a top-level pointer.
   Only the step-line case needed the fix. Whether a range should generalise to
   a unit stays open — see [tasks/completed.md](../tasks/completed.md) (item 5)
   if it is raised again, with a real second caller wanting it.
-  *Touched: `spec/grammar-0.1.ohm`, `packages/core/src/grammar/step-semantics.ts`,
-  `spec/spec-0.1.md`, `packages/core/test/golden/vocabulary.ts`.*
+  *Touched: `spec/grammar.ohm`, `packages/core/src/grammar/step-semantics.ts`,
+  `spec/spec.md`, `packages/core/test/golden/vocabulary.ts`.*
 
 - **A parenthetical the language does not read is held, inert, and noted —
   never swallowed into the movement name.** Settled 2026-08-29, closing queue
@@ -920,8 +920,8 @@ marks the ones worth a top-level pointer.
   parenthetical themselves; these now have it peeled to a `note` and resolve
   against the base name. No corpus file writes either shape, so
   `interpretations.json` and `registry/workouts.canonical.json` did not move.
-  *Touched: `spec/grammar-0.1.ohm`, `packages/core/src/grammar/step-semantics.ts`,
-  `spec/spec-0.1.md` (§4, §11.1), `packages/core/test/golden/vocabulary.ts`,
+  *Touched: `spec/grammar.ohm`, `packages/core/src/grammar/step-semantics.ts`,
+  `spec/spec.md` (§4, §11.1), `packages/core/test/golden/vocabulary.ts`,
   `packages/core/test/grammar.test.ts`.*
 
 - **A qualitative load (`@ heavy`) is a `Load` kind, not raw text — and it stays
@@ -1605,7 +1605,7 @@ premise (`77bff40`). No code shipped — the V3 attempt was reverted.*
   a capability set**, and there is no meaningless state for a segmented control
   to prevent — the review mistook the set for a choice.
 
-- **The spec said so already.** §9.3 / `spec-0.1.md:178` — "`1min Row` ends on
+- **The spec said so already.** §9.3 / `spec.md:178` — "`1min Row` ends on
   duration and *measures* calories"; `:185` — a duration-completed step
   "defaults from the movement's registry `measures` where present"; `:1058` —
   `- 1min Row, count cal`. And `scripts/import-movement-curation.mjs:232`
@@ -2593,7 +2593,7 @@ block. Chris did not accept losing the labels.
   done in a second and a half, and Chris pointed out that a tap too many is not final: "There's
   always the back button, so a double tap is not irreversible."*
 - **The prescribed weight is offered, not filled in.** It stands in the empty field, and one
-  press takes it. An absent field is not a claim (`results-0.1.md`), so a session where nobody
+  press takes it. An absent field is not a claim (`results.md`), so a session where nobody
   touched the weights says nothing about them.
 - **The board asks for the weights when a workout is opened** (Chris, 2026-12-29: "Whenever a new
   dashboard is started, if there are any [weights] that could be recorded, it should show up. So as
@@ -2855,6 +2855,27 @@ is queued as C1 (tasks/current.md).
 - **Checked against** the 323 workout files at hand, the outside library included: no tree and no canonical text
   changed.
 - **For SV1:** the reading is what 0.1 had, so only the spelling is new. It is in the plan's 0.2 list.
+
+### DEC-071 One number for the language, and a record that is measured
+*Status: active. Chris's ask, 2026-12-29; part 1 of [the plan](../../syntax_versioning_plan.md) is built.*
+
+- **What has a number.** What text is read and what it means, for workouts, goals, programs and results
+  together. Not the registry, the exporters or the apps. `packages/core/src/version.ts` is where it is
+  written; everything else is generated from it or held to it by `versions.test.ts`.
+- **It goes up with each change of the language,** in the same pull request. A merge is live in minutes, so
+  a batch would leave the site reading forms that no number names. Chris took this over monthly releases.
+- **Workouts are not stamped,** Chris's pick: a line about the tool over every whiteboard. Text with no
+  `@wdl` is the current version.
+- **"Since" is measured, not remembered.** `make versions` takes each earlier version's parser out of git
+  and asks it. A list kept by hand had already gone wrong: `+10lb each round` and what follows an `or`
+  were in no vocabulary case.
+- **What counts as read.** Nothing refused, nothing held, every movement known. Without the last, every
+  new form is a breaking change, because the old parser made a movement name of it and said nothing.
+- **0.1 is the parser of 2026-08-30,** the day the site went public. Everything since is 0.2.
+- **A session is the one record that is stamped,** `wdl:` in the `.wdlr`, because its snapshot is never
+  brought up to date. One without it was read by 0.2. Its date can't stand in: it says when the workout was
+  done, and can be typed.
+- **What it can't see:** a change of meaning outside the grammar that no case or corpus workout uses.
 
 ### DEC-042 A rest on a sets line is the rest between the sets
 *Status: active. Chris's call, 2026-12-26 (offered with DEC-040; the other way was to hold it and report it).*

@@ -368,7 +368,7 @@ autocomplete, unregistered-movement flagging, substitution suggestions.
 JSON Schema for the AST, WorkoutKit export (needs the iOS app), openweight mapping. Accounts, publish/browse/fork, results and leaderboards. Stabilize at 1.0 only after real usage.
 
 **I — Goals, analysis and generation** — *shipped*
-See [goals-0.1.md](../spec/goals-0.1.md). Goals are a **separate artifact**, never part of
+See [goals.md](../spec/goals.md). Goals are a **separate artifact**, never part of
 the workout syntax: a workout says what to do, and what you were trying to
 achieve by writing it is supplied alongside. Five rules — `no repeat`, `cover`,
 `limit`, `balance`, `progress` — over a muscle attribution layer with a closed
@@ -398,7 +398,7 @@ actually wants to implement it.
 > contract is not.
 >
 > *Done 2026-08-15, in PEG rather than EBNF and with the "machine artifacts"
-> question answered by there being none: `spec/grammar-0.1.ohm` is the normative
+> question answered by there being none: `spec/grammar.ohm` is the normative
 > grammar and it is also the file the parser runs, with no generation step
 > between them. EBNF was rejected on evidence — WDL's rules are inherently
 > ordered, and EBNF's alternation is not, so every such rule would need a prose

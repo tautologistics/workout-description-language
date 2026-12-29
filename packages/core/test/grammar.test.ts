@@ -1,7 +1,7 @@
 /**
  * Every line this project has, read by the grammar that is now the parser.
  *
- * This file used to be a *differential* test: `spec/grammar-0.1.ohm` plus the
+ * This file used to be a *differential* test: `spec/grammar.ohm` plus the
  * semantics under `src/grammar/` against the hand-written regex chain, line for
  * line, with the lines they read differently listed as exclusions. Queue item 0a
  * swapped the chain out, and a test comparing an implementation to itself
@@ -9,7 +9,7 @@
  * there being two implementations:
  *
  * 1. **Coverage, counted out loud.** Every step line, block header, rest, score,
- *    directive and title in `examples/corpus`, in `spec-0.1.md` and in
+ *    directive and title in `examples/corpus`, in `spec.md` and in
  *    `test/golden/vocabulary.ts` is fed to the start rule for its kind, and the
  *    count is the suite's title. A line the grammar cannot read is a failure.
  * 2. **The lines it cannot read are listed with a reason**, and a line that
@@ -39,7 +39,7 @@ import { STEP_FORMS, SOURCES, strip } from './golden/vocabulary.ts';
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, '../../..');
 
-const grammarSource = readFileSync(join(repo, 'spec/grammar-0.1.ohm'), 'utf8');
+const grammarSource = readFileSync(join(repo, 'spec/grammar.ohm'), 'utf8');
 
 /**
  * Lines the grammar does not read, and why.
@@ -81,7 +81,9 @@ const STEP_REJECTS = new Map([
  * expected" and a rest is a duration position, so the prose was right and the
  * parser was wrong. Fixed by folding the spellings inside `parseDuration` itself.
  */
-const REST_REJECTS = new Map<string, string>([]);
+const REST_REJECTS = new Map<string, string>([
+  ['rest 60-90s', 'a rest as a band; `parse.ts` keeps the text and reports it (DEC-033)'],
+]);
 
 // ---------- where the lines come from ----------
 
@@ -175,7 +177,7 @@ function corpusHarvest(): Harvest {
  * depends on what it sits under. Comments are stripped by `readLines` already.
  */
 function specHarvest(): Harvest {
-  const md = readFileSync(join(repo, 'spec/spec-0.1.md'), 'utf8');
+  const md = readFileSync(join(repo, 'spec/spec.md'), 'utf8');
   const fences: string[] = [];
   let cur: string[] | null = null;
   for (const raw of md.split(/\r?\n/)) {
@@ -253,7 +255,7 @@ function tally(area: Area, lines: string[]): Tally {
 
 const harvests: [string, Harvest][] = [
   ['corpus', corpusHarvest()],
-  ['spec-0.1.md', specHarvest()],
+  ['spec.md', specHarvest()],
   ['vocabulary', vocabularyHarvest()],
 ];
 
@@ -353,13 +355,13 @@ for (const area of AREAS) {
 
 describe('the grammar is the spec', () => {
   it('is the file in spec/, not a copy', () => {
-    ok(grammarSource.includes('WDL {'), 'spec/grammar-0.1.ohm defines WDL');
+    ok(grammarSource.includes('WDL {'), 'spec/grammar.ohm defines WDL');
     ok(!grammarSource.includes('=>'), 'carries no semantic actions');
   });
 
   it('is the file the host handed the core, not a second copy of it', () => {
     // The plumbing queue item 0a added, asserted rather than assumed: `node.ts`
-    // reads `spec/grammar-0.1.ohm` and provides it, and `wdl()` compiles what it
+    // reads `spec/grammar.ohm` and provides it, and `wdl()` compiles what it
     // was given. If those ever came apart the suite would be testing a grammar
     // nothing runs.
     eq(required('grammar'), grammarSource);
