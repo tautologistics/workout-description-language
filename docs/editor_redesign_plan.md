@@ -1,6 +1,6 @@
 # Workout editor: review and redesign plan
 
-*Written 2026-12-28 against `8ef5548`. Status: Chris chose the whole redesign the same day. Parts 1 to 3 are built (DEC-055, DEC-056, DEC-058); parts 4 to 6 are not. Asked for on 2026-12-28: revisit the whole editor so that adjusting, rearranging and editing a workout is easier.*
+*Written 2026-12-28 against `8ef5548`. Status: Chris chose the whole redesign the same day. Parts 1 to 4 are built (DEC-055, DEC-056, DEC-058, DEC-060); parts 5 and 6 are not. Asked for on 2026-12-28: revisit the whole editor so that adjusting, rearranging and editing a workout is easier.*
 
 **Make every edit safe first, then make the common ones one tap.** Today's worst problems are not about looks: edits can drop steps out of a workout, and nothing can be undone. Parts 1 and 2 fix that and are needed whatever happens to the design. Parts 3 to 6 are the redesign.
 
@@ -47,13 +47,13 @@ Ranked by how often it happens and what it costs. "Live" was seen in the editor,
 
 - The button strip and the two carets on every row, with ⇤ and ⇥. Tab still indents in the text.
 - Enter opening the movement list.
-- Canonicalise in the toolbar. It moves to the ⋯ menu as "Tidy up the text".
+- Canonicalise in the toolbar. It shows with the text, as "Tidy up".
 - The body map and goals under the workout on a phone. They move to the drawer.
 - Movement-set management and the admin's edit and copy icons inside the movement picker. They need a new home before part 5; that isn't designed yet.
 
 ### Which earlier choices this changes
 
-Direction C, "Document + margin" (Chris, 2026-08-30), made Outline and Text two tabs of one pane, with Analysis and Reads as beside them. Here the text sits beside the blocks, and Analysis and Reads as join in Check. The centred document stays. The reason: with the text in view, people can see what an edit did, and the syntax gets learned along the way.
+Direction C, "Document + margin" (Chris, 2026-08-30), made Outline and Text two tabs of one pane, with Analysis and Reads as beside them. Here the text sits beside the blocks, as the first tab of the margin. The centred document stays. The reason: with the text in view, people can see what an edit did, and the syntax gets learned along the way.
 
 ## Order to build
 
@@ -62,7 +62,7 @@ Each part is one pull request and useful by itself. Merging publishes the apps. 
 1. **Undo, redo and a kept draft.** *(Built 2026-12-28.)* Snapshots of `lines[]` around every edit, and a draft in the browser that survives a reload and an accidental open. Done when no single action, reload included, can lose work.
 2. **Put it there.** *(Built 2026-12-28. ⇤ and ⇥ went with part 3.)* One core operation, "put this in that block at this place", that rewrites the spacing. Move, add, drop and duplicate all use it, and ⇤ and ⇥ go. Tests: for every pair of source and destination in the library workouts, the parsed tree equals the tree you asked for, and nothing is left unread. Unit-aware suggestions (problem 9) go here too.
 3. **Pick a line.** *(Built 2026-12-28, with the header fitted to a phone and an Add button for each block brought forward.)* The new rows, the controls, − and +, and dragging by touch.
-4. **Layout.** Text beside the blocks, the phone's drawer, and Save in the header.
+4. **Layout.** *(Built 2026-12-29, with tabs for Text, Analysis and Reads as on a computer and no Check tab.)* Text beside the blocks, the phone's drawer, and Save in the header.
    *Changed 2026-12-28 on Chris's ask:* on a phone, Analysis and Reads as are not a Check tab but a
    **drawer**. Closed, it is a small body map in the bottom right corner, so people see that it is
    there, with a mark when there is something to look at. A tap opens it to a third of the screen,
@@ -75,4 +75,4 @@ Parts 3 to 6 change the same three files, so they go one after another. Parts 3 
 
 ## Records
 
-With part 4, record the layout choice in [context/decisions.md](context/decisions.md) and move the editor half of the mobile pass out of [context/tasks/deferred.md](context/tasks/deferred.md).
+The layout choice is DEC-060 in [context/decisions.md](context/decisions.md).

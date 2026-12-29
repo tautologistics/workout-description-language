@@ -8,9 +8,11 @@ node scripts/serve.mjs 8081
 open http://localhost:8081/          # or go straight to /apps/builder/
 ```
 
-Open a `.wdl`, drop one on it, or type. Four panes over the same text: the
-movements you can draw from, the outline, the text, and what it reads as —
-including whether it satisfies the goals you picked.
+Open a `.wdl`, drop one on it, or type. The workout shows as blocks and as text,
+side by side, with what it trains, what it reads as, and whether it satisfies the
+goals you picked in tabs next to the text. On a phone the blocks and the text take
+turns, and the rest is in a drawer behind the small body map in the corner. See
+DEC-060.
 
 ## What is deliberately not here
 

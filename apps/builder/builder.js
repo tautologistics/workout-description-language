@@ -22,7 +22,7 @@
 import { readLines } from '../../build/web/core/lines.js';
 import {
   add as addLines, move as moveLines, moveTo as moveToLine, remove as removeLines,
-  duplicate as duplicateLines, logicalText, replaceLogical,
+  duplicate as duplicateLines, logicalText, replaceLogical, logicalEnd,
 } from '../../build/web/core/edit.js';
 import { numbersIn, nudge } from '../../build/web/core/line-numbers.js';
 import { parse } from '../../build/web/core/parse.js';
@@ -54,6 +54,7 @@ import * as sets from '../shared/sets.js';
 import * as fragments from '../shared/set-fragments.js';
 import * as goalsStore from '../shared/goals-store.js';
 import { editHistory, changedAt, draftStore } from '../shared/edit-history.js';
+import { drawer } from './drawer.js';
 import { rowDrag } from './row-drag.js';
 
 const GRAMMAR = '../../spec/grammar-0.1.ohm';
@@ -121,9 +122,8 @@ function stepsChanged() {
   showSteps();
   clearTimeout(keeping);
   keeping = setTimeout(keepDraft, 250);
-  if (el('mine').open) renderSaveBox();
+  renderSave();
 }
-el('mine').addEventListener('toggle', () => { if (el('mine').open) renderSaveBox(); });
 
 /** The document after an edit. `typing` names the place being typed in, if any. */
 function change(next, typing) {
@@ -254,7 +254,7 @@ el('notice-undo').onclick = undo;
 
 // --- rendering ---------------------------------------------------------------
 
-// --- Text tab: the syntax-highlight layer ----------------------------------
+// --- the text: the syntax-highlight layer ----------------------------------
 // A transparent `#text` <textarea> rides over `#text-hl`, a <pre> holding the
 // same text re-tokenised per keystroke. One colour per line kind, from the
 // shared `--kind-*` palette (R3) so the Outline rails and the raw text read as
@@ -286,12 +286,40 @@ function textLineKind(raw) {
  *  its scroll. Cheap (O(text), full re-render) — the document is small. */
 function paintTextHl() {
   const ta = el('text');
-  el('text-hl').innerHTML = ta.value.split('\n').map((line) => {
-    const kind = textLineKind(line);
-    return kind ? `<span class="k-${kind}">${escapeHtml(line)}</span>` : escapeHtml(line);
-  }).join('\n');
+  el('text-hl').innerHTML = ta.value.split('\n')
+    .map((line) => `<div class="k-${textLineKind(line) || 'none'}">${escapeHtml(line) || '<br>'}</div>`).join('');
+  markText();
   el('text-hl').scrollTop = ta.scrollTop;
   el('text-hl').scrollLeft = ta.scrollLeft;
+}
+
+/** The line the caret is on in the text, while the text is being typed in. */
+let caretLine = null;
+
+/** Mark the line being worked on in the text, and bring it into view there. */
+function markText() {
+  const from = caretLine ?? picked;
+  const to = from == null ? 0 : caretLine ?? logicalEnd(lines, from);
+  const rows = [...el('text-hl').children];
+  rows.forEach((row, i) => row.classList.toggle('on', from != null && i + 1 >= from && i + 1 <= to));
+  const row = caretLine == null && rows[from - 1];
+  if (!row) return;
+  const ta = el('text');
+  if (row.offsetTop < ta.scrollTop) ta.scrollTop = row.offsetTop - 8;
+  else if (row.offsetTop + row.offsetHeight > ta.scrollTop + ta.clientHeight) ta.scrollTop = row.offsetTop + row.offsetHeight - ta.clientHeight + 8;
+}
+
+/** The other way round: the caret is in the text, so mark its row. */
+function followCaret() {
+  const ta = el('text');
+  caretLine = document.activeElement === ta ? ta.value.slice(0, ta.selectionStart).split('\n').length : null;
+  markText();
+  outline.querySelector('.row.at')?.classList.remove('at');
+  if (caretLine == null || !lines[caretLine - 1]?.trim()) return;
+  let row = null;   // a line can go on over the next one, so its row is the last at or above the caret
+  for (const r of outline.querySelectorAll('.row')) if (Number(r.dataset.line) <= caretLine && Number(r.dataset.line) > Number(row?.dataset.line ?? 0)) row = r;
+  row?.classList.add('at');
+  if (!narrow.matches) row?.scrollIntoView({ block: 'nearest' });
 }
 
 /** An edit made in an outline row: redraw everything but the row being typed in. */
@@ -548,6 +576,12 @@ const narrow = matchMedia('(max-width: 820px)');
 /** A keyboard is at hand, so picking a line starts typing in it. */
 const typesAtOnce = () => !narrow.matches && matchMedia('(pointer: fine)').matches;
 
+/** The margin, which on a phone is a drawer. */
+const margin = el('margin');
+const details = drawer({ panel: margin, handle: el('pull'), opener: el('mini'), onChange: () => fitFoot() });
+/** Which of the blocks and the text a phone shows. A computer always shows the blocks. */
+let shownView = 'outline';
+
 /** What the parser makes of each line, for the rows and the tools. */
 let read = { movementOf: new Map(), blockOf: new Map(), kindOf: new Map(), errorOf: new Map() };
 function readOutline() {
@@ -698,6 +732,7 @@ function pickLine(line, { type = false } = {}) {
   if (was) paintRow(was);
   if (rowOf(line)) paintRow(rowOf(line));
   showTools();
+  markText();
   if (line == null) return;
   if (type) typeInLine(); else rowOf(line)?.querySelector('.line').focus({ preventScroll: true });
 }
@@ -743,7 +778,7 @@ function showTools() {
     lineInput.value = value === '-' ? '- ' : value;   // an empty line, ready to type in
     showControls();
   } else el('dock').append(tools);
-  measureDock();
+  fitFoot();
   if (row && !tools.contains(document.activeElement)) reveal(row);
 }
 
@@ -941,7 +976,7 @@ lineInput.addEventListener('input', () => {
   if (lines[picked - 1].trim()) paintRow(row);
   setHint('');
   showControls();
-  measureDock();
+  fitFoot();
   openSuggestions();
 });
 
@@ -1099,13 +1134,24 @@ function focusInTools() {
   };
 }
 
-// The page ends above the dock, and so does what it says at its foot.
-function measureDock() {
-  const high = narrow.matches && !tools.hidden && el('view-outline').classList.contains('active');
-  document.documentElement.style.setProperty('--dock', high ? `${el('dock').offsetHeight}px` : '0px');
+// The foot of a phone's screen has room for one thing. The picked line's tools
+// come first, then the keyboard, and then the drawer or the map that opens it.
+// The page ends above whichever it is, and so does what it says at its foot.
+let dragging = false;
+function fitFoot() {
+  const blocks = shownView === 'outline';
+  const docked = narrow.matches && blocks && !tools.hidden;
+  const taken = !narrow.matches || docked || dragging || document.activeElement === el('text');
+  el('mini').hidden = taken || details.open > 0;
+  margin.hidden = narrow.matches && (taken || !details.open);
+  if (dragging) return;   // or the page would move under the finger
+  const high = docked ? el('dock').offsetHeight
+    : !narrow.matches ? 0
+    : !margin.hidden ? margin.offsetHeight
+    : blocks && !el('mini').hidden ? el('mini').offsetHeight + 24 : 0;
+  document.documentElement.style.setProperty('--dock', `${high}px`);
 }
-new ResizeObserver(measureDock).observe(el('dock'));
-narrow.addEventListener('change', () => { fitHeader(); showTools(); });
+narrow.addEventListener('change', () => { fitHeader(); showViews(); showTools(); });
 
 /** On a phone the header keeps the workout's name, and the rest goes in a menu. */
 function fitHeader() {
@@ -1117,7 +1163,7 @@ function fitHeader() {
   else { header.querySelector('.mark').after(el('browse')); el('doc-title').after(cluster); header.append(el('identity')); }
 }
 fitHeader();
-addEventListener('click', (e) => { if (!el('more').contains(e.target) || e.target.closest('.file-cluster, #browse')) el('more').open = false; });
+el('more').addEventListener('click', (e) => { if (e.target.closest('.file-cluster, #browse')) el('more').open = false; });
 // The keyboard has opened or closed, and the row may be behind it.
 globalThis.visualViewport?.addEventListener('resize', () => { if (narrow.matches && picked != null) rowOf(picked)?.scrollIntoView({ block: 'nearest' }); });
 
@@ -1141,8 +1187,8 @@ rowDrag({
     const inside = row.matches('[data-comment]') ? 0 : row.closest('.item').querySelectorAll('.kids .row').length;
     return row.querySelector('.line').textContent + (inside ? ` + ${inside} line${inside === 1 ? '' : 's'}` : '');
   },
-  onStart: () => { tools.hidden = true; },
-  onEnd: () => { tools.hidden = picked == null; },
+  onStart: () => { tools.hidden = true; dragging = true; fitFoot(); },
+  onEnd: () => { tools.hidden = picked == null; dragging = false; fitFoot(); },
   onDrop: (line, target, where) => { place(moveToLine(lines, line, target, where)); },
 });
 
@@ -1284,12 +1330,15 @@ function renderReading() {
   const list = el('diagnostics');
   summary.innerHTML = '';
   list.innerHTML = '';
+  const problems = el('problems');
+  problems.innerHTML = '';
 
   let laid;
   try {
     laid = run(compile(workout));
   } catch (e) {
     summary.textContent = `cannot compile: ${e.message}`;
+    countProblems(errors.length || 1);
     return;
   }
 
@@ -1329,7 +1378,6 @@ function renderReading() {
   const score = declaredScoreNode(workout);
   const dl = document.createElement('dl');
   const rows = [
-    ['title', workout.title ?? '—'],
     ['cues', `${laid.cues.length}${laid.loops ? ' per pass' : ''}`],
     // A window is a clock you are racing; a duration is how long the work will
     // take. Reusing one label for both, and then printing the window beside it
@@ -1361,9 +1409,11 @@ function renderReading() {
     }),
   ];
   for (const [k, v] of rows) {
+    const pair = document.createElement('div');
     const dt = document.createElement('dt'); dt.textContent = k;
     const dd = document.createElement('dd'); dd.textContent = v;
-    dl.append(dt, dd);
+    pair.append(dt, dd);
+    dl.append(pair);
   }
   summary.append(dl);
 
@@ -1381,6 +1431,8 @@ function renderReading() {
     ...(has('movements') ? validate(workout) : []),
     ...(has('movements') ? calorieUnitHints(workout) : []),
   ];
+  const wrong = (d) => d.severity === 'error' || d.severity === 'warning';
+  countProblems(diagnostics.filter(wrong).length);
   if (!has('movements')) {
     diagnostics.push({ severity: 'warning', message: 'no movement registry loaded — name checks are off' });
   }
@@ -1389,9 +1441,10 @@ function renderReading() {
     const where = document.createElement('span');
     where.className = 'where';
     where.textContent = d.line ? `${d.line}  ` : '';
-    const body = document.createElement('span');
+    const body = document.createElement(d.line ? 'button' : 'span');
     body.className = d.severity;
     body.textContent = d.message;
+    if (d.line) { body.type = 'button'; body.onclick = () => goTo(d.line); }
     li.append(where, body);
     for (const c of d.candidates ?? []) {
       const alt = document.createElement('div');
@@ -1399,9 +1452,22 @@ function renderReading() {
       alt.textContent = `· ${c}`;
       li.append(alt);
     }
-    list.append(li);
+    (wrong(d) ? problems : list).append(li);
   }
-  el('dirty').hidden = text() === format(workout);
+  el('canon').disabled = text() === format(workout);
+}
+
+/** Say on the closed drawer how many things want a look. */
+function countProblems(n) {
+  el('mini-count').hidden = !n;
+  el('mini-count').textContent = String(n);
+  el('mini').setAttribute('aria-label', `Muscles and details${n ? `, ${n} to look at` : ''}`);
+}
+
+/** From something said about a line to the line itself. */
+function goTo(line) {
+  setView('outline');
+  if (rowOf(line)) pickLine(line);
 }
 
 // --- the Reads-as tab: the run, two ways --------------------------------
@@ -1546,6 +1612,10 @@ const AGG_COLOR = 'var(--accent)';
 const HI_COLOR = 'var(--ask)';
 
 attachZoom(mountBody(el('bodymap')));
+mountBody(el('mini-body'));
+
+/** The same muscles on the map and on the closed drawer. */
+const paintMaps = (states) => { paintBody(el('bodymap'), states); paintBody(el('mini-body'), states); };
 
 /**
  * Which movement, if any, to show against the aggregate — set by hovering a
@@ -1557,7 +1627,7 @@ let hoverMovement = null;
 
 const HINTS = {
   aggregate: 'Opacity: solid is a primary mover, faint is a muscle a step only assists. '
-    + 'Hover a movement in the palette or the outline to see what it would add.',
+    + 'Point at a movement, among the blocks or in the list, to see what it adds.',
   'heat-frequency': 'How many steps touch each muscle, primary or secondary — always defined.',
   'heat-volume': 'Reps attributed to each muscle. Hatched means the muscle was worked but by a '
     + 'carry, a hold or a max effort — none of which have a rep count to show.',
@@ -1567,22 +1637,21 @@ function renderBody() {
   renderBlockAdds();
   const mode = el('body-mode').value;
   el('body-hint').textContent = HINTS[mode];
-  const box = el('bodymap');
-  if (!has('muscles') || !has('canonicalMovements')) { paintBody(box, {}); return; }
+  if (!has('muscles') || !has('canonicalMovements')) { paintMaps({}); return; }
 
   const { workout } = parse(text());
   let timeline;
-  try { timeline = compile(workout); } catch { paintBody(box, {}); return; }
+  try { timeline = compile(workout); } catch { paintMaps({}); return; }
 
   const list = exposures(timeline).list;
   if (mode === 'aggregate') {
-    paintBody(box, hoverMovement
+    paintMaps(hoverMovement
       ? highlightStates(list, hoverMovement, AGG_COLOR, HI_COLOR)
       : aggregateStates(list, AGG_COLOR));
     return;
   }
   const report = muscleLoad(timeline);
-  paintBody(box, heatStates(report.byMuscle, mode === 'heat-frequency' ? 'frequency' : 'volume', heatColor));
+  paintMaps(heatStates(report.byMuscle, mode === 'heat-frequency' ? 'frequency' : 'volume', heatColor));
 }
 
 // --- per-section muscle "adds" ---------------------------------------------
@@ -1648,42 +1717,51 @@ const unhoverBody = () => { hoverMovement = null; renderBody(); };
 
 el('body-mode').addEventListener('change', renderBody);
 
-// --- the editor tabs -------------------------------------------------------
-// Outline and Text are two views of the same `lines`; only one shows at a
-// time. `render()` keeps painting both — a switch just reveals one — so this
-// is show/hide and nothing else. Default to Outline: the builder's pitch is
-// that it is a GUI, not a text editor. Remembered like the body-map mode and
-// the goals, so a reload keeps the mode. The `#dirty` "edited" badge lives on
-// the Text tab, so it stays visible from the Outline tab when hand edits have
-// drifted the text from canonical.
-function setEditorView(view) {
-  if (view !== 'text') view = 'outline';
-  for (const b of document.querySelectorAll('.editor-tab'))
-    b.setAttribute('aria-selected', String(b.dataset.view === view));
-  el('view-outline').classList.toggle('active', view === 'outline');
-  el('view-text').classList.toggle('active', view === 'text');
-  localStorage.setItem('wdl.editor-tab', view);
-}
-for (const b of document.querySelectorAll('.editor-tab'))
-  b.addEventListener('click', () => setEditorView(b.dataset.view));
-setEditorView(localStorage.getItem('wdl.editor-tab'));
+// --- the blocks, the text and the margin -------------------------------------
+// The blocks and the text are two views of the same `lines`, and `render()`
+// paints both, so all of this is show and hide. On a computer the blocks always
+// show and the margin's tabs pick what stands beside them, the text to begin
+// with. On a phone the blocks and the text take turns, and the margin is the
+// drawer. There is one text pane, which moves between the two places. What was
+// last picked is remembered; `#bodymap` stays put, because `attachZoom` holds it.
+const remembered = (key, choices) => { const v = localStorage.getItem(key); return choices.includes(v) ? v : choices[0]; };
+let view = remembered('wdl.editor-tab', ['outline', 'text']);
+let side = remembered('wdl.side', ['text', 'analysis', 'reads']);
 
-// --- the margin tabs -----------------------------------------------------
-// Analysis / Reads as, the two panels of the right column. Same show/hide
-// nothing-else pattern as the editor tabs; the panels are always in the DOM
-// (the body map's `attachZoom` mounts `#bodymap` at load and expects it to
-// stay there). Remembered like the editor tab; default Analysis.
-function setAnalysisTab(view) {
-  if (view !== 'reads') view = 'analysis';
-  for (const b of document.querySelectorAll('.right-tab'))
-    b.setAttribute('aria-selected', String(b.dataset.rview === view));
-  el('view-analysis').classList.toggle('active', view === 'analysis');
-  el('view-reads').classList.toggle('active', view === 'reads');
-  localStorage.setItem('wdl.analysis-tab', view);
+function showViews() {
+  const phone = narrow.matches;
+  const textPane = el('view-text');
+  const home = phone ? document.querySelector('.doc-col') : margin;
+  if (textPane.parentElement !== home) {
+    if (phone) home.append(textPane); else el('summary').after(textPane);
+    el(phone ? 'doc-tabs' : 'side-tabs').append(el('canon'));
+  }
+  // In a phone's header the workout's name needs the room.
+  if (phone) el('doc-tabs').append(el('steps')); else el('mine').before(el('steps'));
+  el('doc-tabs').hidden = !phone;
+  document.querySelector('[data-side="text"]').hidden = phone;
+  shownView = phone ? view : 'outline';
+  const panel = phone && side === 'text' ? 'analysis' : side;
+  const textShows = phone ? view === 'text' : side === 'text';
+  for (const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-selected', String(b.dataset.view === view));
+  for (const b of document.querySelectorAll('[data-side]')) b.setAttribute('aria-selected', String(b.dataset.side === panel));
+  el('view-outline').hidden = shownView !== 'outline';
+  textPane.hidden = !textShows;
+  el('canon').hidden = !textShows;
+  el('view-analysis').hidden = panel !== 'analysis';
+  el('view-reads').hidden = panel !== 'reads';
+  fitFoot();
+  markText();
 }
-for (const b of document.querySelectorAll('.right-tab'))
-  b.addEventListener('click', () => setAnalysisTab(b.dataset.rview));
-setAnalysisTab(localStorage.getItem('wdl.analysis-tab'));
+function setView(next) { view = next; localStorage.setItem('wdl.editor-tab', next); showViews(); }
+function setSide(next) { side = next; localStorage.setItem('wdl.side', next); showViews(); }
+for (const b of document.querySelectorAll('[data-view]')) b.addEventListener('click', () => setView(b.dataset.view));
+for (const b of document.querySelectorAll('[data-side]')) b.addEventListener('click', () => setSide(b.dataset.side));
+for (const on of ['focus', 'blur']) el('text').addEventListener(on, () => { followCaret(); fitFoot(); });
+document.addEventListener('selectionchange', () => { if (document.activeElement === el('text')) followCaret(); });
+new ResizeObserver(fitFoot).observe(el('dock'));
+new ResizeObserver(fitFoot).observe(margin);
+showViews();
 
 // --- the column splitter -----------------------------------------------
 // A drag handle on the editor/margin border. The margin width is a CSS var on
@@ -2200,6 +2278,7 @@ el('text').addEventListener('input', () => {
   renderReadsAs();
   renderFindings();
   renderBody();
+  followCaret();
   el('board').href = `../display/#${encodeURIComponent(text())}`;
 });
 
@@ -2226,7 +2305,7 @@ function typeInText(ta, str) {
 
 // Tab / Shift-Tab / Enter carry canonical two-space indent (spec §2) inside the
 // raw editor instead of escaping it, selection-aware, and `lines`-preserving —
-// every branch goes through `typeInText`, so the `#dirty` badge and undo keep
+// every branch goes through `typeInText`, so "Tidy up" and undo keep
 // working.
 el('text').addEventListener('keydown', (e) => {
   if (e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return;
@@ -3823,8 +3902,8 @@ function renderIdentity() {
   box.innerHTML = '';
   const user = currentUser();
   if (!user) {
-    // The Workouts menu stays visible signed out (2026-10-06): its Save button
-    // explains that saving needs an account rather than the menu vanishing.
+    // Save stays visible signed out (2026-10-06): it says that saving needs an
+    // account.
     el('mine').hidden = false;
     const b = document.createElement('button');
     b.id = 'signin';
@@ -3983,12 +4062,66 @@ const planned = () => savePlan(text(), {
   open: opened(), saved: history.doc.saved ?? '', handle: currentHandle(), admin: !!currentUser()?.admin,
 });
 
-/** The top of the Workouts menu, drawn again as you type: its words say what a press will do. */
-let saveBox = null;
+// --- Save ---
+// One button in the header. Where saving can mean only one thing it does that,
+// and where it can't, it opens its panel: an organization's workout is
+// everyone's, a changed ID makes another workout, and an admin picks whose a new
+// one is (DEC-059). The panel is drawn again as you type, because its words say
+// what a press will do.
 
-function renderSaveBox() {
-  if (!saveBox?.isConnected || !currentUser()) return;
+const savePanel = el('save-panel');
+
+function openSave(open) {
+  savePanel.hidden = !open;
+  el('save-more').setAttribute('aria-expanded', String(open));
+  renderSave();
+}
+
+function pressSave() {
+  if (!currentUser()) { saveWorkout(); return; }   // which says what it needs
+  const { org, isNew } = planned();
+  const asks = org || (isNew && (opened() || currentUser().admin));
+  const done = opened() && !history.dirty;
+  if (asks || done) openSave(savePanel.hidden); else saveWorkout();
+}
+el('save-now').onclick = pressSave;
+el('save-more').onclick = () => openSave(savePanel.hidden);
+addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 's' && !document.querySelector('dialog[open]')) {
+    e.preventDefault();
+    pressSave();
+  }
+});
+
+/** What came of saving or sharing. */
+function saidOfSave(message) {
+  openSave(false);
+  renderMinePanel();
+  notice(message);
+}
+
+/** The header's menus close on a press anywhere else, and on Escape. */
+function closeMenus(but) {
+  for (const menu of document.querySelectorAll('details.menu[open]')) if (menu !== but) menu.open = false;
+  if (!savePanel.hidden && el('save') !== but) openSave(false);
+}
+addEventListener('pointerdown', (e) => closeMenus(e.target.closest?.('.menu')));
+document.querySelector('header').addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || e.defaultPrevented) return;
+  const back = e.target.closest('.menu')?.querySelector('summary, #save-more');
+  closeMenus();
+  back?.focus();
+});
+
+function renderSave() {
+  const user = currentUser();
+  el('save-more').hidden = !user;
+  if (!user) savePanel.hidden = true;
   const open = opened();
+  const done = !!open && !history.dirty;
+  el('save-now').textContent = done ? 'Saved' : 'Save';
+  el('save').classList.toggle('wanted', history.dirty);
+  if (savePanel.hidden) return;
   const { org, isNew, wdlId } = planned();
   const actions = document.createElement('div');
   actions.className = 'menu-row';
@@ -4016,7 +4149,8 @@ function renderSaveBox() {
   const rows = [actions];
   if (currentUser().admin) rows.unshift(renderDestination(org));
   if (say.length) rows.push(hintP(say.join(' ')));
-  saveBox.replaceChildren(...rows);
+  if (open) rows.push(renderShareRow(open));
+  savePanel.replaceChildren(...rows);
 }
 
 /**
@@ -4044,28 +4178,15 @@ function renderDestination(org) {
 function renderMinePanel() {
   const panel = el('mine-panel');
   if (!panel) return;
+  renderSave();
   // `innerHTML = ''` blurs the search box; refocus it below if it was active.
   const searchWasActive = mineSearchInput && document.activeElement === mineSearchInput;
   panel.innerHTML = '';
 
   if (!currentUser()) {
-    // Signed out, Save still renders and is clickable — it answers with the
-    // sign-in notice, so the feature is discoverable instead of hidden.
-    const actions = document.createElement('div');
-    actions.className = 'menu-row';
-    const save = document.createElement('button');
-    save.textContent = 'Save to my workouts';
-    save.onclick = () => saveWorkout();
-    actions.append(save);
-    panel.append(actions, hintP('Sign in to save workouts to your account.'));
+    panel.append(hintP('Sign in to save workouts to your account.'));
     return;
   }
-
-  const open = opened();
-  saveBox = document.createElement('div');
-  saveBox.className = 'save-box';
-  panel.append(saveBox);
-  renderSaveBox();
 
   panel.append(getMineSearchInput());
   if (searchWasActive) {
@@ -4076,7 +4197,6 @@ function renderMinePanel() {
   panel.append(renderLibrariesRow());
 
   if (mineNote) panel.append(hintP(mineNote));
-  if (open) panel.append(renderShareRow(open));
 
   if (mineSearchResults !== null) {
     panel.append(renderSearchResults());
@@ -4115,14 +4235,14 @@ function renderShareRow(open) {
       const rec = await pbUpdate(open.id, { visibility: want });
       open.visibility = rec.visibility;
       await refreshMineList();
-      flashMine(want === 'private'
+      saidOfSave(want === 'private'
         ? 'Now private — the link resolves only for you.'
         : want === 'unlisted'
           ? 'Now unlisted — anyone with the link can open it.'
           : 'Now public.');
     } catch (e) {
       sel.value = open.visibility || 'private';
-      flashMine(`Could not change sharing: ${e.message}`);
+      saidOfSave(`Could not change sharing: ${e.message}`);
     }
   };
 
@@ -4132,9 +4252,9 @@ function renderShareRow(open) {
     const url = shareUrl(open.id);
     try {
       await navigator.clipboard.writeText(url);
-      flashMine('Link copied to the clipboard.');
+      saidOfSave('Link copied to the clipboard.');
     } catch {
-      flashMine(url);
+      saidOfSave(url);
     }
   };
 
@@ -4168,7 +4288,7 @@ function renderMineRow(w) {
 let saving = false;
 
 /**
- * Save the text as the menu says it will be (DEC-059): over the workout that is open,
+ * Save the text as the Save panel says it will be (DEC-059): over the workout that is open,
  * or as a new one when the ID or the account is another. `newId` is `changeId`'s, to
  * save over the open one and give it the ID the text asks for.
  */
@@ -4188,12 +4308,12 @@ async function saveWorkout({ newId = false } = {}) {
     await refreshMineList();
     const where = org ? ` to ${org.label}` : '';
     if (over && open.wdlId && rec.wdlId !== open.wdlId) {
-      flashMine(`Saved${where}. Its ID changed from ${open.wdlId} to ${rec.wdlId}, so links with the old one no longer open it.`);
+      saidOfSave(`Saved${where}. Its ID changed from ${open.wdlId} to ${rec.wdlId}, so links with the old one no longer open it.`);
     } else if (!over && (open || org)) {
-      flashMine(`Saved${where} as a new workout, ${rec.wdlId}.${open ? ` ${open.wdlId || 'The other one'} is unchanged.` : ''}`);
-    } else flashMine(org ? `Saved to ${org.label} as ${rec.wdlId}.` : 'Saved.');
+      saidOfSave(`Saved${where} as a new workout, ${rec.wdlId}.${open ? ` ${open.wdlId || 'The other one'} is unchanged.` : ''}`);
+    } else saidOfSave(org ? `Saved to ${org.label} as ${rec.wdlId}.` : 'Saved.');
   } catch (e) {
-    flashMine(`Could not save: ${e.message}`);
+    saidOfSave(`Could not save: ${e.message}`);
     if (e.auth) showAuthNotice(e.message, { offerSignIn: e.auth !== 'forbidden' });
   } finally {
     saving = false;
@@ -4215,9 +4335,9 @@ async function saveAsCopy() {
     const rec = await pbCreate({ title: `${base} (copy)`, source });
     savedAs(doc, source, rec);
     await refreshMineList();
-    flashMine('Saved as a new copy.');
+    saidOfSave('Saved as a new copy.');
   } catch (e) {
-    flashMine(`Could not save a copy: ${e.message}`);
+    saidOfSave(`Could not save a copy: ${e.message}`);
     if (e.auth) showAuthNotice(e.message, { offerSignIn: e.auth !== 'forbidden' });
   }
 }

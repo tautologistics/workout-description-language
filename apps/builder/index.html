@@ -12,9 +12,9 @@
 <!--
   The builder.
 
-  Direction C — "Document + margin". The workout is a centred sheet: the editor
-  (Outline / Text as two tabs) is the document column, and a tabbed margin on the
-  right holds the analysis. A sticky summary band spans the top of the margin.
+  The workout's blocks, with a tabbed margin beside them: the same workout as
+  text, the analysis, and the run read out. On a phone the text takes turns with
+  the blocks, and the rest is a drawer behind a small body map in the corner.
   The movement palette is a summoned modal (`#palette-modal`) — ⌘K, or
   "+ movement" — that adds after the picked line.
 
@@ -27,6 +27,10 @@
   <span class="mark">WDL</span>
   <a id="browse" class="button" href="../browse/" target="_blank" rel="noopener">Browse ↗</a>
   <span id="doc-title" class="doc-title"></span>
+  <span id="steps" class="steps">
+    <button id="undo" class="step-btn" title="Undo (Ctrl or ⌘ Z)" aria-label="Undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3"/></svg></button>
+    <button id="redo" class="step-btn" title="Redo (Ctrl or ⌘ Shift Z)" aria-label="Redo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 5 4 4-4 4M20 9H10a5 5 0 0 0 0 10h3"/></svg></button>
+  </span>
   <div class="file-cluster">
     <button id="new">New</button>
     <button id="open">Open…</button>
@@ -42,6 +46,11 @@
     <summary>Workouts</summary>
     <div id="mine-panel" class="menu-panel"></div>
   </details>
+  <!-- Save does it at once, or opens its panel when there is something to choose. -->
+  <div id="save" class="menu save">
+    <button type="button" id="save-now">Save</button><button type="button" id="save-more" hidden aria-label="How to save, and sharing" aria-expanded="false" aria-controls="save-panel"></button>
+    <div id="save-panel" class="menu-panel" hidden></div>
+  </div>
   <span id="identity" class="identity"></span>
 </header>
 
@@ -49,12 +58,11 @@
   <div class="sheet">
 
     <section class="doc-col">
-      <div class="editor-tabs" role="tablist">
-        <button id="tab-outline" class="editor-tab" role="tab" data-view="outline" aria-selected="true">Outline</button>
-        <button id="tab-text" class="editor-tab" role="tab" data-view="text" aria-selected="false">Text <span id="dirty" class="dirty" hidden>edited</span></button>
-        <button id="undo" class="step-btn" title="Undo (Ctrl or ⌘ Z)" aria-label="Undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3"/></svg></button>
-        <button id="redo" class="step-btn" title="Redo (Ctrl or ⌘ Shift Z)" aria-label="Redo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 5 4 4-4 4M20 9H10a5 5 0 0 0 0 10h3"/></svg></button>
-        <button id="canon" class="toolbar-btn" title="Rewrite the editor buffer in canonical form">Canonicalise</button>
+      <!-- A phone shows one of the two at a time. On a computer the text is the
+           first tab of the margin, beside the blocks. -->
+      <div id="doc-tabs" class="tabs" role="tablist" hidden>
+        <button class="tab" role="tab" data-view="outline">Blocks</button>
+        <button class="tab" role="tab" data-view="text">Text</button>
       </div>
       <div id="view-outline" class="editor-view" role="tabpanel">
         <div id="outline" class="outline"></div>
@@ -65,6 +73,23 @@
           <button data-add="comment">+ comment</button>
         </div>
       </div>
+    </section>
+
+    <!-- Drag to give the editor or the margin more room; double-click to reset,
+         arrows to nudge. Width persists in `localStorage['wdl.right-col-w']`. -->
+    <div class="col-resize" role="separator" aria-orientation="vertical"
+         aria-label="Resize the editor and analysis panels" tabindex="0"></div>
+
+    <!-- The margin on a computer, and a drawer on a phone (drawer.js). -->
+    <section id="margin" class="right-col">
+      <button type="button" id="pull" class="pull" aria-label="Close muscles and details"></button>
+      <div id="side-tabs" class="tabs" role="tablist">
+        <button class="tab" role="tab" data-side="text">Text</button>
+        <button class="tab" role="tab" data-side="analysis">Analysis</button>
+        <button class="tab" role="tab" data-side="reads">Reads as</button>
+        <button id="canon" class="toolbar-btn" title="Rewrite the text in the standard layout">Tidy up</button>
+      </div>
+      <div id="summary" class="summary"></div>
       <div id="view-text" class="editor-view" role="tabpanel">
         <!-- The raw editor is a transparent <textarea> riding over a syntax
              highlight layer (#text-hl); every text metric is shared in CSS so
@@ -74,28 +99,15 @@
           <textarea id="text" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>
         </div>
       </div>
-    </section>
-
-    <!-- Drag to give the editor or the margin more room; double-click to reset,
-         arrows to nudge. Width persists in `localStorage['wdl.right-col-w']`. -->
-    <div class="col-resize" role="separator" aria-orientation="vertical"
-         aria-label="Resize the editor and analysis panels" tabindex="0"></div>
-
-    <section class="right-col">
-      <div id="summary" class="summary band"></div>
-      <div class="right-tabs" role="tablist">
-        <button id="rtab-analysis" class="right-tab" role="tab" data-rview="analysis" aria-selected="true">Analysis</button>
-        <button id="rtab-reads" class="right-tab" role="tab" data-rview="reads" aria-selected="false">Reads as</button>
-      </div>
-
-      <div id="view-analysis" class="rpanel" role="tabpanel">
+      <div id="view-analysis" class="rpanel" role="tabpanel" hidden>
         <!-- The `@key value` preamble, read off `workout.directives` — metadata
              *about* the workout. Read-only; shown only when the workout sets at
              least one directive. -->
         <div id="directives" class="directives" hidden></div>
         <!-- No per-cue list here: the run reads on the "Reads as" tab (grouped,
              with a "show every cue" expansion to the full list). This tab is
-             the diagnostics + body map + goals. -->
+             what is wrong, what is asked, the body map and the goals. -->
+        <ul id="problems" class="diagnostics"></ul>
         <ul id="diagnostics" class="diagnostics"></ul>
 
         <h2 class="body-head">Body
@@ -131,13 +143,20 @@
         </section>
       </div>
 
-      <div id="view-reads" class="rpanel" role="tabpanel">
-        <p class="placeholder">The run, compressed — R4.</p>
+      <div id="view-reads" class="rpanel" role="tabpanel" hidden>
+        
       </div>
     </section>
 
   </div>
 </main>
+
+<!-- The drawer while it is closed: what the workout trains, and how many things
+     in it want a look. -->
+<button type="button" id="mini" class="mini" hidden>
+  <span id="mini-body" class="small" aria-hidden="true"></span>
+  <b id="mini-count" aria-hidden="true" hidden></b>
+</button>
 
 <!-- Where the picked line's tools go on a phone. On a computer they are moved
      under the line itself. One of each, whatever is picked. -->

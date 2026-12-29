@@ -3143,3 +3143,29 @@ is queued as C1 (tasks/current.md).
 - **On a phone the header fits:** the file buttons, the link to the browse page and the account are in
   a More menu, and the page scrolls as one instead of the outline scrolling in half of it.
 
+### DEC-060 The text stands beside the blocks, and on a phone the rest is a drawer
+*Status: built 2026-12-29, part 4 of [the editor redesign](../../editor_redesign_plan.md).*
+
+- **What it changes.** Outline and Text were two tabs of one pane since 2026-08-29, because people
+  type in only one at a time. They do, but with the text in view they see what an edit did, and pick
+  up the syntax. The centred document with a margin (direction C) stays.
+- **Three tabs and not a Check tab.** The mockup had Text and Check, with Check holding all of
+  Analysis and Reads as. Analysis with its map and goals is long, and Reads as would sit under it.
+- **The same line is marked in both.** Picking a line marks it in the text, and the caret in the text
+  marks its row. The caret doesn't pick the row, because its tools would open and push the rows about
+  at every line.
+- **The drawer is Chris's,** 2026-12-28: "a mini version of it in the corner with just the muscle
+  groups when collapsed", and a tap takes it to "third or half of the screen". `apps/builder/drawer.js`
+  stops at closed, a third and half. The map comes first in it, after anything that is wrong.
+- **The number on the small map** counts errors and warnings. The parser's questions are not counted:
+  every dumbbell movement asks one, so the number would always be there.
+- **One thing at a time at the foot of a phone's screen,** decided in `fitFoot`: the picked line's
+  tools, then the keyboard, then the drawer or its map.
+- **Save does it at once where it can mean one thing,** and opens a panel where it can't: a workout of
+  an organization's, a changed ID, and for an admin a new one (DEC-059, whose words and buttons moved
+  here from the Workouts menu). The arrow beside it always opens the panel. It is blue while something
+  is unsaved and says Saved when nothing is. Ctrl or ⌘ S does the same.
+- **Canonicalise is "Tidy up"** and shows with the text, which is what it rewrites. It is off when
+  there is nothing to tidy. That replaces the "edited" badge, which read as "unsaved".
+- **What is wrong leads to the line.** A press on a problem picks the line it is about.
+
