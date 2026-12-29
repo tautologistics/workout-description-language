@@ -311,6 +311,12 @@ for (const file of files) {
     workout = r.workout;
   }
   if (cmd === 'fmt') {
+    // The number is brought up to date here, so this is the last anyone hears of what changed since.
+    const { wdl } = workout.directives;
+    const said = wdl === undefined ? undefined : checkVersion(wdl);
+    if (said?.code === 'older-version') {
+      console.error([`${file}: note: ${said.message}`, ...said.candidates!].join('\n    - '));
+    }
     const out = format(workout);
     if (write) { if (!mayWrite(file, workout)) failed++; else if (out !== src) writeFileSync(file, out); }
     else process.stdout.write(out);

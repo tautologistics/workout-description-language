@@ -156,16 +156,19 @@ describe('a file that says its version', () => {
       const newer = run(untidy);
       eq([newer.status, newer.after], [1, untidy]);
       ok(newer.err.includes('not written'), newer.err);
-      eq([run(untidy.replace(newest, '0.1')).status, readFileSync(path, 'utf8')], [0, at(WDL_VERSION)]);
+      const older = run(untidy.replace(newest, '0.1'));
+      eq([older.status, older.after], [0, at(WDL_VERSION)]);
+      ok(older.err.includes('means something else') && older.err.includes('is pounds'), older.err);
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
   it('counts for a session too, by the version that recorded it', () => {
-    const record = (wdl: string) => core.checkResult(core.parseResult(
-      `result: x\ndate: 2026-12-29\n${wdl}\n\nsnapshot:\n  for time:\n    - 10 Burpees\n`)).diagnostics
+    const record = (wdl: string, snapshot = 'snapshot:\n  for time:\n    - 10 Burpees\n') => core.checkResult(core.parseResult(
+      `result: x\ndate: 2026-12-29\n${wdl}\n\n${snapshot}`)).diagnostics
       .filter((d) => d.code.endsWith('-version')).map((d) => d.code);
     eq(record(`wdl: ${WDL_VERSION}`), []);
     eq(record('wdl: 0.1'), ['older-version']);
     eq(record(`wdl: ${newest}`), ['newer-version']);
+    eq([record(`wdl: ${newest}`, ''), record('wdl: 0.1', '')], [['newer-version'], []], 'with no workout in it');
   });
 });

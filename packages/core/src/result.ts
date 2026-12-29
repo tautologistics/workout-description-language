@@ -643,15 +643,16 @@ export function checkResult(r: Result, opts: ResolveOptions = {}): ResultCheck {
     diagnostics.push({ severity: 'note', code: 'result-no-date',
       message: 'no date — this result cannot be placed in a series, so `progress` cannot see it' });
   }
+  // An older version matters only to the workout in the record, a newer one to its fields too.
+  const version = checkVersion(r.wdl ?? '0.2', 'recorded with');
+  if (version && (r.snapshot !== undefined || version.code === 'newer-version')) diagnostics.push(version);
+
   if (r.snapshot === undefined) {
     diagnostics.push({ severity: 'note', code: 'result-no-snapshot',
       message: 'no snapshot — nothing here can be checked against the workout, and the record '
         + 'stops meaning anything if the file changes' });
     return { diagnostics };
   }
-
-  const version = checkVersion(r.wdl ?? '0.2', 'recorded with');
-  if (version) diagnostics.push(version);
 
   const parsed = parse(r.snapshot);
   for (const e of parsed.errors) {
