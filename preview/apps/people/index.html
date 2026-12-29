@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="../../mock.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Shared sessions — WEX</title>
+<link rel="stylesheet" href="../browse/browse.css">
+<link rel="stylesheet" href="../shared/times.css">
+<link rel="stylesheet" href="../sessions/sessions.css">
+</head>
+<body>
+
+<!--
+  What one person has made public: `?u=<handle>` lists their sessions, and
+  `&s=<id>` opens one. No account needed. The server hands over only what the
+  person's own app wrote for others, so there is nothing here to hide.
+-->
+
+<header>
+  <span class="mark">WEX</span>
+  <nav aria-label="Main">
+    <a href="../browse/">Browse</a>
+    <a href="../builder/">Builder</a>
+    <a href="../sessions/">Sessions</a>
+  </nav>
+</header>
+
+<main>
+  <section id="list">
+    <h1 id="who" tabindex="-1"></h1>
+    <p id="count" class="count" role="status">Loading…</p>
+    <ul id="cards" class="cards"></ul>
+    <div id="none" class="notice" hidden>
+      <p id="none-why"></p>
+      <a id="none-go" class="button"></a>
+    </div>
+    <div id="failed" class="notice" hidden>
+      <p>This couldn't be loaded. Check your connection, then try again.</p>
+      <button type="button" id="retry">Try again</button>
+    </div>
+    <noscript><p class="notice">This page needs JavaScript to load the sessions.</p></noscript>
+  </section>
+
+  <article id="session" class="session" hidden>
+    <a id="back" class="back"></a>
+    <h1 id="title" tabindex="-1"></h1>
+    <p id="when" class="from"></p>
+    <p id="source" class="from" hidden></p>
+    <div id="parts"></div>
+    <div class="actions">
+      <a id="again" class="button primary">Do it on the board</a>
+      <button type="button" id="link">Copy link</button>
+    </div>
+    <p id="said" class="count" role="status"></p>
+  </article>
+</main>
+
+<script type="module" src="people.js"></script>
+</body>
+</html>

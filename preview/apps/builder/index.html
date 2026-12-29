@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="../../mock.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<title>WDL — builder</title>
+<link rel="stylesheet" href="builder.css">
+<link rel="stylesheet" href="../shared/body-map.css">
+</head>
+<body>
+
+<!--
+  The builder.
+
+  The workout's blocks, with a tabbed margin beside them: the same workout as
+  text, the analysis, and the run read out. On a phone the text takes turns with
+  the blocks, and the rest is a drawer behind a small body map in the corner.
+  The movement palette is a summoned modal (`#palette-modal`) — ⌘K, or
+  "+ movement" — that adds after the picked line.
+
+  The text is the document. The outline edits it in place rather than
+  regenerating it, so comments, blank lines and your own spacing survive being
+  dragged around.
+-->
+
+<header>
+  <span class="mark">WDL</span>
+  <a id="browse" class="button" href="../browse/" target="_blank" rel="noopener">Browse ↗</a>
+  <span id="doc-title" class="doc-title"></span>
+  <span id="steps" class="steps">
+    <button id="undo" class="step-btn" title="Undo (Ctrl or ⌘ Z)" aria-label="Undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3"/></svg></button>
+    <button id="redo" class="step-btn" title="Redo (Ctrl or ⌘ Shift Z)" aria-label="Redo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 5 4 4-4 4M20 9H10a5 5 0 0 0 0 10h3"/></svg></button>
+  </span>
+  <div class="file-cluster">
+    <button id="new">New</button>
+    <button id="open">Open…</button>
+    <button id="download">Download .wdl</button>
+    <a id="board" class="button" target="_blank" rel="noopener">Open on the board ↗</a>
+  </div>
+  <!-- On a phone the links, the file buttons and the account are in here. -->
+  <details id="more" class="menu" hidden>
+    <summary aria-label="More">More</summary>
+    <div id="more-panel" class="menu-panel"></div>
+  </details>
+  <details id="mine" class="menu" hidden>
+    <summary>Workouts</summary>
+    <div id="mine-panel" class="menu-panel"></div>
+  </details>
+  <!-- Save does it at once, or opens its panel when there is something to choose. -->
+  <div id="save" class="menu save">
+    <button type="button" id="save-now">Save</button><button type="button" id="save-more" hidden aria-label="How to save, and sharing" aria-expanded="false" aria-controls="save-panel"></button>
+    <div id="save-panel" class="menu-panel" hidden></div>
+  </div>
+  <span id="identity" class="identity"></span>
+</header>
+
+<main class="stage">
+  <div class="sheet">
+
+    <section class="doc-col">
+      <!-- A phone shows one of the two at a time. On a computer the text is the
+           first tab of the margin, beside the blocks. -->
+      <div id="doc-tabs" class="tabs" role="tablist" hidden>
+        <button class="tab" role="tab" data-view="outline">Blocks</button>
+        <button class="tab" role="tab" data-view="text">Text</button>
+      </div>
+      <div id="view-outline" class="editor-view" role="tabpanel">
+        <div id="outline" class="outline"></div>
+        <div class="add-row">
+          <button data-add="step">+ movement</button>
+          <button data-add="block">+ block</button>
+          <button data-add="rest">+ rest</button>
+          <button data-add="comment">+ comment</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Drag to give the editor or the margin more room; double-click to reset,
+         arrows to nudge. Width persists in `localStorage['wdl.right-col-w']`. -->
+    <div class="col-resize" role="separator" aria-orientation="vertical"
+         aria-label="Resize the editor and analysis panels" tabindex="0"></div>
+
+    <!-- The margin on a computer, and a drawer on a phone (drawer.js). -->
+    <section id="margin" class="right-col">
+      <button type="button" id="pull" class="pull" aria-label="Close muscles and details"></button>
+      <div id="side-tabs" class="tabs" role="tablist">
+        <button class="tab" role="tab" data-side="text">Text</button>
+        <button class="tab" role="tab" data-side="analysis">Analysis</button>
+        <button class="tab" role="tab" data-side="reads">Reads as</button>
+        <button id="canon" class="toolbar-btn" title="Rewrite the text in the standard layout">Tidy up</button>
+      </div>
+      <div id="summary" class="summary"></div>
+      <div id="view-text" class="editor-view" role="tabpanel">
+        <!-- The raw editor is a transparent <textarea> riding over a syntax
+             highlight layer (#text-hl); every text metric is shared in CSS so
+             the caret sits on the layer's glyphs. -->
+        <div class="text-wrap">
+          <pre id="text-hl" aria-hidden="true"></pre>
+          <textarea id="text" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>
+        </div>
+      </div>
+      <div id="view-analysis" class="rpanel" role="tabpanel" hidden>
+        <!-- The `@key value` preamble, read off `workout.directives` — metadata
+             *about* the workout. Read-only; shown only when the workout sets at
+             least one directive. -->
+        <div id="directives" class="directives" hidden></div>
+        <!-- No per-cue list here: the run reads on the "Reads as" tab (grouped,
+             with a "show every cue" expansion to the full list). This tab is
+             what is wrong, what is asked, the body map and the goals. -->
+        <ul id="problems" class="diagnostics"></ul>
+        <ul id="diagnostics" class="diagnostics"></ul>
+
+        <h2 class="body-head">Body
+          <select id="body-mode" title="What the map shows">
+            <option value="aggregate">Aggregate</option>
+            <option value="heat-frequency">Heat — how often</option>
+            <option value="heat-volume">Heat — reps</option>
+          </select>
+        </h2>
+        <div id="bodymap"></div>
+        <p class="hint" id="body-hint"></p>
+        <div id="block-adds" class="block-adds"></div>
+
+        <section class="goals-block">
+          <h2 class="goals-head">Against your goals</h2>
+          <div class="goals-bar">
+            <select id="goal-pick" title="Which goals to check against"></select>
+            <div class="goal-tools" role="group" aria-label="Goal rule actions">
+              <button id="goal-edit" title="Write or change the rules">Edit rules</button>
+              <button id="goal-open" title="Open a .wdlg file">Open…</button>
+              <button id="goal-save" title="Save these rules under a name">Save as…</button>
+              <button id="goal-download" title="Write them out as a .wdlg file">.wdlg</button>
+              <button id="goal-drop" title="Delete the selected rules" hidden>Delete</button>
+            </div>
+          </div>
+          <textarea id="goal-text" class="goal-text" spellcheck="false"
+                    autocapitalize="off" autocorrect="off" hidden></textarea>
+          <div class="goals-out">
+            <ul id="goal-errors" class="diagnostics"></ul>
+            <p id="goal-notes" class="notes" hidden></p>
+            <ul id="findings" class="diagnostics findings"></ul>
+          </div>
+        </section>
+      </div>
+
+      <div id="view-reads" class="rpanel" role="tabpanel" hidden>
+        
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<!-- The drawer while it is closed: what the workout trains, and how many things
+     in it want a look. -->
+<button type="button" id="mini" class="mini" hidden>
+  <span id="mini-body" class="small" aria-hidden="true"></span>
+  <b id="mini-count" aria-hidden="true" hidden></b>
+</button>
+
+<!-- Where the picked line's tools go on a phone. On a computer they are moved
+     under the line itself. One of each, whatever is picked. -->
+<div id="dock" class="dock">
+  <div id="line-tools" class="line-tools" role="group" aria-label="This line" hidden>
+    <div class="line-edit">
+      <input id="line-text" aria-label="This line, as text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="done">
+      <div id="line-suggestions" class="suggestions" hidden></div>
+      <button type="button" id="line-close" class="line-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    </div>
+    <p id="line-hint" class="line-hint" hidden></p>
+    <p id="line-error" class="line-error" hidden></p>
+    <div id="line-numbers" class="nums"></div>
+    <div id="line-chips" class="line-chips"></div>
+    <div id="line-acts" class="acts"></div>
+  </div>
+</div>
+
+<dialog id="palette-modal" class="palette-modal" aria-label="Movements">
+  <h2>Movements <button type="button" id="palette-close" class="palette-close" title="Close">✕</button></h2>
+
+  <!-- The repertoire sits at the top: when a set is open it is the subject of
+       the dialog, and the movement search below reads as "add movements to
+       this set". Signed out the whole section is hidden (DEC-027). -->
+  <section id="repertoire" class="repertoire">
+    <div class="repertoire-head">
+      <h2>Sets <span id="repertoire-count"></span></h2>
+      <div class="repertoire-tools">
+        <button id="set-new" title="Start a new, empty set">New set</button>
+        <button id="set-save" title="Save the movements now showing in the palette as a new set">Save showing</button>
+        <button id="set-done" title="Finish composing this set" hidden>Done</button>
+        <span class="repertoire-file">
+          <button id="set-import" class="link" title="Load sets from a movement-sets.json file, one new set per entry">Import</button>
+          <button id="set-export" class="link" title="Download every set as a movement-sets.json file">Export</button>
+        </span>
+      </div>
+    </div>
+    <div id="set-list" class="set-list"></div>
+  </section>
+
+  <div class="palette-controls">
+    <input id="search" type="search" placeholder="Search movements" autocomplete="off">
+    <select id="set-pick" title="Show only the movements in a saved set"></select>
+    <button type="button" id="movement-new" title="Create a new global movement">＋ new movement</button>
+  </div>
+  <details id="muscle-filter" class="muscles">
+    <summary>Muscles <span id="muscle-chosen"></span></summary>
+    <div id="muscle-chips" class="chips"></div>
+    <button id="muscle-clear" class="link">Clear</button>
+  </details>
+  <p class="hint" id="palette-count"></p>
+  <p class="hint compose-hint" id="compose-hint" hidden></p>
+  <div id="palette" class="palette"></div>
+</dialog>
+
+<dialog id="movement-editor-modal" class="movement-editor-modal" aria-label="Movement editor">
+  <div id="movement-editor-host"></div>
+</dialog>
+
+<!-- "This needs you signed in / an admin" — shown *instead of* sending a write
+     the server is bound to refuse (requireAccount in builder.js), and after a
+     write that came back as an auth failure anyway. -->
+<dialog id="auth-notice" class="auth-notice" aria-labelledby="auth-notice-msg">
+  <p id="auth-notice-msg"></p>
+  <div class="auth-notice-actions">
+    <button type="button" id="auth-notice-signin">Sign in with Google</button>
+    <button type="button" id="auth-notice-close">OK</button>
+  </div>
+</dialog>
+
+<div id="notice" class="notice" role="status" hidden>
+  <span id="notice-text"></span>
+  <button type="button" id="notice-undo" hidden>Undo</button>
+</div>
+
+<input type="file" id="file" accept=".wdl,.txt" hidden>
+<input type="file" id="goal-file" accept=".wdlg,.txt" hidden>
+<input type="file" id="set-file" accept=".json,application/json" hidden>
+
+<script type="module" src="builder.js"></script>
+</body>
+</html>
