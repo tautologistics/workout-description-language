@@ -1,6 +1,6 @@
 /**
  * The small button that copies a link, beside the title of what the link opens. Every page
- * that shows something others can open has this one, in the same place (DEC-071).
+ * that shows something others can open has this one, in the same place (DEC-072).
  *
  *     const link = copyLink(el('title'));    // puts the title and the button in a box of their own
  *     link.to(`./?w=${id}`);                 // what it copies, and the button shows

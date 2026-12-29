@@ -1118,6 +1118,19 @@ const sharedId = () => new URLSearchParams(location.search).get('w') || '';
  */
 let editKey = '';
 const here = () => location.href;
+/**
+ * The button beside the title, for a workout that is in the address with its text: that opens it
+ * for anyone. Where the address names a saved one too, as after a division and a reload, it is
+ * asked for first, so that a private one's text isn't offered. `loadShared` does its own.
+ */
+function offerLink(inAddress) {
+  boardLink.to(inAddress && !sharedId() ? here : '');
+  if (!inAddress || !sharedId()) return;
+  const { source } = state;
+  pbGetByAnyId(sharedId()).then((rec) => {
+    if (state.source === source && rec.visibility !== 'private') boardLink.to(here);
+  }).catch(() => { /* not to be had, so nothing to give */ });
+}
 const showEditLink = () => { el('edit').hidden = el('ready-edit').hidden = !editKey; };
 
 /**
@@ -1136,8 +1149,8 @@ async function loadShared(id) {
     // keyed the way the builder's board link is.
     editKey = linkKey(rec);
     showEditLink();
-    // A division picked puts the workout in the address, and then that is the one to give.
-    if (rec.visibility !== 'private') boardLink.to(() => (location.hash ? here() : shareUrl(editKey)));
+    // By its id, which outlives a changed `@id`. A division can only be given with the text, in the hash.
+    if (rec.visibility !== 'private') boardLink.to(() => (state.division ? here() : shareUrl(rec.id)));
   } catch (e) {
     // A `private` record 404s for a stranger; a bad id 404s too. Either way the
     // board stays on its empty drop-zone with a line saying why.
@@ -1368,8 +1381,7 @@ function load(source, division = '', toUrl = true, pickUp = true) {
   renderMeta();
   reset();
   if (toUrl) writeHash();
-  // With the workout in the address, that opens it for anyone. For a saved one see `loadShared`.
-  boardLink.to(toUrl ? here : '');
+  offerLink(toUrl);
 
   // A reload in the middle of a session, or just after one, carries on with it.
   const kept = pickUp && keep.current(source);
