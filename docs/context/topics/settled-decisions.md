@@ -2916,6 +2916,8 @@ is queued as C1 (tasks/current.md).
 ### DEC-048 An admin may save over an organization's workout, and the builder asks which every time
 *Status: built 2026-12-27, live once Chris runs `make deploy:db`. Chris: "for admins, it should be an option when loading an organization workout into the builder, or at least on saving, whether the save rewrites the prefix or keeps the organization like namespace."*
 
+- *Superseded 2026-12-29 by [DEC-059](#dec-059-an-id-is-which-workout-it-is-so-another-id-saves-a-new-one-and-the-id-line-says-whose):* the two buttons (now one, and a pick), "the button decides
+  the prefix", "an edited `@id` slug changes the ID", and "creating for an organization" under *Not widened*.
 - **Two buttons, no setting.** The Workouts menu shows `Save to <organization>` and `Save
   to my workouts`, with a line on what each does. A mode picked at load and forgotten by
   Save is how a public workout gets overwritten by accident. After a copy the buffer
@@ -2942,6 +2944,33 @@ is queued as C1 (tasks/current.md).
 - **Tried on a real PocketBase 0.40.1** with this repo's migrations and hooks: 68 direct API
   calls as an admin, a regular user, a guest and a bad token, and the builder's own code
   against it under jsdom. Details in `pb_migrations/README.md`. Not seen in a real browser.
+
+### DEC-059 An ID is which workout it is, so another ID saves a new one, and the `@id` line says whose
+*Status: built 2026-12-29, live once Chris runs `make deploy:db`. Chris, 2026-12-28: "if I have the editor open to an existing workout and I change the ID, it changes the existing record and changes its ID rather than just saving it as a new one. That's a problem." And: "If I have the namespace prefix in the text of the workout, it should accept that if I'm an admin, or at the very least allow me to select an organization to save it to besides just my own personal." Replaces three lines of [DEC-048](#dec-048-an-admin-may-save-over-an-organizations-workout-and-the-builder-asks-which-every-time).*
+
+- **Another ID, or another account, is another workout.** The save adds it and the one that was
+  open stays as it was; the editor then holds the new one, so the next Save can't reach the old. That goes for
+  an ID that was cleared and now comes from the title, too. A new title alone changes no ID.
+- **Changing an ID is asked for by name:** `Change its ID instead…`, beside `Save as new`, and it
+  asks once more, because links with the old ID stop working.
+- **The menu says it before the press.** The button names where it goes, the line under it the ID
+  it adds and the one that stays. It is drawn again as the text changes.
+- **An admin's pick is the prefix in the text**, not a setting next to it: picking an account writes
+  its prefix on the `@id` line, and typing or pasting one picks the account. Two places could disagree, and
+  the wrong one would publish. Everyone else sees no pick, and their own prefix is written as before.
+- **The line counts only where it changed** since the workout was opened or saved. A text can be
+  stored under another ID than it asks for (`-2` for one that is taken, or no slug), and saving it
+  again must not add a copy each time. For the same reason the editor shows the stored `@id` line
+  after a save.
+- **A new one under an organization is `public`**, the only visibility the rule admits: the view
+  rule doesn't know about admins, so a private one would be lost to the admin who made it.
+- **The rule** (`1798600000_admin_adds_org_workouts.js`): `users.admin`, for an owner with `users.org`, `public`,
+  with an ID, not removed. The hook binds a new row's ID to its owner's handle.
+  Until both are live such a save is refused, with nothing changed; it never falls back to changing the ID.
+- **Not widened:** removing or hiding an organization's workout, and organizations' movement sets.
+- **The logic is `savePlan` in `apps/shared/workout-id.js`**, in `org-save.test.ts`. The rule and hook are
+  asked of a real PocketBase in `pb_rules.test.mjs`. The builder's own code was run against one under
+  jsdom, with and without the new rule. Not seen in a real browser.
 
 ### DEC-052 `make workouts:dump` copies the site's library workouts back into their files
 *Status: built 2026-12-28. Chris said yes to "a command that copies live workouts back into your files", since without it the next load overwrites edits made in the builder.*

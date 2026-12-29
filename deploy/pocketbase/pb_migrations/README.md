@@ -354,3 +354,10 @@ Binary and data discarded.
   past a page. Deleting an account deletes its sessions, and a copy of `data.db` made the way the
   nightly backup makes it holds them. `down 1` drops the collection **and every saved session**;
   `up` makes it again, empty.
+
+- `1798600000_admin_adds_org_workouts.js` — an admin may add a `public` workout, with an ID, to an
+  organization (DEC-059). Goes with the create guard in `../pb_hooks/wdl_guards.pb.js`, which takes the
+  handle from the new row's owner. Checked on a throwaway v0.40.1 instance by `../pb_rules.test.mjs`: an
+  admin can't add a private, unlisted, removed or ID-less one, use another prefix, or add for another
+  person; a user, a guest and a bad token can't add to an organization; own workouts and movement sets
+  behave as before. Without the migration, or without the hook, the test fails. `down 1` / `up` is clean.

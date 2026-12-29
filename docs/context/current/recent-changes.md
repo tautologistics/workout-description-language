@@ -16,6 +16,12 @@
 
 - **2026-12-28: browsers check for a new version of every file they hold ([DEC-054](../topics/settled-decisions.md#dec-054-browsers-check-for-a-new-version-of-every-file-they-hold)).** After the publish of 8ef5548 the live board came up empty in browsers that held older files. New hook `wdl_cache.pb.js` sends `Cache-Control: no-cache` on the site's files, with `pb_hooks.test.mjs`. Tried on a throwaway PocketBase 0.40.1. **Needs `make deploy:db`.**
 
+- **2026-12-29: a changed ID saves a new workout, and an admin can add one to an organization
+  ([DEC-059](../topics/settled-decisions.md#dec-059-an-id-is-which-workout-it-is-so-another-id-saves-a-new-one-and-the-id-line-says-whose)).** `savePlan` in `apps/shared/workout-id.js`; the
+  top of the builder's Workouts menu says what a save will do. New migration `1798600000_admin_adds_org_workouts.js`,
+  the key guard in `pb_hooks/` goes by a new row's owner too, and `pb_rules.test.mjs` asks a real PocketBase
+  (`make test:deploy`). **Needs `make deploy:db`**; until then only adding to an organization is refused.
+
 - **2026-12-29: an ID with only its prefix left is made from the title.** Chris deleted the end of
   an ID, left `@id <organization>`, and the save doubled the name. The rule and the reading and
   writing of the `@id` line were in three copies (`pocketbase.js`, `scripts/lib/workout-files.mjs`,

@@ -489,6 +489,13 @@ for the title, text and ID. `make workouts:load` still overwrites such an edit u
 `make workouts:dump` is run first (DEC-052).
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-048-an-admin-may-save-over-an-organizations-workout-and-the-builder-asks-which-every-time)
 
+## DEC-059 — An ID is which workout it is, so another ID saves a new one, and the `@id` line says whose
+Status: built 2026-12-29 on Chris's ask; needs `make deploy:db`.
+Saving under a changed ID adds a workout and leaves the one that was open alone; changing an ID is
+an action of its own. An admin picks where a save goes, their own workouts or an organization, and the
+prefix on the `@id` line is that pick. A new one under an organization is public.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-059-an-id-is-which-workout-it-is-so-another-id-saves-a-new-one-and-the-id-line-says-whose)
+
 ## DEC-052 — `make workouts:dump` copies the site's library workouts back into their files
 Status: built 2026-12-28 on Chris's yes.
 Run it before a load, and edits made in the builder are in the files. A note in each folder says

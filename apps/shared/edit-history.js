@@ -77,6 +77,12 @@ export function editHistory(text, { now = Date.now } = {}) {
       typing = group && { group, since: t, last: t };
     },
 
+    /** This step's text as the server stored it. No step of its own: nobody edited anything. */
+    amend(next) {
+      here().text = next;
+      typing = null;
+    },
+
     /**
      * Another document, as a step that can be undone. An untouched page has
      * nothing worth going back to, and neither has an unchanged workout that is

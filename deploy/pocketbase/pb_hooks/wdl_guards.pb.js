@@ -7,8 +7,8 @@
 //   SEC-2: a namespaced key (`workouts.wdlId`, `movement_sets.setId`,
 //   `goals.goalId` on a `user`-scoped goal) must start with the writer's own
 //   handle and a colon, `<handle>:<slug>` (DEC-021 / DEC-027 / DEC-028). When an
-//   admin saves an organization's workout, that is the organization's handle
-//   instead (DEC-048).
+//   admin saves an organization's workout or adds one, that is the organization's
+//   handle instead (DEC-048, DEC-059).
 //   Before this, only the app enforced it, so a raw API call could save
 //   `crossfit:fran` on an attacker's own row and spoof an org's library.
 //
@@ -52,12 +52,11 @@ onRecordUpdateRequest((e) => {
 
 onRecordCreateRequest((e) => {
   if (!e.hasSuperuserAuth()) {
-    const { keyError, keyIsBound, KEY_FIELD } = require(`${__hooks}/lib/guards.js`);
+    const { keyError, keyIsBound, boundHandle, KEY_FIELD } = require(`${__hooks}/lib/guards.js`);
     const name = e.record.collection().name;
     const field = KEY_FIELD[name];
     if (keyIsBound(name, e.record)) {
-      const handle = e.auth ? e.auth.getString("handle") : "";
-      const err = keyError(field, e.record.getString(field), handle);
+      const err = keyError(field, e.record.getString(field), boundHandle(e.app, e.auth, e.record));
       if (err) throw new BadRequestError(err);
     }
   }

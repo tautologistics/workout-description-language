@@ -49,6 +49,7 @@ import {
 import { createMovementEditor, movementRecordToEntry, movementEntryToRecord } from '../shared/movement-editor.js';
 import { equipmentVocab, patternVocab } from '../shared/vocab.js';
 import { LIBRARIES } from '../shared/libraries.js';
+import { savePlan, withIdHandle } from '../shared/workout-id.js';
 import * as sets from '../shared/sets.js';
 import * as fragments from '../shared/set-fragments.js';
 import * as goalsStore from '../shared/goals-store.js';
@@ -120,7 +121,9 @@ function stepsChanged() {
   showSteps();
   clearTimeout(keeping);
   keeping = setTimeout(keepDraft, 250);
+  if (el('mine').open) renderSaveBox();
 }
+el('mine').addEventListener('toggle', () => { if (el('mine').open) renderSaveBox(); });
 
 /** The document after an edit. `typing` names the place being typed in, if any. */
 function change(next, typing) {
@@ -3520,8 +3523,8 @@ el('goal-drop').onclick = async () => {
  *
  * It holds only for the account that opened it, which is why signing out does
  * not have to clear anything. `org` is set (the `LIBRARIES` entry) when an admin
- * has an organization's workout open, which is the one time there are two places
- * to save to (DEC-048).
+ * has an organization's workout open (DEC-048). `savePlan` says when a save goes
+ * somewhere else all the same.
  */
 function opened() {
   const { open } = history.doc;
@@ -3602,7 +3605,7 @@ async function runMineSearch(term) {
  * Load a fetched workout row into the editor, making the one attach-vs-detach
  * call the builder makes everywhere: a row the signed-in user owns **attaches**
  * (`opened()`, Save updates it), and so does an organization's for an
- * admin, who picks at each save between it and a copy (DEC-048); anyone else's —
+ * admin, who can save over it (DEC-048); anyone else's —
  * or any row while signed out — opens as a **detached editable copy**
  * (nothing `opened()`, so the first Save creates a fresh row re-namespaced to the user's handle by
  * `pocketbase.js`, the DEC-021 copy flow, no fork concept). Shared by the
@@ -3627,8 +3630,18 @@ const attachment = (rec, org) =>
  * the text may have moved on while the save was on its way. The search results
  * may hold that row from before, and reopening it there must not bring back the
  * old text, so they get the new one too.
+ *
+ * The text stored has the whole ID on its `@id` line. If nothing was typed meanwhile
+ * the editor shows that, rather than the prefix or the taken ID it was saved from.
  */
 function savedAs(doc, source, rec, org) {
+  if (history.doc === doc && text() === source && rec.source !== source) {
+    lines = toLines(rec.source);
+    source = text();
+    history.amend(source);
+    picked = null;
+    render();
+  }
   Object.assign(doc, { open: attachment(rec, org), row: rec.id, saved: source, server: rec.source });
   for (const hit of mineSearchResults ?? []) if (hit.rec.id === rec.id) hit.rec = rec;
   stepsChanged();
@@ -3965,6 +3978,69 @@ function iconBtn(glyph, title, fn) {
   return b;
 }
 
+/** What Save will do with the text as it stands: `savePlan`'s answer. */
+const planned = () => savePlan(text(), {
+  open: opened(), saved: history.doc.saved ?? '', handle: currentHandle(), admin: !!currentUser()?.admin,
+});
+
+/** The top of the Workouts menu, drawn again as you type: its words say what a press will do. */
+let saveBox = null;
+
+function renderSaveBox() {
+  if (!saveBox?.isConnected || !currentUser()) return;
+  const open = opened();
+  const { org, isNew, wdlId } = planned();
+  const actions = document.createElement('div');
+  actions.className = 'menu-row';
+  const button = (label, onclick) => {
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.onclick = onclick;
+    actions.append(b);
+  };
+  const say = [];
+
+  button(isNew && (open || org) ? `Save as new to ${org?.label ?? 'my workouts'}`
+    : org ? `Save to ${org.label}` : open ? 'Save' : 'Save to my workouts', () => saveWorkout());
+  if (isNew) {
+    if (org) say.push(`Adds ${wdlId}, which everyone can see.`);
+    else if (open) say.push(`Adds ${wdlId} to your workouts.`);
+    if (open) say.push(`${open.wdlId || 'The one you opened'} stays as it was.`);
+    if (open && open.org?.handle === org?.handle) button('Change its ID instead…', () => changeId(open, wdlId));
+  } else if (org) {
+    say.push(`Changes ${open.wdlId} for everyone. To save a new one, change the ID.`);
+  } else {
+    button('Save as copy', saveAsCopy);
+  }
+
+  const rows = [actions];
+  if (currentUser().admin) rows.unshift(renderDestination(org));
+  if (say.length) rows.push(hintP(say.join(' ')));
+  saveBox.replaceChildren(...rows);
+}
+
+/**
+ * Whose workout it will be, for an admin (DEC-059). The answer is the prefix in the
+ * text's `@id` line, so picking one writes it there and typing one picks it here.
+ */
+function renderDestination(org) {
+  const row = document.createElement('label');
+  row.className = 'menu-row';
+  const pick = document.createElement('select');
+  for (const [value, label] of [['', 'My workouts'], ...LIBRARIES.map((l) => [l.handle, l.label])]) {
+    pick.append(new Option(label, value));
+  }
+  pick.value = org?.handle ?? '';
+  pick.onchange = () => {
+    const mine = currentHandle();
+    if (!pick.value && !mine) return;
+    change(toLines(withIdHandle(text(), pick.value || mine, [mine])));
+    render();
+  };
+  row.append('Save to', pick);
+  return row;
+}
+
 function renderMinePanel() {
   const panel = el('mine-panel');
   if (!panel) return;
@@ -3985,30 +4061,11 @@ function renderMinePanel() {
     return;
   }
 
-  const actions = document.createElement('div');
-  actions.className = 'menu-row';
   const open = opened();
-  const org = open?.org;
-  const save = document.createElement('button');
-  save.textContent = org ? `Save to ${org.label}` : open ? 'Save' : 'Save to my workouts';
-  save.onclick = () => saveWorkout();
-  actions.append(save);
-  if (org) {
-    const mine = document.createElement('button');
-    mine.textContent = 'Save to my workouts';
-    mine.onclick = () => saveWorkout(null);
-    actions.append(mine);
-  } else if (open) {
-    const copy = document.createElement('button');
-    copy.textContent = 'Save as copy';
-    copy.onclick = saveAsCopy;
-    actions.append(copy);
-  }
-  panel.append(actions);
-  if (org) {
-    panel.append(hintP(`This is ${org.label}'s workout. “Save to ${org.label}” changes it for everyone and keeps its `
-      + `“${org.handle}:” ID. “Save to my workouts” makes your own copy, with an “${currentHandle() ?? 'your-handle'}:” ID.`));
-  }
+  saveBox = document.createElement('div');
+  saveBox.className = 'save-box';
+  panel.append(saveBox);
+  renderSaveBox();
 
   panel.append(getMineSearchInput());
   if (searchWasActive) {
@@ -4108,31 +4165,45 @@ function renderMineRow(w) {
   return row;
 }
 
+let saving = false;
+
 /**
- * Save the buffer to `into`, or as a new workout of your own when that is
- * `null`. They differ only while an admin has an organization's workout open,
- * and then the outcome names the ID it was saved under.
+ * Save the text as the menu says it will be (DEC-059): over the workout that is open,
+ * or as a new one when the ID or the account is another. `newId` is `changeId`'s, to
+ * save over the open one and give it the ID the text asks for.
  */
-async function saveWorkout(into = opened()) {
-  if (!requireAccount('Saving a workout')) return;
+async function saveWorkout({ newId = false } = {}) {
+  if (saving || !requireAccount('Saving a workout')) return;
+  saving = true;
   const { doc } = history;
   const source = text();
-  const title = currentTitle() || opened()?.title || 'Untitled workout';
-  const { org, wdlId } = opened() ?? {};
+  const open = opened();
+  const { org, isNew } = planned();
+  const title = currentTitle() || open?.title || 'Untitled workout';
+  const over = open && (newId || !isNew);
   try {
-    const rec = into
-      ? await pbUpdate(into.id, { source, title }, into.org)
-      : await pbCreate({ title, source });
-    savedAs(doc, source, rec, into?.org);
+    const rec = !over ? await pbCreate({ title, source, org })
+      : await pbUpdate(open.id, { source, title }, newId ? { org } : open);
+    savedAs(doc, source, rec, org ?? undefined);
     await refreshMineList();
-    if (!org) flashMine('Saved.');
-    else if (!into) flashMine(`Saved to your workouts as ${rec.wdlId}. ${org.label}'s is unchanged.`);
-    else if (rec.wdlId === wdlId) flashMine(`Saved to ${org.label} as ${rec.wdlId}.`);
-    else flashMine(`Saved to ${org.label}. Its ID changed from ${wdlId || 'none'} to ${rec.wdlId}, so links with the old one no longer open it.`);
+    const where = org ? ` to ${org.label}` : '';
+    if (over && open.wdlId && rec.wdlId !== open.wdlId) {
+      flashMine(`Saved${where}. Its ID changed from ${open.wdlId} to ${rec.wdlId}, so links with the old one no longer open it.`);
+    } else if (!over && (open || org)) {
+      flashMine(`Saved${where} as a new workout, ${rec.wdlId}.${open ? ` ${open.wdlId || 'The other one'} is unchanged.` : ''}`);
+    } else flashMine(org ? `Saved to ${org.label} as ${rec.wdlId}.` : 'Saved.');
   } catch (e) {
     flashMine(`Could not save: ${e.message}`);
     if (e.auth) showAuthNotice(e.message, { offerSignIn: e.auth !== 'forbidden' });
+  } finally {
+    saving = false;
   }
+}
+
+/** The one way an open workout gets another ID: it breaks links, so it is asked for by name. */
+function changeId(open, to) {
+  if (!confirm(`Change the ID of this workout from ${open.wdlId} to ${to}? Links with the old ID will stop opening it.`)) return;
+  return saveWorkout({ newId: true });
 }
 
 async function saveAsCopy() {
@@ -4320,7 +4391,7 @@ async function checkSaved() {
   const same = !!rec && rec.source === doc.server;
   doc.open = same && (mine || org) ? attachment(rec, org) : null;
   if (had && !same) {
-    notice(rec ? 'This workout was changed somewhere else since. Saving makes a new copy of yours.'
+    notice(rec ? 'This workout was changed somewhere else since. Saving makes a new one.'
       : 'The saved workout was deleted since. Saving makes a new one.');
   }
   stepsChanged();
