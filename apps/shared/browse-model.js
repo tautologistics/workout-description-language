@@ -113,6 +113,11 @@ export function readView(search) {
   };
 }
 
+/** Where everyone's public sessions of a workout are, from any of the apps, and how many, in words. */
+export const sessionsOf = (id) => `../people/?w=${encodeURIComponent(id).replaceAll('%3A', ':')}`;
+export const sessionsBy = ({ sessions, people }) => `${sessions} public session${sessions === 1 ? '' : 's'}`
+  + ` by ${people === 1 ? '1 person' : `${people} people`}`;
+
 /** The address of a view: `''`, or a query string with only what differs from the plain list. */
 export function writeView({ q = '', libraries = [], sort = PLAIN_SORT, workout = '' }) {
   const parts = [];
