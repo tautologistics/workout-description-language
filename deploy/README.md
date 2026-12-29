@@ -58,6 +58,7 @@ convenience backup, mode `600`) in `deploy/pocketbase/pocketbase.env` on the box
 | `dreamhost/deploy.sh` | publishes `origin/main` on the VPS; run by the GitHub Action (§11) |
 | `dreamhost/deploy.test.mjs` | that script against a pretend VPS (`make test:deploy`, Linux) |
 | `../.github/workflows/deploy.yaml` | on a push to `main`: tests, then `deploy.sh` over SSH (§11) |
+| `../.github/workflows/test.yaml` | those tests, which every pull request runs too |
 
 ---
 

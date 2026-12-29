@@ -407,6 +407,9 @@ this directory and answers in JSON, and the script writes that on the pull reque
 
 CodeQL is separate: it is GitHub's own scan, switched on in the repository's settings, not a file here.
 
+The tests are separate too: `.github/workflows/test.yaml` runs on every pull request, and
+`deploy.yaml` calls the same file before it publishes, so the two can't drift apart.
+
 ## Hosting / deployment
 
 **A push to `main` publishes the static apps** *(since 2026-12-26,
