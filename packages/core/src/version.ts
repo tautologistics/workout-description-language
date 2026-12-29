@@ -68,7 +68,7 @@ export const VERSIONS: Version[] = [
       { kind: 'added', what: 'In a result: `times:`, `paused:`, `wdl:`, and a weight that changes between rounds', decision: 'DEC-050' },
       { kind: 'changed', what: 'A load with no unit is pounds: `@ 95` is `@ 95lb`', spec: '§7' },
       { kind: 'changed', what: 'An amount that 0.1 left in a load or a loose name is read: `Bike @ zone 2 x 20min`, `30 seconds of Plank`', spec: '§4', decision: 'DEC-041' },
-      { kind: 'changed', what: 'What follows the last `or` is said of every choice, where 0.1 dropped it', spec: '"Pick one of"', decision: 'DEC-053' },
+      { kind: 'changed', what: 'What follows the last `or` is said of every choice, and a choice keeps its own sets, where 0.1 dropped both', spec: '"Pick one of"', decision: 'DEC-053' },
       { kind: 'changed', what: 'Each `min N:` of an EMOM counts once a cycle, where 0.1 counted it every minute', spec: '§5.5' },
       { kind: 'changed', what: 'A line indented under a step is an error, where 0.1 dropped it', spec: '§11.1', decision: 'DEC-038' },
       { kind: 'respelled', what: '`each arm` is written `(each arm)`', spec: '§4', decision: 'DEC-019' },

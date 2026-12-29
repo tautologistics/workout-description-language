@@ -1,7 +1,7 @@
 /**
  * The language does not change without a version saying so.
  *
- * `test/golden/ledger.json` has what every vocabulary form and corpus workout read as
+ * `test/golden/ledger.json` has what every form in the vocabulary and every example file read as
  * when the current version was made. Here each is read again and has to match. What a
  * form *means* is pinned for people in `vocabulary.json`, which is regenerated whenever
  * a change is meant; the ledger is what stops a meant change from having no number.
@@ -26,9 +26,10 @@ const some = (keys: string[]) => `${keys.slice(0, 5).join('; ')}${keys.length > 
 describe('versions of the language', () => {
   it(`reads all ${Object.keys(ledger).length} recorded texts as WDL ${WDL_VERSION} does`, () => {
     const texts = allTexts();
-    const moved = texts.filter(({ key, src }) => {
+    const moved = texts.filter((text) => {
+      const { key } = text;
       if (!ledger[key]) return false;
-      const r = read(src);
+      const r = read(text);
       return hash(r.text) !== ledger[key].text || hash(r.meaning) !== ledger[key].meaning;
     }).map(({ key }) => key);
     ok(!moved.length, `${moved.length} read differently: ${some(moved)}. If that is meant, it is a new version: `

@@ -41,7 +41,7 @@ Before 1.0 any of the three makes the next minor version. From 1.0 a change make
 
 - A load with no unit is pounds: `@ 95` is `@ 95lb` (§7)
 - An amount that 0.1 left in a load or a loose name is read: `Bike @ zone 2 x 20min`, `30 seconds of Plank` (§4, DEC-041)
-- What follows the last `or` is said of every choice, where 0.1 dropped it ("Pick one of", DEC-053)
+- What follows the last `or` is said of every choice, and a choice keeps its own sets, where 0.1 dropped both ("Pick one of", DEC-053)
 - Each `min N:` of an EMOM counts once a cycle, where 0.1 counted it every minute (§5.5)
 - A line indented under a step is an error, where 0.1 dropped it (§11.1, DEC-038)
 
@@ -53,7 +53,7 @@ Before 1.0 any of the three makes the next minor version. From 1.0 a change make
 - `@tiebreak` goes before the commas (DEC-066)
 
 <details>
-<summary>Forms it is the first to read: 156</summary>
+<summary>Forms it is the first to read: 164</summary>
 
 - `10 Pull-Up unscored`
 - `10 Pull-Up, unscored`
@@ -211,11 +211,19 @@ Before 1.0 any of the three makes the next minor version. From 1.0 a change make
 - `with no round count`
 - `reps going down`
 - `each line says its own`
+- `loads that change between rounds`
+- `paused`
+- `wdl`
+- `times`
+- `times in rounds`
+- `times in rounds inside rounds`
+- `times shared across a round`
+- `times unfinished and skipped`
 
 </details>
 
 <details>
-<summary>Forms that changed: 27</summary>
+<summary>Forms that changed: 29</summary>
 
 - `10 Thruster @95`
 - `10 Thruster @ 95`
@@ -236,11 +244,13 @@ Before 1.0 any of the three makes the next minor version. From 1.0 a change make
 - `8 Pull-Up or Ring Row, wibble`
 - `8 Pull-Up or Ring Row @tiebreak`
 - `10 Deadlift or Kettlebell Swing @ 50lb`
+- `5x5 Back Squat or 3x10 Front Squat`
 - `5x5 Back Squat or Front Squat, rest 3min`
 - `three minutes, four times`
 - `a cycle that does not come out even`
 - `a step beside the entries`
 - `the same under 'every'`
+- `sets from the line above`
 - `an 'or' on one of its lines`
 - `a note under a step`
 - `a step under a step`
@@ -248,7 +258,7 @@ Before 1.0 any of the three makes the next minor version. From 1.0 a change make
 </details>
 
 <details>
-<summary>Forms that were respelled: 30</summary>
+<summary>Forms that were respelled: 28</summary>
 
 - `10 Deadlift building @tiebreak`
 - `5 Squat (both) each leg`
@@ -278,8 +288,6 @@ Before 1.0 any of the three makes the next minor version. From 1.0 a change make
 - `5 Back Squat @ tempo 30X1 x5`
 - `3x5 Back Squat @ RPE 8 @tiebreak`
 - `8 Pull-Up, unbroken or Ring Row`
-- `5x5 Back Squat or 3x10 Front Squat`
-- `sets from the line above`
 
 </details>
 
@@ -287,4 +295,4 @@ Before 1.0 any of the three makes the next minor version. From 1.0 a change make
 
 2026-08-30.
 
-The first version with a number. It reads 418 of the 633 forms the tests hold.
+The first version with a number. It reads 443 of the 676 forms the tests hold.

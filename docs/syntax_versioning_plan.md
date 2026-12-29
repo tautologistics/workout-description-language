@@ -88,7 +88,7 @@ Everything else is derived from it or checked against it:
 
 ## What keeps it honest
 
-**The ledger**, `packages/core/test/golden/ledger.json`, is generated. It has one entry for each vocabulary form and each corpus workout:
+**The ledger**, `packages/core/test/golden/ledger.json`, is generated. It has one entry for each vocabulary form and each example file, goals, programs and results included:
 
 ```json
 "modifiers :: 8..1 Jump Squat": { "since": "0.2", "changed": [], "text": "<hash>", "meaning": "<hash>" }

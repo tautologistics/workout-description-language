@@ -387,7 +387,8 @@ A change to what text is read, what it means or how `fmt` writes it is a new ver
 pull request ([DEC-071](settled-decisions.md#dec-071-one-number-for-the-language-and-a-record-that-is-measured)).
 The suite fails until it is:
 
-1. Add a case for the form to `packages/core/test/golden/vocabulary.ts`.
+1. Add a case for the form to `packages/core/test/golden/vocabulary.ts`, or to `records.ts` beside it for
+   goals, programs and results. No test notices a missing case in `records.ts`.
 2. Add an entry at the end of `packages/core/src/version.ts`, with a line for each thing that was added,
    changed or respelled. Set the same number in `packages/core/package.json`, `spec/spec.md` and the
    `wdl-author` cheatsheet.

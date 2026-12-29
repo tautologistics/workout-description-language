@@ -2063,7 +2063,7 @@
  "or :: 20 Kettlebell Swing @ 24kg or 15 Dumbbell Snatch @ 50lb, unscored": {
   "since": "0.2",
   "text": "a9dbf2bdbc9c",
-  "meaning": "059855f70d25"
+  "meaning": "6594882f449f"
  },
  "or :: 20 Kettlebell Swing @ 24kg or Dumbbell Snatch": {
   "since": "0.1",
@@ -2073,7 +2073,7 @@
  "or :: 10 Deadlift (155/225) or 20 Kettlebell Swing (35/53)": {
   "since": "0.2",
   "text": "606cc9830437",
-  "meaning": "e12ddf7c85ad"
+  "meaning": "adc9283804b3"
  },
  "or :: 5x5 Back Squat or Front Squat": {
   "since": "0.1",
@@ -2082,11 +2082,11 @@
  },
  "or :: 5x5 Back Squat or 3x10 Front Squat": {
   "since": "0.1",
-  "respelled": [
+  "changed": [
    "0.2"
   ],
   "text": "37cb77e0b1f4",
-  "meaning": "69b02b364b69"
+  "meaning": "2db81d221ffd"
  },
  "or :: 5x5 Back Squat or Front Squat, rest 3min": {
   "since": "0.1",
@@ -3276,15 +3276,15 @@
  "choice :: each line says its own": {
   "since": "0.2",
   "text": "d3c5e8666f1e",
-  "meaning": "524aed4ff67f"
+  "meaning": "44d808f2e843"
  },
  "choice :: sets from the line above": {
   "since": "0.1",
-  "respelled": [
+  "changed": [
    "0.2"
   ],
   "text": "fecb783573c8",
-  "meaning": "a8a571bf6630"
+  "meaning": "2592b36e4cf9"
  },
  "choice :: an `or` on one of its lines": {
   "since": "0.1",
@@ -3334,6 +3334,221 @@
   "since": null,
   "text": "b1ee41629e17",
   "meaning": "aa306056010f"
+ },
+ "goals :: a title over the rules": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "3c18db78daad"
+ },
+ "goals :: no repeat": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "8939858ed544"
+ },
+ "goals :: no repeat, all defaults": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "a7e5f6e703da"
+ },
+ "goals :: cover muscles, per block": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "deebaeb7b31c"
+ },
+ "goals :: cover, a bound with no unit": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "7393ea1505b4"
+ },
+ "goals :: limit": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "91f1e0494793"
+ },
+ "goals :: limit by time": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "4bdb3d16bb3d"
+ },
+ "goals :: limit by distance": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "4ed4e2a5af07"
+ },
+ "goals :: balance": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "b9f194664b6c"
+ },
+ "goals :: balance, all defaults": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "2c9f860cff87"
+ },
+ "goals :: progress by a share": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "cd4461403598"
+ },
+ "goals :: progress by an amount": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "0dac8728473c"
+ },
+ "goals :: progress by load": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "7b645ed02e27"
+ },
+ "goals :: progress by load in pounds": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "b7b28ed694d9"
+ },
+ "goals :: refused: an unknown rule": {
+  "since": null,
+  "text": "e3b0c44298fc",
+  "meaning": "76525b85af76"
+ },
+ "goals :: refused: an unknown measure": {
+  "since": null,
+  "text": "e3b0c44298fc",
+  "meaning": "76525b85af76"
+ },
+ "goals :: refused: an unknown muscle": {
+  "since": null,
+  "text": "e3b0c44298fc",
+  "meaning": "76525b85af76"
+ },
+ "program :: named slots": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "2dbe8cd1b15e"
+ },
+ "program :: slots with no name": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "3b226bdb9f64"
+ },
+ "program :: refused: no sessions": {
+  "since": null,
+  "text": "e3b0c44298fc",
+  "meaning": "6a18a3252a99"
+ },
+ "result :: every plain field": {
+  "since": "0.1",
+  "text": "0cca7fea8d9a",
+  "meaning": "cfe6222b1ff4"
+ },
+ "result :: a time of day": {
+  "since": "0.1",
+  "text": "b7c9608b9d86",
+  "meaning": "763e085fa443"
+ },
+ "result :: no id, and everything under it": {
+  "since": "0.1",
+  "text": "dd85289a3316",
+  "meaning": "1fbc8857222b"
+ },
+ "result :: a snapshot kept word for word": {
+  "since": "0.1",
+  "text": "0516761ee262",
+  "meaning": "45dd91bd2008"
+ },
+ "result :: two notes": {
+  "since": "0.1",
+  "text": "94edacb6f199",
+  "meaning": "f0e9766df08a"
+ },
+ "result :: loads": {
+  "since": "0.1",
+  "text": "c409492c2322",
+  "meaning": "a5a7675930f6"
+ },
+ "result :: loads that change between rounds": {
+  "since": "0.2",
+  "text": "ab069e7ae0d4",
+  "meaning": "b2eedc5acbca"
+ },
+ "result :: a load over the one prescribed": {
+  "since": "0.1",
+  "text": "bd6cacce7042",
+  "meaning": "ef79e9d6dcfe"
+ },
+ "result :: a load over a height": {
+  "since": "0.1",
+  "text": "1c7e85b74f94",
+  "meaning": "2fb65fa7d33a"
+ },
+ "result :: a division": {
+  "since": "0.1",
+  "text": "57579cc5df78",
+  "meaning": "4a445785648b"
+ },
+ "result :: paused": {
+  "since": "0.2",
+  "text": "c7e38f2cc3ae",
+  "meaning": "4f831a8d630c"
+ },
+ "result :: wdl": {
+  "since": "0.2",
+  "text": "81af5518bf53",
+  "meaning": "8d5b25afe844"
+ },
+ "result :: times": {
+  "since": "0.2",
+  "text": "3ea416906d1e",
+  "meaning": "7481a57dbb58"
+ },
+ "result :: times in rounds": {
+  "since": "0.2",
+  "text": "b777547b4323",
+  "meaning": "254b5f32972c"
+ },
+ "result :: times in rounds inside rounds": {
+  "since": "0.2",
+  "text": "52b0b7cd55ac",
+  "meaning": "0665b2ea360d"
+ },
+ "result :: times shared across a round": {
+  "since": "0.2",
+  "text": "26664abc1654",
+  "meaning": "a1204e210e19"
+ },
+ "result :: times unfinished and skipped": {
+  "since": "0.2",
+  "text": "40c20d4304c5",
+  "meaning": "733b8492e7e9"
+ },
+ "result :: refused: a time with no amount": {
+  "since": null,
+  "text": "34b0abc05f5e",
+  "meaning": "b6e7504e9f1d"
+ },
+ "result :: refused: a load with no weight": {
+  "since": null,
+  "text": "34b0abc05f5e",
+  "meaning": "b6e7504e9f1d"
+ },
+ "result :: refused: a load that is no weight": {
+  "since": null,
+  "text": "f24ebb02fff9",
+  "meaning": "5ece25b3a6cb"
+ },
+ "result :: refused: an unknown field": {
+  "since": null,
+  "text": "34b0abc05f5e",
+  "meaning": "31dff0af91c3"
+ },
+ "result :: refused: another way to write the day": {
+  "since": null,
+  "text": "dd9208b1fa23",
+  "meaning": "770465a4f47e"
+ },
+ "result :: refused: nothing says what it is of": {
+  "since": null,
+  "text": "b9c8d4f79a53",
+  "meaning": "7d2efaffd624"
  },
  "corpus :: 01-5-5-back-squat.wdl": {
   "since": "0.1",
@@ -4293,5 +4508,60 @@
   "since": "0.1",
   "text": "223fb236a4b1",
   "meaning": "f62c7c3a5e24"
+ },
+ "corpus :: goals/ramp-the-pull.wdlg": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "6c0c0e50d332"
+ },
+ "corpus :: goals/ramp-the-squat.wdlg": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "57369342d071"
+ },
+ "corpus :: goals/rotate-muscles.wdlg": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "4ada8f9869a1"
+ },
+ "corpus :: programs/ramp-block/ramp-block.wdlp": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "b894770c5161"
+ },
+ "corpus :: programs/winter-build/winter-build.wdlp": {
+  "since": "0.1",
+  "text": "e3b0c44298fc",
+  "meaning": "3b1e1ec9f290"
+ },
+ "corpus :: results/2026-08-21-fran.wdlr": {
+  "since": "0.1",
+  "text": "5d4c9c488056",
+  "meaning": "556c73ef4b34"
+ },
+ "corpus :: results/2026-08-22-hyrox.wdlr": {
+  "since": "0.1",
+  "text": "59b960d71205",
+  "meaning": "a747969c7ef6"
+ },
+ "corpus :: results/2026-12-27-dt.wdlr": {
+  "since": "0.2",
+  "text": "2ceb0d2b8a90",
+  "meaning": "d9c97fd6f2f3"
+ },
+ "corpus :: results/squat-block/2026-08-10-back-squat.wdlr": {
+  "since": "0.1",
+  "text": "3056bbb776b1",
+  "meaning": "a20d75c747e9"
+ },
+ "corpus :: results/squat-block/2026-08-17-back-squat.wdlr": {
+  "since": "0.1",
+  "text": "ef08166ffe1d",
+  "meaning": "45bd10000f57"
+ },
+ "corpus :: results/squat-block/2026-08-24-back-squat.wdlr": {
+  "since": "0.1",
+  "text": "cc05fb16ef12",
+  "meaning": "ad4c25cc07c8"
  }
 }

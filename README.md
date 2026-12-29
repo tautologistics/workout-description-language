@@ -14,7 +14,7 @@ for time:
 
 ## Status
 
-WDL 0.2 ([what each version added](spec/versions.md)): a draft specification with a working reference parser, formatter, and CLI. The shipped
+A draft specification ([its versions, and what each one added](spec/versions.md)) with a working reference parser, formatter, and CLI. The shipped
 core — `packages/core/src/` — installs nothing and runs on Node 22+ via native
 TypeScript type stripping; build and generation toolchains elsewhere in the repo
 are free to have their own dependencies.

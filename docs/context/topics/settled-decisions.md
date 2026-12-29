@@ -2875,7 +2875,11 @@ is queued as C1 (tasks/current.md).
 - **A session is the one record that is stamped,** `wdl:` in the `.wdlr`, because its snapshot is never
   brought up to date. One without it was read by 0.2. Its date can't stand in: it says when the workout was
   done, and can be typed.
-- **What it can't see:** a change of meaning outside the grammar that no case or corpus workout uses.
+- **The record covers all four:** 633 forms of a workout, 43 of goals, programs and results
+  (`records.ts`), and the example files.
+- **What it can't see:** a change of meaning outside the grammar that no case or example uses. Goals,
+  programs and results have no grammar rules at all, so a new field there needs its case added by hand.
+  Whether a goal is met is no part of a reading either.
 
 ### DEC-042 A rest on a sets line is the rest between the sets
 *Status: active. Chris's call, 2026-12-26 (offered with DEC-040; the other way was to hold it and report it).*

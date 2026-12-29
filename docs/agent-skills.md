@@ -79,6 +79,10 @@ reads the spec from `raw.githubusercontent.com` when it can fetch pages, and
 from its own cheatsheet when it can't. Either way, it says the draft is
 unchecked.
 
+**A copy older than 0.1.1 must be updated** (`claude plugin marketplace update wdl`, then `claude plugin
+update wdl-skills@wdl`, or the `npx skills add` line again). It looks for `spec/spec-0.1.md`, which lost its
+number with WDL 0.2 (DEC-071), so it finds no checkout, not even the cached clone.
+
 Verified 2026-11-21: `claude plugin validate .` (the marketplace) and
 `claude plugin validate .agents` (the plugin) both pass. `npx skills add
 <repo path> --list` finds `wdl-author`. That run caught a real bug: an

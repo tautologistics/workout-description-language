@@ -18,7 +18,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as now from '../../node.ts';
 import { VERSIONS, WDL_VERSION, type Version } from '../../src/version.ts';
-import { allTexts, hash, readingFrom, type Core, type Entry, type Reading } from './readings.ts';
+import { allTexts, hash, readingFrom, type Core, type Entry, type Reading, type Text } from './readings.ts';
 import { versionsPage } from './versions-page.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -53,13 +53,13 @@ const resolves = (name: string) => {
 const temp = mkdtempSync(join(tmpdir(), 'wdl-versions-'));
 process.on('exit', () => rmSync(temp, { recursive: true, force: true }));
 
-async function readerOf(commit: string): Promise<(src: string) => Reading> {
+async function readerOf(commit: string): Promise<(text: Text) => Reading> {
   const dir = join(temp, commit);
   execFileSync('sh', ['-c', 'mkdir "$1" && git -C "$2" archive "$3" packages/core spec registry | tar x -C "$1"', '-', dir, repo, commit]);
   return readingFrom(await import(pathToFileURL(join(dir, 'packages/core/node.ts')).href) as Core);
 }
 
-const released: { version: string; read: (src: string) => Reading }[] = [];
+const released: { version: string; read: (text: Text) => Reading }[] = [];
 for (const v of VERSIONS) {
   const commit = commitOf(v);
   if (commit) released.push({ version: v.version, read: await readerOf(commit) });
@@ -103,12 +103,13 @@ const kept: Record<string, Entry> = JSON.parse(onMain(LEDGER) ?? '{}');
 const ledger: Record<string, Entry> = {};
 const unnamed: string[] = [];
 const moved: string[] = [];
-for (const { key, src } of allTexts()) {
-  const reading = read(src);
+for (const one of allTexts()) {
+  const { key } = one;
+  const reading = read(one);
   const was = kept[key];
   if (was && was.text === hash(reading.text) && was.meaning === hash(reading.meaning)) { ledger[key] = was; continue; }
 
-  const history = released.map((v) => ({ version: v.version, reading: v.read(src) }));
+  const history = released.map((v) => ({ version: v.version, reading: v.read(one) }));
   const latest = history[history.length - 1].reading;
   const differs = latest.text !== reading.text || latest.meaning !== reading.meaning;
   const line = `  ${key}\n      was  ${latest.text.replace(/\n\s*/g, ' ⏎ ')}\n      now  ${reading.text.replace(/\n\s*/g, ' ⏎ ')}`;

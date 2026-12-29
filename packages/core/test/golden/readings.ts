@@ -3,7 +3,7 @@
  *
  * Two parts, kept apart because they are two kinds of change: `text` is what `fmt`
  * writes, and `meaning` is what the workout is. `ledger.json` pins a hash of each for
- * every form in the vocabulary and every corpus workout, which is how a change of the
+ * every form in the vocabulary and every example file, which is how a change of the
  * language is noticed when nobody mentions one.
  *
  * **A reading may not move for any other reason.** So a step is described field by
@@ -15,12 +15,16 @@
  */
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
-import { join, dirname } from 'node:path';
+import { join, dirname, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { parse } from '../../src/parse.ts';
 import type { format } from '../../src/format.ts';
 import type { compile, TimelineItem } from '../../src/timeline.ts';
 import type { volume } from '../../src/volume.ts';
+import type { parseGoals } from '../../src/goals.ts';
+import type { parseProgram } from '../../src/program.ts';
+import type { checkResult, parseResult, formatResult } from '../../src/result.ts';
+import { records } from './records.ts';
 import { allCases } from './vocabulary.ts';
 
 export interface Core {
@@ -28,6 +32,18 @@ export interface Core {
   format: typeof format;
   compile: typeof compile;
   volume: typeof volume;
+  parseGoals: typeof parseGoals;
+  parseProgram: typeof parseProgram;
+  parseResult: typeof parseResult;
+  formatResult: typeof formatResult;
+  checkResult: typeof checkResult;
+}
+
+/** One text of the ledger, and which of the four records it is. A workout goes without saying. */
+export interface Text {
+  key: string;
+  src: string;
+  is?: 'goals' | 'program' | 'result';
 }
 
 export interface Reading {
@@ -39,14 +55,21 @@ export interface Reading {
   movements: string[];
 }
 
-const CORPUS = join(dirname(fileURLToPath(import.meta.url)), '../../../../examples/corpus');
+const EXAMPLES = join(dirname(fileURLToPath(import.meta.url)), '../../../../examples');
+const RECORDS = { '.wdlg': 'goals', '.wdlp': 'program', '.wdlr': 'result' } as const;
 
-/** Every text the ledger holds: the vocabulary, one case a form, and the corpus. */
-export function allTexts(): { key: string; src: string }[] {
+/** Every text the ledger holds: the vocabulary, one case a form, the corpus and the other examples. */
+export function allTexts(): Text[] {
+  const at = (path: string) => readFileSync(join(EXAMPLES, path), 'utf8');
+  const files = (dir: string) => (readdirSync(join(EXAMPLES, dir), { recursive: true }) as string[]).sort();
   return [
     ...allCases(),
-    ...readdirSync(CORPUS).filter((f) => f.endsWith('.wdl')).sort()
-      .map((f) => ({ key: `corpus :: ${f}`, src: readFileSync(join(CORPUS, f), 'utf8') })),
+    ...records(),
+    ...files('corpus').filter((f) => f.endsWith('.wdl')).map((f) => ({ key: `corpus :: ${f}`, src: at(`corpus/${f}`) })),
+    ...['goals', 'programs', 'results'].flatMap((dir) => files(dir).flatMap((f) => {
+      const is = RECORDS[extname(f) as keyof typeof RECORDS];
+      return is ? [{ key: `corpus :: ${dir}/${f}`, src: at(`${dir}/${f}`), is }] : [];
+    })),
   ];
 }
 
@@ -88,7 +111,7 @@ function said(n: any): any {
       is: 'step', movement: n.movement, quantity: n.quantity, sets: n.sets, targets: n.targets, rx: n.rx,
       measures: n.measures, laterality: n.laterality, side: n.side, limb: n.limb, tempo: n.tempo,
       rest: n.rest && said(n.rest), perRound: n.perRound, team: n.team, flags: n.flags, notes: n.notes,
-      options: n.options?.map((o: any) => said({ ...o, node: 'step', options: undefined })),
+      options: n.options?.map((o: any) => said({ ...o, ...o.parts, node: 'step', options: undefined })),
     };
   }
 }
@@ -101,8 +124,43 @@ function shape(i: TimelineItem): string {
     + (i.interrupt ? `+every${i.interrupt.every}s[${i.interrupt.items.map(shape).join(',')}]` : '');
 }
 
+const names = (groups?: { name: string }[]) => groups?.map((g) => g.name);
+
+/**
+ * A goals file, a program or a result, field by field like a step. Goals keep a region's
+ * name, not its muscles, and a result has its workout with the division and the weights
+ * put on it, since the record holds those as they were typed.
+ */
+function recordReading(core: Core, src: string, is: 'goals' | 'program' | 'result'): Reading {
+  const read = (errors: { line?: number }[], meaning: object, text = ''): Reading => {
+    const unread = errors.map((e) => `line ${e.line}`);
+    return { text: text.trim(), meaning: JSON.stringify(plain({ ...meaning, unread })), unread, movements: [] };
+  };
+  if (is === 'goals') {
+    const g = core.parseGoals(src);
+    return read(g.errors, { title: g.title, rules: g.rules.map((r: any) => ({
+      kind: r.kind, level: r.level, gap: r.gap, except: r.except, targets: names(r.targets), between: names(r.between),
+      bound: r.bound, tolerance: r.tolerance, measure: r.measure, scope: r.scope,
+    })) });
+  }
+  if (is === 'program') {
+    const p = core.parseProgram(src);
+    return read(p.errors, { title: p.title, goals: p.goals, cycles: p.cycles.map((c) => ({
+      label: c.label, entries: c.entries.map(({ slot, file }) => ({ slot, file })),
+    })) });
+  }
+  const r = core.parseResult(src);
+  const { instance, diagnostics } = core.checkResult(r);
+  return read([...r.errors, ...diagnostics.filter((d) => d.code === 'result-load-unread')], {
+    ran: instance?.body.map(said), workout: r.workout, date: r.date, athlete: r.athlete, division: r.division, slot: r.slot, score: r.score,
+    splits: r.splits, loads: r.loads.map(({ movement, value }) => ({ movement, value })), times: r.times,
+    paused: r.paused, notes: r.notes, wdl: r.wdl, snapshot: r.snapshot,
+  }, core.formatResult(r));
+}
+
 export function readingFrom(core: Core) {
-  return (src: string): Reading => {
+  return ({ src, is }: Text): Reading => {
+    if (is) return recordReading(core, src, is);
     const { workout, errors } = core.parse(src);
     const t = core.compile(workout);
     const v = core.volume(t);

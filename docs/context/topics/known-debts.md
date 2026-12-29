@@ -29,6 +29,13 @@ block, dead ↑ and ↓, and no suggestions after an amount with a unit. **What 
 an empty block shows on the board as a step called "-", and `fmt` writes it as `- -`. The Analysis
 tab says that the line is empty.
 
+## Syntax defects found 2026-12-29
+
+- **A mistake in a rule under a `goals:` heading is not reported.** `parseGoals` reads each rule under the
+  heading on its own and keeps the rules but not the errors, so an unknown rule there vanishes and the file
+  checks clean. The same rule at the top level is an error. Found while recording what goals read as; not
+  queued.
+
 ## Syntax defects found 2026-12-01
 
 - **`- Bike, note: "easy"` (no count) is an error.** A step with no quantity
