@@ -2,6 +2,8 @@
 
 ## Changes
 
+- **2026-12-29: the board counts down after Start ([DEC-062](../topics/settled-decisions.md#dec-062-start-counts-down-first-and-the-workout-begins-when-the-countdown-is-out)).** New: `apps/display/countdown.js`, `countdown.test.ts`, and `begin()` in `board.js`, the one place a session starts from. Checked in a real browser at phone and computer sizes, not on a real phone. No database step.
+
 - **2026-12-29: the text beside the blocks, a drawer on a phone, and Save in the header ([DEC-060](../topics/settled-decisions.md#dec-060-the-text-stands-beside-the-blocks-and-on-a-phone-the-rest-is-a-drawer)).** Part 4 of the
   [editor redesign](../../editor_redesign_plan.md). New: `apps/builder/drawer.js`. `wdl.side` replaces `wdl.analysis-tab` in the browser's storage, so everybody starts on Text. The save panel moved out of the Workouts menu.
 

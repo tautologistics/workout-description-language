@@ -164,6 +164,10 @@
 
 <footer id="controls" hidden>
   <button id="start" class="primary">Start</button>
+  <!-- Before the start only, beside the button it is about. `countdown.js` fills it. -->
+  <label id="countdown-pick" class="division">Countdown
+    <select id="countdown"></select>
+  </label>
   <button id="next">Next <kbd>space</kbd></button>
   <button id="prev">Back</button>
   <!-- Only shown inside a section that repeats: a block with no clock ends when
@@ -203,7 +207,10 @@
   <div id="pad-ready">
     <div id="pad-division" class="choice" role="group" aria-label="Division"></div>
     <button id="pad-weights" type="button"><span>Weights</span> <span id="pad-weights-n"></span></button>
-    <button id="pad-start" class="big" type="button">Start</button>
+    <div class="act-ready">
+      <button id="pad-start" class="big" type="button">Start</button>
+      <span class="lead-pick"><label for="pad-countdown">Countdown</label><select id="pad-countdown"></select></span>
+    </div>
   </div>
   <div id="pad-work">
     <div id="then"><span id="then-when"></span><b id="then-what"></b></div>
@@ -211,6 +218,7 @@
     <div class="act">
       <button id="pad-next" class="big" type="button">Next</button>
       <button id="pad-leave" type="button" hidden>End this part</button>
+      <button id="pad-call-off" type="button" hidden>Cancel</button>
     </div>
     <div class="row-of-four">
       <button id="pad-back" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2"/></svg>Back</button>

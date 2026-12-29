@@ -7,7 +7,8 @@
  * press is under 44px. Type is in rem, so it follows the size set on the phone.
  *
  * Two colours mean something. Yellow is the step you are on and the button that is
- * waiting for you. A blue screen is time to rest.
+ * waiting for you. A blue screen is time that is not work: a rest, or the countdown
+ * before the start, so that the change of color is the start.
  */
 
 :root { --dim: #adb3bf; --deep: #0e1013; --panel: #1f232b; --edge: #596172; --blue: #12406b; }
@@ -93,6 +94,27 @@ body[data-phase=ready] .board { overflow: visible; }
 #pad-ready { display: grid; gap: .65rem; padding: .75rem 1rem 1rem; border-top: 1px solid var(--rule); background: var(--deep); }
 #pad-weights { display: flex; justify-content: space-between; align-items: center; min-height: 3.25rem; padding: 0 1.1rem; border-radius: .8rem; font-weight: 600; }
 #pad-weights-n { color: var(--dim); font-weight: 400; }
+.act-ready { display: flex; gap: .65rem; }
+#pad-start { flex: 1; }
+/* The phone's own list of choices, on a button that says which one is on. */
+.lead-pick { position: relative; flex: 0 0 7.25rem; }
+.lead-pick label { position: absolute; inset: .7rem 0 auto 0; color: var(--dim); font-size: .9375rem; text-align: center; pointer-events: none; }
+.lead-pick select {
+  width: 100%;
+  height: 100%;
+  padding: 1.6rem 0 0;
+  appearance: none;
+  border: 1px solid var(--edge);
+  border-radius: 1rem;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 650;
+  text-align: center;
+  text-align-last: center;
+}
+.lead-pick option { background: var(--panel); }
 
 /* --- during ------------------------------------------------------------------ */
 
@@ -174,7 +196,7 @@ body[data-phase=work]:not(.recording) :is(main, #then) { touch-action: manipulat
 .act { display: flex; gap: .6rem; padding: .25rem .8rem 0; }
 #pad-next { height: clamp(6rem, 21dvh, 11rem); flex: 2; font-size: 2.25rem; }
 #pad-next.by-itself { border: 2px solid var(--edge); background: none; color: var(--ink); font-size: 1.5rem; }
-#pad-leave { flex: 1; border-width: 2px; border-radius: 1rem; font-size: 1.125rem; font-weight: 650; }
+:is(#pad-leave, #pad-call-off) { flex: 1; border-width: 2px; border-radius: 1rem; font-size: 1.125rem; font-weight: 650; }
 
 .row-of-four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .3rem; padding: 1rem .6rem .6rem; }
 .row-of-four button { display: grid; justify-items: center; align-content: center; gap: .2rem; min-height: 4rem; padding: 0; border: 0; border-radius: .8rem; font-size: .9375rem; font-weight: 600; }

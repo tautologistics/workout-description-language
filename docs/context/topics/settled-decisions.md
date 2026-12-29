@@ -3069,6 +3069,32 @@ is queued as C1 (tasks/current.md).
   the size set on the phone.
 - Words and rules are in `apps/display/glance.js`, tested in `glance.test.ts`.
 
+### DEC-062 Start counts down first, and the workout begins when the countdown is out
+*Status: built 2026-12-29. Chris: "hitting start should have a countdown. The default should be like a 10-second countdown, and tapping next will skip it", with a place "on the dashboard loading page where one can set a countdown on or off and the length".*
+
+- **The countdown is before the session, not in it.** `state.lead` is the moment it is out, and the
+  cursor stays before the first step. So no time, no date and no kept session comes from it, and
+  calling it off leaves nothing to put away. `begin()` is the one place a session starts from.
+- **The end is a moment and not a count of ticks.** A page out of sight ticks late and a phone may
+  sleep; the workout then began when the countdown was out, and its clock says so.
+- **The choice is beside Start:** Off, 5, 10, 20 or 30 seconds, 10 until somebody chooses. It is
+  about the person and the room, so it is kept on the device (`wdl.countdown`) and is not in the
+  link, the account or the record.
+- **Next, or space, skips it. Cancel, Back or Reset calls it off,** back to before the start with
+  the weights and any "Bring it back" as they were. The chosen division can change under it.
+- **On a phone only the button skips it, not a tap on the steps.** That is the rule of DEC-057 for
+  anything a clock ends, and here it matters most: these are the seconds in which the phone is
+  being put down.
+- **A press in the first 0.7 seconds after it is not Next.** The countdown can run out under the
+  finger, and that press would have ended the first movement.
+- **On a phone the screen is blue while it counts,** as in a rest, so the change of color is the
+  start and can be seen from the side.
+- **Resume has none,** and a reload during it is back before the start: nothing had begun.
+- **It makes no sound.** Chris trains with music over headphones (see DEC-057 on video), so a beep
+  is a question for Chris first.
+- The choice is in `apps/display/countdown.js`, tested in `countdown.test.ts`; the number in the bar
+  comes from `slots` (`lead`), like every other.
+
 ### DEC-055 Every edit in the builder is a step, and the draft stays on the device
 *Status: built 2026-12-28, part 1 of [the editor redesign](../../editor_redesign_plan.md), which Chris chose whole the same day.*
 

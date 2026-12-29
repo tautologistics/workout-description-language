@@ -39,8 +39,14 @@ the last mark away, as if the tap had not happened, and Back followed at once by
 Next puts it where it was, unless that tap was itself too soon to be real. Back out of a
 finish pressed too soon carries on with the clock, for a minute after it.
 
+**Start counts down first**, ten seconds unless another length or Off is chosen beside it
+(`countdown.js`; the device remembers). The bar shows the first movement and *Starts in*, and
+the workout's clock begins when it is out: no time in the record includes it. Next or `space`
+starts at once, and Cancel, Back or Reset goes back to before the start. Resuming has no
+countdown, and it makes no sound.
+
 **The screen stays on while the clock runs.** `awake.js` asks the browser for that, from
-Start to a pause or the end, and asks again when the page comes back. Where the browser
+Start, countdown included, to a pause or the end, and asks again when the page comes back. Where the browser
 refuses, as on low battery, the footer says that the screen may go to sleep. If it does, the clock
 has gone on when it wakes (`clock.js`).
 
@@ -119,10 +125,10 @@ named below. After, it is the result. **Workout** shows the text as written with
 marked, and the choice is remembered.
 
 **Two colors mean something.** Yellow is the step you are on and the button that is waiting
-for you. A blue screen is time to rest. Where a clock moves the board on, the button is an outline.
+for you. A blue screen is time that is not work: a rest, or the countdown before the start. Where a clock moves the board on, the button is an outline.
 
 **A tap on the steps is Next**, anywhere on the movement, the one after it or the list. Only
-while the board waits for a press: a rest or a step with a clock, and a paused workout, need the
+while the board waits for a press: a rest, a step with a clock, the countdown and a paused workout need the
 button. A drag or a scroll never counts. The steps flash when a tap has. To a screen reader and a
 keyboard the button is the only way, so nothing is announced as pressable that is only text.
 For the first 0.4 seconds a new screen takes no press, because the second half of a double tap
@@ -151,7 +157,7 @@ validation hints go quiet and it says so in the console.
 
 | | |
 |---|---|
-| `space` | advance an athlete-paced cue, or pause a timed one |
+| `space` | start, or skip the countdown; then advance an athlete-paced cue, or pause a timed one |
 | `→` `←` | next, back |
 | `e` | end the section you are in, when one repeats |
 | `r` | reset |
