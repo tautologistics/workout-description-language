@@ -8,6 +8,7 @@
 import { listLibrary, countWorkoutSessions, currentUser, beginGoogleSignIn } from '../shared/pocketbase.js';
 import { LIBRARIES } from '../shared/libraries.js';
 import { toEntries, select, preview, readView, writeView, sessionsBy, sessionsOf } from '../shared/browse-model.js';
+import { workoutText } from '../shared/workout-text.js';
 import { copyLink } from '../shared/copy-link.js';
 
 const el = (id) => document.getElementById(id);
@@ -41,7 +42,9 @@ function card(entry) {
   link.dataset.key = entry.key;
   heading.append(link);
   const { text, more } = preview(entry.text);
-  box.append(heading, make('p', 'from', entry.library.label), make('pre', '', text));
+  const written = make('pre');
+  written.append(...workoutText(text));
+  box.append(heading, make('p', 'from', entry.library.label), written);
   if (more) box.append(make('p', 'more', `and ${plural(more, 'more line')}`));
   item.append(box);
   return item;
@@ -67,7 +70,7 @@ function drawWorkout(entry) {
   el('title').textContent = entry.title;
   workoutLink.to(`./${writeView({ workout: entry.key })}`);
   el('from').textContent = entry.library.label;
-  el('text').textContent = entry.text;
+  el('text').replaceChildren(...workoutText(entry.text));
   const key = encodeURIComponent(entry.key);
   el('run').href = `../display/?w=${key}`;
   el('copy').href = `../builder/?w=${key}`;

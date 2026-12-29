@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WEX text colors</title>
+<meta name="claude:search" content="A mockup that compares three ways to color the text of a workout by what each part is: the block, the amount, the movement, the weight and the rest. Pick a workout, switch between the workout page, the blocks, the text and the list, in light and dark, and see each as with red-green color blindness or no color. Also called syntax highlighting or a color scheme for workouts.">
+<style>
+/* Colors, type and sizes of the app are the browse page's and the builder's. */
+:root{color-scheme:light dark;--stage:light-dark(#e7e8ea,#0b0c0f);--mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+--ink:light-dark(#14161a,#eceef2);--dim:light-dark(#5f6573,#a0a7b5);--page:light-dark(#fbfbfa,#14161a);--panel:light-dark(#fff,#1a1d22);
+--rule:light-dark(#e3e4e8,#2b2f38);--edge:light-dark(#7b8191,#6f7787);--rail:light-dark(#a3a8b4,#565c6a);--accent:light-dark(#1f6feb,#6ea8ff);--on:light-dark(#fff,#0e1116);
+--violet:light-dark(#8a1ccf,#c084ff);--blue:light-dark(#0c5296,#8ccfff);--olive:light-dark(#655700,#d2d66a);--green:light-dark(#00705a,#4fcaa2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--stage);color:var(--ink);font:400 16px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+/* the controls around the mockup */
+.wrap{max-width:1320px;margin:0 auto;padding:16px 16px 40px}
+h1{margin:0;font-size:26px;line-height:1.15;letter-spacing:-.01em}
+.lead{margin:6px 0 14px;max-width:62ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px 16px;margin-bottom:14px}
+.bar label{display:flex;flex-direction:column;gap:2px;font-size:14px;font-weight:600;flex:1 1 150px;max-width:260px}
+select{min-height:44px;padding:0 10px;border:1px solid var(--edge);border-radius:8px;background:var(--panel);font-size:16px;font-weight:400}
+.seg{display:flex;border:1px solid var(--edge);border-radius:8px;overflow:hidden;background:var(--panel)}
+.seg button{flex:1;border:0;background:none;min-height:44px;padding:0 10px;font-size:15px;white-space:nowrap}
+.seg button+button{border-left:1px solid var(--edge)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--page)}
+.seg button:focus-visible{outline-offset:-4px}
+#views{flex:1 1 100%;max-width:460px}
+#schemes{position:sticky;bottom:10px;z-index:5;margin-top:12px;box-shadow:0 4px 18px rgb(0 0 0/.28)}
+.grid{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
+.one{display:none;flex-direction:column}.one.on{display:flex}
+.one h2{margin:0;font-size:18px;line-height:1.3}
+.key{margin:2px 0 10px;font-size:15px;line-height:1.55}
+.phone{flex:1;border:1px solid var(--edge);border-radius:18px;background:var(--page);overflow:hidden}
+.simd .one{filter:url(#deutan)}.simg .one{filter:grayscale(1)}
+@media(min-width:1000px){.one{display:flex}#schemes{display:none}.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}}
+
+/* the app */
+.app{padding:16px}
+.app h3{margin:0;font-size:25px;line-height:1.15;letter-spacing:-.01em}
+.from{margin:3px 0 14px;color:var(--dim)}
+pre{margin:0;font:400 14px/1.55 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.page pre{padding:16px;border:1px solid var(--rule);border-radius:12px;background:var(--panel);font-size:16px;line-height:1.65}
+.btns{display:flex;gap:10px;margin-top:14px}
+.btns span{flex:1;text-align:center;display:grid;place-items:center;min-height:48px;border:1px solid var(--edge);border-radius:8px;background:var(--panel)}
+.btns .go{border-color:var(--accent);background:var(--accent);color:var(--on);font-weight:600}
+.tabs{display:flex;border-bottom:1px solid var(--rule);background:var(--panel)}
+.tabs span{padding:10px 16px;color:var(--dim)}.tabs .is{color:var(--ink);font-weight:600;box-shadow:inset 0 -3px var(--accent)}
+.blocks{padding:10px 8px 14px}
+.box{margin:6px 0;padding-bottom:3px;border:1px solid var(--rule);border-radius:8px;background:var(--panel)}
+.box>.kids{padding:0 6px 0 12px}
+.row{display:flex;font:400 15px/1.45 var(--mono)}
+.grip{flex:none;width:26px;display:grid;place-items:center;color:var(--rail)}.grip::before{content:"\2807\2807";letter-spacing:-.3em;font-size:13px}
+.row.fixed .grip::before{content:""}
+.line{flex:1;padding:5px 8px;overflow-wrap:anywhere}
+.row[data-k=title] .line{font-size:18px;font-weight:700}
+.row[data-k=directive] .line{padding-block:1px;font-size:13px}
+.text{padding:12px 16px}.text pre{font-size:15px;line-height:1.65}
+.cards{display:grid;gap:12px}
+.card{padding:16px;border:1px solid var(--rule);border-radius:12px;background:var(--panel)}
+.card h3{font-size:18px;line-height:1.25}.card .from{margin:0 0 9px;font-size:14px}.card .more{margin:4px 0 0;color:var(--dim);font-size:14px}
+
+/* the parts, whatever the scheme */
+.c [data-p]{color:var(--ink)}
+.c :is([data-p=clock],[data-p=repeat],[data-p=order],[data-p=section]){font-weight:700}
+.c :is([data-p=detail],[data-p=mark],[data-p=directive],[data-p=comment]){color:var(--dim)}
+.c [data-p=comment]{font-style:italic}
+.c [data-p=title]{font-weight:700}
+/* 1. blocks only */
+.s1 :is([data-p=clock],[data-p=repeat],[data-p=order],[data-p=score]){color:var(--violet)}
+.s1 [data-p=rest]{color:var(--green)}
+.s1 [data-p=amount]{font-weight:700}
+/* 2. every part */
+.s2 :is([data-p=clock],[data-p=repeat],[data-p=order],[data-p=score]){color:var(--violet)}
+.s2 [data-p=amount]{color:var(--blue)}.s2 [data-p=load]{color:var(--olive)}.s2 [data-p=rest]{color:var(--green)}
+/* 3. counts and clock */
+.s3 :is([data-p=repeat],[data-p=amount]){color:var(--blue)}
+.s3 :is([data-p=clock],[data-p=rest]){color:var(--violet)}
+.s3 [data-p=load]{color:var(--olive)}
+/* in the text you type in, bold would move the letters away from the caret, so it is drawn heavier instead */
+.text .c [data-p]{font-weight:400}
+.text .c :is([data-p=clock],[data-p=repeat],[data-p=order],[data-p=section],[data-p=title]){-webkit-text-stroke:.035em currentColor}
+/* as it is today */
+.s0 b{font-weight:700}.s0 i{font-style:normal;color:var(--dim)}
+.s0 .row .line{border-left:3px solid var(--k);border-radius:3px 6px 6px 3px}
+.s0 [data-k=title]{--k:light-dark(#7048e8,#b197fc)}.s0 [data-k=directive]{--k:light-dark(#868e96,#909aa8)}.s0 [data-k=section]{--k:light-dark(#2f9e44,#69db7c)}
+.s0 [data-k=header]{--k:light-dark(#e8590c,#ffa94d)}.s0 :is([data-k=step],[data-k=score],[data-k=variant]){--k:light-dark(#1971c2,#74c0fc)}.s0 [data-k=rest]{--k:light-dark(#0c8599,#66d9e8)}.s0 [data-k=comment]{--k:light-dark(#adb5bd,#6c7686)}
+.s0 .row:is([data-k=header],[data-k=section]) .line{font-weight:650}.s0 .row[data-k=comment] .line{color:var(--dim);font-style:italic}.s0 .row[data-k=directive] .line{color:var(--dim)}
+.s0 .text [data-k]{color:var(--k)}
+
+section{max-width:720px}
+section h2{margin:32px 0 6px;font-size:20px;line-height:1.25}
+section p{margin:0 0 10px}
+section ul{margin:0 0 10px;padding-left:20px}section li+li{margin-top:5px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="deutan" color-interpolation-filters="linearRGB"><feColorMatrix values=".367322 .860646 -.227968 0 0  .280085 .672501 .047413 0 0  -.01182 .04294 .968881 0 0  0 0 0 1 0"/></filter></svg>
+<div class="wrap">
+<h1>Three ways to color a workout</h1>
+<p class="lead">The strips on the left are gone, and the words carry the color. I suggest 2.</p>
+<div class="bar">
+  <div class="seg" id="views" role="group" aria-label="Where"><button data-v="page">Page</button><button data-v="blocks">Blocks</button><button data-v="text">Text</button><button data-v="list">List</button></div>
+  <label for="which">Workout<select id="which"></select></label>
+  <label for="theme">Theme<select id="theme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
+  <label for="eyes">Seen with<select id="eyes"><option value="">Full color vision</option><option value="simd">Red-green color blindness</option><option value="simg">No color at all</option></select></label>
+</div>
+<div class="grid" id="grid"></div>
+<div class="seg" id="schemes" role="group" aria-label="Which colors"><button data-s="0">Today</button><button data-s="1">1 Blocks</button><button data-s="2">2 Parts</button><button data-s="3">3 Clock</button></div>
+
+<section>
+<h2>Why I suggest 2</h2>
+<p>You find the block first, because it is the only thing that is both colored and bold. Inside it, how much and how heavy each have a color of their own, and the movement stays in plain text because it is what you read most.</p>
+<ul>
+<li><b>1 is the calmest.</b> It shows structure and rest only, so a weight looks like any other word.</li>
+<li><b>3 sorts by meaning.</b> Blue is anything you count, violet is anything the clock decides. The catch is that <i>5 rounds</i> and <i>5 pull-ups</i> share a color, so blocks stand out less.</li>
+</ul>
+<h2>What stays the same in all three</h2>
+<ul>
+<li>Color is never the only sign. Blocks are bold, end in a colon and have their box or indent, and comments are slanted.</li>
+<li>No red or orange, because the editor uses those for errors and warnings.</li>
+<li>With red-green color blindness, blocks, amounts and weights stay apart. Rest turns gray, and still starts with the word rest. Try it under Seen with.</li>
+<li>Every color is easy to read on both backgrounds, at 4.8 to 1 or better. Five of today's seven colors in the light text editor fall short of 4.5 to 1.</li>
+</ul>
+<p>The first four workouts are from the library. The last is a sample I made up to show every part at once.</p>
+</section>
+</div>
+<script>
+{
+/**
+ * What each part of a workout's text is, so that a page can color it: the block
+ * around the work, how much, which movement, the weight, the rest.
+ *
+ * It reads the text without the core, because the browse page never loads it
+ * (see browse-model.js), and because the editor colors half-typed lines that
+ * don't parse. The grammar in `spec/` stays the one that says what a line means;
+ * `packages/core/test/workout-parts.test.ts` holds this to it over every workout
+ * in the repo. The parts of a line, joined, are that line, character for character.
+ */
+
+const N = String.raw`\d+(?:\.\d+)?`;
+const GAP = String.raw`(?:-|\s*)`;
+const LIMB = '(?:arm|leg|side|hand|direction)';
+const EACH = String.raw`(?:each|per|ea)\s*${LIMB}\b`;
+const UNIT = '(?:calories|calorie|cals?|c|reps?|kilomet(?:er|re)s?|kms?|k|met(?:er|re)s?|miles?|mi|feet|foot|ft|yards?|yds?'
+  + '|minutes?|mins?|m|seconds?|secs?|s|hours?|hrs?|h)';
+const END = String.raw`(?=[\s/,]|$)`;
+const TIME = String.raw`(?:\d+(?::[0-5]\d){1,2}|${N}${GAP}(?:hours?|hrs?|h|minutes?|mins?|m|seconds?|secs?|s)(?![a-z])(?:\s*${N}${GAP}(?:minutes?|mins?|m|seconds?|secs?|s)(?![a-z]))*)`;
+const MAX = String.raw`(?:max(?![a-z])|amrap\b(?!\s*\d))(?:${GAP}(?:effort|distance|${UNIT})\b)?`;
+/** An amount that says what it is: it has a unit, or it is a range or a run. */
+const MEASURED = `(?:${TIME}\\s+${MAX}`
+  + String.raw`|\d+(?:\s*\.\.\s*\d+)+(?:${GAP}${UNIT}\b)?`
+  + String.raw`|\d+(?:[-–]\d+){2,}(?:${GAP}${UNIT}\b)?`
+  + String.raw`|\d+(?:\s*[-–]\s*|\s+to\s+)\d+(?:${GAP}${UNIT}\b|[a-z]+)?`
+  + String.raw`|\d+\+(?:${GAP}reps?\b)?|${TIME}`
+  + String.raw`|${N}${GAP}${UNIT}\b)${END}`;
+const STATED = `(?:${MEASURED}|${MAX}${END})`;
+const COUNT = String.raw`\d+${END}(?!${GAP}(?:degrees?|deg|handed|way)\b)`;
+const SETS = String.raw`(?:\d+\s*[x×]\s*|\d+${GAP}(?:rounds|sets)\s+(?:(?:[x×]|of\b)\s*)?|\d+${GAP}(?:round|set)\s+(?:[x×]|of\b)\s*)`;
+const SIDE = String.raw`(?:/${LIMB}\b|\s+\((?:both|split|per-side|total|${EACH})\)|\s+${EACH})`;
+const UNTIL = String.raw`until\s+(?:hr|heart\s*rate|power)\s*(?:[<>]|below|under|above|over)\s*(?:zone\s*)?z?${N}(?:\s*(?:bpm|watts|w)\b)?`;
+
+const sticky = (source, flags = 'iy') => new RegExp(source, flags);
+
+/** The amount a step opens with. */
+const LEAD = [
+  sticky(String.raw`\d+\s+[x×](?!\w)(?=\s+(?!max\b|amrap\b)[^\s\d])`, 'y'),   // `10 X Abs` is ten of a movement called X Abs
+  sticky(String.raw`(?:${UNTIL}|${SETS}(?:${STATED}|${COUNT})|\d+${GAP}(?:rounds|sets)\b|\d+[x×](?!\w)|${STATED}|${COUNT})${SIDE}?(?:\s+of\b)?(?=\s+\S)`),
+];
+
+/** What may stand after a movement's name, up to the next comma or `@`. The `true` ones may follow a weight too. */
+const TRAILING = [
+  ['load', sticky(String.raw`\(\s*(?:(?:wo)?men|[wm])?\s*${N}\s*[a-z#]*\s*/\s*(?:(?:wo)?men|[wm])?\s*${N}\s*[a-z#]*\s*\)`)],
+  ['detail', sticky(String.raw`\([^)]+\)`)],
+  ['amount', sticky(UNTIL)],
+  ['amount', sticky(String.raw`${SETS}(?:${STATED}|${COUNT})${SIDE}?`), true],
+  ['amount', sticky(String.raw`[x×]\s*\d+(?:${GAP}(?:rounds?|sets?))?(?!\w)`), true],
+  ['amount', sticky(String.raw`(?:for\s+)?\d+${GAP}(?:rounds?|sets?)\b`), true],
+  ['amount', sticky(String.raw`(?:for\s+|[x×]\s*)?${MEASURED}${SIDE}?`)],
+  ['amount', sticky(`${COUNT}${SIDE}`)],
+  ['detail', sticky(`${EACH}`), true],
+  ['detail', sticky(String.raw`(?:first|second|left|right)\s*(?:arm|leg|side)\b`), true],
+  ['detail', sticky(String.raw`(?:shared|synchronized|each|alternating|alt|unbroken|building|reversed|unscored)\b`), true],
+];
+
+/**
+ * A word that says nothing without its number, so the `8 x5` of `RPE 8 x5` isn't
+ * eight sets. In `zone 2 x 20min` more than a set count follows, and it is two.
+ */
+const NUMBERED = sticky(String.raw`\b(?:(?:rpe|rir|zone|level)\s+\d+|tempo\s+(?:\d\dX\d|\d{3,4}))(?!\w|${GAP}(?:rounds?|sets?)\b)(?!\s*[x×]\s*(?!\d+(?:${GAP}(?:rounds?|sets?))?\s*$))`, 'gi');
+
+/**
+ * Where the parts after a name begin, and which they are. They run to the end of
+ * the text or they aren't parts: the `2` of `Bear Walk 2` is in the name.
+ */
+function trailing(text, afterLoad = false) {
+  const from = new Map([[text.length, []]]);
+  const numbered = [...text.matchAll(NUMBERED)].map((m) => [m.index, m.index + m[0].length]);
+  for (const { index } of [...text.matchAll(/(?<=\s)\S|\(/g)].reverse()) {
+    if (numbered.some(([start, end]) => start < index && index < end)) continue;
+    for (const [part, re, either] of TRAILING) {
+      if (afterLoad && !either) continue;
+      re.lastIndex = index;
+      const m = re.exec(text);
+      if (!m) continue;
+      const end = index + m[0].length;
+      const next = end + text.slice(end).match(/^\s*/)[0].length;
+      if (!from.has(next)) continue;
+      from.set(index, [[part, index, end], ...from.get(next)]);
+      break;
+    }
+  }
+  const starts = [...from.keys()].filter((at) => at > 0);
+  return from.get(Math.min(...starts)) ?? [];
+}
+
+class Line {
+  parts = [];
+  /** `text` as a `part`, with the spaces around it left out of it. */
+  add(part, text) {
+    const [, before, said, after] = text.match(/^(\s*)([^]*?)(\s*)$/);
+    for (const [p, t] of [['', before], [part, said], ['', after]]) if (t) this.parts.push({ part: p, text: t });
+  }
+
+  /** A name and what trails it. */
+  named(part, text) {
+    let at = 0;
+    for (const [p, start, end] of trailing(text, part === 'load')) {
+      if (!at) this.add(part, text.slice(0, start));
+      else this.add('', text.slice(at, start));
+      this.add(p, text.slice(start, end));
+      at = end;
+    }
+    if (!at) this.add(part, text);
+    else this.add('', text.slice(at));
+  }
+
+  // --- a step ---
+
+  step(text) {
+    let at = 0;
+    const lead = LEAD.map((re) => { re.lastIndex = text.search(/\S|$/); return re.exec(text); }).find(Boolean);
+    if (lead) {
+      at = lead.index + lead[0].length;
+      this.add('amount', text.slice(0, at));
+    }
+    const alt = text.slice(at).match(/^\s*alt(?:ernating)?\b(?=\s+\S)/i);
+    if (alt) { this.add('detail', alt[0]); at += alt[0].length; }
+
+    let end = edge(text, at, OR);
+    this.named('movement', text.slice(at, end));
+    while (end < text.length) {
+      at = end;
+      if (/^@[a-z]/i.test(text.slice(at, at + 2))) {
+        const flag = text.slice(at).match(/^@[^\s,]+/)[0];
+        this.add('detail', flag);
+        end = edge(text, at + flag.length, OR);
+        this.named('detail', text.slice(at + flag.length, end));
+      } else if (text[at] === '@') {
+        end = edge(text, at + 1, OR_STEP);
+        this.named('load', text.slice(at, end));
+      } else if (text[at] === ',') {
+        this.add('mark', ',');
+        end = this.modifier(text, at + 1);
+      } else {
+        const [or] = text.slice(at).match(/^(?:or\b|\||\/)/i);
+        this.add('mark', or);
+        return this.step(text.slice(at + or.length));
+      }
+    }
+  }
+
+  /** What follows a comma, up to the next one. */
+  modifier(text, at) {
+    const next = edge(text, at, OR);
+    const said = text.slice(at, next);
+    if (!said.trim() && text[next] === '@') { this.add('', said); return next; }
+    // What may trail a name follows a space, so give it one to be found by.
+    const body = ` ${said.trimStart()}`;
+    const found = trailing(body);
+    if (found[0]?.[1] === 1) {
+      this.add('', said.slice(0, said.length - body.length + 1));
+      let from = 1;
+      for (const [part, start, end] of found) {
+        this.add('', body.slice(from, start));
+        this.add(part, body.slice(start, end));
+        from = end;
+      }
+      this.add('', body.slice(from));
+      return next;
+    }
+    const end = edge(text, at, null);
+    const all = text.slice(at, end);
+    const word = all.trimStart();
+    this.add(REST.test(word) ? 'rest'
+      : /^wearing\b/i.test(word) ? 'load'
+      : /^[+-]\s*\d.*\beach\s*round\b/i.test(word) ? 'amount'
+      : 'detail', all);
+    return end;
+  }
+
+  // --- a block's header ---
+
+  header(text) {
+    let first = true;
+    for (let at = 0, end; at < text.length; at = end) {
+      if (text[at] === ',') { this.add('mark', ','); end = at + 1; first = false; continue; }
+      const rest = text.slice(at);
+      const time = rest.match(/^\s*for\s*time\b/i);
+      if (time) { this.add('clock', time[0]); end = at + time[0].length; continue; }
+      const load = text[at] === '@' ? 1 : 0;
+      const stop = rest.slice(load).search(/[,@]|\s+for\s*time\b/i);
+      end = stop < 0 ? text.length : at + load + stop;
+      const said = text.slice(at, end);
+      if (load) this.add('load', said);
+      else this.kind(said, first);
+    }
+  }
+
+  kind(text, first) {
+    const said = text.trim();
+    const rft = text.match(/^(\s*\d+)(\s*rft\s*)$/i);
+    if (rft) { this.add('repeat', rft[1]); this.add('clock', rft[2]); return; }
+    this.add(CLOCK.test(said) ? 'clock'
+      : REPEAT.test(said) ? 'repeat'
+      : ORDER.test(said) ? 'order'
+      : first ? 'section'
+      : REST.test(said) ? 'rest'
+      : /^wearing\b/i.test(said) ? 'load' : 'detail', text);
+  }
+
+  // --- any line ---
+
+  /** One statement: a line, or one of the entries inside braces. Says which kind it was. */
+  say(text, { variant = false } = {}) {
+    const dash = text.match(/^-\s+|^-$/)?.[0] ?? '';
+    const said = text.slice(dash.length);
+    const score = !variant && said.match(/^((?:score|on\s*cap|tiebreak)\s*:)([^]*)$/i);
+    if (score && !dash) {
+      this.add('score', score[1]);
+      this.add('score', score[2]);
+      return 'score';
+    }
+    if (variant) {
+      const [, key, tail] = said.match(/^([^:]*)(:?[^]*)$/);
+      this.add(/^:\s*[^\s{]/.test(tail) ? 'movement' : 'section', key);
+      this.add('mark', tail.slice(0, 1));
+      if (!this.braces(tail.slice(1), { variant })) this.add('load', tail.slice(1));
+      return 'variant';
+    }
+    const brace = said.match(/^([^{"]*:)(\s*\{[^]*)$/);
+    const body = said.match(/^(every\s[^]*?|work\s[^]*?|min(?:ute)?\s+\d+):(?![0-5]\d\b)(\s*\S[^]*)$/i);
+    if (/:$/.test(said) || brace || body) {
+      this.add('mark', dash);
+      const head = brace ? brace[1].slice(0, -1) : body ? body[1] : said.slice(0, -1);
+      this.header(head);
+      this.add('mark', ':');
+      if (brace) { if (!this.braces(brace[2])) this.add('', brace[2]); }
+      else if (body) {
+        const lead = body[2].match(/^\s*/)[0];
+        this.add('', lead);
+        this.say(body[2].slice(lead.length));
+      }
+      return this.parts.some((p) => /clock|repeat|order/.test(p.part)) ? 'header' : 'section';
+    }
+    if (!dash && /^rest\b/i.test(said)) { this.add('rest', said); return 'rest'; }
+    this.add('mark', dash);
+    this.step(said);
+    return 'step';
+  }
+
+  /** `{ … }` on one line, each entry a line of its own. False if that isn't what this is. */
+  braces(text, options) {
+    const m = text.match(/^(\s*\{)([^]*)(\})([^]*)$/);
+    if (!m) return false;
+    this.add('mark', m[1]);
+    let at = 0;
+    while (at <= m[2].length) {
+      const end = edge(m[2], at, null);
+      const [, before, entry] = m[2].slice(at, end).match(/^(\s*)([^]*)$/);
+      this.add('', before);
+      if (entry) this.say(entry.trimEnd(), options);
+      this.add('', entry.slice(entry.trimEnd().length));
+      if (end < m[2].length) this.add('mark', ',');
+      at = end + 1;
+    }
+    this.add('mark', m[3]);
+    if (m[4]) this.add(/^\s*score\s*:/i.test(m[4]) ? 'score' : '', m[4]);
+    return true;
+  }
+}
+
+const CLOCK = /^(?:amrap|e\d*mom|every|work|cap|build|min(?:ute)?\s*\d+$|for\s+\d[^]*)(?!\w)/i;
+const REPEAT = /^\d+(?:\s*(?:rounds?|sets?|attempts?)|(?:\.\.\d+|[-–]\d+)+(?:\s*[a-z]+)?)$/i;
+/** A rest after a comma, said either way round: `rest 90s`, `90s rest`. */
+const REST = /^(?:rest\b|\d[^]*\srest\s*$)/i;
+const ORDER = /^(?:team\s*of\s*\d+|partner\s*rotation|any\s*order|superset|complex|sequence|choice)$/i;
+
+/** Another way to do the step: `or`, `|`, or a `/` that isn't in a number. */
+const OR = /(?<=\s)or\b|\||\/(?!\d|(?:arm|leg|side|hand|direction)\b)/iy;
+/** The same inside a weight, which is prose and has an `or` of its own (`RPE 8 or less`). */
+const OR_STEP = sticky(String.raw`(?<=\s)or(?=\s+(?:(?:${SETS}(?:${STATED}|${COUNT})|${STATED}|${COUNT})\s+[a-z]|[a-z][^@,]*@))`);
+
+/** Where the text from `at` stops: at a comma, an `@` or an `or`, but not one inside quotes, braces or parentheses. */
+function edge(text, at, or) {
+  let depth = 0;
+  let quoted = false;
+  for (let i = at; i < text.length; i++) {
+    const c = text[i];
+    // After a number it is inches (`Box Jump @ 24", rest 1min`), unless it ends what a quote began.
+    if (c === '"') quoted = !quoted && !/\d/.test(text[i - 1] ?? '');
+    if (quoted) continue;
+    if (c === '(' || c === '{') depth++;
+    else if (c === ')' || c === '}') depth--;
+    if (depth > 0) continue;
+    if (c === ',') return i;
+    if (!or) continue;
+    if (c === '@') return i;
+    or.lastIndex = i;
+    if (or.test(text)) return i;
+  }
+  return text.length;
+}
+
+/** Where a line's `//` comment begins, or the end of the line. */
+function commentAt(raw) {
+  let quoted = false;
+  for (let i = 0; i < raw.length - 1; i++) {
+    if (raw[i] === '"') quoted = !quoted;
+    else if (!quoted && raw[i] === '/' && raw[i + 1] === '/') return i;
+  }
+  return raw.length;
+}
+
+/**
+ * Every line of a workout as its parts: `[{ kind, parts: [{ part, text }] }]`,
+ * one entry for each line of the text.
+ *
+ * - `kind`: title, directive, comment, header, section, step, rest, score,
+ *   variant, or '' for an empty line.
+ * - `part`: `clock` (AMRAP, for time, EMOM), `repeat` (5 rounds, 21-15-9),
+ *   `order` (sequence, any order), `section` (a name of your own), `amount`,
+ *   `movement`, `load` (what follows an `@`, or is worn), `detail`, `rest`,
+ *   `score`, `title`, `directive`, `comment`, `mark` (dashes, colons, commas),
+ *   or '' for spaces.
+ */
+function readParts(source) {
+  const raw = String(source ?? '').split('\n');
+  const out = [];
+  /** The indent of the `variants:` these lines are under, or -1. */
+  let variants = -1;
+  for (let i = 0; i < raw.length; i++) {
+    // A `{` keeps the next lines on this one until its `}`.
+    let whole = raw[i];
+    const from = i;
+    const open = () => (whole.match(/\{/g)?.length ?? 0) - (whole.match(/\}/g)?.length ?? 0);
+    while (open() > 0 && i + 1 < raw.length) whole += `\n${raw[++i]}`;
+    const code = whole.slice(0, commentAt(whole));
+    const comment = whole.slice(code.length);
+
+    const line = new Line();
+    const [, indent, said] = code.match(/^(\s*)([^]*?)\s*$/);
+    line.add('', indent);
+    let kind = '';
+    if (said) {
+      if (indent.length <= variants) variants = -1;
+      if (!indent && /^@[\w-]/.test(said)) { line.add('directive', said); kind = 'directive'; }
+      else if (!indent && said[0] === '#') { line.add('title', said); kind = 'title'; }
+      else if (/^variants\s*:$/i.test(said)) {
+        line.add('section', said.slice(0, -1));
+        line.add('mark', ':');
+        kind = 'variant';
+        variants = indent.length;
+      } else kind = line.say(said, { variant: variants >= 0 });
+    }
+    line.add('', code.slice(indent.length + said.length));
+    if (comment) line.add('comment', comment);
+    if (!kind && comment) kind = 'comment';
+
+    // Back into the lines it was written on.
+    let row = [];
+    const rows = [row];
+    for (const { part, text } of line.parts) {
+      text.split('\n').forEach((piece, n) => {
+        if (n) rows.push(row = []);
+        if (piece) row.push({ part, text: piece });
+      });
+    }
+    // The text is what matters. If a part ever went missing, show it with no colors.
+    const written = raw.slice(from, i + 1);
+    const same = rows.map((parts) => parts.map((p) => p.text).join('')).join('\n') === written.join('\n');
+    for (const parts of same ? rows : written.map((text) => (text ? [{ part: '', text }] : []))) out.push({ kind, parts });
+  }
+  return out;
+}
+
+/**
+ * The parts of one line as the editor's rows say it: no indent, no dash and no
+ * final colon, and no `#` or `//` where the row shows what it is another way.
+ * `lines` is that line's entries from `readParts`, more than one where a `{` holds
+ * the next ones on it.
+ */
+function rowParts(lines) {
+  const parts = lines.flatMap(({ parts }) => [...parts, { part: '', text: ' ' }]);
+  const blank = (p) => p && !p.part && !p.text.trim();   // words can be without a part, and stay
+  while (blank(parts[0])) parts.shift();
+  while (blank(parts.at(-1))) parts.pop();
+  const [first] = parts;
+  if (first?.part === 'mark' && first.text === '-') parts.shift();
+  else if (first?.part === 'title') parts[0] = { ...first, text: first.text.replace(/^#+\s*/, '') };
+  else if (first?.part === 'comment') parts[0] = { ...first, text: first.text.replace(/^\/\/\s*/, '') };
+  const last = parts.at(-1);
+  if (last?.part === 'mark' && last.text === ':') parts.pop();
+  while (blank(parts[0])) parts.shift();
+  return parts;
+}
+
+const LIB = [
+ {
+  "title": "Fran",
+  "from": "CrossFit",
+  "src": "@id crossfit:fran\n\n# Fran\n\nfor time:\n  21-15-9:\n    - Thrusters @ 95lb\n    - Pull-Ups"
+ },
+ {
+  "title": "Murph",
+  "from": "CrossFit",
+  "src": "@id crossfit:murph\n\n# Murph\n\nfor time, wearing 20lb Vest:\n  - 1mi Run\n  any order:\n    - 100 Pull-Ups\n    - 200 Push-Ups\n    - 300 Air Squats\n  - 1mi Run"
+ },
+ {
+  "title": "Fight Gone Bad",
+  "from": "CrossFit",
+  "src": "@id crossfit:fight-gone-bad\n\n# Fight Gone Bad\n\n3 rounds:\n  - 1min Wall Ball @ 20lb\n  - 1min Sumo Deadlift High-Pull @ 75lb\n  - 1min Box Jump @ 20in\n  - 1min Push Press @ 75lb\n  - 1min Row, count cal\n  rest 1min\n\nscore: reps"
+ },
+ {
+  "title": "Tabata This",
+  "from": "Tabata",
+  "src": "@id tabata:this\n\n# Tabata This\n\nsequence:\n  8 rounds:\n    work 20s: max Row\n    rest 10s\n    score: min per round\n  rest 1min\n  8 rounds:\n    work 20s: max Air Squat\n    rest 10s\n    score: min per round\n  rest 1min\n  8 rounds:\n    work 20s: max Pull-Up\n    rest 10s\n    score: min per round\n  rest 1min\n  8 rounds:\n    work 20s: max Push-Up\n    rest 10s\n    score: min per round\n  rest 1min\n  8 rounds:\n    work 20s: max Sit-Up\n    rest 10s\n    score: min per round\n\nscore: sum of blocks"
+ },
+ {
+  "title": "Gym hour (sample)",
+  "from": "Made up for this page",
+  "src": "@id gym-hour\n\n# Gym hour\n\nwarm-up:\n  - 500m Row @ easy pace\n  - 10 Leg Swings each leg\n\nstrength:\n  // Add weight only if every rep is clean.\n  EMOM 10min:\n    - 3 Power Cleans @ 75% 1RM, tempo 3010\n  - 4x8-12 Dumbbell Rows (each arm) @ 50lb, rest 90s\n\nconditioning:\n  AMRAP 12min:\n    - 12 KB Swings @ 24kg or 12 Dumbbell Snatches @ 50lb\n    - 200m Run\n    3 rounds:\n      - 5 Strict Pull-Ups\n      - 10 Push-Ups unbroken\n    rest 1min\n\nscore: rounds + reps"
+ }
+];
+const NAMES = ['Today', '1. Blocks only', '2. Every part', '3. Counts and clock'];
+const KEYS = [
+  'Strips for each kind of line, and a plain workout page.',
+  '<b data-p="clock">Blocks and score</b>, <span data-p="rest">rest</span>, everything else in plain text.',
+  '<b data-p="clock">Blocks and score</b>, <span data-p="amount">how much</span>, movement, <span data-p="load">weight</span>, <span data-p="rest">rest</span>.',
+  '<b data-p="amount">What you count</b>, <b data-p="clock">what the clock decides</b>, movement, <span data-p="load">weight</span>.',
+];
+const $ = (id) => document.getElementById(id);
+const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+const span = ({ part, text }) => part ? `<span data-p="${part}">${esc(text)}</span>` : esc(text);
+const whole = (l) => l.parts.map((p) => p.text).join('');
+const st = { v: 'page', w: 0, s: 2 };
+
+const body = (src) => src.split('\n').slice(src.split('\n').findIndex((l) => l.trim() && !/^[@#]/.test(l))).join('\n').trimEnd();
+const painted = (text, s) => s ? readParts(text).map((l) => l.parts.map(span).join('')).join('\n') : esc(text);
+
+/* a row says no dash, no colon and no #, as the editor's rows do */
+function rowText(l, s) {
+  const t = whole(l).trim();
+  if (l.kind === 'title') return `<span data-p="title">${esc(t.replace(/^#\s*/, ''))}</span>`;
+  if (l.kind === 'comment') return `<span data-p="comment">${esc(t.replace(/^\/\/\s*/, ''))}</span>`;
+  const parts = l.parts.filter((p, i) => !(p.part === 'mark' && (p.text === '-' || (p.text === ':' && i === l.parts.length - 1))));
+  while (parts.length && !parts[0].part) parts.shift();
+  if (s) return parts.map(span).join('');
+  return parts.map((p) => p.part === 'amount' && l.kind === 'step' ? `<b>${esc(p.text)}</b>` : /load|detail/.test(p.part) && l.kind === 'step' ? `<i>${esc(p.text)}</i>` : esc(p.text)).join('');
+}
+function blocks(src, s) {
+  const ls = readParts(src).filter((l) => l.kind);
+  const ind = (l) => whole(l).search(/\S/);
+  const row = (l) => `<div class="row ${/title|directive|score|comment|variant/.test(l.kind) ? 'fixed' : ''}" data-k="${l.kind}"><span class="grip"></span><span class="line">${rowText(l, s)}</span></div>`;
+  let i = 0;
+  const walk = (min) => {
+    let h = '';
+    while (i < ls.length && ind(ls[i]) >= min) {
+      const l = ls[i++];
+      h += /:$/.test(whole(l)) ? `<div class="box">${row(l)}<div class="kids">${walk(ind(l) + 1)}</div></div>` : row(l);
+    }
+    return h;
+  };
+  return walk(0);
+}
+const VIEWS = new Map(Object.entries({
+  page: (w, s) => `<div class="app page"><h3>${esc(w.title)}</h3><p class="from">${esc(w.from)}</p><pre class="c s${s}">${painted(body(w.src), s)}</pre><div class="btns"><span class="go">Start on the board</span><span>Edit a copy</span></div></div>`,
+  blocks: (w, s) => `<div class="tabs"><span class="is">Blocks</span><span>Text</span></div><div class="blocks c s${s}">${blocks(w.src, s)}</div>`,
+  text: (w, s) => `<div class="tabs"><span>Blocks</span><span class="is">Text</span></div><div class="s${s}"><div class="text"><pre class="c s${s}">${s ? painted(w.src, s) : readParts(w.src).map((l) => `<span data-k="${l.kind}">${esc(whole(l))}</span>`).join('\n')}</pre></div></div>`,
+  list: (w, s) => `<div class="app cards">${LIB.map((x) => { const ls = body(x.src).split('\n'); const more = ls.length > 8 ? ls.length - 7 : 0;
+    return `<div class="card"><h3>${esc(x.title)}</h3><p class="from">${esc(x.from)}</p><pre class="c s${s}">${painted(ls.slice(0, more ? 7 : 8).join('\n'), s)}</pre>${more ? `<p class="more">and ${more} more lines</p>` : ''}</div>`; }).join('')}</div>`,
+}));
+function draw() {
+  $('grid').innerHTML = NAMES.map((n, s) => `<div class="one ${s === st.s ? 'on' : ''}"><h2>${n}</h2><p class="key c s${s}">${KEYS[s]}</p><div class="phone">${VIEWS.get(st.v)(LIB[st.w], s)}</div></div>`).join('');
+  for (const b of $('views').children) b.setAttribute('aria-pressed', b.dataset.v === st.v);
+  for (const b of $('schemes').children) b.setAttribute('aria-pressed', +b.dataset.s === st.s);
+  $('which').disabled = st.v === 'list';
+}
+$('which').innerHTML = LIB.map((w, i) => `<option value="${i}">${esc(w.title)}</option>`).join('');
+$('views').onclick = (e) => { const b = e.target.closest('button'); if (b) { st.v = b.dataset.v; draw(); } };
+$('schemes').onclick = (e) => { const b = e.target.closest('button'); if (b) { const y = scrollY; st.s = +b.dataset.s; draw(); scrollTo(0, y); } };
+$('which').onchange = (e) => { st.w = +e.target.value; draw(); };
+$('theme').onchange = (e) => { document.documentElement.dataset.theme = e.target.value; };
+$('eyes').onchange = (e) => { $('grid').className = `grid ${e.target.value}`; };
+$('theme').value = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+draw();
+}
+</script>
+</body>
+</html>

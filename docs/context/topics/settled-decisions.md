@@ -2516,7 +2516,7 @@ block. Chris did not accept losing the labels.
   asks, following somebody, and a public session's order within its day (the list is in the order of the
   ids, which are random).
 
-### DEC-073 A front page for people who don't know the app, and Browse for those who do
+### DEC-074 A front page for people who don't know the app, and Browse for those who do
 *Status: active. Chris, 2026-12-29: "a landing or splash page that uses some screenshots and really tries to effectively communicate all of the great features", for "CrossFit and Hyrox" people first, and "Build it as the front page". The rest is ours. Replaces the choice of 2026-12-26 that Browse opens at `/`.*
 
 - **At `/`, because that is the address people pass on.** *Rejected: an address of its own.* Whoever
@@ -3582,6 +3582,32 @@ is queued as C1 (tasks/current.md).
   time and `for time` goes. The line is written the way `fmt` writes it.
 - **The lines inside are not touched.** `10 Push-Up` in a block that becomes 21-15-9 keeps its 10, and
   the tools say so, since taking counts off is a second thing nobody asked for.
+
+### DEC-073 A workout's text is colored by what each part is, the same everywhere
+*Status: active. Chris, 2026-12-29: in place of the color strip at the left of a line, "the text itself is colored, because then it could be applied to both the graphical or GUI editor, the text editor, as well as the workout details view", and "The important thing is picking an appropriate set of colors". Chris picked the second of three schemes in [text_colors_mockup.html](../../text_colors_mockup.html). The rest is ours.*
+
+- **The scheme, "Every part":** how a block runs and how it is scored in violet, amounts in blue, weights
+  in olive, rest in green, a movement in the color of the text, and dashes, side notes and comments in
+  gray. A section's name is heavy and not colored: it says nothing about how to do the work.
+- **A block is the only thing both colored and heavy,** so color is never the only sign: it also has
+  its colon and indent, or its box. *Rejected: "Blocks only"*, where a weight looks like any other
+  word, *and "Counts and clock"*, where `5 rounds` and `5 Pull-Ups` share a color.
+- **Checked by measuring:** 4.5:1 or more on the page, on a panel and on the editor's picked line, in both
+  themes. Not red or orange, which mean something is wrong. With red-green color blindness blocks,
+  amounts and weights stay apart; rest goes gray. Five of the seven old colors of the text were under
+  4.5:1 in the light theme.
+- **`apps/shared/workout-parts.js` reads the text a second time, on purpose.** The browse page doesn't
+  load the core (see `browse-model.js`), and a line half typed has no parse. *The cost is two readings
+  that can drift,* so `workout-parts.test.ts` compares them over every example, every documented form
+  and every block in the spec: the movement has to be the same words, and a weight, an amount, a rest
+  and a block have to be found where the parser finds one. It decides colors and nothing else. What a
+  line *is* in the builder still comes from the parse.
+- **The editor and the page can't differ,** since both draw from the same parts and the same style
+  sheet. Before, a section with a name of your own was one color in the rows and another in the text.
+- **In the text you type in, heavy is drawn with a thicker line** (`-webkit-text-stroke`). Real weight can
+  change a letter's width, and then the caret is off the letters.
+- **Not on the board.** It is read from across a room, and there light and dark say what is done and
+  what is next.
 
 ### DEC-061 One sheet adds lines and swaps movements, and Movements is a window of its own
 *Status: built 2026-12-29, part 5 of [the editor redesign](../../editor_redesign_plan.md).*

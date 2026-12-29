@@ -10,4 +10,4 @@ of `index.html` at the root, so everything in it is addressed from there. On the
 - **The product's name** is only in `index.html`: the title, two `og:` tags, the header and the footer.
 - **A claim on this page is something that works in the apps today.** Change it when they change.
 
-Who sees it and who goes on to Browse: [DEC-073](../../docs/context/topics/settled-decisions.md#dec-073-a-front-page-for-people-who-dont-know-the-app-and-browse-for-those-who-do).
+Who sees it and who goes on to Browse: [DEC-074](../../docs/context/topics/settled-decisions.md#dec-074-a-front-page-for-people-who-dont-know-the-app-and-browse-for-those-who-do).

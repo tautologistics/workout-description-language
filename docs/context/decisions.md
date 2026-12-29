@@ -369,11 +369,11 @@ notes and the time of day, and the view `public_sessions` shows it. A setting sa
 start as, private unless changed. A page for each person, `apps/people/`, and for settings.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-065-a-session-is-private-until-its-owner-shares-it-and-others-get-a-copy-written-for-them)
 
-## DEC-073 — A front page for people who don't know the app, and Browse for those who do
+## DEC-074 — A front page for people who don't know the app, and Browse for those who do
 Status: built 2026-12-29 on Chris's pick.
 `/` is `apps/home/`, with pictures of the real apps and a workout to run without an account. A browser
 that has used the apps goes on to Browse, and `/?home` shows the page anyway. Replaces Browse at `/`.
--> [topics/settled-decisions.md](topics/settled-decisions.md#dec-073-a-front-page-for-people-who-dont-know-the-app-and-browse-for-those-who-do)
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-074-a-front-page-for-people-who-dont-know-the-app-and-browse-for-those-who-do)
 
 ## DEC-070 — A workout's public sessions are found by the first line of what is shared
 Status: built 2026-12-29 on Chris's ask.
@@ -571,6 +571,13 @@ Group puts any picked lines in a block where the first of them stands. Ungroup t
 What a block can be made into comes from the grammar's kinds, and the change keeps what the line says
 besides.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-064-a-block-goes-around-lines-away-or-into-another-type-and-its-lines-stay)
+
+## DEC-073 — A workout's text is colored by what each part is, the same everywhere
+Status: built 2026-12-29 on Chris's ask; the colors are Chris's pick of three.
+Blocks, amounts, weights and rest each have a color, in the builder's rows and text and wherever a
+workout is shown, but not on the board. The parts come from the text alone, without the core, and a
+test holds them to the parser.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-073-a-workouts-text-is-colored-by-what-each-part-is-the-same-everywhere)
 
 ## DEC-061 — One sheet adds lines and swaps movements, and Movements is a window of its own
 Status: built 2026-12-29, part 5 of the editor redesign.
