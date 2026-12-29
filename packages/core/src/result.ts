@@ -61,7 +61,7 @@ import type { SeriesEntry } from './goals.ts';
 import { readLines, type Line } from './lines.ts';
 import { parse } from './parse.ts';
 import { compile } from './timeline.ts';
-import { WDL_VERSION } from './version.ts';
+import { checkVersion, WDL_VERSION } from './version.ts';
 import { loadKilograms, parseDuration, parseTarget } from './units.ts';
 import { resolve, movementLookup, sameMovement, withTargets, type ResolveOptions } from './variants.ts';
 
@@ -643,6 +643,10 @@ export function checkResult(r: Result, opts: ResolveOptions = {}): ResultCheck {
     diagnostics.push({ severity: 'note', code: 'result-no-date',
       message: 'no date — this result cannot be placed in a series, so `progress` cannot see it' });
   }
+  // An older version matters only to the workout in the record, a newer one to its fields too.
+  const version = checkVersion(r.wdl ?? '0.2', 'recorded with');
+  if (version && (r.snapshot !== undefined || version.code === 'newer-version')) diagnostics.push(version);
+
   if (r.snapshot === undefined) {
     diagnostics.push({ severity: 'note', code: 'result-no-snapshot',
       message: 'no snapshot — nothing here can be checked against the workout, and the record '

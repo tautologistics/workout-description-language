@@ -34,7 +34,7 @@ import { formatQuantity, formatCount } from '../../build/web/core/units.js';
 import { validate } from '../../build/web/core/validate.js';
 import { run, roundLabel } from '../../build/web/core/run.js';
 import { provide, has } from '../../build/web/core/env.js';
-import { WDL_VERSION } from '../../build/web/core/version.js';
+import { isNewer, WDL_VERSION } from '../../build/web/core/version.js';
 import { defaultRegistry } from '../../build/web/core/registry.js';
 import { fold, foldTokens, depluralize, TOKEN_EXPANSIONS } from '../../build/web/core/fold.js';
 import { parseGoals, check } from '../../build/web/core/goals.js';
@@ -1615,7 +1615,8 @@ function renderReading() {
     }
     (wrong(d) ? problems : list).append(li);
   }
-  el('canon').disabled = text() === format(workout);
+  // Rewriting a workout from a newer WDL would write down whatever this misread.
+  el('canon').disabled = text() === format(workout) || isNewer(workout.directives.wdl);
 }
 
 /** Say on the closed drawer how many things want a look. */

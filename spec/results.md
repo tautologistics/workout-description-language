@@ -87,7 +87,7 @@ container and everything after it is inside it.
 | `loads:` | what was actually lifted, one `- <movement> @ <load>` per line |
 | `times:` | how long each movement took, each time it came round |
 | `notes:` | free text, one line each |
-| `wdl:` | the WDL version that read the workout. The board writes it |
+| `wdl:` | the WDL version that read the workout. The board writes it, and `wdl result` says when something in the language has come to mean something else since |
 | `snapshot:` | the workout text as it was, indented, held verbatim |
 
 An absent field is absent. Nothing here is defaulted into a claim about somebody

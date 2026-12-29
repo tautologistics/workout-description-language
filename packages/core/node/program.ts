@@ -7,6 +7,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { dirname, isAbsolute, join } from 'node:path';
+import type { Workout } from '../src/ast.ts';
 import { parse } from '../src/parse.ts';
 import { compile } from '../src/timeline.ts';
 import { parseProgram } from '../src/program.ts';
@@ -15,6 +16,7 @@ import { parseGoals, checkSeries, type Goals, type SeriesEntry } from '../src/go
 export interface LoadedSession extends SeriesEntry {
   cycle: string;
   file: string;
+  workout: Workout;
 }
 
 export interface LoadedProgram {
@@ -67,6 +69,7 @@ export function loadProgram(path: string): LoadedProgram {
         slot: entry.slot,
         cycle: cycle.label,
         file: entry.file,
+        workout: parsed.workout,
       });
     }
   }

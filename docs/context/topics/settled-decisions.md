@@ -2912,7 +2912,7 @@ is queued as C1 (tasks/current.md).
 - **For SV1:** the reading is what 0.1 had, so only the spelling is new. It is in the plan's 0.2 list.
 
 ### DEC-071 One number for the language, and a record that is measured
-*Status: active. Chris's ask, 2026-12-29; part 1 of [the plan](../../syntax_versioning_plan.md) is built.*
+*Status: active. Chris's ask, 2026-12-29; both parts of [the plan](../../syntax_versioning_plan.md) are built.*
 
 - **What has a number.** What text is read and what it means, for workouts, goals, programs and results
   together. Not the registry, the exporters or the apps. `packages/core/src/version.ts` is where it is
@@ -2932,6 +2932,13 @@ is queued as C1 (tasks/current.md).
   done, and can be typed.
 - **The record covers all four:** 633 forms of a workout, 43 of goals, programs and results
   (`records.ts`), and the example files.
+- **One parser, the current one.** A file's `@wdl` line changes nothing about how it is read, only what is
+  said of it (`checkVersion`): a note naming what came to mean something else since an older one, a warning
+  for a newer one or for no version. A record's `wdl:` is asked the same.
+- **A newer file is never written over.** `wdl fmt -w` and `generate -w` refuse, and Tidy up in the builder
+  is off. What this parser misread would be lost for good.
+- **`fmt` raises an older line and never adds one.** That isn't a change of the language and has no number,
+  or every version would be a respelling of every such file. The ledger leaves the line out for that reason.
 - **What it can't see:** a change of meaning outside the grammar that no case or example uses. Goals,
   programs and results have no grammar rules at all, so a new field there needs its case added by hand.
   Whether a goal is met is no part of a reading either.

@@ -179,8 +179,10 @@ export function readingFrom(core: Core) {
     const round = (n: number) => Math.round(n * 100) / 100;
     const amounts = (m: { reps: number; distanceM: number; calories: number; seconds: number }) =>
       [m.reps, round(m.distanceM), m.calories, m.seconds];
+    // Every version brings the `@wdl` line up to date, so with it no text would ever stay as it was.
+    const { wdl: _, ...directives } = workout.directives;
     return {
-      text: core.format(workout).trim(),
+      text: core.format({ ...workout, directives }).trim(),
       meaning: JSON.stringify(plain({
         body: workout.body.map(said),
         score: scoreOf(workout.score),

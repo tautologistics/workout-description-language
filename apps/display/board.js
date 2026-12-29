@@ -1340,10 +1340,10 @@ function recue() {
   // joins them whatever its severity, and that is the exception worth stating —
   // a `note` here says a step did *not* take the division that was asked for,
   // and a weight quietly left at another division's is the failure this control
-  // exists to prevent.
+  // exists to prevent. So is a workout from a newer WDL: a line here may be misread.
   const diagnostics = [
     ...state.errors.map(where),
-    ...validate(workout).filter((d) => d.severity === 'error').map(where),
+    ...validate(workout).filter((d) => d.severity === 'error' || d.code === 'newer-version').map(where),
     ...chosen.map(where),
     ...laid.warnings,
   ];
