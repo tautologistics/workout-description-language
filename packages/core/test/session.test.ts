@@ -308,10 +308,8 @@ describe('session — a timed movement waits to be started', () => {
     eq(s.wait(1).go().since(), 0);
     eq(s.runsOut().text().split('\n').slice(1, 3).join('\n'), '- rest in 0:06\n- 1:00 Dead Hang in 1:00');
   });
-  it('Back by mistake, and started again at once, goes on where it was', () => {
-    eq(session(HANG).done(50).wait(3).go().wait(35).back().wait(1).go().since(), 36);
-  });
-  it('one that had run out starts whole, however soon', () => {
+  it('however soon, and whether it was partway or had run out', () => {
+    eq(session(HANG).done(50).wait(3).go().wait(35).back().wait(1).go().since(), 0);
     eq(session(HANG).done(50).wait(3).go().runsOut().wait(1).back().back().wait(1).go().since(), 0);
   });
   it('a hold is one round and not two', () => {

@@ -103,13 +103,6 @@ export function trail(cueOf) {
   let undone = [];
   let touched = 0;
   const last = () => marks[marks.length - 1];
-  /**
-   * Whether the move taken back was a real one. A press that ended a movement too soon was
-   * not, nor was a clock started and stopped at once; one that has run out starts afresh.
-   */
-  const meant = (back, at) => (back.by === 'go'
-    ? touched - back.at >= REDO && at - back.at < cueOf(back.cue).seconds
-    : back.by !== 'press' || couldBe(cueOf(last().cue), back.at - last().at));
   return {
     get marks() { return marks; },
     get last() { return last(); },
@@ -117,12 +110,12 @@ export function trail(cueOf) {
     /**
      * Never earlier than the mark before it: a deadline is put where it fell, not where it was noticed.
      * `starts` is what `startsBy` said of it, kept with the mark so that a session picked up
-     * after a reload waits for what it waited for.
+     * after a reload waits for what it waited for. A clock started again is started whole.
      */
     add(cue, lap, at, by, starts) {
       const back = undone.pop();
-      if (back && back.cue === cue && back.lap === lap && soon(at - touched)
-        && (back.by === 'go') === (by === 'go') && meant(back, at)) {
+      if (back && by !== 'go' && back.cue === cue && back.lap === lap && soon(at - touched)
+        && (back.by !== 'press' || couldBe(cueOf(last().cue), back.at - last().at))) {
         marks.push(back);
         touched = at;
         return;
