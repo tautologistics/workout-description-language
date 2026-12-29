@@ -24,8 +24,7 @@ describe('home — the examples', () => {
     eq(decodeURIComponent(link.hash.slice(1)), '# A & B\n\n10 Push-Ups');
   });
   it('the card and the box on the page are the first example', () => {
-    const text = (html: string) => html.replace(/<[^>]+>/g, '');
-    const card = text(/<pre[^>]*>([\s\S]*?)<\/pre>/.exec(page)![1]);
+    const card = /<pre[^>]*>([\s\S]*?)<\/pre>/.exec(page)![1].split(/<\/?(?:b|mark)>/).join('');
     const box = /<textarea[^>]*>([\s\S]*?)<\/textarea>/.exec(page)![1];
     eq(box, example('time'));
     eq(card, example('time').replace('# ', '').replace('\n\n', '\n'));
