@@ -39,11 +39,6 @@ Need a design pass or a decision first:
 - **C1** — `fmt` leaves a comment where it found it.
 - **F1** — formatting levels for `fmt` and Canonicalise (would settle C1 too).
 - **TM1** — a proper token mapping.
-- **SV1** — version numbers for the syntax. **Part 1 is built** (DEC-071): the number, the record, its
-  tests. Part 2 is next: the tools act on a file's `@wdl` line. Chris asked
-  2026-12-29, and said to start the same day. Designed in
-  [../../syntax_versioning_plan.md](../../syntax_versioning_plan.md).
-
 - **MOD1: reporting, hiding and blocking, and a privacy page,** before strangers are asked to sign in, by
   the front page or anywhere else.
   The moderation basics in [goals.md](../goals.md), for public sessions as well as workouts (DEC-070).

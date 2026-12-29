@@ -2879,6 +2879,30 @@ is queued as C1 (tasks/current.md).
   and three sets of eight; `400m Run @ 95% 5k` is still a pace.
 - **Not covered:** `Push-Up x 20` is twenty sets (Chris, 2026-09-03).
 
+### DEC-072 One small button beside the title copies the link
+*Status: built 2026-12-29. Chris: "a reusable component that uses the typical double overlapping square icon for copy to be used everywhere", "typically next to the title of the page or the object being viewed". The rest is ours.*
+
+- **One component.** `copyLink(title)` in `apps/shared/copy-link.js`, with `copy-link.css`, puts the button
+  beside a title, and `.to(address)` says what it copies. It replaced three "Copy link" buttons that each did
+  it their own way. A new page with something to share uses this one.
+- **The link is for whoever gets it, not a copy of the address bar.** An owner's session page copies the
+  session's public page. The board and the builder give a saved workout by its record's id, which outlives a
+  changed `@id` and a move from public to unlisted.
+- **Where nobody else could open it there is no button,** rather than one that is off: a private session or
+  workout, one that *may* be public (the answer was lost), your own list of sessions, the settings.
+- **Where it is:** the browse list, with its search, libraries and order; a workout there; a person's page; everyone's
+  public sessions of a workout; one public session; your own session while it is public; the builder, for a saved workout that isn't private;
+  the board.
+- **On the board, a workout that isn't saved has its text in the address,** so that link works for anyone. The
+  same goes while a division is picked. After a reload the saved one is asked for first, so that a private
+  one's text isn't offered. A session picked up from the device, or a pasted text, says nothing of where it is
+  from, and has the button. A workout without a title has none.
+- **The builder's was in the Save panel,** under Sharing. An organization's workout had it alone in that row,
+  so for those the row is gone.
+- **Pressed, it turns into a tick and says so under the title,** over what is there, so nothing moves. Where the
+  browser refuses, the link is shown there instead, to copy by hand.
+- **It is 44 px for a thumb, and doesn't make the title's line taller:** `--title-line` says how tall that is.
+
 ### DEC-066 After a bare number, `fmt` writes a set count behind a comma
 *Status: active. Built 2026-12-29 on Chris's yes to fixing the lost sets; the spelling is the session's.*
 
@@ -2911,7 +2935,7 @@ is queued as C1 (tasks/current.md).
 - **For SV1:** the reading is what 0.1 had, so only the spelling is new. It is in the plan's 0.2 list.
 
 ### DEC-071 One number for the language, and a record that is measured
-*Status: active. Chris's ask, 2026-12-29; part 1 of [the plan](../../syntax_versioning_plan.md) is built.*
+*Status: active. Chris's ask, 2026-12-29; both parts of [the plan](../../syntax_versioning_plan.md) are built.*
 
 - **What has a number.** What text is read and what it means, for workouts, goals, programs and results
   together. Not the registry, the exporters or the apps. `packages/core/src/version.ts` is where it is
@@ -2931,6 +2955,13 @@ is queued as C1 (tasks/current.md).
   done, and can be typed.
 - **The record covers all four:** 633 forms of a workout, 43 of goals, programs and results
   (`records.ts`), and the example files.
+- **One parser, the current one.** A file's `@wdl` line changes nothing about how it is read, only what is
+  said of it (`checkVersion`): a note naming what came to mean something else since an older one, a warning
+  for a newer one or for no version. A record's `wdl:` is asked the same.
+- **A newer file is never written over.** `wdl fmt -w` and `generate -w` refuse, and Tidy up in the builder
+  is off. What this parser misread would be lost for good.
+- **`fmt` raises an older line and never adds one.** That isn't a change of the language and has no number,
+  or every version would be a respelling of every such file. The ledger leaves the line out for that reason.
 - **What it can't see:** a change of meaning outside the grammar that no case or example uses. Goals,
   programs and results have no grammar rules at all, so a new field there needs its case added by hand.
   Whether a goal is met is no part of a reading either.

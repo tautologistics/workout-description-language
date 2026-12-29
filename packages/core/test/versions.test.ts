@@ -6,13 +6,15 @@
  * form *means* is pinned for people in `vocabulary.json`, which is regenerated whenever
  * a change is meant; the ledger is what stops a meant change from having no number.
  */
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it, eq, ok } from './lib.ts';
 import * as core from '../node.ts';
 import { wdl } from '../src/grammar/parser.ts';
-import { VERSIONS, WDL_VERSION, type ChangeKind } from '../src/version.ts';
+import { VERSIONS, WDL_VERSION, checkVersion, compareVersions, isNewer, type ChangeKind, type Version } from '../src/version.ts';
 import { allCases } from './golden/vocabulary.ts';
 import { allTexts, hash, readingFrom, type Entry } from './golden/readings.ts';
 import { versionsPage } from './golden/versions-page.ts';
@@ -94,5 +96,79 @@ describe('versions of the language', () => {
       ok(written.length, `${path} shows no \`@wdl\` line`);
       eq([...new Set(written)], [WDL_VERSION], path);
     }
+  });
+});
+
+describe('a file that says its version', () => {
+  const body = 'for time:\n  - 10 Burpees\n';
+  const at = (v: string) => `@wdl ${v}\n\n${body}`;
+  const said = (src: string) => core.validate(core.parse(src).workout).filter((d) => d.code.endsWith('-version'));
+  const newest = `${Number(WDL_VERSION.split('.')[0]) + 1}.0`;
+
+  it('is left alone where it says nothing, or the current one', () => {
+    eq(said(body), []);
+    eq(said(at(WDL_VERSION)), []);
+  });
+
+  it('is told what came to mean something else since', () => {
+    const [d, ...rest] = said(at('0.1'));
+    eq(rest, []);
+    eq([d.severity, d.code], ['note', 'older-version']);
+    ok(d.candidates!.some((c) => c.includes('is pounds')), d.candidates!.join('; '));
+    ok(!d.candidates!.some((c) => c.includes('ten reps')), 'only what changed, not what was added');
+  });
+
+  it('hears nothing of a version that only added to the language', () => {
+    const list: Version[] = [
+      { version: '0.1', date: '2026-01-01', changes: [] },
+      { version: '0.2', date: '2026-01-02', changes: [{ kind: 'changed', what: 'one' }] },
+      { version: '0.10', date: '2026-01-03', changes: [{ kind: 'added', what: 'two' }, { kind: 'respelled', what: 'three' }] },
+    ];
+    eq(checkVersion('0.2', 'written for', list), undefined);
+    eq(checkVersion('0.1', 'written for', list)?.candidates, ['one']);
+    eq(checkVersion('0.11', 'written for', list)?.code, 'newer-version');
+    ok(compareVersions('0.10', '0.9')! > 0 && compareVersions('1.0', '0.10')! > 0, '0.10 comes after 0.9');
+  });
+
+  it('is a warning where it is newer than this, or no version', () => {
+    eq(said(at(newest)).map((d) => [d.severity, d.code]), [['warning', 'newer-version']]);
+    for (const v of ['banana', '0', '0.2.1', '']) eq(said(at(v)).map((d) => [d.severity, d.code]), [['warning', 'unread-version']], v);
+    ok(isNewer(newest) && !isNewer(WDL_VERSION) && !isNewer('banana') && !isNewer(undefined), 'isNewer');
+  });
+
+  it('is brought up to date by `fmt`, which never adds a line', () => {
+    const fmt = (src: string) => core.format(core.parse(src).workout);
+    eq(fmt(at('0.1')), at(WDL_VERSION));
+    eq(fmt(body), body);
+    for (const v of [newest, 'banana']) eq(fmt(at(v)), at(v));
+  });
+
+  it('is not written over by `fmt -w` where it is newer', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'wdl-version-'));
+    try {
+      const path = join(dir, 'a.wdl');
+      const run = (src: string) => {
+        writeFileSync(path, src);
+        const r = spawnSync(process.execPath, [join(repo, 'packages/core/bin/wdl.ts'), 'fmt', '-w', path], { encoding: 'utf8' });
+        return { status: r.status, err: r.stderr, after: readFileSync(path, 'utf8') };
+      };
+      const untidy = `@wdl ${newest}\nfor time:\n    - 10 Burpee`;
+      const newer = run(untidy);
+      eq([newer.status, newer.after], [1, untidy]);
+      ok(newer.err.includes('not written'), newer.err);
+      const older = run(untidy.replace(newest, '0.1'));
+      eq([older.status, older.after], [0, at(WDL_VERSION)]);
+      ok(older.err.includes('means something else') && older.err.includes('is pounds'), older.err);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  it('counts for a session too, by the version that recorded it', () => {
+    const record = (wdl: string, snapshot = 'snapshot:\n  for time:\n    - 10 Burpees\n') => core.checkResult(core.parseResult(
+      `result: x\ndate: 2026-12-29\n${wdl}\n\n${snapshot}`)).diagnostics
+      .filter((d) => d.code.endsWith('-version')).map((d) => d.code);
+    eq(record(`wdl: ${WDL_VERSION}`), []);
+    eq(record('wdl: 0.1'), ['older-version']);
+    eq(record(`wdl: ${newest}`), ['newer-version']);
+    eq([record(`wdl: ${newest}`, ''), record('wdl: 0.1', '')], [['newer-version'], []], 'with no workout in it');
   });
 });

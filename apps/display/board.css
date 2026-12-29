@@ -178,6 +178,7 @@ header .bodymap { flex: none; }
   font-size: 1.9vmin;
 }
 
+.meta { --title-line: 4.2vmin; }
 .meta .title {
   color: var(--ink);
   font-size: 2.8vmin;

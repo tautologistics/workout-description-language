@@ -391,7 +391,8 @@ The suite fails until it is:
 1. Add a case for the form to `packages/core/test/golden/vocabulary.ts`, or to `records.ts` beside it for
    goals, programs and results. No test notices a missing case in `records.ts`.
 2. Add an entry at the end of `packages/core/src/version.ts`, with a line for each thing that was added,
-   changed or respelled. Set the same number in `packages/core/package.json`, `spec/spec.md` and the
+   changed or respelled. People read the `changed` lines: the checker shows them for a file from an older
+   version. Set the same number in `packages/core/package.json`, `spec/spec.md` and the
    `wdl-author` cheatsheet.
 3. Run `make versions` (`ARGS=--show` prints every text that moved, before and after). It asks the earlier
    parsers, so it needs the full history and `git fetch origin main`.

@@ -69,7 +69,7 @@ body[data-phase=done] :is(.meta, #ready-links, #pad-ready, #marks, #board),
 body:not([data-phase]) :is(#marks, #glance, #ready-links, #pad),
 body.recording :is(header, .meta, #marks, #glance, #ready-links, #pad) { display: none; }
 
-.meta { display: block; padding: 1rem 1.25rem .4rem; border: 0; background: none; font-size: 1rem; }
+.meta { --title-line: 2.43rem; display: block; padding: 1rem 1.25rem .4rem; border: 0; background: none; font-size: 1rem; }
 .meta .title { display: block; font-size: 2.25rem; line-height: 1.08; overflow-wrap: anywhere; }
 .meta .id { display: block; font-family: inherit; letter-spacing: 0; overflow-wrap: anywhere; }
 .meta .chips { margin-top: .5rem; gap: .4rem; }
@@ -343,6 +343,7 @@ body[data-phase=ready] .kept { position: sticky; bottom: 0; border-top: 1px soli
   #pad-next { height: auto; min-height: 0; }
   .row-of-four { padding: .3rem .4rem; }
   .row-of-four button { min-height: 3.4rem; }
+  .meta { --title-line: 1.89rem; }
   .meta .title { font-size: 1.75rem; }
   .record { padding-inline: max(1.25rem, 12vw); }
   .record-actions { flex-wrap: nowrap; }

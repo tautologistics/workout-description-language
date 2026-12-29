@@ -9,10 +9,13 @@
  *
  * The number goes up in the pull request that changes the language, not in batches:
  * a merge is live within minutes, so a batch would leave the site reading forms that
- * no number names. Better messages, speed and registry edits are not a change. Add an
- * entry at the end, then run `make versions`. See docs/context/topics/running-it.md,
- * "Changing the language".
+ * no number names. Better messages, speed and registry edits are not a change, and
+ * neither is that `fmt` brings a file's own `@wdl` line up to date. Add an entry at the end,
+ * then run `make versions`. See docs/context/topics/running-it.md, "Changing the
+ * language".
  */
+
+import type { Diagnostic } from './validate.ts';
 
 /**
  * What a version did.
@@ -81,3 +84,35 @@ export const VERSIONS: Version[] = [
 
 /** The version this core reads and writes. */
 export const WDL_VERSION = VERSIONS[VERSIONS.length - 1].version;
+
+/** Below zero where `a` is the older. Undefined where either is not a version. */
+export function compareVersions(a: string, b: string): number | undefined {
+  const [x, y] = [a, b].map((v) => /^(\d+)\.(\d+)$/.exec(v)?.slice(1).map(Number));
+  return x && y ? x[0] - y[0] || x[1] - y[1] : undefined;
+}
+
+/** Whether text that says this about itself may hold what this core can't read. */
+export const isNewer = (version?: string): boolean => (compareVersions(version ?? '', WDL_VERSION) ?? 0) > 0;
+
+/**
+ * What there is to say about text made with another version. There is one parser, the
+ * current one, so an older text is worth a word only where something in the language
+ * came to mean something else since, and a newer one always.
+ */
+export function checkVersion(version: string, made = 'written for', versions = VERSIONS): Diagnostic | undefined {
+  const now = versions[versions.length - 1].version;
+  const order = compareVersions(version, now);
+  if (order === undefined) {
+    return { severity: 'warning', code: 'unread-version',
+      message: `\`${version}\` is not a version like ${now}, so this is read as WDL ${now}` };
+  }
+  if (order > 0) {
+    return { severity: 'warning', code: 'newer-version',
+      message: `${made} WDL ${version}, and this reads ${now}: what is newer in it may be misread` };
+  }
+  const changed = versions.filter((v) => compareVersions(v.version, version)! > 0)
+    .flatMap((v) => v.changes.filter((c) => c.kind === 'changed').map((c) => c.what));
+  if (!changed.length) return undefined;
+  return { severity: 'note', code: 'older-version', candidates: changed,
+    message: `${made} WDL ${version} and read as ${now}, where some text means something else` };
+}

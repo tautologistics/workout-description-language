@@ -37,7 +37,8 @@ import { provide, has } from '../../build/web/core/env.js';
 import { WDL_VERSION } from '../../build/web/core/version.js';
 import { exposures, musclesFor } from '../../build/web/core/muscles.js';
 import { mountBody, paintBody, aggregateStates, highlightStates, attachZoom } from '../shared/body-map.js';
-import { getByAnyId as pbGetByAnyId, linkKey } from '../shared/pocketbase.js';
+import { getByAnyId as pbGetByAnyId, linkKey, shareUrl } from '../shared/pocketbase.js';
+import { copyLink } from '../shared/copy-link.js';
 import { levels, onPass, roundClock, slots } from './stats.js';
 import { couldBe, roundsClosed, soon, startsBy, stay, timed, timesOf, trail, visits } from './session.js';
 import { keep } from './keep.js';
@@ -72,6 +73,9 @@ try {
 const el = (id) => document.getElementById(id);
 const bar = el('bar');
 const meta = el('meta');
+const titleLine = document.createElement('span');
+titleLine.className = 'title';
+const boardLink = copyLink(titleLine);
 const board = el('board');
 const controls = el('controls');
 const problems = el('problems');
@@ -249,10 +253,8 @@ function renderMeta() {
   if (!title && !id && !tags.length) { meta.hidden = true; return; }
   meta.hidden = false;
   if (title) {
-    const span = document.createElement('span');
-    span.className = 'title';
-    span.textContent = title;
-    meta.append(span);
+    titleLine.textContent = title;
+    meta.append(boardLink.box);
   }
   if (id) {
     const span = document.createElement('span');
@@ -1119,6 +1121,20 @@ const sharedId = () => new URLSearchParams(location.search).get('w') || '';
  * that resolved a record.
  */
 let editKey = '';
+const here = () => location.href;
+/**
+ * The button beside the title, for a workout that is in the address with its text: that opens it
+ * for anyone. Where the address names a saved one too, as after a division and a reload, it is
+ * asked for first, so that a private one's text isn't offered. `loadShared` does its own.
+ */
+function offerLink(inAddress) {
+  boardLink.to(inAddress && !sharedId() ? here : '');
+  if (!inAddress || !sharedId()) return;
+  const { source } = state;
+  pbGetByAnyId(sharedId()).then((rec) => {
+    if (state.source === source && rec.visibility !== 'private') boardLink.to(here);
+  }).catch(() => { /* not to be had, so nothing to give */ });
+}
 const showEditLink = () => { el('edit').hidden = el('ready-edit').hidden = !editKey; };
 
 /**
@@ -1137,6 +1153,8 @@ async function loadShared(id) {
     // keyed the way the builder's board link is.
     editKey = linkKey(rec);
     showEditLink();
+    // By its id, which outlives a changed `@id`. A division can only be given with the text, in the hash.
+    if (rec.visibility !== 'private') boardLink.to(() => (state.division ? here() : shareUrl(rec.id)));
   } catch (e) {
     // A `private` record 404s for a stranger; a bad id 404s too. Either way the
     // board stays on its empty drop-zone with a line saying why.
@@ -1335,10 +1353,10 @@ function recue() {
   // joins them whatever its severity, and that is the exception worth stating —
   // a `note` here says a step did *not* take the division that was asked for,
   // and a weight quietly left at another division's is the failure this control
-  // exists to prevent.
+  // exists to prevent. So is a workout from a newer WDL: a line here may be misread.
   const diagnostics = [
     ...state.errors.map(where),
-    ...validate(workout).filter((d) => d.severity === 'error').map(where),
+    ...validate(workout).filter((d) => d.severity === 'error' || d.code === 'newer-version').map(where),
     ...chosen.map(where),
     ...laid.warnings,
   ];
@@ -1378,6 +1396,7 @@ function load(source, division = '', toUrl = true, pickUp = true) {
   renderMeta();
   reset();
   if (toUrl) writeHash();
+  offerLink(toUrl);
 
   // A reload in the middle of a session, or just after one, carries on with it.
   const kept = pickUp && keep.current(source);
