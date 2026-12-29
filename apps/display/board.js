@@ -44,6 +44,7 @@ import { recordPanel } from './record-panel.js';
 import { account } from './account.js';
 import { awake } from './awake.js';
 import { clock } from './clock.js';
+import { countdown } from './countdown.js';
 import { phone as onPhone } from './phone.js';
 
 // The core is handed its data; it reads no files itself. On Node that is
@@ -109,6 +110,8 @@ const state = {
   timeUp: false,     // the cap ran out; the cursor stopped where it stood
   exposures: [],
   at: -1,            // -1 is "not started"
+  lead: undefined,   // ms, when the countdown after Start is out, while there is one
+  led: false,        // this session began with one
   startedAt: 0,      // ms, for the whole workout
   cueStartedAt: 0,   // ms, for the current cue
   running: false,
@@ -138,6 +141,13 @@ const roundsAt = (i) => onPass(state.levels[i], state.lap);
 
 /** Milliseconds, for every clock here. It goes on while the phone sleeps. */
 const now = clock();
+
+/** The countdown after Start, as chosen on this device. */
+const before = countdown();
+const leading = () => state.lead !== undefined;
+
+/** The cue to show: during the countdown that is the first one, though the session is not on it yet. */
+const facing = () => (leading() ? 0 : state.at);
 
 /** Every move of the cursor, and when: what the record is made from. */
 const log = trail((i) => state.cues[i]);
@@ -251,13 +261,15 @@ function renderMeta() {
   }
 }
 
-/** From Start until it is paused or over, rests included: the clock runs through those. */
-const stayAwake = awake({ wanted: () => state.running, refused: (is) => { el('sleeps').hidden = el('pad-sleeps').hidden = !is; } });
+/** From Start until it is paused or over, the countdown and rests included. */
+const stayAwake = awake({ wanted: () => state.running || leading(), refused: (is) => { el('sleeps').hidden = el('pad-sleeps').hidden = !is; } });
 
 function paint() {
   stayAwake();
-  const cue = state.cues[state.at];
-  const cycle = cycleAt(state.at);
+  const lead = leading();
+  document.body.classList.toggle('leading', lead);
+  const cue = state.cues[facing()];
+  const cycle = cycleAt(facing());
   const nowLine = cue?.line;
 
   // A line is spent when nothing still to come points at it — not merely when
@@ -271,7 +283,7 @@ function paint() {
   // Only lines a cue points at are candidates: a block header or a title is
   // never "done", it is context, and dimming it would empty the board.
   const spent = new Set(state.cues.map((c) => c.line));
-  const ahead = Math.max(0, cycle ? Math.min(state.at, cycle.from) : state.at);
+  const ahead = Math.max(0, cycle ? Math.min(facing(), cycle.from) : facing());
   for (let i = ahead; i < state.cues.length; i++) spent.delete(state.cues[i].line);
 
   for (const row of state.rows ?? []) {
@@ -305,10 +317,10 @@ function paint() {
   // innermost, which have no slot of their own there, are named here.
   el('now-sub').textContent = [
     state.division,
-    ...(cue ? roundsAt(state.at).slice(1, -1) : [])
+    ...(cue ? roundsAt(facing()).slice(1, -1) : [])
       .map((l) => `${l.word.toLowerCase()} ${l.round}${l.of ? `/${l.of}` : ''}`),
     cycle ? cycle.label : '',
-    cue?.pacing === 'athlete' && !timeUp ? 'press space when done' : '',
+    lead ? 'press space to start now' : cue?.pacing === 'athlete' && !timeUp ? 'press space when done' : '',
     timeUp ? 'time — cap reached' : '',
     finished ? `${state.cues.length} cues` : '',
   ].filter(Boolean).join(' · ');
@@ -319,18 +331,19 @@ function paint() {
     ? `${Math.min(Math.max(0, state.at + 1), state.cues.length)} / ${state.cues.length}${cycle ? '+' : ''}`
     : '';
   // By the marks and not the cue: the second round of an AMRAP opens on cue 0 too.
-  el('prev').disabled = timeUp || !(state.end || log.marks.length > 1);
-  el('next').disabled = !state.cues.length || state.at < 0 || finished || timeUp;
+  el('prev').disabled = timeUp || !(lead || state.end || log.marks.length > 1);
+  el('next').disabled = !cue || timeUp;
   // A section with no clock ends when the athlete says so, and there has to be
   // something to say it with. Shown only where it means something — and once
   // the cap has ended the workout there is nothing left to leave.
-  el('leave').hidden = !cycle || timeUp;
+  el('leave').hidden = !cycle || lead || timeUp;
   el('start').disabled = finished || timeUp;
   // Once a session has begun there is something to record, whether or not it
   // reached the end: a workout you stopped halfway still happened.
   el('record-open').hidden = state.at < 0;
-  el('weights-open').hidden = state.at >= 0 || !state.cues.some((c) => c.kind === 'step');
-  el('start').textContent = state.running ? 'Pause' : timeUp ? 'Time' : state.at < 0 ? 'Start' : 'Resume';
+  el('weights-open').hidden = state.at >= 0 || lead || !state.cues.some((c) => c.kind === 'step');
+  el('countdown-pick').hidden = state.at >= 0 || lead;
+  el('start').textContent = lead ? 'Cancel' : state.running ? 'Pause' : timeUp ? 'Time' : state.at < 0 ? 'Start' : 'Resume';
 
   // The whole workout as a constant, the current cue's movement emphasised on
   // top — the same two layers as the builder's per-movement highlight, driven
@@ -422,6 +435,8 @@ function drawStats(list) {
  * into it and the total are what you look up for mid-workout.*
  */
 function tick() {
+  // Out, and maybe a while ago, on a phone that slept: the workout began when it was.
+  if (leading() && now() >= state.lead) { begin(state.lead); return; }
   const cue = state.cues[state.at];
   const cycle = cycleAt(state.at);
   const elapsed = state.running ? (now() - state.cueStartedAt) / 1000 : state.heldCue ?? 0;
@@ -436,6 +451,7 @@ function tick() {
     finished: state.cues.length > 0 && state.at >= state.cues.length,
     passes: state.passes,
     timeUp: state.timeUp,
+    lead: leading() ? (state.lead - now()) / 1000 : undefined,
     rounds: roundsAt(at),
     anyRounds: state.levels.some((l) => l.length),
     at,
@@ -562,12 +578,14 @@ function leave() {
 
 function advance(by) {
   if (by < 0) { back(); return; }
+  if (leading()) { begin(); return; }
   // Before Start there is no session to move: one made here had no date and no id.
   if (state.end || state.at < 0) return;
   // A timed cue that ran out ended when its time did, not at the tick that noticed:
   // so a long set of intervals does not drift, and a phone that slept catches up.
   const late = ranOver();
   const how = late === undefined ? 'press' : 'clock';
+  if (how === 'press' && state.led && totalElapsed() < MEANT_TO_SKIP) return;
   const at = totalElapsed() - (late ?? 0);
   const cycle = cycleAt(state.at);
   const next = state.at + 1;
@@ -587,6 +605,12 @@ function advance(by) {
   const slip = was?.how === 'done' && soon(at - was.touched) && couldBe(state.cues[cue], was.at - began);
   over('done', slip ? was.at : at, { pressed: how === 'press' });
 }
+
+/**
+ * Seconds into the workout in which Next was meant for the countdown: it ran out
+ * under the finger, or the press was a double one. Nobody has done a movement yet.
+ */
+const MEANT_TO_SKIP = 0.7;
 
 /** Seconds since this cue's own clock ran out, where it has one that did. */
 const ranOver = () => {
@@ -608,6 +632,7 @@ const STILL_GOING = 60;
  * made the finish, the time stands where it stopped until Resume.
  */
 function back() {
+  if (leading()) { callOff(); return; }
   if (state.timeUp || state.at < 0) return;
   const { end } = state;
   if (!end && !log.undo(totalElapsed())) return;
@@ -639,16 +664,12 @@ function resume() {
   state.startedAt = now() - (state.heldTotal ?? 0) * 1000;
 }
 
+/** Start, Cancel, Pause or Resume, whichever the button says. */
 function toggle() {
   if (!state.cues.length || state.end) return;
-  const starting = state.at < 0;
+  if (leading()) { callOff(); return; }
+  if (state.at < 0) { start(); return; }
   said();
-  if (starting) {
-    state.heldCue = 0;
-    state.heldTotal = 0;
-    state.began = new Date();
-    state.id = `${state.began.getTime()}-${Math.random().toString(36).slice(2, 8)}`;
-  }
   state.running = !state.running;
   if (state.running) {
     if (state.pausedAt) state.paused += (Date.now() - state.pausedAt) / 1000;
@@ -658,9 +679,41 @@ function toggle() {
     hold();
     state.pausedAt = Date.now();
   }
-  // Starting goes through `goTo` so that a workout which opens with a section —
-  // an AMRAP with nothing before it — starts that section's clock too.
-  if (starting) { panel.close(); goTo(0, 'start'); } else { paint(); tick(); persist(); }
+  paint();
+  tick();
+  persist();
+}
+
+/** Start was pressed: count down first, unless that is turned off. */
+function start() {
+  panel.close();
+  if (!before.seconds) { begin(); return; }
+  // The end is a moment on the clock and not a number of ticks, so a page that is
+  // out of sight, where ticks come late, is not late itself.
+  state.lead = now() + before.seconds * 1000;
+  paint();
+  tick();
+}
+
+/** The countdown is not wanted after all. No session has begun, so there is nothing to put away. */
+function callOff() {
+  state.lead = undefined;
+  paint();
+  tick();
+}
+
+/** The session begins, at a moment that may be a little behind: every time in the record counts from it. */
+function begin(at = now()) {
+  state.led = leading();
+  state.lead = undefined;
+  said();
+  state.began = new Date(Date.now() - (now() - at));
+  state.id = `${state.began.getTime()}-${Math.random().toString(36).slice(2, 8)}`;
+  state.running = true;
+  state.startedAt = at;
+  // Through `goTo` so that a workout which opens with a section — an AMRAP with
+  // nothing before it — starts that section's clock too.
+  goTo(0, 'start', 0);
 }
 
 /** Back to the start. Weights set for a session that never began stay set. */
@@ -669,6 +722,8 @@ function reset() {
   inRounds.reset();
   log.clear();
   state.at = -1;
+  state.lead = undefined;
+  state.led = false;
   state.lap = 0;
   state.passes = undefined;
   state.running = false;
@@ -689,10 +744,11 @@ function reset() {
  * session nobody was reminded to give them to has none (Chris, 2026-12-29). Never
  * once it has begun: a session picked up after a reload was asked already.
  */
-const askWeights = () => { if (state.workout && state.at < 0) panel.ask(); };
+const askWeights = () => { if (state.workout && state.at < 0 && !leading()) panel.ask(); };
 
 /** Reset, by the person. The session is put away first, because this is one stray press from an hour's work. */
 function startOver() {
+  if (leading()) { callOff(); return; }
   const was = state.at >= 0 && totalElapsed() >= 1 ? snapshot() : null;
   if (was) keep.putAway(was);
   reset();
@@ -901,18 +957,18 @@ const saver = account({
 
 const phone = onPhone({
   view: () => ({
-    phase: !state.workout ? 'empty' : state.end ? 'done' : state.at < 0 ? 'ready' : 'work',
-    at: state.at, lap: state.lap, cues: state.cues, cycles: state.cycles, levels: state.levels,
-    cue: state.cues[state.at],
-    cycle: cycleAt(state.at),
-    rounds: roundsAt(state.at),
+    phase: !state.workout ? 'empty' : state.end ? 'done' : leading() ? 'lead' : state.at < 0 ? 'ready' : 'work',
+    at: facing(), lap: state.lap, cues: state.cues, cycles: state.cycles, levels: state.levels,
+    cue: state.cues[facing()],
+    cycle: cycleAt(facing()),
+    rounds: roundsAt(facing()),
     running: state.running,
     timeUp: state.timeUp,
     capped: state.cap !== undefined,
     canBack: !el('prev').disabled,
     divisions: divisions(state.workout),
     division: state.division,
-    weights: state.at < 0 ? panel.tally() : undefined,
+    weights: state.at < 0 && !leading() ? panel.tally() : undefined,
     canEdit: !!editKey,
   }),
   act: {
@@ -1235,14 +1291,17 @@ el('edit').onclick = () => {
 };
 el('ready-edit').onclick = el('edit').onclick;
 picker.onchange = () => chooseDivision(picker.value);
+before.offer(el('countdown'), el('pad-countdown'));
 
 addEventListener('keydown', (e) => {
   // A focused control owns these keys itself. The picker uses the arrows to
   // change division and space to open, and a board that also advanced the cue
   // would move two things with one press.
   if (/^(TEXTAREA|SELECT|INPUT|SUMMARY)$/.test(e.target.tagName) || e.target.closest?.('#record, #kept')) return;
+  // Space held a moment too long is one press: it starts the countdown and doesn't skip it.
+  if (e.repeat && leading()) { e.preventDefault(); return; }
   const keys = {
-    ' ': () => (state.cues[state.at]?.pacing === 'timed' || !state.running ? toggle() : advance(1)),
+    ' ': () => (leading() ? advance(1) : state.cues[state.at]?.pacing === 'timed' || !state.running ? toggle() : advance(1)),
     ArrowRight: () => advance(1),
     ArrowLeft: back,
     e: leave,

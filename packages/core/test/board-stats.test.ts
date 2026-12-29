@@ -153,6 +153,19 @@ describe('board stats — what each kind of workout shows', () => {
   });
 });
 
+describe('board stats — the countdown before the start', () => {
+  const at = (src: string, lead: number) => board(src).line({ lead });
+  it('stands where the step\'s own clock does, with every other clock at zero', () => {
+    eq(at('3 rounds for time:\n  - 400m Run', 10), 'Starts in 10 · Round 1/3 · This round 0:00 · Total time 0:00');
+    eq(at('for time:\n  - 50 Burpee\n  - 1mi Run', 3), 'Starts in 3 · Step 1/2 · Total time 0:00');
+    eq(at('6 rounds:\n  - 3min Row\n  rest 90s', 8), 'Starts in 8 · Round 1/6 · This round 0:00 · Time left 25:30 (0:00 total)');
+    eq(at('EMOM 10min:\n  - 3 Power Clean', 8), 'Starts in 8 · Round 1/10 · Round time left 1:00 (every 1:00) · Time left 10:00 (0:00 total)');
+  });
+  it('says the second it is in, so ten opens on 10 and the last one is 1', () => {
+    eq([10, 9.95, 9, 0.4, 0, -0.1].map((n) => board('3 rounds:\n  - 5 Burpee').read({ lead: n }).step.value), ['10', '10', '9', '1', '0', '0']);
+  });
+});
+
 describe('board stats — the time in a round', () => {
   it('a tap too many, taken back, costs only the seconds it took', () => {
     const b = board('3 rounds:\n  - 10 Push-Up').wait(40).next().wait(2).back().wait(18);

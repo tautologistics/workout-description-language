@@ -31,6 +31,7 @@ export function phone({ view, act }) {
   try { look = localStorage.getItem(LOOK) || look; } catch { /* refused */ }
   let v;             // the view as last drawn
   let drawn = '';    // what the glance last held, so that a tick only moves the count
+  let leading = false; // the board counts down to the start
   let line;          // the line of the workout last brought into sight
   let waiting = false; // the step on now is ended by a press, and by nothing else
   let turned = -Infinity; // when the screen last became another one, in ms
@@ -57,12 +58,14 @@ export function phone({ view, act }) {
     const was = v?.phase;
     v = view();
     if (was && v.phase !== was) turned = performance.now();
-    if (v.phase !== was && v.phase !== 'work') leaveFull();
-    body.dataset.phase = v.phase;
+    leading = v.phase === 'lead';
+    if (v.phase !== was && v.phase !== 'work' && !leading) leaveFull();
+    // The countdown is laid out as the work is, so that nothing moves when it is out.
+    body.dataset.phase = leading ? 'work' : v.phase;
     body.dataset.look = look;
     body.classList.toggle('paused', v.phase === 'work' && !v.running);
     body.classList.toggle('capped', v.capped);
-    if (v.phase !== 'work') { line = undefined; waiting = false; }
+    if (v.phase !== 'work' && !leading) { line = undefined; waiting = false; }
 
     if (v.phase === 'ready') {
       choice('pad-division');
@@ -75,10 +78,12 @@ export function phone({ view, act }) {
     }
     if (v.phase === 'empty') return;
 
-    const work = v.phase === 'work';
+    const work = v.phase === 'work' || leading;
     el('pad-back').disabled = !v.canBack;
-    el('pad-pause').disabled = !work;
-    el('pad-pause').setAttribute('aria-pressed', String(work && !v.running));
+    el('pad-pause').disabled = leading || v.phase === 'done';
+    el('pad-more').disabled = leading;
+    el('pad-call-off').hidden = !leading;
+    el('pad-pause').setAttribute('aria-pressed', String(v.phase === 'work' && !v.running));
     el('pad-look').setAttribute('aria-pressed', String(look === 'list'));
     // A part with no clock is ended by the person and by nobody else, so there the
     // way to do it is in sight. Where a clock will end it, it is under More.
@@ -103,26 +108,27 @@ export function phone({ view, act }) {
 
   /** The clock moved. `list` is what `slots` says, and the bar above already shows it. */
   function tick(list) {
-    if (!query.matches || !v || (v.phase !== 'work' && v.phase !== 'done')) return;
+    if (!query.matches || !v || !['lead', 'work', 'done'].includes(v.phase)) return;
     const { cue } = v;
+    const work = v.phase === 'work' || leading;
     const slot = (id) => list.find((s) => s.id === id);
-    const timed = cue?.seconds !== undefined && v.phase === 'work';
-    const early = v.phase === 'work' && slot('lap')?.early;
-    const glancing = look === 'glance' && v.phase === 'work';
+    const timed = leading || (cue?.seconds !== undefined && work);
+    const early = work && slot('lap')?.early;
+    const glancing = look === 'glance' && work;
     // The number that is large in the middle is not also small on top.
     body.classList.toggle('big-step', glancing && timed && !early);
     body.classList.toggle('big-lap', !!(glancing && early));
-    body.classList.toggle('resting', v.phase === 'work' && !!(cue.kind === 'rest' || early));
+    body.classList.toggle('resting', leading || (work && !!(cue.kind === 'rest' || early)));
     const shown = list.filter((s) => !(glancing && ((timed && !early && s.id === 'step') || (early && s.id === 'lap'))));
     // Over what `drawStats` put there, which counts a row without the step in it.
     for (const id of ['bar', 'stats']) el(id).style.setProperty('--ems', ems(shown).toFixed(2));
 
-    const p = cue && v.phase === 'work' ? parts(cue, roundOf(v.rounds)) : undefined;
+    const p = cue && work ? parts(cue, roundOf(v.rounds)) : undefined;
     const last = p && !coming(v);
     const count = early ? slot('lap').value : timed ? slot('step').value : p?.amount ?? '';
     const words = !p ? [v.timeUp ? 'Time' : 'Done', '', v.timeUp ? 'cap reached' : ''] : [
-      early ? `${p.amount}${p.unit} ${p.name}`.trim() : p.name,
-      early ? `${v.rounds.findLast((l) => l.every).word} ${roundOf(v.rounds)} starts in` : '',
+      early || leading ? `${p.amount}${p.unit} ${p.name}`.trim() : p.name,
+      leading ? 'Starts in' : early ? `${v.rounds.findLast((l) => l.every).word} ${roundOf(v.rounds)} starts in` : '',
       p.load,
     ];
     const now = JSON.stringify([words, count.length, timed || early, p?.unit, look]);
@@ -142,13 +148,13 @@ export function phone({ view, act }) {
     } else if (count && (timed || early)) put('glance-count', count);
 
     const b = el('pad-next');
-    const clocked = !!p && byItself(cue, early);
+    const clocked = leading || (!!p && byItself(cue, early));
     waiting = !!p && v.running && !clocked;
-    b.textContent = !p ? 'See the result' : !v.running ? 'Resume'
+    b.textContent = leading ? 'Skip the countdown' : !p ? 'See the result' : !v.running ? 'Resume'
       : cue.kind === 'rest' ? (clocked ? 'Skip the rest' : 'Done resting')
       : clocked ? 'Skip ahead' : last ? 'Finish' : 'Next';
     // Yellow is the board waiting for you. Where a clock moves it on, it is not.
-    b.classList.toggle('by-itself', clocked && v.running);
+    b.classList.toggle('by-itself', leading || (clocked && v.running));
   }
 
   /** How wide the numbers are together, as in `drawStats`, with the gaps between them. */
@@ -229,12 +235,13 @@ export function phone({ view, act }) {
   on('pad-weights', act.weights);
   on('pad-next', () => {
     if (v.phase === 'done') act.result();
-    else if (!v.running) act.toggle();
+    else if (!v.running && !leading) act.toggle();
     else act.next();
   });
   on('pad-back', act.back);
   on('pad-pause', act.toggle);
   on('pad-leave', act.leave);
+  on('pad-call-off', act.back);
   on('problems-hide', act.hideProblems);
   on('pad-look', () => {
     look = look === 'list' ? 'glance' : 'list';

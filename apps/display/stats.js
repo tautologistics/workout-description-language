@@ -139,6 +139,7 @@ const count = (id, label, n, of) => ({
  *   inRound, inBlock   seconds, from `roundClock`
  *   section        seconds left on the section that repeats, when it has a clock
  *   cap            seconds left on the cap
+ *   lead           seconds left before it starts, while the board counts down to that
  *   rest           seconds left when every cue is timed
  */
 export function slots(s) {
@@ -157,7 +158,9 @@ export function slots(s) {
 
   // The step's own clock: a countdown where the step has a length, and time on
   // the step where there is no round to time instead.
-  if (timed) {
+  if (s.lead !== undefined) {
+    out.push({ id: 'step', label: 'Starts in', value: String(Math.max(0, Math.ceil(s.lead - 0.001))), room: '00', tone: 'live' });
+  } else if (timed) {
     const left = s.cue.seconds - s.step;
     out.push(left < 0
       ? { id: 'step', label: 'Over', value: `+${fmt(-left)}`, room: '00:00', tone: 'over' }

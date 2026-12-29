@@ -124,8 +124,8 @@ ready to start, with what it touches, is in [current.md](current.md).
   unmoved.
 
 - **~~A mobile-usability pass across the builder and board.~~** *Both layouts are built: the
-  board's 2026-12-28 (DEC-057), the builder's 2026-12-29 (DEC-058, DEC-060). Adding movements on a
-  phone is part 5 of the editor redesign, item 9 in [current.md](current.md).* *Captured 2026-09-03
+  board's 2026-12-28 (DEC-057), the builder's 2026-12-29 (DEC-058, DEC-060,
+  DEC-061).* *Captured 2026-09-03
   (Chris) — the same "once functionality and UI have settled" framing as the
   security audit, **not** a next task.* Chris: things "don't fit too well" on a
   phone today and the builder is "more difficult to use on a mobile device than

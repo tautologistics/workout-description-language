@@ -270,6 +270,8 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   font-size: .95rem;
 }
 .kept button { margin-left: .5rem; }
+/* It says what can be done before the start, and is there again if the start is called off. */
+.leading .kept { display: none; }
 
 /* --- the result: what the board measured, and what only you know ----------- */
 
