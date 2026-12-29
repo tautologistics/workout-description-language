@@ -22,8 +22,8 @@
 // again.)
 //
 // And a second: a private session goes public only in a request that says so in the
-// query, `?share=yes`. A correction sends what others see along with it, from what the
-// app last knew, and must not show a session that was made private meanwhile. (A save
+// query, `?share=yes`. A correction of a public one brings what others see along with it,
+// from what the app last knew, and must not show a session that was made private meanwhile. (A save
 // that had been waiting on a device since before the session was deleted is refused in
 // pb_hooks/wdl_guards.pb.js, which can look for the deleted row.)
 //

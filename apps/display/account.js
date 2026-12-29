@@ -5,13 +5,14 @@
  * changed since. Signing in leaves the page, so the wish to save goes into the
  * session kept on this device and is granted on the way back.
  */
-import { beginGoogleSignIn, canShare, currentUser, refreshAuth, sharesByDefault } from '../shared/pocketbase.js';
+import { beginGoogleSignIn, canShare, currentUser, refreshAuth, sharesByDefault, shareSession } from '../shared/pocketbase.js';
 import { sessionStore } from '../shared/session-store.js';
-import { sendSession, sharePick } from '../shared/share.js';
+import { sendSession, sharePick, textForOthers } from '../shared/share.js';
 
 /**
  *   button, link  the button, and the way to the saved sessions once there is one
- *   share         where who can see it is chosen, for an account that can share
+ *   share         where who can see it is chosen, for an account that can share, until it
+ *                 is saved. After that it is changed on the sessions page
  *   say(text)     one line beside them
  *   session()     `{ id, at, source, ready }` for what is on the board, `ready`
  *                 when it is over or held and can be read
@@ -22,26 +23,27 @@ export function account({ button, link, share, say, session, keep }) {
   let saved;         // `{ owner, source }`, as it was last saved
   let want = false;  // to be saved as soon as someone is signed in
   let busy = false;
+  let saves = 0;     // how often it was pressed, so an older answer can be told from a newer
   const pick = sharePick(share, () => { keep(); draw(); });
 
   const mine = () => !!saved && saved.owner === currentUser()?.id;
-  const isSaved = () => mine() && saved.source === session().source && (!canShare() || pick.on === !!saved.open);
-  /** Until it is chosen here: what the server has, and before that what new ones start as. */
-  const asIs = () => { if (currentUser() && !pick.touched) pick.set(mine() ? !!saved.open : sharesByDefault()); };
+  const isSaved = () => mine() && saved.source === session().source;
+  const asksWho = () => canShare() && !mine();
+  const asIs = () => { if (currentUser() && !pick.touched) pick.set(sharesByDefault()); };
 
   function draw() {
     const { ready } = session();
     asIs();
-    pick.show(ready && canShare());
+    pick.show(ready && asksWho());
     const done = isSaved();
     button.hidden = !ready;
     button.disabled = busy || done;
     button.textContent = !currentUser() ? 'Sign in to save it'
       : busy ? 'Saving…'
-      : done ? (saved.open ? 'Saved and public' : 'Saved to your account')
+      : done ? 'Saved to your account'
+      : mine() ? 'Save the changes'
       // The choice is further up the panel, where a phone may not show it.
-      : canShare() && pick.on && !(mine() && saved.open) ? 'Save and make public'
-      : mine() ? 'Save the changes' : 'Save to your account';
+      : asksWho() && pick.on ? 'Save and make public' : 'Save to your account';
     link.hidden = !ready || !done;
   }
 
@@ -49,20 +51,25 @@ export function account({ button, link, share, say, session, keep }) {
     const { id, at, source } = session();
     const owner = currentUser().id;
     busy = true;
+    saves++;
     say('');
     draw();
+    const show = asksWho() && pick.on;
+    // Reset may put another session on the board meanwhile.
+    const here = () => session().id === id;
     try {
-      // A new one goes as the choice reads, whoever made it. One saved before keeps what
-      // the server has unless it was chosen here: it may have been changed elsewhere.
-      const chosen = pick.on;
-      const sure = pick.touched;
-      const row = await store.save({ sessionId: id, at, source, ...(canShare() && (sure || !mine()) && { share: chosen }) }, { sure });
-      // Reset may have put another session on the board meanwhile.
-      if (session().id === id) { saved = { owner, source, open: !!row.shared }; if (pick.on === chosen) pick.set(saved.open); }
+      const row = await store.save({ sessionId: id, at, source });
+      if (here()) saved = { owner, source };
+      if (show) {
+        await shareSession(row.id, textForOthers).then(
+          () => here() && say('Everyone can see it now.'),
+          (e) => say(`It is saved, but making it public may not have worked. Your sessions page says who can see it. (${e.message})`),
+        );
+      }
     } catch (e) {
       say(!e.kept ? 'It could not be saved, and this browser will not keep it either. Save it as a file.'
         : e.auth === 'expired' || e.auth === 'signed-out' ? 'Your sign-in has run out. The session is kept on this device: sign in to save it.'
-        : `It could not be saved just now. It is kept on this device and will be sent when you open the board again. (${e.message})`);
+        : `It could not be saved just now. It is kept on this device and will be sent when you open the board again.${show ? ' Only you will see it, until you make it public on your sessions page.' : ''} (${e.message})`);
     }
     busy = false;
     draw();
@@ -85,9 +92,10 @@ export function account({ button, link, share, say, session, keep }) {
   /** Send what an earlier try left on this device. */
   async function flush() {
     if (!currentUser() || busy) return;
+    const before = saves;
     const { sent } = await store.flush();
     const now = sent.find((e) => e.sessionId === session().id);
-    if (now) { saved = { owner: now.owner, source: now.source, open: !!now.row.shared }; say(''); keep(); }
+    if (now && before === saves) { saved = { owner: now.owner, source: now.source }; say(''); keep(); }
     draw();
   }
   addEventListener('online', flush);
@@ -98,7 +106,7 @@ export function account({ button, link, share, say, session, keep }) {
   return {
     draw,
     flush,
-    dump: () => ({ saved, want, ...(pick.choice && { share: pick.choice }) }),
+    dump: () => ({ saved, want, ...(!saved && pick.choice && { share: pick.choice }) }),
     restore(kept) {
       ({ saved, want = false } = kept ?? {});
       pick.set(false);

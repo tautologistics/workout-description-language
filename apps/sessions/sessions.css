@@ -87,8 +87,6 @@
 .record input::placeholder { color: var(--dim); opacity: 1; }
 .record-field { display: block; font-size: 1.2rem; font-weight: 600; }
 .record-field :is(input, textarea) { display: block; width: 100%; margin-top: .4rem; font-size: 1rem; font-weight: 400; }
-.record-field select { display: block; min-width: 12rem; margin-top: .4rem; font-size: 1rem; font-weight: 400; }
-.record .hint a { color: inherit; }
 #record-score { max-width: 12rem; font-size: 1.25rem; font-variant-numeric: tabular-nums; }
 .record textarea { resize: vertical; }
 #record-text { width: 100%; min-height: 18rem; font: 400 1rem/1.5 ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace; white-space: pre; }

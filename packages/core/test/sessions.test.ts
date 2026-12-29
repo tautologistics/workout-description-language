@@ -75,48 +75,21 @@ const got: Record<string, unknown> = {};
   await first;
   got['the later change still waits'] = slow.waiting().map((e: any) => e.source);
 
-  // Who can see it, over a connection that comes and goes (DEC-065).
+  // Two wait, and the second is saved anew while the first is on its way (DEC-065).
   {
     const kept = box();
     const calls: any[] = [];
     let answer: (e: any) => any = () => { throw new Error('offline'); };
-    const s = sessionStore({ user: () => 'ann', storage: () => kept, send: async (e: any, how: any) => { calls.push([e.source, e.share, how.sure, how.again]); return answer(e); } });
-    const off = async (over: object, how?: object) => { await s.save({ ...one, ...over }, how).catch(() => {}); };
-    await off({ share: true }, { sure: false });
-    await off({ source: 'result: y' });
-    got['a choice that waits stays with a correction'] = s.waiting().map((e: any) => [e.source, e.share]);
-    await off({ share: false });
-    await off({ source: 'result: z' });
-    s.settleShare('s1');
-    got['settled some other way'] = s.waiting().map((e: any) => [e.source, 'share' in e]);
-    await off({ share: true });
-    answer = (e) => e;
-    calls.length = 0;
-    await s.flush();
-    got['sent again'] = [[...calls], s.waiting()];
-
-    // Only you, pressed while the old one is on its way: it is sent after it, and stays if that fails.
-    answer = () => { throw new Error('offline'); };
-    await off({ share: true });
+    const s = sessionStore({ user: () => 'ann', storage: () => kept, send: async (e: any, how: any) => { calls.push([e.sessionId, e.source, how.again]); return answer(e); } });
+    await s.save(one).catch(() => {});
+    await s.save({ ...one, sessionId: 's2' }).catch(() => {});
     let go = () => {};
-    answer = () => new Promise((r) => { go = () => r({}); });
-    const flushing = s.flush();
-    calls.length = 0;
-    const pressed = s.save({ ...one, share: false }).catch(() => {});
-    got['one at a time'] = calls.length;
-    answer = () => { throw new Error('offline'); };
-    go();
-    await flushing; await pressed;
-    got['the newer choice still waits'] = [[...calls], s.waiting().map((e: any) => e.share)];
-
-    // Two wait. The second is saved anew while the first is on its way, so the old one of it is not sent.
-    await off({ sessionId: 's2', share: true });
     answer = (e) => (e.sessionId === 's1' ? new Promise((r) => { go = () => r({}); }) : {});
-    const both = s.flush();
-    await s.save({ ...one, sessionId: 's2', share: false });
     calls.length = 0;
+    const flushing = s.flush();
+    await s.save({ ...one, sessionId: 's2', source: 'result: new' });
     go();
-    got['replaced while waiting its turn'] = [(await both).sent.length, [...calls]];
+    got['what waited is not sent over what was saved since'] = [(await flushing).sent.length, [...calls], s.waiting()];
 
     answer = () => { throw Object.assign(new Error('gone'), { deleted: true }); };
     kept.setItem('wdl.sessions.waiting', JSON.stringify([{ owner: 'ann', ...one }]));
@@ -161,16 +134,15 @@ try {
   got['nobody sees a private one'] = await sees();
   const dated = 'result: x\ndate: 2026-12-27 18:05\nnotes: mine\n';
   const save = (over: object) => pb.saveSession({ ...one, source: dated, others: textForOthers(dated), ...over });
-  await save({ share: true });
+  await save({ share: true, shared: 'x' });
+  got['a save shows it to nobody'] = await sees();
+  await pb.shareSession(a.id, textForOthers);
   got['what others see'] = await sees();
   await save({ source: dated.replace('x', 'y'), others: textForOthers(dated.replace('x', 'y')) });
   got['a correction reaches them'] = await sees();
   await pb.shareSession(a.id);
   await save({});
   got['private again, and still private when corrected'] = await sees();
-  // Waiting since before it was made private, and what new ones start as: neither shows it again.
-  await pb.saveSession({ ...one, source: dated, others: textForOthers(dated), share: true }, { again: true, sure: false });
-  got['still private when an old save arrives'] = await sees();
   // Made private in the moment between looking it up and saving a correction of it.
   await pb.shareSession(a.id, textForOthers);
   const calm = g.fetch;
@@ -185,7 +157,7 @@ try {
   await pb.removeSession(a.id);
   got['deleted, for others'] = [await sees(), await pb.getPublicSession(a.id).catch((e: any) => e.status)];
   got['deleted'] = (await pb.listSessions()).map((r: any) => r.sessionId);
-  got['sent again after it was deleted'] = [await pb.saveSession({ ...one, others: 'o', share: true }, { again: true, sure: false }).catch((e: any) => e.deleted), await sees()];
+  got['sent again after it was deleted'] = [await pb.saveSession({ ...one, others: 'o' }, { again: true }).catch((e: any) => e.deleted), await sees()];
   for (let i = 0; i < 205; i++) await pb.saveSession({ ...one, sessionId: `many-${i}` });
   got['more than a page'] = (await pb.listSessions()).length;
   pb.signOut();
@@ -228,19 +200,14 @@ describe('sessions — showing one to everyone', () => {
   it('without the notes or the time of day', () => eq(got['what others see'], ['result: x\ndate: 2026-12-27\n']));
   it('a correction reaches them', () => eq(got['a correction reaches them'], ['result: y\ndate: 2026-12-27\n']));
   it('one made private elsewhere is not shown again by a correction', () => eq(got['private again, and still private when corrected'], []));
-  it('nor by a save that had been waiting since before', () => eq(got['still private when an old save arrives'], []));
+  it('a save shows it to nobody, whatever comes with it', () => eq(got['a save shows it to nobody'], []));
   it('nor by one that crossed with it', () => eq(got['made private just before'], []));
   it('is shown as the server has it, not as an old page does', () => eq(got['shared as it is now'], 'result: newer\ndate: 2026-12-27\n'));
   it('a deleted one is not brought back by a save that waited', () => eq(got['sent again after it was deleted'], [true, []]));
   it('a brace somebody typed does not pull the notes into the score', () => {
     eq(formatResult(forOthers(parseResult('result: x\nscore: 5 {rx\nnotes: knee hurt\n'))), 'result: x\nscore: 5 {rx\n');
   });
-  it('a choice that waits stays with a correction', () => eq(got['a choice that waits stays with a correction'], [['result: y', true]]));
-  it('and goes once it is settled some other way', () => eq(got['settled some other way'], [['result: z', false]]));
-  it('what waited is sent as old, and nobody’s press', () => eq(got['sent again'], [[['result: x', true, false, true]], []]));
-  it('one session is sent once at a time', () => eq(got['one at a time'], 0));
-  it('a newer choice is not taken off with the older', () => eq(got['the newer choice still waits'], [[['result: x', false, true, false]], [false]]));
-  it('one saved anew is not sent as it was', () => eq(got['replaced while waiting its turn'], [1, []]));
+  it('what waited is not sent over what was saved since', () => eq(got['what waited is not sent over what was saved since'], [1, [['s1', 'result: x', true], ['s2', 'result: new', false]], []]));
   it('one deleted elsewhere waits no more', () => eq(got['deleted meanwhile'], [{ sent: [], failed: [] }, []]));
   it('opens by its id, under its handle', () => eq(got['one, by its id'], true));
   it('a deleted one is gone', () => eq(got['deleted, for others'], [[], 404]));
@@ -464,12 +431,12 @@ describe('sessions — a correction and the board that still has the session', (
     eq(keep.changed('a').account.saved.source, 'old');
   }));
   it('one only made public or private keeps what was typed on the board since', () => on(() => {
-    keep.save({ ...session('a'), account: { saved: { owner: 'ann', source: 'old', open: false }, want: false, share: false } });
-    keep.share('a', { owner: 'ann', source: 'old', open: true });
+    keep.save({ ...session('a'), account: { want: false } });
+    keep.saved('a', { owner: 'ann', source: 'sent' });
     const kept = keep.changed('a');
-    eq([kept.corrected, kept.record, kept.account], [undefined, 'old', { saved: { owner: 'ann', source: 'old', open: true }, want: false }]);
+    eq([kept.corrected, kept.record, kept.account], [undefined, 'old', { want: false, saved: { owner: 'ann', source: 'sent' } }]);
     keep.correct('a', 'new', undefined);
-    keep.share('a', { owner: 'ann', source: 'new', open: false });
+    keep.saved('a', { owner: 'ann', source: 'new' });
     eq(keep.changed('a').corrected, 'new');
   }));
   it('and touches no other', () => on(() => {

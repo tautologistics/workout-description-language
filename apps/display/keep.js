@@ -24,9 +24,7 @@ function change(id, to) {
   for (const key of [NOW, LAST]) {
     const s = read(key);
     if (s?.id !== id) continue;
-    // Who can see it was last said on the sessions page too.
-    const { share, ...account } = s.account ?? {};
-    write(key, { ...s, ...to(account), changed: true });
+    write(key, { ...s, ...to(s.account), changed: true });
   }
 }
 
@@ -53,8 +51,8 @@ export const keep = {
    * `saved` is what the account has now, if it was sent.
    */
   correct: (id, corrected, saved) => change(id, (account) => ({ corrected, account: { ...account, ...(saved && { saved }) } })),
-  /** Only who can see it was changed there. What was typed on the board since it was saved stays. */
-  share: (id, saved) => change(id, (account) => ({ account: { ...account, saved } })),
+  /** The account has it as `saved`, sent from there. What was typed on the board since stays. */
+  saved: (id, saved) => change(id, (account) => ({ account: { ...account, saved } })),
   /** A session read before, as it is kept now. */
   latest: (was) => [read(LAST), read(NOW)].find((s) => s?.id === was.id) ?? was,
   /** The session `id` as it is kept, where the sessions page changed it since the board wrote it. */

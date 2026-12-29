@@ -1013,34 +1013,26 @@ const isTaken = (e) => e?.status === 400
  * is, so sending the same one twice, from two tabs or after an answer that never
  * came, leaves one row.
  *
- * `others` is the record as others may see it, and `share` whether they do. Left out,
- * a session saved before stays as it is on the server, wherever that was changed, and
- * a new one is private. `share: true` shows a session saved before only when it is
- * `sure`, a choice made in this very press. The server holds to that too: it takes a
- * private session public only when asked in as many words (`?share=yes`), and one sent
- * `again` after it was deleted is refused, which throws with `deleted` on it (DEC-065).
+ * Never changes who can see it: a new one is private, and one saved before stays as it
+ * is on the server, wherever that was changed. `others` is the record as others may see
+ * it, for one that is public. The server holds to that too. It takes a session public
+ * only when asked in as many words (`?share=yes`), which `shareSession` does, and one
+ * sent `again` after it was deleted is refused, which throws with `deleted` on it (DEC-065).
  */
-export async function saveSession({ sessionId, at, source, others, share }, { sure = share !== undefined, again = false } = {}) {
+export async function saveSession({ sessionId, at, source, others }, { again = false } = {}) {
   const uid = currentUser()?.id;
   if (!uid) {
     throw Object.assign(new Error('You are not signed in. Sign in to do this.'), { auth: 'signed-out' });
   }
-  const there = async () => {
-    const q = new URLSearchParams({
-      filter: liveOnly(`owner="${filterValue(uid)}" && sessionId="${filterValue(sessionId)}"`), perPage: '1',
-    });
-    return (await call(`${SESSIONS}?${q}`)).items?.[0];
-  };
+  const there = () => findSession(sessionId);
   const change = async (rec, retry = true) => {
-    const show = share === true && sure;
-    const shared = share !== false && (show || !!rec.shared);
     try {
-      return await call(`${SESSIONS}/${encodeURIComponent(rec.id)}${show ? SHOW : ''}`, {
-        method: 'PATCH', body: { at, source, ...('shared' in rec && { shared: shared ? others : '' }) },
+      return await call(`${SESSIONS}/${encodeURIComponent(rec.id)}`, {
+        method: 'PATCH', body: { at, source, ...('shared' in rec && { shared: rec.shared ? others : '' }) },
       });
     } catch (e) {
       // Made private since it was looked up, perhaps.
-      const now = retry && shared && !show && e.status === 404 && await there();
+      const now = retry && rec.shared && e.status === 404 && await there();
       if (now && !now.shared) return change(now, false);
       throw e;
     }
@@ -1048,9 +1040,7 @@ export async function saveSession({ sessionId, at, source, others, share }, { su
   const had = await there();
   if (had) return change(had);
   try {
-    return await call(`${SESSIONS}${again ? '?again=yes' : ''}`, {
-      method: 'POST', body: { owner: uid, sessionId, at, source, ...(share && { shared: others }) },
-    });
+    return await call(`${SESSIONS}${again ? '?again=yes' : ''}`, { method: 'POST', body: { owner: uid, sessionId, at, source } });
   } catch (e) {
     if (e.fields?.sessionId?.code === 'session_deleted') throw Object.assign(e, { deleted: true });
     const now = isTaken(e) && await there();
@@ -1058,7 +1048,14 @@ export async function saveSession({ sessionId, at, source, others, share }, { su
     throw e;
   }
 }
-const SHOW = '?share=yes';
+
+/** The signed-in user's session with this `sessionId`, or nothing where the account has none. */
+export async function findSession(sessionId) {
+  const q = new URLSearchParams({
+    filter: liveOnly(`owner="${filterValue(currentUser()?.id)}" && sessionId="${filterValue(sessionId)}"`), perPage: '1',
+  });
+  return (await call(`${SESSIONS}?${q}`)).items?.[0];
+}
 
 /**
  * Show a session to everyone, or with no `textForOthers` to nobody else. What others
@@ -1068,7 +1065,7 @@ export async function shareSession(id, textForOthers) {
   const at = `${SESSIONS}/${encodeURIComponent(id)}`;
   if (!textForOthers) return call(at, { method: 'PATCH', body: { shared: '' } });
   const { source } = await call(at);
-  return call(`${at}${SHOW}`, { method: 'PATCH', body: { shared: textForOthers(source) } });
+  return call(`${at}?share=yes`, { method: 'PATCH', body: { shared: textForOthers(source) } });
 }
 
 /**

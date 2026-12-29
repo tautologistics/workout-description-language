@@ -1,6 +1,6 @@
 /**
  * Showing a session to everyone (DEC-065): what they see, the words for it, and the
- * choice, which is the same on the board and where a session is corrected.
+ * choice for a new one on the board.
  */
 import { forOthers, formatResult, parseResult } from '../../build/web/core/result.js';
 import { currentUser, saveSession } from './pocketbase.js';
@@ -18,9 +18,9 @@ export const OTHERS_SEE = 'Others see the workout as written, even one you keep 
 export const publicPage = (handle, id) => `../people/?u=${encodeURIComponent(handle)}${id ? `&s=${encodeURIComponent(id)}` : ''}`;
 
 /**
- * The choice of who can see a session, in `box`. `touched` is whether it was made
- * here, by whoever is signed in: until then a save leaves what the server has. One
- * person's choice says nothing about the next one's session.
+ * The choice of who can see a new session, in `box`. `touched` is whether it was made
+ * here, by whoever is signed in: one person's choice says nothing about the next one's
+ * session.
  */
 export function sharePick(box, onchange) {
   const label = document.createElement('label');
@@ -45,7 +45,7 @@ export function sharePick(box, onchange) {
     /** The choice and whose it is, to put back after a reload with `choose`. */
     get choice() { return by && { on: !!select.value, by }; },
     get on() { return !!select.value; },
-    /** What the server has, or what a new session starts as. */
+    /** What a new session starts as. */
     set(on) { by = undefined; select.value = on ? 'yes' : ''; say(); },
     /** A choice made before a reload. */
     choose(choice) { select.value = choice.on ? 'yes' : ''; by = choice.by; say(); },

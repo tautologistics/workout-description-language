@@ -19,7 +19,7 @@ function draw() {
   // Not until the server has the setting to keep.
   el('sharing').hidden = !canShare();
   el('share').value = sharesByDefault() ? 'yes' : '';
-  el('share-about').textContent = `You can change it for each session. ${OTHERS_SEE} Sessions you have saved already stay as they are.`;
+  el('share-about').textContent = `You can change it for each session. ${OTHERS_SEE} Sessions you have saved already stay as they are, and one saved without a connection is yours alone until you change that.`;
   el('page').href = publicPage(user.handle ?? '');
 }
 

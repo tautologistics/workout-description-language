@@ -10,14 +10,14 @@ import { compile } from '../../build/web/core/timeline.js';
 import { resolve } from '../../build/web/core/variants.js';
 import { movementRecords, weightRows } from '../../build/web/core/weights.js';
 import {
-  beginGoogleSignIn, canShare, currentHandle, currentUser, listSessions, refreshAuth, removeSession, shareSession,
+  beginGoogleSignIn, canShare, currentHandle, currentUser, findSession, listSessions, refreshAuth, removeSession, shareSession,
 } from '../shared/pocketbase.js';
 import { sessionStore } from '../shared/session-store.js';
 import { cuesDone, merge, newestFirst, overTime } from '../shared/session-model.js';
 import {
   boardLink, make, plural, reading, sessionCard, sessionParts, sourceLine, summary, toSession, when,
 } from '../shared/session-view.js';
-import { OTHERS_SEE, publicPage, sendSession, sharePick, textForOthers } from '../shared/share.js';
+import { OTHERS_SEE, publicPage, sendSession, textForOthers } from '../shared/share.js';
 import { roundName } from '../shared/times-view.js';
 import { keep } from '../display/keep.js';
 import { recordPanel } from '../display/record-panel.js';
@@ -233,30 +233,32 @@ el('share-set').addEventListener('click', async () => {
   el('share-set').disabled = true;
   try {
     const row = await shareSession(s.id, s.open ? undefined : textForOthers);
-    store.settleShare(s.sessionId);
-    keep.share(s.sessionId, { owner: row.owner, source: row.source, open: !!row.shared });
-    const seen = opened() === s;
+    keep.saved(s.sessionId, { owner: row.owner, source: row.source });
+    s.open = !!row.shared;
+    // Gone on to something else meanwhile, or signed out.
+    if (opened() !== s || editing()) return;
     // Corrected elsewhere since this page read it: what others see is the newer one, so show that.
     if (!s.waiting && row.source !== s.source) {
       const now = toSession({ ...s, at: row.at, source: row.source });
       sessions = sessions.map((x) => (x === s ? now : x)).sort(newestFirst);
       s = now;
     }
-    s.open = !!row.shared;
-    s.share = undefined;
-    if (seen) { draw(); el('said').textContent = s.open ? 'Anyone can see it now, by its link or on your public page.' : 'It is off the public pages.'; }
+    draw();
+    el('said').textContent = s.open ? 'Anyone can see it now, by its link or on your public page.' : 'It is off the public pages.';
   } catch (e) {
     el('said').textContent = `It could not be changed: ${e.message}`;
-  }
-  el('share-set').disabled = false;
+  } finally { el('share-set').disabled = false; }
 });
 
 async function discard(s) {
   if (!confirm(`Delete ${named(s)}? Its times and weights go with it.`)) return;
   const say = (text) => { el(el('list').hidden ? 'said' : 'count').textContent = text; };
   try {
-    if (s.id) await removeSession(s.id);
+    // Its first save may have arrived with the answer lost, so one without an id is looked for.
+    const id = s.id || (await findSession(s.sessionId))?.id;
+    if (id) await removeSession(id);
     store.drop(s.sessionId);
+    if (!sessions) return;   // signed out meanwhile
     sessions = sessions.filter((x) => x !== s);
     if (opened() || asked()) toList();
     else { draw(); el('list-title').focus({ preventScroll: true }); }
@@ -269,10 +271,8 @@ async function discard(s) {
 // --- correcting one -------------------------------------------------------------
 
 /** The session in the editor, and its form, which is the board's and made when it is first wanted. */
-const editor = { open: undefined, panel: undefined, pick: undefined, busy: false };
-const changed = () => editor.open && (editor.panel.now.source !== editor.open.source || editor.pick.on !== shown(editor.open));
-/** Who the editor says can see it. A choice of nobody else that waits to be sent counts already. */
-const shown = (s) => s.share ?? s.open;
+const editor = { open: undefined, panel: undefined, busy: false };
+const changed = () => editor.open && editor.panel.now.source !== editor.open.source;
 const mayLeave = () => !changed() || confirm('Leave without saving your changes?');
 
 /** The movements of a session with a weight or a size to put down, as the board had them. */
@@ -308,7 +308,6 @@ function form() {
   });
   // The session's own page has these.
   for (const id of ['record-json', 'record-save', 'record-copy']) el(id).hidden = true;
-  editor.pick = sharePick(el('record-share'), () => drawSave());
   el('record-title').tabIndex = -1;
   el('record-close').textContent = 'Cancel';
   el('record-close').onclick = () => { if (mayLeave()) leaveEditor(); };
@@ -322,8 +321,6 @@ function openEditor(s) {
   editor.open = s;
   editor.panel.clear();
   editor.panel.restore(s.source);
-  editor.pick.set(shown(s));
-  editor.pick.show(canShare());
   editor.panel.open();
 }
 function closeEditor() {
@@ -335,7 +332,7 @@ function closeEditor() {
 function drawSave() {
   const b = el('record-account');
   b.hidden = false;
-  b.textContent = editor.busy ? 'Saving…' : editor.pick?.on && !editor.open?.open ? 'Save and make public' : 'Save the changes';
+  b.textContent = editor.busy ? 'Saving…' : 'Save the changes';
   b.disabled = editor.busy || !editor.panel || editor.panel.now.broken || !changed();
 }
 
@@ -358,7 +355,7 @@ function beganAt(s, date) {
 async function saveEdit() {
   const s = editor.open;
   const { source, date } = editor.panel.now;
-  const entry = { sessionId: s.sessionId, at: beganAt(s, date), source, ...(editor.pick.touched && { share: editor.pick.on }) };
+  const entry = { sessionId: s.sessionId, at: beganAt(s, date), source };
   const owner = currentUser()?.id;
   editor.busy = true;
   editor.panel.said('');
@@ -373,12 +370,10 @@ async function saveEdit() {
     if (!e.kept) { editor.busy = false; drawSave(); editor.panel.said(why); return; }
   }
   editor.busy = false;
-  keep.correct(s.sessionId, source, row && { owner, source, open: !!row.shared });
+  keep.correct(s.sessionId, source, row && { owner, source });
   // Signed out meanwhile: the list went with the account.
-  // It is not made public by a save that goes later: by then it may be meant to be private.
-  if (!row && entry.share) { store.settleShare(s.sessionId); why += ' It stays private for now. You can make it public once it is saved.'; }
   if (!sessions) { el('signed-out-why').textContent = why; closeEditor(); return; }
-  const now = toSession({ ...entry, id: row?.id ?? s.id, waiting: !row, open: row ? !!row.shared : s.open, share: row ? undefined : store.waiting().find((w) => w.sessionId === s.sessionId)?.share });
+  const now = toSession({ ...entry, id: row?.id ?? s.id, waiting: !row, open: row ? !!row.shared : s.open });
   sessions = sessions.map((x) => (x === s ? now : x)).sort(newestFirst);
   note = why || 'Saved.';
   leaveEditor(true);
@@ -391,6 +386,7 @@ async function load() {
   el('failed').hidden = true;
   if (!currentUser()) { drawList(); return; }
   el('count').textContent = 'Loading your sessions…';
+  const owner = currentUser().id;
   let rows = [];
   let why = '';
   try { await reading; } catch { why = 'This page could not be loaded in full. Reload it to try again.'; }
@@ -405,6 +401,8 @@ async function load() {
       console.warn('could not load the sessions —', e.message);
       why = 'Your saved sessions could not be loaded. Check your connection, then try again.';
     }
+    // Somebody else signed in meanwhile, in another tab, and theirs are being loaded.
+    if (currentUser()?.id !== owner) return;
     sessions = merge(rows, store.waiting()).map(toSession);
   }
   el('failed-why').textContent = why;

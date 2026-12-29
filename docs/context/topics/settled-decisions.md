@@ -2483,17 +2483,18 @@ block. Chris did not accept losing the labels.
   *Shown:* the score, every time, the weights, the day, and the workout as written.
 - **The workout's text goes with the session, even a private one's,** comments and all, because the
   times mean nothing without it. The words beside every switch say so.
-- **A save that says nothing about sharing changes nothing.** The board says who can see a new
-  session, and after that only a choice made there. One made private on the sessions page would
-  otherwise be public again after the next correction on the board. The server refuses a change to a
-  shared session's record that doesn't bring what others see, which is what an older app would send.
-- **Only a press makes a session public.** *Added the same day, after a review found six ways an
-  old wish did it: a save waiting on a phone, sent after the session was made private or deleted
-  elsewhere, was public again.* A save that waited may create a session as public, and changes who
-  sees one that is there only to nobody. The server holds to it: a private session goes public only
-  with `?share=yes` in the request, and a save marked `?again=yes` can't bring a deleted session
-  back (`wdl_guards.pb.js`). One session is sent once at a time, a choice belongs to the account it
-  was made in, and what others get is written from the server's copy and not the page's.
+- **Saving never changes who can see a session.** A new one is saved private, and a correction keeps
+  what the server has. Showing it to everyone, or to nobody else again, is a request of its own that
+  goes out at a press (`shareSession`) and is never kept to be sent later. The board's "Save and make
+  public" is the two in turn. *Corrected the day it was built:* the wish first went along with the
+  save, and two reviews found a dozen ways an old one, waiting on a phone or left on a board, showed
+  a session again after it was made private or deleted elsewhere. *What it costs:* a session saved
+  without a connection is private when it arrives, even where new ones start out public, and the
+  board says so. Who can see a saved session is changed on the sessions page alone, not in its editor.
+- **The server holds to that.** It refuses a change that takes a private session public without
+  `?share=yes`, a correction of a public one that doesn't bring what others see (an older app), and
+  a save marked `?again=yes`, one that had been waiting, of a session deleted since
+  (`wdl_guards.pb.js`). What others get is written from the server's copy and not the page's.
 - **The setting is `users.shareSessions`** and covers new sessions only. Anything saved before it
   is private, as before.
 - **Addresses.** `apps/people/?u=<handle>` is a person and `&s=<id>` one session. The session is
