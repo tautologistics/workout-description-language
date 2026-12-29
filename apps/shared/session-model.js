@@ -3,7 +3,7 @@
  * workout, and how that workout went each time. Pure, and handed what the core
  * made of each record, so `packages/core/test/sessions.test.ts` can run it.
  */
-import { board, toEntries, writeView } from './browse-model.js';
+import { board, time, toEntries, writeView } from './browse-model.js';
 
 const squash = (s) => String(s ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
 const titleLine = (source) => /^#[ \t]+(\S.*?)[ \t]*$/m.exec(source ?? '')?.[1] ?? '';
@@ -93,8 +93,8 @@ export function merge(rows, waiting) {
   return out.sort(newestFirst);
 }
 
-const began = (x) => Date.parse(String(x.at).replace(' ', 'T')) || 0;
-export const newestFirst = (a, b) => began(b) - began(a) || (a.sessionId < b.sessionId ? 1 : -1);
+/** By when they began. */
+export const newestFirst = (a, b) => time(b.at) - time(a.at) || (a.sessionId < b.sessionId ? 1 : -1);
 
 /**
  * How long each movement took over the whole session. Where part of it was only

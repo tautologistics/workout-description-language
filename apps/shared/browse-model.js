@@ -32,18 +32,53 @@ export function preview(text, max = 8) {
     : { text: lines.slice(0, max - 1).join('\n').trimEnd(), more: lines.length - (max - 1) };
 }
 
+/** A time as the database writes one, in milliseconds. 0 where there is none. */
+export const time = (at) => Date.parse(String(at).replace(' ', 'T')) || 0;
+
+/**
+ * Which entries were added together, as `batch`, counted up from the oldest. A
+ * load writes its files one after another, by name, so ordered by the time alone
+ * the newest first would read as the alphabet backwards. Nobody saves two by hand
+ * this close together.
+ */
+const TOGETHER = 5000;
+function batches(entries) {
+  let batch = 0;
+  let last = 0;
+  for (const e of [...entries].sort((a, b) => a.added - b.added)) {
+    if (e.added - last > TOGETHER) batch++;
+    last = e.added;
+    e.batch = batch;
+  }
+  return entries;
+}
+
+const byTitle = (a, b) => a.title.localeCompare(b.title) || a.key.localeCompare(b.key);
+
+/**
+ * The orders to choose from, by what the address calls them. The first is the
+ * plain list's, which no address names. index.html has their labels.
+ */
+const SORTS = {
+  title: byTitle,
+  'title-desc': (a, b) => byTitle(b, a),
+  newest: (a, b) => b.batch - a.batch || byTitle(a, b),
+  oldest: (a, b) => a.batch - b.batch || byTitle(a, b),
+};
+export const [PLAIN_SORT] = Object.keys(SORTS);
+
 /** `workouts` rows as the page's entries, by title. A row no library owns is left out. */
 export function toEntries(rows) {
-  return rows.flatMap((row) => {
+  return batches(rows.flatMap((row) => {
     const library = LIBRARIES.find((l) => l.id === row.owner);
     if (!library) return [];
     const text = board(row.source);
     const title = row.title || row.wdlId || 'Untitled workout';
     return [{
-      key: row.wdlId || row.id, title, text, library,
+      key: row.wdlId || row.id, title, text, library, added: time(row.created),
       words: ` ${fold([title, library.label, row.wdlId, text].join(' '))}`,
     }];
-  }).sort((a, b) => a.title.localeCompare(b.title) || a.key.localeCompare(b.key));
+  })).sort(byTitle);
 }
 
 /**
@@ -59,10 +94,11 @@ function matcher(q) {
     || (t.length >= 5 && words.replaceAll(' ', '').includes(t.replaceAll(' ', ''))));
 }
 
-/** The entries a view leaves, in their own order. No library chosen means all of them. */
-export function select(entries, { q, libraries }) {
+/** The entries a view leaves, in the order it asks for. No library chosen means all of them. */
+export function select(entries, { q, libraries, sort = PLAIN_SORT }) {
   const matches = matcher(q);
-  return entries.filter((e) => (!libraries.length || libraries.includes(e.library.handle)) && matches(e));
+  return entries.filter((e) => (!libraries.length || libraries.includes(e.library.handle)) && matches(e))
+    .sort(SORTS[sort]);
 }
 
 /** The view an address asks for. Anything it doesn't recognise is dropped. */
@@ -72,15 +108,17 @@ export function readView(search) {
   return {
     q: params.get('q') ?? '',
     libraries: LIBRARIES.map((l) => l.handle).filter((h) => asked.includes(h)),
+    sort: Object.hasOwn(SORTS, params.get('sort') ?? '') ? params.get('sort') : PLAIN_SORT,
     workout: params.get('w') ?? '',
   };
 }
 
 /** The address of a view: `''`, or a query string with only what differs from the plain list. */
-export function writeView({ q = '', libraries = [], workout = '' }) {
+export function writeView({ q = '', libraries = [], sort = PLAIN_SORT, workout = '' }) {
   const parts = [];
   if (q.trim()) parts.push(`q=${encodeURIComponent(q.trim())}`);
   if (libraries.length) parts.push(`lib=${libraries.join(',')}`);
+  if (sort !== PLAIN_SORT) parts.push(`sort=${sort}`);
   if (workout) parts.push(`w=${encodeURIComponent(workout).replaceAll('%3A', ':')}`);
   return parts.length ? `?${parts.join('&')}` : '';
 }

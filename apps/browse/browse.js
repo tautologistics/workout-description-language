@@ -46,6 +46,7 @@ function card(entry) {
 
 function drawList(missing) {
   if (el('q').value.trim() !== view.q.trim()) el('q').value = view.q;
+  el('sort').value = view.sort;
   for (const box of el('libraries').querySelectorAll('input')) box.checked = view.libraries.includes(box.value);
   if (!entries) return;
   const shown = select(entries, view);
@@ -125,6 +126,7 @@ el('libraries').addEventListener('change', () => go({
   libraries: [...el('libraries').querySelectorAll('input:checked')].map((box) => box.value),
   workout: '',
 }, { replace: true }));
+el('sort').addEventListener('change', () => go({ sort: el('sort').value, workout: '' }, { replace: true }));
 el('clear').addEventListener('click', () => { go({ q: '', libraries: [] }, { replace: true }); el('q').focus(); });
 
 el('link').addEventListener('click', async () => {

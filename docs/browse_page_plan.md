@@ -23,7 +23,7 @@ The layout is in [browse_page_mockup.html](browse_page_mockup.html). Open it in 
 - **Search** matches title, library and the workout's own text, so "pull-up" finds Fran.
 - **Filters** (stage 2): library, format, has a movement, leaves out a movement. A rail on desktop, a panel behind one button on a phone, with the same markup. Each option shows how many workouts it would leave. Filters in use appear as removable buttons.
 - **Opening a workout** shows it whole at its own address, `/apps/browse/?w=crossfit:fran`, with **Start on the board**, **Edit a copy** and **Copy link**. The first two exist already: `/apps/display/?w=` and `/apps/builder/?w=`. Back returns to the same place in the list.
-- **Order** is by title. "Newest" waits for stage 4, because `updated` changes whenever the loader touches a row.
+- **Order** is by title, either way, or by when a workout was added, either way (Chris, 2026-12-29). Title is the plain list's. The order is in the address with the filters, so `?lib=breakfast-club&sort=newest` can be bookmarked. *Corrected: this said "Newest" waits for stage 4, because `updated` changes whenever the loader touches a row. `created` doesn't, and a library workout is public from the day it is made.* What one load wrote counts as added together and goes by title, or it would read as the alphabet backwards.
 
 ## Stages
 
@@ -47,7 +47,7 @@ Each stage is one pull request and is useful by itself. Merging publishes the ap
 
 - `apps/browse/index.html`, `browse.css`, `browse.js`. No core import. `deploy-web.mjs` ships `apps/` whole, so nothing there changes.
 - `apps/shared/libraries.js`: the three library accounts (handle, label, owner id), moved out of `builder.js` and `workouts-to-db.mjs`, which import it.
-- `listLibrary()` in `apps/shared/pocketbase.js`: public rows owned by those accounts, `fields=id,owner,wdlId,title,source`, 200 a page, reading pages until none are left. Filtering by owner is what keeps other people's public workouts off the page for now.
+- `listLibrary()` in `apps/shared/pocketbase.js`: public rows owned by those accounts, `fields=id,owner,wdlId,title,source,created`, 200 a page, reading pages until none are left. Filtering by owner is what keeps other people's public workouts off the page for now.
 - `apps/shared/browse-model.js`: search, filter, counts and URL state as pure functions with no DOM.
 - The search and filters live in the query string (`?q=&lib=`), so a filtered view can be shared.
 - `/` opens the browse page. The builder's header and the empty board link to it.
@@ -96,7 +96,7 @@ Until this stage, a stranger's public workout opens by its link and in the build
 - A report button that writes to a `reports` collection only a superuser can read.
 - PocketBase's rate limiter, on record creation and on the list. Set its trusted proxy header first and check it on the VPS: requests arrive through DreamHost's proxy, so without it every visitor may count as one address.
 - A decision on handle renames ([known debt](context/topics/known-debts.md)), because the author's name on a card comes from the `wdlId` prefix. The `users` collection stays unreadable to others.
-- "Newest" as an order, on `listedAt`.
+- "Newest" on `listedAt` in place of `created`: someone's workout can be years old on the day it is listed.
 
 **Tests:** on a throwaway PocketBase: a user can't set `listed` on create or update, an edit clears it, a report can be created and not read, and the limiter counts two addresses separately.
 
@@ -128,4 +128,6 @@ Settled 2026-12-26: all four as recommended.
 
 ## Not in this plan
 
-Likes, comments, follows, collections, a balance rating, credit on copies, and importing other sites' workout libraries.
+*Stars, featured workouts and sorting by most popular are wanted later (FV1 in [the queue](context/tasks/current.md)).*
+
+Comments, follows, collections, a balance rating, credit on copies, and importing other sites' workout libraries.

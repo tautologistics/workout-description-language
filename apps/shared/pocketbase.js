@@ -708,7 +708,7 @@ export async function listLibrary() {
   for (let page = 1; ; page++) {
     const search = new URLSearchParams({
       filter: liveOnly(`visibility="public" && (${owners})`),
-      fields: 'id,owner,wdlId,title,source',
+      fields: 'id,owner,wdlId,title,source,created',
       sort: 'title,id',
       page: String(page),
       perPage: String(LIBRARY_PER_PAGE),

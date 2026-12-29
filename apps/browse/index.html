@@ -41,7 +41,17 @@
       </fieldset>
     </form>
 
-    <p id="count" class="count" role="status">Loading workouts…</p>
+    <div class="above">
+      <p id="count" class="count" role="status">Loading workouts…</p>
+      <label class="sort">Sort
+        <select id="sort" autocomplete="off">
+          <option value="title">Title, A to Z</option>
+          <option value="title-desc">Title, Z to A</option>
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+        </select>
+      </label>
+    </div>
     <ul id="cards" class="cards"></ul>
 
     <div id="none" class="notice" hidden>

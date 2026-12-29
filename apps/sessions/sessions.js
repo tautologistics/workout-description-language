@@ -37,7 +37,7 @@ async function send(session, how) {
 }
 const store = sessionStore({ send, user: () => currentUser()?.id, storage: () => localStorage });
 
-/** `null` until they have loaded. */
+/** `null` until they have loaded. The newest first, whichever way round the list shows them. */
 let sessions = null;
 let left = { key: '', y: 0 };
 /** What to say when a session is next shown. */
@@ -45,8 +45,11 @@ let note = '';
 history.scrollRestoration = 'manual';
 
 const asked = () => new URLSearchParams(location.search).get('s') ?? '';
+/** Which way round the list is. The address says so, an open session's too, for the way back. */
+const oldest = () => new URLSearchParams(location.search).get('sort') === 'oldest';
+const listHref = (turned = oldest()) => (turned ? './?sort=oldest' : './');
 const keyOf = (s) => s.id || s.sessionId;
-const href = (s) => `./?s=${encodeURIComponent(keyOf(s))}`;
+const href = (s) => `./?s=${encodeURIComponent(keyOf(s))}${oldest() ? '&sort=oldest' : ''}`;
 const editHref = (s) => `${href(s)}&edit`;
 const named = (s) => `${s.title}, ${when(s)}`;
 
@@ -73,9 +76,12 @@ function drawList() {
   const signedOut = !currentUser();
   el('signed-out').hidden = !signedOut;
   el('count').hidden = signedOut;
+  el('sort-by').hidden = signedOut || !(sessions?.length > 1);
   if (signedOut) { el('yours').hidden = true; el('cards').replaceChildren(); el('none').hidden = true; el('failed').hidden = true; return; }
   if (!sessions) return;
-  el('cards').replaceChildren(...sessions.map(card));
+  el('sort').value = oldest() ? 'oldest' : 'newest';
+  const cards = sessions.map(card);
+  el('cards').replaceChildren(...(oldest() ? cards.reverse() : cards));
   el('none').hidden = sessions.length > 0 || !el('failed').hidden;
   const count = sessions.length ? plural(sessions.length, 'session') : '';
   el('count').textContent = asked() ? `That session isn't in your account. ${count}` : count;
@@ -163,6 +169,7 @@ function drawShare(s) {
 }
 
 function drawSession(s) {
+  el('back').href = listHref();
   el('title').textContent = s.title;
   el('when').textContent = summary(s);
   el('unsaved').hidden = !s.waiting;
@@ -212,8 +219,12 @@ el('back').addEventListener('click', (e) => {
   e.preventDefault();
   toList();
 });
+el('sort').addEventListener('change', () => {
+  history.replaceState(history.state, '', listHref(el('sort').value === 'oldest'));
+  draw();
+});
 function toList() {
-  history.pushState({}, '', './');
+  history.pushState({}, '', listHref());
   draw({ moved: true });
 }
 addEventListener('popstate', () => {

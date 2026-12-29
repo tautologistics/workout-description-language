@@ -12,8 +12,9 @@ open http://localhost:8081/apps/browse/
   hundred times the size of the library's text.
 - **What a view holds** is in [`../shared/browse-model.js`](../shared/browse-model.js),
   with no DOM, and is tested by `packages/core/test/browse.test.ts`.
-- **The address is the view:** `?q=` a search, `?lib=` libraries, `?w=` one
-  workout. Typing replaces the history entry, opening a workout adds one.
+- **The address is the view:** `?q=` a search, `?lib=` libraries, `?sort=` an order
+  (`SORTS` in `browse-model.js`; by title where it says nothing), `?w=` one workout. So
+  `?lib=breakfast-club&sort=newest` is a bookmark. Typing replaces the history entry, opening a workout adds one.
 - **Only the library accounts' workouts show** ([`../shared/libraries.js`](../shared/libraries.js)).
   Anyone signed in can make a workout public, and nobody has approved those.
 
