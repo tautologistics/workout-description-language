@@ -24,6 +24,7 @@ export function account({ button, link, share, say, session, keep }) {
   let saved;         // `{ owner, source }`, as it was last saved
   let want = false;  // to be saved as soon as someone is signed in
   let busy = false;
+  let known = [];    // the texts of this session that were sent from here, or put here to go on with
   let saves = 0;     // how often it was pressed, so an older answer can be told from a newer
   const pick = sharePick(share, () => { keep(); draw(); });
 
@@ -49,14 +50,13 @@ export function account({ button, link, share, say, session, keep }) {
   }
 
   /**
-   * The account has this session with something in it that is not here: a watch can send
-   * one again after it was given its weights. Saving over that takes a second press, and
-   * not the second half of a double one.
+   * There is another version of this session, in the account or waiting to go there, with
+   * something in it that is not here: a watch can send one again after it was given its
+   * weights. Saving over that takes a second press, and not the second half of a double one.
    */
   function another(there, owner) {
     saved = { owner, source: there.source };
-    store.drop(session().id);
-    say('Your account has another version of this session. Saving the changes replaces it.');
+    say(isSaved() ? '' : 'There is another version of this session, saved before. Saving the changes replaces it.');
     keep();
     busy = true;
     setTimeout(() => { busy = false; draw(); }, 1000);
@@ -71,10 +71,12 @@ export function account({ button, link, share, say, session, keep }) {
     say('');
     draw();
     const show = asksWho() && pick.on;
+    const over = [...known, ...(saved?.owner === owner ? [saved.source] : [])];
+    known = [...new Set([...known, source])].slice(-20);
     // Reset may put another session on the board meanwhile.
     const here = () => session().id === id;
     try {
-      const row = await store.save({ sessionId: id, at, source, ...(fromWatch(id) && { over: saved?.owner === owner ? [saved.source] : [] }) });
+      const row = await store.save({ sessionId: id, at, source, ...(fromWatch(id) && { over }) });
       // Unless it was thought better of while it was being saved, or it was sent by a watch and
       // was there already: then it may have been made private since.
       const still = show && !row.had && (!here() || pick.on);
@@ -116,9 +118,12 @@ export function account({ button, link, share, say, session, keep }) {
     if (!currentUser() || busy) return;
     const before = saves;
     const { sent, failed } = await store.flush();
-    const other = failed.find((f) => f.error.there && f.entry.sessionId === session().id);
+    // Of a session from a watch, what waited may be a version that this board never had.
+    const here = (e) => e.sessionId === session().id
+      && (!fromWatch(e.sessionId) || [session().source, ...known].includes(e.source));
+    const other = failed.find((f) => f.error.there && here(f.entry));
     if (other && before === saves) another(other.error.there, other.entry.owner);
-    const now = sent.find((e) => e.sessionId === session().id);
+    const now = sent.find(here);
     if (now && before === saves) { saved = { owner: now.owner, source: now.source }; say(''); keep(); }
     draw();
   }
@@ -130,21 +135,35 @@ export function account({ button, link, share, say, session, keep }) {
   return {
     draw,
     flush,
-    /** What the account has of the session `id`, or nothing. */
-    async find(id) {
-      const owner = currentUser()?.id;
-      const row = owner && await findSession(id);
-      return row ? { owner, source: row.source } : undefined;
+    /** What waits on this device of the session `id` to be saved, as `{ known }` for `restore`. */
+    waits(id) {
+      const it = store.waiting().find((e) => e.sessionId === id);
+      return it && { known: [it.source], source: it.source };
     },
-    dump: () => ({ saved, want, ...(pick.choice && saved?.owner !== pick.choice.by && { share: pick.choice }) }),
+    /** What the account has of the session `id`, as `{ saved }` for `restore`, or nothing. */
+    async find(id) {
+      if (!currentUser()) return undefined;
+      const before = saves;
+      // A sign-in that ran out reads as an account with nothing in it, so ask first.
+      await refreshAuth();
+      const owner = currentUser()?.id;
+      if (!owner) return undefined;
+      const row = await findSession(id);
+      if (row) return { saved: { owner, source: row.source }, source: row.source };
+      // Deleted since it was saved from here.
+      if (before === saves && session().id === id && mine()) { saved = undefined; draw(); keep(); }
+      return undefined;
+    },
+    dump: () => ({ saved, want, ...(known.length && { known }), ...(pick.choice && saved?.owner !== pick.choice.by && { share: pick.choice }) }),
     restore(kept) {
       saved = kept?.saved;
+      known = kept?.known ?? [];
       want = false;
       pick.set(false);
       if (kept?.share) pick.choose(kept.share);
       draw();
     },
-    clear() { saved = undefined; want = false; pick.set(false); },
+    clear() { saved = undefined; known = []; want = false; pick.set(false); },
     /** Back from the sign-in with the browser's Back, so it isn't wanted any more. */
     unwant() { if (want) { want = false; keep(); } },
     /** Back from signing in: `wanted` is what was asked for before leaving, as `dump` put it. Says whether it was. */

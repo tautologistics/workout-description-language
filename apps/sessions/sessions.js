@@ -22,6 +22,7 @@ import { roundName } from '../shared/times-view.js';
 import { keep } from '../display/keep.js';
 import { recordPanel } from '../display/record-panel.js';
 import { levels, onPass } from '../display/stats.js';
+import { fromWatch } from '../display/watch.js';
 
 const el = (id) => document.getElementById(id);
 const HOME = document.title;
@@ -288,8 +289,12 @@ async function discard(s) {
 
 // --- correcting one -------------------------------------------------------------
 
-/** The session in the editor, and its form, which is the board's and made when it is first wanted. */
-const editor = { open: undefined, panel: undefined, busy: false };
+/**
+ * The session in the editor, and its form, which is the board's and made when it is first
+ * wanted. `over` is every text of it that a save may replace: the one shown, and one the
+ * person was told of.
+ */
+const editor = { open: undefined, panel: undefined, busy: false, over: [] };
 const changed = () => editor.open && editor.panel.now.source !== editor.open.source;
 const mayLeave = () => !changed() || confirm('Leave without saving your changes?');
 
@@ -337,6 +342,7 @@ function openEditor(s) {
   if (editor.open === s) return;
   editor.panel ??= form();
   editor.open = s;
+  editor.over = [s.source];
   editor.panel.clear();
   editor.panel.restore(s.source);
   editor.panel.open();
@@ -373,7 +379,7 @@ function beganAt(s, date) {
 async function saveEdit() {
   const s = editor.open;
   const { source, date } = editor.panel.now;
-  const entry = { sessionId: s.sessionId, at: beganAt(s, date), source };
+  const entry = { sessionId: s.sessionId, at: beganAt(s, date), source, ...(fromWatch(s.sessionId) && { over: editor.over }) };
   const owner = currentUser()?.id;
   editor.busy = true;
   editor.panel.said('');
@@ -382,6 +388,13 @@ async function saveEdit() {
   let why = '';
   try { row = await store.save(entry); }
   catch (e) {
+    if (e.there) {
+      editor.over = [...editor.over, e.there.source];
+      editor.panel.said('There is another version of this session, saved before. Saving the changes replaces it.');
+      // Not with the second half of a double press.
+      setTimeout(() => { editor.busy = false; drawSave(); }, 1000);
+      return;
+    }
     why = !e.kept ? `It could not be saved: ${e.message}`
       : e.auth === 'expired' || e.auth === 'signed-out' ? 'Your sign-in has run out. The change is kept on this device: sign in to save it.'
       : `It could not be saved just now. The change is kept on this device and will be sent when you open this page again. (${e.message})`;

@@ -134,14 +134,24 @@ try {
     await store.save({ ...w, source: 'bare', over: [] });
     await store.save({ ...w, source: 'rich', over: ['bare'] });
     const again = await store.save({ ...w, source: 'bare', over: [] }).catch((e: any) => e.there?.source);
-    got['sent again'] = [again, await rows()];
+    got['sent again'] = [again, await rows(), store.waiting().length];
+    down = true;
+    await store.save({ ...w, source: 'bare', over: [] }).catch(() => {});
+    down = false;
     got['and from the queue'] = [(await store.flush()).failed.map((f: any) => f.error.there?.source), await rows()];
+    store.drop('w');
+    // One with weights waits, and it is sent again.
+    down = true;
+    await store.save({ ...w, source: 'heavy', over: ['rich'] }).catch(() => {});
+    const over = await store.save({ ...w, source: 'bare', over: [] }).catch((e: any) => e.there?.source);
+    down = false;
+    got['over one that waits'] = [over, store.waiting().map((e: any) => e.source)];
     store.drop('w');
     // The first try got there and its answer did not; then it was changed here.
     await pb.saveSession({ ...w, source: 'typed 1', over: ['rich'] });
     down = true;
     await store.save({ ...w, source: 'typed 1', over: ['rich'] }).catch(() => {});
-    await store.save({ ...w, source: 'typed 2', over: ['rich'] }).catch(() => {});
+    await store.save({ ...w, source: 'typed 2', over: ['rich', 'typed 1'] }).catch(() => {});
     down = false;
     await store.flush();
     got['its own earlier try'] = await rows();
@@ -253,7 +263,8 @@ describe('sessions — showing one to everyone', () => {
 
 describe('sessions — the client', () => {
   it('the same session saved again is the same row', () => eq(got['saved twice, one row'], [true, ['result: z']]));
-  it('one from a watch is not saved over what the account has more of', () => eq(got['sent again'], ['rich', ['rich']]));
+  it('nor over what waits on this device', () => eq(got['over one that waits'], ['heavy', ['heavy']]));
+  it('one from a watch is not saved over what the account has more of', () => eq(got['sent again'], ['rich', ['rich'], 0]));
   it('nor when it waited for a connection', () => eq(got['and from the queue'], [['rich'], ['rich']]));
   it('but its own earlier try is no other version', () => eq(got['its own earlier try'], ['typed 2']));
   it('and from three tabs at once', () => eq(got['three at once, one row'], 1));

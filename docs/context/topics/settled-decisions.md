@@ -3289,10 +3289,12 @@ is queued as C1 (tasks/current.md).
   presses and the text reach the server's log.
   *Not settled against:* a token for the watch, once sending without a tap is wanted.
 - **The same run is the same session,** by the second it began. Sent again, it opens with the
-  weights given to it since, from the device or the account. Whatever the page knew, a save says which
-  texts of it this device has seen (`over` in `saveSession`), and where the account has another one
-  nothing is changed until a second press. *Rejected: asking the account before the save.* A save that
-  waited for a connection went around it. A new one goes public by the
+  weights given to it since, from the device or the account. A save, on the board or on the sessions
+  page, says which texts of it that page has shown or sent (`over` in `saveSession`). Where another one
+  is in the account, or waits on the device to go there, nothing is changed until a second press.
+  *Rejected: asking the account before the save.* A save that waited for a connection went around it.
+  *Rejected: counting what waits as seen.* A bare one took the place of weights that never got through
+  (found in the third review). A new one goes public by the
   same press as any other (DEC-065), and one the account had already stays as it is there.
 - **Touch is refused,** and the upper right button is read in `onKey`: `onSelect` hears a tap too.
 - **Not covered:** choosing a division, weights on the watch, and getting back into a session after the

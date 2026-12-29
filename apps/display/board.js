@@ -1166,20 +1166,31 @@ function loadRun(text) {
   }
   const session = keep.latest(sent);
   load(session.source, session.division, true, false);
-  restore(session);
+  // As it was sent, to know below whether anything was done to it since.
+  restore(sent);
+  const bare = panel.dump();
+  if (session !== sent) restore(session);
+  // On this device, one that waits to be saved may have more in it.
+  const waits = panel.dump() === bare && saver.waits(session.id);
+  if (waits) takeUp(waits);
   panel.open();
   offerAside();
-  // Unless something was typed here that the account doesn't have.
-  const [now, was] = [panel.dump(), session.account?.saved?.source];
-  if (session !== sent && now !== was) return;
+  const now = panel.dump();
+  const was = session.account?.saved?.source;
+  if (waits || (now !== bare && now !== was)) return;
   saver.find(session.id).then((there) => {
     if (!there || there.source === was || state.id !== session.id || panel.dump() !== now) return;
-    panel.restore(there.source);
-    saver.restore({ saved: there });
+    takeUp(there);
     panel.open();
     panel.said('This one is in your account already, so here it is as you saved it.');
-    persist();
   }).catch(() => { /* saving asks again */ });
+}
+
+/** Go on with a version of this session that was found elsewhere, by `saver`. */
+function takeUp(there) {
+  panel.restore(there.source);
+  saver.restore(there);
+  persist();
 }
 
 const readHash = () => {
