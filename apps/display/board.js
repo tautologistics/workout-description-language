@@ -34,6 +34,7 @@ import { divisions, resolve } from '../../build/web/core/variants.js';
 import { clockText, declaredScore } from '../../build/web/core/result.js';
 import { movementRecords, weightRows } from '../../build/web/core/weights.js';
 import { provide, has } from '../../build/web/core/env.js';
+import { WDL_VERSION } from '../../build/web/core/version.js';
 import { exposures, musclesFor } from '../../build/web/core/muscles.js';
 import { mountBody, paintBody, aggregateStates, highlightStates, attachZoom } from '../shared/body-map.js';
 import { getByAnyId as pbGetByAnyId, linkKey, shareUrl } from '../shared/pocketbase.js';
@@ -51,7 +52,7 @@ import { readRun, sessionOf } from './watch.js';
 
 // The core is handed its data; it reads no files itself. On Node that is
 // packages/core/node.ts, here it is a fetch.
-const GRAMMAR = '../../spec/grammar-0.1.ohm';
+const GRAMMAR = '../../spec/grammar.ohm';
 const REGISTRY = '../../registry/movements.json';
 const CANONICAL = '../../registry/movements.canonical.json';
 const MUSCLES = '../../registry/muscles.json';
@@ -969,6 +970,7 @@ function measured() {
         marks: log.marks, end: state.end ?? { at: totalElapsed(), how: 'cut' }, cues: state.cues, levels: state.levels,
       }) : [],
       paused: Math.round(state.paused) || undefined,
+      wdl: WDL_VERSION,
       snapshot: state.source.replace(/\n+$/, ''),
     },
   };

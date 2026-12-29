@@ -58,7 +58,7 @@ const COPY = [
   ['apps', 'apps'],
   ['build/web', 'build/web'],
   ['examples/goals', 'examples/goals'],
-  ['spec/grammar-0.1.ohm', 'spec/grammar-0.1.ohm'],
+  ['spec/grammar.ohm', 'spec/grammar.ohm'],
   ['registry/movements.json', 'registry/movements.json'],
   ['registry/movements.canonical.json', 'registry/movements.canonical.json'],
   ['registry/muscles.json', 'registry/muscles.json'],

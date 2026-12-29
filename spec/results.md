@@ -1,4 +1,4 @@
-# Results 0.1
+# Results
 
 A result record says what one person did on one day. It is a separate artifact
 from the workout, referencing one, and nothing in it ever appears in a `.wdl`.
@@ -87,6 +87,7 @@ container and everything after it is inside it.
 | `loads:` | what was actually lifted, one `- <movement> @ <load>` per line |
 | `times:` | how long each movement took, each time it came round |
 | `notes:` | free text, one line each |
+| `wdl:` | the WDL version that read the workout. The board writes it |
 | `snapshot:` | the workout text as it was, indented, held verbatim |
 
 An absent field is absent. Nothing here is defaulted into a claim about somebody
@@ -229,7 +230,7 @@ file is a print of it.
 
 | Field | Holds |
 |---|---|
-| `workout`, `title`, `date`, `athlete`, `division`, `slot`, `score`, `notes`, `splits`, `snapshot` | the fields above. `date` is local time, `2026-12-27T18:05` |
+| `workout`, `title`, `date`, `athlete`, `division`, `slot`, `score`, `notes`, `splits`, `wdl`, `snapshot` | the fields above. `date` is local time, `2026-12-27T18:05` |
 | `totalSeconds`, `pausedSeconds` | the sum of the times, and what was left out of it |
 | `movements` | one entry for each movement and rest, in order: `text`, `movement` by its registry name, `quantity`, the `rounds` it was in, `startsAt`, `seconds`, `finished`, `skipped`, and `used`, the weight or size of that round |
 | `rounds` | every round: `name`, `round`, `of`, the rounds it is `within`, `seconds`, `finished` |
@@ -274,7 +275,7 @@ constructs a clock and no timezone is involved.
 
 ## `measure: load`
 
-The dimension results exist for. See [goals-0.1.md](goals-0.1.md); the essentials:
+The dimension results exist for. See [goals.md](goals.md); the essentials:
 
 - It is counted in **kilograms**, converted once, because two loads written in
   different units cannot be compared.

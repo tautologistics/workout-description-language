@@ -3,7 +3,7 @@
 What the registry's classification fields mean, how they differ, and what
 the code does with them. Written 2026-12-06 after an audit found the docs
 and the data disagreeing. Owns the *meaning* of these fields; the format
-itself is [spec §4](../../../spec/spec-0.1.md) and the design reasoning is
+itself is [spec §4](../../../spec/spec.md) and the design reasoning is
 [movement_registry_design.md](../../movement_registry_design.md) §6.
 
 **The editor's tooltips are a copy of this page.** The "?" text beside each

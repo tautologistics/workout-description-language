@@ -928,7 +928,7 @@ Support:
 Deliverables:
 
 ```text
-spec-0.1.md
+spec.md
 grammar.peg
 ```
 

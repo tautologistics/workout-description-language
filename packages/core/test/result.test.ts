@@ -16,7 +16,7 @@ import { compile } from '../src/timeline.ts';
 import { exposures } from '../src/muscles.ts';
 import { parseGoals, checkSeries } from '../src/goals.ts';
 import {
-  parseResult, formatResult, instantiate, checkResult, resultSeries, declaredScore,
+  parseResult, formatResult, forOthers, resultData, instantiate, checkResult, resultSeries, declaredScore,
 } from '../src/result.ts';
 import { loadKilograms, parseDuration } from '../src/units.ts';
 
@@ -333,5 +333,19 @@ snapshot:
   it('warns on a score that is not a weight', () => {
     eq(checkResult(parseResult(TON('7 + 23'))).diagnostics.filter((d) => d.code === 'result-score-shape').length, 1);
     eq(checkResult(parseResult(TON('12:30'))).diagnostics.filter((d) => d.code === 'result-score-shape').length, 1);
+  });
+});
+
+describe('which WDL read the workout', () => {
+  const RECORD = 'result: fran\ndate: 2026-12-29\n\nwdl: 0.2\n\nsnapshot:\n  for time:\n    - 10 Burpee\n';
+  it('is kept beside the snapshot, and survives being written back', () => {
+    const r = parseResult(RECORD);
+    eq([r.errors, r.wdl], [[], '0.2']);
+    eq(formatResult(r), RECORD);
+    eq(formatResult(forOthers(r)), RECORD, 'and goes along when a session is shared');
+    eq([resultData(r).wdl, resultData(parseResult('result: fran')).wdl], ['0.2', null]);
+  });
+  it('is a version or it is an error', () => {
+    for (const bad of ['two', '0.2.1', 'v0.2', '']) eq(parseResult(`result: fran\nwdl: ${bad}`).errors.length, 1, bad);
   });
 });

@@ -106,7 +106,7 @@ no repeat: Burpee is followed by Air Squat; both work quads
 cover: core: 1 movements, at least 2 required
 ```
 
-The rules are the ones from [`spec/goals-0.1.md`](../../spec/goals-0.1.md),
+The rules are the ones from [`spec/goals.md`](../../spec/goals.md),
 checked by the same `check()` the CLI runs. The builder holds no opinion of its
 own about what a good workout is; it only asks the question more often.
 

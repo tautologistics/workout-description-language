@@ -1,4 +1,5 @@
 export * from './ast.ts';
+export { VERSIONS, WDL_VERSION, type Version, type VersionChange, type ChangeKind } from './version.ts';
 export { parse, type ParseError } from './parse.ts';
 export { format } from './format.ts';
 export { readLines } from './lines.ts';

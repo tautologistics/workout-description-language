@@ -374,7 +374,7 @@ half is owed whichever way the decision goes, so it is not a reason to delay the
 decision either. Recorded 2026-08-15.
 
 **A grammar can hold something the AST throws away, and the grammar's own
-comment will tell you it does not.** `spec/grammar-0.1.ohm` has said *"Everything
+comment will tell you it does not.** `spec/grammar.ohm` has said *"Everything
 the grammar does not recognize: a production, not a failure and not a guess. Held
 verbatim, round-trips, means nothing anywhere"* since the day it was written, and
 every word of that was true of the **notation** and false of the **program**: the

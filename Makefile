@@ -42,7 +42,7 @@ WDL_BACKUP_DIR ?= db-backups
 
 .DEFAULT_GOAL := help
 
-.PHONY: help install test test\:deploy build serve registry goldens aliases corpora watch\:plans \
+.PHONY: help install test test\:deploy build serve registry goldens versions aliases corpora watch\:plans \
         curation\:sheet curation\:check curation\:apply movements\:load movements\:dump \
         movements\:load\:dry workouts\:load workouts\:dump vocab\:load goals\:load deploy deploy\:dry deploy\:db deploy\:unit backups\:pull backups\:check clean
 
@@ -73,6 +73,10 @@ goldens: ## Regenerate the golden files, then show what moved
 	node packages/core/test/golden/generate.ts
 	@git --no-pager diff --stat -- \
 		packages/core/test/golden registry/workouts.canonical.json || true
+
+versions: ## Date every form in the vocabulary, and write spec/versions.md  (after adding a version or a case)
+	node packages/core/test/golden/vocabulary.ts
+	node packages/core/test/golden/ledger.ts $(ARGS)
 
 aliases: ## Report every name two records answer to, and who wins
 	node scripts/check-aliases.mjs

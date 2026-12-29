@@ -18,7 +18,7 @@ import vm from 'node:vm';
 
 const HOOKS = join(import.meta.dirname, 'pb_hooks');
 const CHECKED = ['/', '/apps/display/', '/apps/display', '/apps/display/board.js', '/build/web/core/parse.js',
-  '/spec/grammar-0.1.ohm', '/registry/movements.json', '/apps/missing.js', '/commit.txt', '/apiary.js'];
+  '/spec/grammar.ohm', '/registry/movements.json', '/apps/missing.js', '/commit.txt', '/apiary.js'];
 const LEFT_ALONE = ['/api/health', '/api/collections/workouts/records', '/api/files/x/y/z.png', '/_/', '/_'];
 
 test('site files are checked again, the API and the admin pages are left alone', () => {

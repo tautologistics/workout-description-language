@@ -20,7 +20,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-// The host, first: `parse` runs the grammar in `spec/grammar-0.1.ohm` and `src/`
+// The host, first: `parse` runs the grammar in `spec/grammar.ohm` and `src/`
 // opens no files, so without this the regenerator throws on its first line.
 // `test/all.ts` imports it too; importing it twice is importing it once.
 import '../../node.ts';
@@ -406,7 +406,7 @@ export const STEP_FORMS: { group: string; lines: string[] }[] = [
   ] },
   { group: 'was-wrong', lines: [
     // **Read wrongly until 2026-08-15, and read correctly since**, when queue
-    // item 0a made `spec/grammar-0.1.ohm` the parser. The group is kept together
+    // item 0a made `spec/grammar.ohm` the parser. The group is kept together
     // and kept named for what it was, because the point of pinning a defect is
     // that its fix arrives as a diff you can read — and this is that diff's other
     // side. What each line used to do is stated here rather than deleted: a
@@ -574,6 +574,45 @@ export const STEP_FORMS: { group: string; lines: string[] }[] = [
     '10 THRUSTER @ 95LB',
     '10 thruster @ 95lb',
   ] },
+  // Forms that had a test and no case here, so nothing dated them (DEC-037, DEC-053,
+  // OR1). Found 2026-12-29 by asking which grammar rules no case reaches, and by
+  // reading what the other suites assert.
+  { group: 'per-round-unit', lines: [
+    '5 Back Squat @ 135lb, +10lb each round',
+    '5 Back Squat @ 60kg, +2.5kg each round',
+    '200m Run, +100m each round',
+    '30s Plank, -5s each round',
+    '1min Plank, +30 seconds each round',
+    '5 Back Squat @ 75%, +5% each round',
+  ] },
+  { group: 'or', lines: [
+    '8 Pull-Up or Ring Row, unscored',
+    '8 Pull-Up or Ring Row, +1 each round',
+    '8 Pull-Up or Ring Row, tempo 30X1',
+    '8 Pull-Up or Ring Row, wibble',
+    '8 Pull-Up or Ring Row @tiebreak',
+    '8 Pull-Up, unbroken or Ring Row',
+    '10 Deadlift or Kettlebell Swing @ 50lb',
+    '20 Kettlebell Swing @ 24kg or 15 Dumbbell Snatch @ 50lb, unscored',
+    '20 Kettlebell Swing @ 24kg or Dumbbell Snatch',
+    '10 Deadlift (155/225) or 20 Kettlebell Swing (35/53)',
+    '5x5 Back Squat or Front Squat',
+    '5x5 Back Squat or 3x10 Front Squat',
+    '5x5 Back Squat or Front Squat, rest 3min',
+    '12/leg Lunge or Step-Up',
+    '1min max cal Bike or Row',
+    '10 Thruster @ 95lb or 65lb',
+    '10 Floor Press',
+    '10 Adductor',
+  ] },
+  // One line for each rule of the grammar that no case reached. `versions.test.ts`
+  // fails when there is another.
+  { group: 'unreached', lines: [
+    'until HR > 160bpm Bike', 'Bike until heart rate > 160bpm', '1 set of 10 Curl', '1h 30s Bike',
+    'Lunge 12/leg', '100-150yo Row',
+  ] },
+  // A word that only ends in a qualifier is part of the name.
+  { group: 'word-start', lines: ['10 Standing Reach', '10 Super Side', '10 Basalt'] },
 ];
 
 /** Whole-document forms: blocks, scoring, preamble. */
@@ -1108,6 +1147,36 @@ export const SOURCES: { group: string; name: string; src: string }[] = [
   // `score: time` under Fran stays the workout's and not the round's.
   { group: 'adoption', name: 'a deliberate dedent still leaves', src: 'AMRAP 12min:\n  - 5 Pull-Up\n- 10 Push-Up' },
   { group: 'adoption', name: 'a deliberate dedent still leaves, score', src: 'for time:\n  21-15-9:\n    - Thruster @ 95lb\n    - Pull-Up\n\nscore: time' },
+
+  // --- an EMOM whose minutes differ (spec §5.5) ---
+  // What each entry adds up to is the reading here, and the tree does not show it.
+  { group: 'emom-entries', name: 'three minutes, four times', src: 'EMOM 12min:\n  min 1: 3 Pull-Up\n  min 2: 6 Push-Up\n  min 3: rest' },
+  { group: 'emom-entries', name: 'a cycle that does not come out even', src: 'EMOM 10min:\n  min 1: 3 Pull-Up\n  min 2: 6 Push-Up\n  min 3: 9 Air Squat' },
+  { group: 'emom-entries', name: 'a step beside the entries', src: 'EMOM 6min:\n  min 1: 3 Pull-Up\n  min 2: 6 Push-Up\n  - 1 Burpee' },
+  { group: 'emom-entries', name: 'the same under `every`', src: 'every 90s x 8:\n  min 1: 3 Pull-Up\n  min 2: 6 Push-Up' },
+
+  // --- a change each round, and where it can be worked out (DEC-031, DEC-037) ---
+  { group: 'per-round', name: 'a load that climbs', src: '5 sets:\n  - 5 Back Squat @ 135lb, +10lb each round' },
+  { group: 'per-round', name: 'a load on the header', src: '3 sets @ 100kg:\n  - 5 Back Squat, +5kg each round' },
+  { group: 'per-round', name: 'in a counted interval', src: 'EMOM 4min:\n  - 5 Back Squat @ 100lb, +10lb each round' },
+  { group: 'per-round', name: 'with no round count', src: 'AMRAP 10min:\n  - 5 Back Squat @ 135lb, +10lb each round' },
+  { group: 'per-round', name: 'reps going down', src: '3 rounds:\n  - 8 Jump Squat, -1 each round' },
+
+  { group: 'header', name: '`for time` after a comma', src: '3 rounds, for time:\n  - 5 Burpee' },
+
+  // --- choices, a line each (DEC-053) ---
+  { group: 'choice', name: 'each line says its own', src: 'choice:\n  - 5x5 Back Squat @ 80%, rest 2min\n  - 400m Run, unscored\n  - 20cal Row @ RPE 8' },
+  { group: 'choice', name: 'sets from the line above', src: 'choice:\n  - 5x5 Back Squat\n  - Front Squat, rest 2min' },
+  { group: 'choice', name: 'an `or` on one of its lines', src: 'choice:\n  - 800m Run or 25cal Bike\n  - 20cal Row' },
+
+  // --- what is refused, and what is kept of it ---
+  { group: 'refused', name: 'an unknown block header', src: 'frobnicate 5:\n  - 10 Burpee' },
+  { group: 'refused', name: 'a rest it cannot read', src: '5 sets:\n  - 5 Back Squat\n  rest 60-90s' },
+  { group: 'refused', name: 'a note under a step', src: 'for time:\n  - 5min Bike\n    note: "easy"\n  - 5 Pull-Up' },
+  { group: 'refused', name: 'a step under a step', src: '- Bike\n  - 3 Air Squat' },
+  { group: 'refused', name: 'two scores', src: 'for time:\n  - 10 Burpee\nscore: time\nscore: rounds + reps' },
+  { group: 'refused', name: 'a tiebreak with no score', src: 'for time:\n  - 10 Burpee\ntiebreak: time' },
+  { group: 'refused', name: '`on cap:` with no score', src: 'for time:\n  - 10 Burpee\non cap: reps' },
 ];
 
 /** Compare ASTs ignoring source position and comment placement. */

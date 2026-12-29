@@ -34,6 +34,7 @@ import { formatQuantity, formatCount } from '../../build/web/core/units.js';
 import { validate } from '../../build/web/core/validate.js';
 import { run, roundLabel } from '../../build/web/core/run.js';
 import { provide, has } from '../../build/web/core/env.js';
+import { WDL_VERSION } from '../../build/web/core/version.js';
 import { defaultRegistry } from '../../build/web/core/registry.js';
 import { fold, foldTokens, depluralize, TOKEN_EXPANSIONS } from '../../build/web/core/fold.js';
 import { parseGoals, check } from '../../build/web/core/goals.js';
@@ -61,7 +62,7 @@ import { addSheet } from './add-sheet.js';
 import { asked, written, swapped, blockAsked, similar, partsOf } from './add-line.js';
 import { rowDrag } from './row-drag.js';
 
-const GRAMMAR = '../../spec/grammar-0.1.ohm';
+const GRAMMAR = '../../spec/grammar.ohm';
 const REGISTRY = '../../registry/movements.json';
 const CANONICAL = '../../registry/movements.canonical.json';
 const MUSCLES = '../../registry/muscles.json';
@@ -155,7 +156,7 @@ let curatedMovements = [];
 
 /**
  * What a block header can take next — the comma modifiers and the kind
- * completions, both read straight off `spec/grammar-0.1.ohm` by
+ * completions, both read straight off `spec/grammar.ohm` by
  * `block-affordances.ts` so they cannot lag it. Computed once, lazily, because
  * the grammar is provided just after this module's imports and `wdl()` throws
  * before then.
@@ -429,7 +430,7 @@ const SAYS = /^(?:[#@]|(?:score|on cap|tiebreak)\s*:)/i;
  * a mid-line step marker (spec §9.6), never a preamble line.
  */
 const DIRECTIVE_KEYS = [
-  { key: '@wdl', fill: '@wdl ', desc: 'spec version (e.g. @wdl 0.1)' },
+  { key: '@wdl', fill: `@wdl ${WDL_VERSION}`, desc: 'syntax version, for a file that goes to other tools' },
   { key: '@id', fill: '@id ', desc: 'stable workout id, often namespace:slug' },
   { key: '@date', fill: '@date ', desc: 'when it was performed / written' },
   { key: '@tags', fill: '@tags ', desc: 'comma-separated labels' },
