@@ -66,7 +66,8 @@ function joinContinuations(raw: string[]): (string | null)[] {
  */
 const opensContainer = (text: string) => text.endsWith(':');
 
-export function readLines(source: string): Line[] {
+/** `wraps` is false for text that is not WDL, where a `{` somebody typed holds nothing together. */
+export function readLines(source: string, { wraps = true } = {}): Line[] {
   const roots: Line[] = [];
   const stack: Line[] = [];
   /**
@@ -77,7 +78,8 @@ export function readLines(source: string): Line[] {
   const adopting = new Set<Line>();
   let pending: string[] = [];   // comments seen on their own lines, awaiting an owner
 
-  const physical = joinContinuations(source.split(/\r?\n/));
+  const raw = source.split(/\r?\n/);
+  const physical = wraps ? joinContinuations(raw) : raw;
   // Comment-stripped content per physical line, `null` where there is nothing
   // that nests — a blank, a comment on its own, or a folded continuation.
   const content = physical.map((raw) => {

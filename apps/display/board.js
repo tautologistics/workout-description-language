@@ -850,15 +850,15 @@ function restore(kept) {
   persist();
 }
 
-/** A session corrected on the sessions page: all of it once it is over, and what was typed while it is not. */
+/** A session changed on the sessions page. Of a corrected one: all of it once it is over, and what was typed while it is not. */
 function correct(kept) {
   if (kept.corrected) (state.end ? panel.restore : panel.take)(kept.corrected);
   saver.restore(kept.account);
 }
 
 /** The same for one that was on the board meanwhile, in another tab or behind this one's Back. */
-function lookForCorrection() {
-  const kept = state.id && keep.corrected(state.id);
+function lookForChange() {
+  const kept = state.id && keep.changed(state.id);
   if (!kept) return;
   correct(kept);
   if (panel.isOpen) panel.open();
@@ -998,6 +998,7 @@ const began = (date) => {
 const saver = account({
   button: el('record-account'),
   link: el('record-sessions'),
+  share: el('record-share'),
   say: panel.said,
   session: () => {
     const { source, date, broken } = panel.now;
@@ -1306,7 +1307,7 @@ function load(source, division = '', toUrl = true, pickUp = true) {
   if (kept.division !== state.division && kept.division) chooseDivision(kept.division);
   restore(kept);
   if (kept.end || kept.account?.want) panel.open();
-  if (saver.resume()) return;
+  if (saver.resume(kept.account?.want)) return;
   if (!kept.end) {
     said(`Picked up where the page closed, at ${clockText(kept.total)}. The clock is stopped until you press Resume.`,
       'Start over', startOver);
@@ -1414,8 +1415,8 @@ setInterval(() => {
 // The last moment a page is told about before a phone drops it.
 addEventListener('pagehide', persist);
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persist(); });
-addEventListener('storage', lookForCorrection);
-addEventListener('pageshow', (e) => { if (e.persisted) lookForCorrection(); });
+addEventListener('storage', lookForChange);
+addEventListener('pageshow', (e) => { if (e.persisted) { lookForChange(); saver.unwant(); } });
 
 // The registry is only needed for validation hints, so a board still works
 // without it. Say what was lost rather than failing to start.
