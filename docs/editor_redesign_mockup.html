@@ -126,6 +126,18 @@ svg{width:1.35rem;height:1.35rem;fill:none;stroke:currentColor;stroke-width:1.9;
 .check dl{display:grid;grid-template-columns:auto 1fr;gap:.35rem 1rem;margin:0 0 1rem}.check dt{color:var(--dim)}.check dd{margin:0}
 .check p{margin:0 0 .75rem}.check .soft{color:var(--dim)}
 .check button{color:var(--accent);text-align:left;min-height:2.75rem}
+.map{display:block;width:100%;height:11rem;margin:0 0 .75rem;stroke:none}
+.map path{fill:var(--rule)}.map .hit{fill:var(--accent)}
+
+/* the phone's drawer: closed it is a small map in the corner */
+#mini{position:absolute;right:.75rem;bottom:.75rem;z-index:6;width:4.5rem;height:4.75rem;padding:.35rem;border:1px solid var(--edge);border-radius:.9rem;background:var(--panel);box-shadow:0 .3rem 1rem rgb(0 0 0/.2)}
+#mini .map{height:100%;margin:0}
+#mini b{position:absolute;top:-.5rem;right:-.5rem;min-width:1.5rem;height:1.5rem;border-radius:1rem;background:var(--bad);color:var(--on);font-size:.875rem;line-height:1.5rem}
+#drawer{display:flex;flex-direction:column;flex:none;background:var(--panel);border-top:1px solid var(--edge);border-radius:1rem 1rem 0 0;box-shadow:0 -.4rem 1.2rem rgb(0 0 0/.12)}
+#pull{display:block;width:100%;min-height:2.75rem;touch-action:none;cursor:grab}
+#pull::before{content:"";display:block;width:2.5rem;height:.3rem;margin:0 auto;border-radius:1rem;background:var(--edge)}
+#drawer .check{flex:1;padding-top:0}
+#app:not(.wide) .doc{padding-bottom:6rem}
 
 /* sheets */
 #veil{position:absolute;inset:0;z-index:18;background:rgb(0 0 0/.4)}
@@ -160,6 +172,7 @@ svg{width:1.35rem;height:1.35rem;fill:none;stroke:currentColor;stroke-width:1.9;
       <li>Tap <strong>5 rounds for time</strong> and turn it into an AMRAP.</li>
       <li>Press <strong>Add</strong> and type <strong>20 wall ball 14lb</strong>.</li>
       <li>Delete a whole block, then undo it.</li>
+      <li>On the phone, tap the small body map in the corner, then drag its handle up or down.</li>
       <li>In the ⋯ menu, open a library workout and press Save.</li>
     </ol>
   </details>
@@ -187,6 +200,8 @@ svg{width:1.35rem;height:1.35rem;fill:none;stroke:currentColor;stroke-width:1.9;
     </div>
   </div>
   <button type="button" id="status"></button>
+  <button type="button" id="mini" aria-label="Muscles and details" hidden></button>
+  <div id="drawer" hidden><button type="button" id="pull" aria-label="Close muscles and details"></button></div>
   <div id="dock" class="tools" hidden></div>
   <div id="veil" hidden></div>
   <div id="sheet" role="dialog" aria-label="Add to the workout" hidden>
@@ -231,6 +246,18 @@ rest 3min
 EMOM 8min:
   - 12cal Row
   - 40s Plank`;
+// A stand-in for the app's own body map: front, then back, each part named for what trains it.
+const BODY = [
+  ['', 'M46 4h8a6 8 0 0 1 0 18h-8a6 8 0 0 1 0-18zM146 4h8a6 8 0 0 1 0 18h-8a6 8 0 0 1 0-18z'], ['delts', 'M22 30h13v14H22zM65 30h13v14H65zM122 30h13v14h-13zM165 30h13v14h-13z'],
+  ['chest', 'M37 30h26v18H37z'], ['arms', 'M19 47h12v24H19zM69 47h12v24H69z'], ['triceps', 'M119 47h12v24h-12zM169 47h12v24h-12z'], ['', 'M17 74h10v26H17zM73 74h10v26H73zM117 74h10v26h-10zM173 74h10v26h-10z'],
+  ['abs', 'M39 51h22v36H39z'], ['lats', 'M137 30h26v38h-26z'], ['low', 'M140 71h20v14h-20z'], ['glutes', 'M136 88h28v18h-28z'],
+  ['quads', 'M35 91h14v48H35zM51 91h14v48H51z'], ['hams', 'M135 109h14v32h-14zM151 109h14v32h-14z'], ['calves', 'M37 144h11v38H37zM52 144h11v38H52zM137 144h11v38h-11zM152 144h11v38h-11z'],
+];
+const TRAINS = [[/squat|wall ball|thruster|lunge|box jump|sled|bike/i, 'quads glutes'], [/run|double-under/i, 'quads hams calves'], [/deadlift|swing|clean|snatch/i, 'hams glutes low'], [/push-up|bench|burpee/i, 'chest triceps'], [/press|thruster|wall ball|handstand|get-up|jerk/i, 'delts triceps'], [/pull|row|ski|muscle-up/i, 'lats arms'], [/curl|carry/i, 'arms'], [/plank|sit-up|toes/i, 'abs']];
+const bodyMap = (all) => {
+  const hit = new Set(all.filter((n) => !n.kids && !plain(n.t)).flatMap((n) => TRAINS.filter(([re]) => re.test(n.t)).flatMap(([, m]) => m.split(' '))));
+  return `<svg class="map" viewBox="10 0 180 186" aria-hidden="true">${BODY.map(([m, d]) => `<path d="${d}" class="${hit.has(m) ? 'hit' : ''}"/>`).join('')}</svg>`;
+};
 const FGB = `# Fight Gone Bad
 
 3 rounds:
@@ -371,19 +398,37 @@ function render({ text = true } = {}) {
   $('save').textContent = saved ? 'Saved' : 'Save'; $('save').classList.toggle('done', saved);
   const p = problems(); const all = flat(); const steps = all.filter((n) => !n.kids && !plain(n.t)).length; const blocks = all.filter((n) => n.kids).length;
   $('status').innerHTML = `${blocks} block${blocks === 1 ? '' : 's'}, ${steps} movement${steps === 1 ? '' : 's'}${p.length ? ` · <b>${p.length} to look at</b>` : ' · Reads fine'}`;
-  $('checkpane').innerHTML = `<dl><dt>Blocks</dt><dd>${blocks}</dd><dt>Movements</dt><dd>${steps}</dd></dl>${p.length ? p.map(([id, m]) => `<button type="button" data-go="${id}">${esc(m)}</button>`).join('<br>') : '<p>Every line reads.</p>'}<p class="soft">Length, score, the muscle map and your goals go here, as they are today. They just stop sitting under your workout on a phone.</p>`;
+  $('checkpane').innerHTML = `${bodyMap(all)}<dl><dt>Blocks</dt><dd>${blocks}</dd><dt>Movements</dt><dd>${steps}</dd></dl>${p.length ? p.map(([id, m]) => `<button type="button" data-go="${id}">${esc(m)}</button>`).join('<br>') : '<p>Every line reads.</p>'}<p class="soft">Length, score and your goals go here too, as they are today.</p>`;
   const wide = isWide(); const pv = wide ? 'blocks' : view; const sv = wide ? side : view;
+  // On a phone the same pane lives in the drawer.
+  if (wide ? $('checkpane').parentNode !== $('right') : $('checkpane').parentNode !== $('drawer')) (wide ? $('right') : $('drawer')).append($('checkpane'));
   $('ptabs').hidden = wide; $('stabs').hidden = !wide;
-  $('ptabs').innerHTML = [['blocks', 'Blocks'], ['text', 'Text'], ['check', 'Check']].map(([v, l]) => `<button type="button" role="tab" data-view="${v}" aria-selected="${view === v}">${l}</button>`).join('');
+  $('ptabs').innerHTML = [['blocks', 'Blocks'], ['text', 'Text']].map(([v, l]) => `<button type="button" role="tab" data-view="${v}" aria-selected="${view === v}">${l}</button>`).join('');
   $('stabs').innerHTML = [['text', 'Text'], ['check', 'Check']].map(([v, l]) => `<button type="button" role="tab" data-side="${v}" aria-selected="${side === v}">${l}</button>`).join('');
-  $('left').hidden = pv !== 'blocks'; $('right').hidden = !wide && view === 'blocks'; $('textpane').hidden = sv !== 'text'; $('checkpane').hidden = sv !== 'check';
+  $('left').hidden = pv !== 'blocks'; $('right').hidden = !wide && view === 'blocks'; $('textpane').hidden = sv !== 'text'; $('checkpane').hidden = wide && sv !== 'check';
   const sel = pick && find(pick)?.n; const dock = pv === 'blocks' && (multi || (sel && !wide));
-  $('dock').hidden = !dock; $('dock').innerHTML = multi ? multiTools() : sel && !wide ? tools(sel) : ''; $('status').hidden = !!dock && !wide;
+  $('dock').hidden = !dock; $('dock').innerHTML = multi ? multiTools() : sel && !wide ? tools(sel) : ''; $('status').hidden = !wide;
+  drawIt(all, p.length);
   if (focus?.[0] === 'line' && $('line')) { $('line').focus({ preventScroll: true }); $('line').setSelectionRange(focus[1], focus[1]); }
   else if (focus?.[0] === 'num') document.querySelector(`[data-num="${focus[1]}"][data-dir="${focus[2]}"]`)?.focus({ preventScroll: true });
   else if (focus?.[0] === 'act' && document.querySelector(`[data-act="${focus[1]}"]:not(:disabled)`)) document.querySelector(`[data-act="${focus[1]}"]`).focus({ preventScroll: true });
   else if (focus && pick) document.querySelector(`[data-line="${pick}"]`)?.focus({ preventScroll: true });
 }
+// The drawer: closed (0), or a share of the screen. It makes way for the line's tools and the keyboard.
+let open = 0;
+function drawIt(all, bad) {
+  const away = isWide() || !$('dock').hidden || document.activeElement === $('text');
+  $('mini').hidden = away || open > 0; $('drawer').hidden = away || !open; $('drawer').style.height = `${open * 100}%`;
+  if (all) { $('mini').innerHTML = bodyMap(all) + (bad ? `<b>${bad}</b>` : ''); $('mini').setAttribute('aria-label', `Muscles and details${bad ? `, ${bad} to look at` : ''}`); }
+}
+$('mini').addEventListener('click', () => { open = 1 / 3; drawIt(); $('pull').focus(); });
+let pulled = null;
+$('pull').addEventListener('pointerdown', (e) => { pulled = { y: e.clientY, from: open, moved: false }; $('pull').setPointerCapture(e.pointerId); });
+$('pull').addEventListener('pointermove', (e) => { if (!pulled) return; const d = (pulled.y - e.clientY) / app.offsetHeight; if (Math.abs(d) > .01) pulled.moved = true; if (pulled.moved) { open = Math.max(.08, Math.min(.55, pulled.from + d)); $('drawer').style.height = `${open * 100}%`; } });
+const letGo = () => { if (!pulled) return; if (pulled.moved) { open = open < .22 ? 0 : open < .42 ? 1 / 3 : 1 / 2; drawIt(); setTimeout(() => { pulled = null; }); } else pulled = null; };
+$('pull').addEventListener('pointerup', letGo); $('pull').addEventListener('pointercancel', letGo);
+$('pull').addEventListener('click', () => { if (pulled) return; open = 0; drawIt(); $('mini').focus(); });
+$('text').addEventListener('focus', () => drawIt()); $('text').addEventListener('blur', () => drawIt());
 const markAt = () => { $('mark').style.top = `calc(1rem + ${$('mark').dataset.n} * 1.625rem - ${$('text').scrollTop}px)`; };
 $('text').addEventListener('scroll', markAt);
 const reveal = () => document.querySelector(`.row[data-id="${pick}"]`)?.scrollIntoView({ block: 'nearest' });
@@ -422,7 +467,7 @@ $('text').addEventListener('input', () => { const v = $('text').value; change(()
 $('text').addEventListener('blur', () => { const w = write(doc); if ($('text').value !== w.text) $('text').value = w.text; });
 $('ptabs').addEventListener('click', (e) => { const v = e.target.dataset.view; if (v) { view = v; render(); } });
 $('stabs').addEventListener('click', (e) => { const v = e.target.dataset.side; if (v) { side = v; render(); } });
-$('status').addEventListener('click', () => { if (isWide()) side = 'check'; else view = 'check'; render(); });
+$('status').addEventListener('click', () => { side = 'check'; render(); });
 $('checkpane').addEventListener('click', (e) => { const id = e.target.dataset.go; if (id) { pick = +id; view = 'blocks'; render(); reveal(); } });
 $('toast').addEventListener('click', (e) => { if ('undo' in e.target.dataset) step(past, next); });
 $('undo').onclick = () => step(past, next); $('redo').onclick = () => step(next, past);

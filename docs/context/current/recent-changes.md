@@ -2,6 +2,9 @@
 
 ## Changes
 
+- **2026-12-28: tap a line in the builder for its tools, and drag rows with a finger ([DEC-058](../topics/settled-decisions.md#dec-058-one-lines-tools-at-a-time-and-its-numbers-come-from-its-text)).** Part 3 of the
+  [editor redesign](../../editor_redesign_plan.md). New: `apps/builder/row-drag.js`, `packages/core/src/line-numbers.ts` with `line-numbers.test.ts`, `moveTo(…, 'end')` for the end of a block, an Add button for each block, and a More menu that makes the header fit a phone.
+
 - **2026-12-28: moving and adding in the builder can't lose a step ([DEC-056](../topics/settled-decisions.md#dec-056-an-edit-in-the-outline-is-a-move-in-the-tree-and-it-is-read-back)).** Part 2 of the
   [editor redesign](../../editor_redesign_plan.md). `edit.ts` has `nest`, `add` and one `put` under all of them, and no `shift` or `insertAfter`; every edit returns the new lines and where the thing is. Drop at the end of the workout, movement suggestions after `400m` and `1min` with the closest name first, and a new diagnostic, `empty-step`.
 

@@ -6,6 +6,7 @@ export {
   spans, move, nest, moveTo, add, remove, duplicate, logicalText, replaceLogical, logicalEnd,
   type Placed, type Span,
 } from './edit.ts';
+export { numbersIn, nudge, type LineNumber } from './line-numbers.ts';
 export {
   compile, outline, fmtClock,
   type Timeline, type TimelineItem, type TimelineStep, type TimelineGroup,

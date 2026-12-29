@@ -1,6 +1,6 @@
 # Workout editor: review and redesign plan
 
-*Written 2026-12-28 against `8ef5548`. Status: Chris chose the whole redesign the same day. Parts 1 and 2 are built (DEC-055, DEC-056); parts 3 to 6 are not. Asked for on 2026-12-28: revisit the whole editor so that adjusting, rearranging and editing a workout is easier.*
+*Written 2026-12-28 against `8ef5548`. Status: Chris chose the whole redesign the same day. Parts 1 to 3 are built (DEC-055, DEC-056, DEC-058); parts 4 to 6 are not. Asked for on 2026-12-28: revisit the whole editor so that adjusting, rearranging and editing a workout is easier.*
 
 **Make every edit safe first, then make the common ones one tap.** Today's worst problems are not about looks: edits can drop steps out of a workout, and nothing can be undone. Parts 1 and 2 fix that and are needed whatever happens to the design. Parts 3 to 6 are the redesign.
 
@@ -40,7 +40,7 @@ Ranked by how often it happens and what it costs. "Live" was seen in the editor,
 - **Adding:** one Add button per block, named after it. `20 wall ball 14lb` and Enter adds that line and stays open for the next.
 - **Swap** changes the movement and keeps the count and weight.
 - **Undo and redo cover everything**, text edits included. A delete also shows Undo for a few seconds.
-- **Text beside the blocks** on a computer, with the picked line marked in both. On a phone: Blocks, Text and Check. The text is still the document (DEC-005).
+- **Text beside the blocks** on a computer, with the picked line marked in both. On a phone: Blocks and Text, with the rest in a drawer (see part 4). The text is still the document (DEC-005).
 - **Save is always visible.** On an organization's workout it asks whether to save a copy or change it for everyone.
 
 ### What goes away
@@ -48,7 +48,7 @@ Ranked by how often it happens and what it costs. "Live" was seen in the editor,
 - The button strip and the two carets on every row, with ⇤ and ⇥. Tab still indents in the text.
 - Enter opening the movement list.
 - Canonicalise in the toolbar. It moves to the ⋯ menu as "Tidy up the text".
-- The body map and goals under the workout on a phone. They move to Check.
+- The body map and goals under the workout on a phone. They move to the drawer.
 - Movement-set management and the admin's edit and copy icons inside the movement picker. They need a new home before part 5; that isn't designed yet.
 
 ### Which earlier choices this changes
@@ -60,9 +60,14 @@ Direction C, "Document + margin" (Chris, 2026-08-30), made Outline and Text two 
 Each part is one pull request and useful by itself. Merging publishes the apps. None needs a database change.
 
 1. **Undo, redo and a kept draft.** *(Built 2026-12-28.)* Snapshots of `lines[]` around every edit, and a draft in the browser that survives a reload and an accidental open. Done when no single action, reload included, can lose work.
-2. **Put it there.** *(Built 2026-12-28. ⇤ and ⇥ stay until part 3 replaces the row, as "out of its block" and "into the block above".)* One core operation, "put this in that block at this place", that rewrites the spacing. Move, add, drop and duplicate all use it, and ⇤ and ⇥ go. Tests: for every pair of source and destination in the library workouts, the parsed tree equals the tree you asked for, and nothing is left unread. Unit-aware suggestions (problem 9) go here too.
-3. **Pick a line.** The new rows, the controls, − and +, and dragging by touch.
-4. **Layout.** The phone tabs, text beside the blocks, Check, and Save in the header.
+2. **Put it there.** *(Built 2026-12-28. ⇤ and ⇥ went with part 3.)* One core operation, "put this in that block at this place", that rewrites the spacing. Move, add, drop and duplicate all use it, and ⇤ and ⇥ go. Tests: for every pair of source and destination in the library workouts, the parsed tree equals the tree you asked for, and nothing is left unread. Unit-aware suggestions (problem 9) go here too.
+3. **Pick a line.** *(Built 2026-12-28, with the header fitted to a phone and an Add button for each block brought forward.)* The new rows, the controls, − and +, and dragging by touch.
+4. **Layout.** Text beside the blocks, the phone's drawer, and Save in the header.
+   *Changed 2026-12-28 on Chris's ask:* on a phone, Analysis and Reads as are not a Check tab but a
+   **drawer**. Closed, it is a small body map in the bottom right corner, so people see that it is
+   there, with a mark when there is something to look at. A tap opens it to a third of the screen,
+   and it drags up to half or down to close. The small map makes way for the picked line's tools and
+   the keyboard, which use the same corner.
 5. **Add and swap.** Typed amounts, Enter to add, and the new home for movement sets.
 6. **Blocks.** Group, ungroup, and changing the type.
 

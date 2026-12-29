@@ -7,11 +7,11 @@
  * arm`, `@ 85% 1RM`, `reversed`: every one of those would need a widget, and the
  * day the spec grows another the builder silently cannot express it.
  *
- * So the outline gives you *shape* — order, nesting, duplication, deletion — with
- * buttons, because those are the operations that are genuinely fiddly to do by
- * hand in text. Everything a line says stays a line you type, with the movement
- * registry as autocomplete and the parser reporting what it understood. The GUI
- * covers what text is bad at and gets out of the way of what it is good at.
+ * So the outline gives you *shape* — order, nesting, copies, deletion — because
+ * those are the operations that are genuinely fiddly to do by hand in text.
+ * Everything a line says stays a line you type, with the movement registry as
+ * autocomplete and the parser reporting what it understood. What there is to
+ * press beside it, like − and + on a number, is read off the line itself.
  *
  * The text is the document. Structural operations splice the lines array in
  * place rather than regenerating from the AST, so comments, blank lines and your
@@ -21,9 +21,10 @@
 
 import { readLines } from '../../build/web/core/lines.js';
 import {
-  add as addLines, move as moveLines, moveTo as moveToLine, nest as nestLines, remove as removeLines,
+  add as addLines, move as moveLines, moveTo as moveToLine, remove as removeLines,
   duplicate as duplicateLines, logicalText, replaceLogical,
 } from '../../build/web/core/edit.js';
+import { numbersIn, nudge } from '../../build/web/core/line-numbers.js';
 import { parse } from '../../build/web/core/parse.js';
 import { wdl } from '../../build/web/core/grammar/parser.js';
 import { blockModifierOptions, blockKindCompletions } from '../../build/web/core/block-affordances.js';
@@ -52,6 +53,7 @@ import * as sets from '../shared/sets.js';
 import * as fragments from '../shared/set-fragments.js';
 import * as goalsStore from '../shared/goals-store.js';
 import { editHistory, changedAt, draftStore } from '../shared/edit-history.js';
+import { rowDrag } from './row-drag.js';
 
 const GRAMMAR = '../../spec/grammar-0.1.ohm';
 const REGISTRY = '../../registry/movements.json';
@@ -132,14 +134,14 @@ function openDocument(source, about) {
   const unsaved = history.dirty;
   lines = toLines(source);
   history.replace(text(), about);
-  focused = null;
+  picked = null;
   stepsChanged();
   render();
   notice(unsaved ? 'Your unsaved changes are one Undo away.' : '', { undo: unsaved });
 }
 
-/** Which line the caret was on, so a redraw does not steal focus back to the top. */
-let focused = null;
+/** The line whose tools are open, and what "add" goes after. */
+let picked = null;
 /** The curated registry, for per-row movement suggestions. Empty until it loads. */
 let curatedMovements = [];
 
@@ -165,15 +167,7 @@ const text = () => `${lines.join('\n')}\n`;
 // about what a thing owns, and they are testable there against the whole corpus
 // rather than by clicking around in here.
 
-/** Which of the two drags this is, if either. A file drop is neither. */
-const dragKind = (e) => {
-  const t = e.dataTransfer?.types ?? [];
-  if ([...t].includes('text/wdl-line')) return 'move';
-  if ([...t].includes('text/wdl-movement')) return 'add';
-  return null;
-};
-
-const apply = (next, focus) => { change(next); render(focus); };
+const apply = (next, line) => { change(next); render(line); };
 
 /** Draw what one of core's edits made of the document, with the row it was about picked. */
 function place({ lines: next, line }) {
@@ -185,14 +179,16 @@ function place({ lines: next, line }) {
 const move = (line, dir) => { place(moveLines(lines, line, dir)); };
 const insert = (near, content) => { place(addLines(lines, near, content)); };
 const duplicate = (line) => { place(duplicateLines(lines, line)); };
-function nest(line, dir) {
-  if (place(nestLines(lines, line, dir))) return;
-  notice(dir > 0 ? 'There is no block right above this to put it in.' : 'This isn\u2019t in a block.');
-}
 function remove(line) {
   const count = (list) => list.filter((l) => !/^\s*-?\s*$/.test(l)).length;
   const was = lines;
-  if (!place(removeLines(lines, line))) return;
+  const next = removeLines(lines, line);
+  if (next.lines === lines) return;
+  // What is left of an emptied block is an empty line to type in. Otherwise the
+  // tools close: they would open on a line nobody picked.
+  const empty = next.lines[next.line - 1]?.trim() === '-';
+  apply(next.lines, empty ? next.line : null);
+  if (empty && typesAtOnce()) typeInLine(); else rowOf(next.line)?.querySelector('.line').focus({ preventScroll: true });
   const gone = count(was) - count(lines);
   notice(gone > 1 ? `Deleted ${gone} lines.` : 'Deleted a line.', { undo: true });
 }
@@ -207,7 +203,10 @@ function step(moved) {
   lines = toLines(to.text);
   stepsChanged();
   notice('');
-  render(from.doc === to.doc ? line : null);
+  // The tools follow the change if they are open, and don't open for it.
+  const here = from.doc === to.doc;
+  render(here && picked != null ? line : null);
+  if (here) rowOf(line)?.scrollIntoView({ block: 'nearest' });
   renderMinePanel();
   if (typing) el('text').setSelectionRange(end, end);
 }
@@ -251,15 +250,6 @@ function notice(message, { undo: offer = false } = {}) {
 el('notice-undo').onclick = undo;
 
 // --- rendering ---------------------------------------------------------------
-
-const TOOLS = [
-  ['↑', 'Move up', (l) => move(l, -1)],
-  ['↓', 'Move down', (l) => move(l, 1)],
-  ['⇥', 'Put in the block above', (l) => nest(l, 1)],
-  ['⇤', 'Take out of its block', (l) => nest(l, -1)],
-  ['⧉', 'Duplicate', duplicate],
-  ['✕', 'Delete', remove],
-];
 
 // --- Text tab: the syntax-highlight layer ----------------------------------
 // A transparent `#text` <textarea> rides over `#text-hl`, a <pre> holding the
@@ -319,8 +309,9 @@ function paintText() {
   paintTextHl();
 }
 
-function render(focusLine) {
-  if (focusLine !== undefined) focused = focusLine;
+function render(line) {
+  if (line !== undefined) picked = line;
+  typed = false;
   paintText();
   renderOutline();
   renderReading();
@@ -537,656 +528,620 @@ const lateralityMode = (token) => {
 const measureMode = (token) =>
   token.trim().toLowerCase().replace(/^,\s*count\s+/, '').replace(/^calories$/, 'cal');
 
-/** The move/reorder drag wiring shared by every outline row: a real node, or a comment's. */
-function attachRowDrag(node, lineNo) {
-  node.draggable = true;
-  node.dataset.line = String(lineNo);
-  // Firefox will not place the caret (or drag-select) with the mouse inside an
-  // `<input>` whose ancestor is `draggable` — the click is swallowed and only
-  // the arrow keys move the cursor (2026-10-06). The `dragstart` guard below
-  // does not help: by then Firefox has already claimed the mousedown. So the row
-  // is only draggable while the press starts outside a text control, decided
-  // at the press itself, before the browser's default mousedown handling runs.
-  node.addEventListener('mousedown', (e) => {
-    node.draggable = !e.target.closest('input, textarea, select');
-  }, true);
-  node.addEventListener('dragstart', (e) => {
-    if (e.target.tagName === 'INPUT') return e.preventDefault();   // let text select
-    e.dataTransfer.setData('text/wdl-line', String(lineNo));
-    e.dataTransfer.effectAllowed = 'move';
-    node.classList.add('dragging');
-  });
-  node.addEventListener('dragend', () => node.classList.remove('dragging'));
-  node.addEventListener('dragover', (e) => {
-    if (!dragKind(e)) return;
-    e.preventDefault();
-    // Against the row, not `offsetY`, which counts from whatever is under the pointer.
-    const { top, height } = node.getBoundingClientRect();
-    node.dataset.drop = e.clientY < top + height / 2 ? 'before' : 'after';
-  });
-  node.addEventListener('dragleave', () => delete node.dataset.drop);
-  node.addEventListener('drop', (e) => {
-    const where = node.dataset.drop === 'before' ? 'before' : 'after';
-    delete node.dataset.drop;
-    if (!dragKind(e)) return;
-    e.preventDefault();
-    e.stopPropagation();
-    place(moveToLine(lines, dragged(e), lineNo, where));
-  });
-}
+// --- the outline ---------------------------------------------------------------
+// The workout as rows, a block as a box around what it holds. A row is plain
+// text until it is picked; then `#line-tools` opens for it: the line as text to
+// type in, its numbers with − and +, what else it can take, and where it goes.
+// There is one set of tools, under the picked row, or at the foot of the screen
+// where there is no room beside the thumb.
 
-/** What a drag carries: a row, by its line, or a movement's new line. */
-const dragged = (e) => (dragKind(e) === 'move'
-  ? Number(e.dataTransfer.getData('text/wdl-line'))
-  : e.dataTransfer.getData('text/wdl-movement'));
+const outline = el('outline');
+const tools = el('line-tools');
+const lineInput = el('line-text');
+const suggestions = el('line-suggestions');
 
-// Under the last row is the end of the workout, outside every block.
-{
-  const outline = el('outline');
-  outline.addEventListener('dragover', (e) => {
-    if (!dragKind(e) || e.target !== outline) { delete outline.dataset.drop; return; }
-    e.preventDefault();
-    outline.dataset.drop = 'end';
-  });
-  outline.addEventListener('dragleave', () => delete outline.dataset.drop);
-  outline.addEventListener('drop', (e) => {
-    delete outline.dataset.drop;
-    if (!dragKind(e) || e.target !== outline) return;
-    e.preventDefault();
-    e.stopPropagation();
-    place(moveToLine(lines, dragged(e), null));
-  });
-}
+/** No room for a column beside the workout: the tools dock at the foot of the screen. */
+const narrow = matchMedia('(max-width: 820px)');
+/** A keyboard is at hand, so picking a line starts typing in it. */
+const typesAtOnce = () => !narrow.matches && matchMedia('(pointer: fine)').matches;
 
-function renderOutline() {
-  const outline = el('outline');
-  outline.innerHTML = '';
-  const parsed = parse(text());
-  const badLines = new Set(parsed.errors.map((e) => e.line));
-
-  // Which movement a line prescribes, if any, for the body map's outline
-  // hover — the AST's own line numbers, not the outline's, because a rep
-  // scheme step and its outline row do not always number the same way an
-  // inline block does.
-  const movementOf = new Map();
-  // The parsed block a header row stands for, keyed the same way — what the
-  // block-header affordance reads to know the kind and what it still needs.
-  const blockOf = new Map();
-  // The row kind, driven off the parse wherever the parse distinguishes it: a
-  // step, a rest, a `section` (the inert labelled container `conditioning:`
-  // produces) or a repeating/structured `header` (every other block kind). The
-  // preamble kinds the parser folds away — title (`#`), directive (`@`) — and
-  // the synthesised comment row are classed from raw text in `walk` instead.
-  // Drives the `.node[data-kind]` marker; R9's Text-tab highlighter shares the
-  // `--kind-*` tokens it maps to.
-  const kindOf = new Map();
+/** What the parser makes of each line, for the rows and the tools. */
+let read = { movementOf: new Map(), blockOf: new Map(), kindOf: new Map(), errorOf: new Map() };
+function readOutline() {
+  const { workout, errors } = parse(text());
+  // Keyed by the AST's own line numbers. The row kind is driven off the parse
+  // wherever the parse distinguishes it: a step, a rest, a `section` (the inert
+  // labelled container `conditioning:` produces) or a `header` (every other
+  // block). What the parser folds away is classed from the text, in `kindOfRow`.
+  read = { movementOf: new Map(), blockOf: new Map(), kindOf: new Map(), errorOf: new Map() };
+  for (const e of errors) if (!read.errorOf.has(e.line)) read.errorOf.set(e.line, e.message);
   const collect = (nodes) => {
     for (const n of nodes) {
-      if (n.node === 'step') { movementOf.set(n.line, n.movement); kindOf.set(n.line, 'step'); }
-      else if (n.node === 'rest') kindOf.set(n.line, 'rest');
+      if (n.node === 'step') { read.movementOf.set(n.line, n.movement); read.kindOf.set(n.line, 'step'); }
+      else if (n.node === 'rest') read.kindOf.set(n.line, 'rest');
       else if (n.node === 'block') {
-        blockOf.set(n.line, n);
-        kindOf.set(n.line, n.type === 'section' ? 'section' : 'header');
+        read.blockOf.set(n.line, n);
+        read.kindOf.set(n.line, n.type === 'section' ? 'section' : 'header');
         collect(n.children);
-      } else if (n.node === 'interrupt') { kindOf.set(n.line, 'header'); collect(n.body); }
+      } else if (n.node === 'interrupt') { read.kindOf.set(n.line, 'header'); collect(n.body); }
     }
   };
-  collect(parsed.workout.body);
+  collect(workout.body);
+}
 
-  // `readLines` folds an own-line comment into the `comments[]` of the next real
-  // line and never emits a node for it, so the outline would otherwise show no
-  // row for a `//` line. Synthesise one: a `.node.comment` row for each own-line
-  // comment, at the depth of the line it attaches forward to, written back
-  // through the comment-aware splice in @wdl/core's edit.ts. A *trailing*
-  // comment on a content line stays in that line's own input (it is already in
-  // the row text), so only lines that are entirely `//` get a row here.
+/** A line that doesn't parse is still a header if it ends like one, or else a step. */
+const kindOfRow = (line, value) => (value.startsWith('//') ? 'comment'
+  : value.startsWith('#') ? 'title'
+  : value.startsWith('@') ? 'directive'
+  : read.kindOf.get(line) ?? (value.endsWith(':') ? 'header' : 'step'));
+
+/** The line as it is read: no `- ` and no colon, with the amount standing out. */
+function rowText(line, value, kind) {
+  const part = (tag, words) => { const e = document.createElement(tag); e.textContent = words; return e; };
+  if (kind === 'comment') return [value.replace(/^\/\/\s*/, '') || 'Empty comment'];
+  if (kind === 'title') return [value.replace(/^#\s*/, '') || 'No title'];
+  if (kind === 'header' || kind === 'section') return [value.replace(/^-\s+/, '').replace(/:$/, '')];
+  if (kind !== 'step') return [value];
+  const step = value.replace(/^-\s*/, '');
+  if (!step) return [part('i', 'Empty line')];
+  const name = movementFragment(value);
+  const amount = step.slice(0, step.length - name.length);
+  const movement = read.movementOf.get(line);
+  const end = movement && name.startsWith(movement) ? movement.length : name.length;
+  return [part('b', amount), name.slice(0, end), part('i', name.slice(end).replace(/@ /g, '@\u00a0'))];
+}
+
+const rowOf = (line) => (line == null ? null : outline.querySelector(`.row[data-line="${line}"]`));
+
+/** Write one row from what its line says now. */
+function paintRow(row) {
+  const line = Number(row.dataset.line);
+  const value = logicalText(lines, line);
+  const kind = kindOfRow(line, value);
+  row.dataset.kind = kind;
+  row.classList.toggle('bad', read.errorOf.has(line));
+  const on = line === picked;
+  row.classList.toggle('on', on);
+  const say = row.querySelector('.line');
+  say.replaceChildren(...rowText(line, value, kind));
+  say.setAttribute('aria-expanded', String(on));
+}
+
+const GRIP = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
+
+function makeRow(line, { grip = true } = {}) {
+  const row = document.createElement('div');
+  row.className = 'row';
+  row.dataset.line = String(line);
+  row.innerHTML = `<span class="${grip ? 'grip' : 'no-grip'}" aria-hidden="true">${grip ? GRIP : ''}</span><button type="button" class="line"></button>`;
+  paintRow(row);
+  return row;
+}
+
+/** Said of the workout and not work in it: it stays where it is written. */
+const STAYS = /^(?:[#@]|(?:score|on cap|tiebreak|variants)\s*:)/i;
+
+function renderOutline() {
+  const held = focusInTools();
+  if (outline.contains(tools)) el('dock').append(tools);   // or clearing the rows would take it along
+  readOutline();
+  if (picked != null && !lines[picked - 1]?.trim()) picked = null;
+
   const isCommentLine = (i) => /^\s*\/\//.test(lines[i - 1] ?? '');
-  const emitted = new Set();
-
-  const emitCommentRow = (k, depth) => {
-    emitted.add(k);
-    const node = document.createElement('div');
-    node.className = 'node comment';
-    node.dataset.kind = 'comment';
-    if (badLines.has(k)) node.classList.add('bad');
-
-    const rails = document.createElement('span');
-    rails.className = 'rails';
-    for (let d = 0; d <= depth; d++) {
-      const rail = document.createElement('span');
-      rail.className = 'rail';
-      rails.append(rail);
-    }
-
-    const wrap = document.createElement('span');
-    wrap.className = 'line-wrap';
-    const input = document.createElement('input');
-    input.className = 'line';
-    input.value = lines[k - 1].trim();
-    input.dataset.line = String(k);
-    input.addEventListener('input', () => {
-      retype(replaceLogical(lines, k, input.value), `row ${k}`);
-    });
-    input.addEventListener('change', () => render(k));
-    input.addEventListener('focus', () => { focused = k; });
-    input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); insert(k, '// '); }
-    });
-    wrap.append(input);
-
-    const tools = document.createElement('span');
-    tools.className = 'tools';
-    for (const [glyph, title, fn] of TOOLS) {
-      const b = document.createElement('button');
-      b.textContent = glyph;
-      b.title = title;
-      b.onclick = () => fn(k);
-      tools.append(b);
-    }
-
-    attachRowDrag(node, k);
-    node.append(rails, wrap, tools);
-    outline.append(node);
+  // `readLines` folds an own-line comment into the next real line and has no
+  // node for it, so its row is made here, above the thing it is about.
+  const shown = new Set();
+  const commentRow = (k) => {
+    shown.add(k);
+    const row = makeRow(k);
+    row.dataset.comment = '';
+    return row;
   };
 
-  const walk = (nodes, depth) => {
+  const walk = (nodes, box, fixed) => {
     for (const n of nodes) {
       if (!n.line) continue;   // the synthetic node trailing comments produce
+      const item = document.createElement('div');
+      item.className = 'item';
+      item.dataset.line = String(n.line);
+      const stays = fixed || STAYS.test(n.text);
+      if (stays) item.dataset.fixed = '';
 
-      // Own-line comments written above this row — physical `//` lines between
-      // the previous real content and here, blanks skipped. They attach forward
-      // (per `lines.ts`), so the row sits at this node's depth, above it.
-      const leading = [];
+      const above = [];
       for (let k = n.line - 1; k >= 1; k--) {
         if (!lines[k - 1].trim()) continue;
-        if (isCommentLine(k)) { if (!emitted.has(k)) leading.unshift(k); continue; }
-        break;
+        if (!isCommentLine(k)) break;
+        if (!shown.has(k)) above.unshift(k);
       }
-      for (const k of leading) emitCommentRow(k, depth);
+      item.append(...above.map(commentRow), makeRow(n.line, { grip: !stays }));
 
-      const node = document.createElement('div');
-      node.className = 'node';
-      // The row kind: raw text for the preamble kinds the parser folds away
-      // (title, directive) and the own-line comment, the parsed node (`kindOf`)
-      // for step / rest / section / header, and failing both a colon-terminated
-      // line reads as a header while anything else reads as a step — so a broken
-      // step (`- 10 Nonsense @@@`, which does not parse) still reads as a step,
-      // and then `.bad` adds the error treatment on top.
-      const kind = (depth === 0 && n.text.startsWith('#')) ? 'title'
-        : (depth === 0 && n.text.startsWith('@')) ? 'directive'
-        : n.text.startsWith('//') ? 'comment'
-        : kindOf.get(n.line) ?? (/:$/.test(n.text) ? 'header' : 'step');
-      node.dataset.kind = kind;
-      if (/:$/.test(n.text) || n.children.length) node.classList.add('block');
-      if (n.text.startsWith('//')) node.classList.add('comment');
-      if (badLines.has(n.line)) node.classList.add('bad');
-
-      const rails = document.createElement('span');
-      rails.className = 'rails';
-      for (let d = 0; d <= depth; d++) {
-        const rail = document.createElement('span');
-        rail.className = 'rail';
-        rails.append(rail);
+      const holds = n.text.endsWith(':');
+      if (holds || n.children.length) {
+        item.classList.add('block');
+        const kids = document.createElement('div');
+        kids.className = 'kids';
+        kids.dataset.end = String(n.line);
+        walk(n.children, kids, stays);
+        item.append(kids);
+        if (holds && !stays) {
+          const add = document.createElement('button');
+          add.type = 'button';
+          add.className = 'add-here';
+          add.dataset.into = String(n.line);
+          add.textContent = `+ Add to ${n.text.replace(/^-\s+/, '').replace(/:$/, '')}`;
+          item.append(add);
+        }
       }
-
-      // A wrapped inline block is one row standing for several lines; show the
-      // whole of it, and write it back over all of them.
-      const wrap = document.createElement('span');
-      wrap.className = 'line-wrap';
-
-      const input = document.createElement('input');
-      input.className = 'line';
-      input.value = logicalText(lines, n.line);
-      if (input.value === '-') input.value = '- ';   // an empty line, ready to type in
-      input.dataset.line = String(n.line);
-
-      // A transient one-liner under the input after a per-implement load pick,
-      // where the seeded `@ Nx` reads as cryptic until the weight is typed (it
-      // says how many implements, not a rep count). Cleared on the next
-      // keystroke, on blur, and on a row re-render. Declared up here because the
-      // `input` listeners below reference `clearModHint` at bind time.
-      let modHint = null;
-      const clearModHint = () => { modHint?.remove(); modHint = null; };
-      const showModHint = (msg) => {
-        clearModHint();
-        modHint = document.createElement('div');
-        modHint.className = 'mod-hint';
-        modHint.textContent = msg;
-        wrap.append(modHint);
-      };
-
-      // The movement caret: a live-filtered list of curated movements matching
-      // whatever is being typed, replacing just the movement-name part of the
-      // line so quantity and modifiers already on it survive the pick.
-      const suggestions = document.createElement('div');
-      suggestions.className = 'suggestions';
-      suggestions.hidden = true;
-      let highlighted = -1;
-
-      const closeSuggestions = () => {
-        suggestions.hidden = true;
-        suggestions.innerHTML = '';
-        highlighted = -1;
-      };
-
-      const pick = (m) => {
-        const value = input.value;
-        const fragment = movementFragment(value);
-        const prefixLen = value.length - fragment.length;
-        const rest = fragment.toLowerCase().startsWith(m.title.toLowerCase())
-          ? fragment.slice(m.title.length)
-          : '';
-        input.value = value.slice(0, prefixLen) + m.title + rest;
-        closeSuggestions();
-        retype(replaceLogical(lines, n.line, input.value));
-        const at = prefixLen + m.title.length;
-        input.focus();
-        input.setSelectionRange(at, at);
-      };
-
-      // A zero-indent `@` row with the caret still in the key (before the first
-      // space) gets the directive-key list instead of movement names — a `@ 40kg`
-      // load fragment is never at zero indent, but the indent is checked off the
-      // raw source line anyway, not just `depth`.
-      const inDirectiveKey = () => {
-        if (depth !== 0 || /^\s/.test(lines[n.line - 1] ?? '')) return false;
-        const v = input.value;
-        if (!v.startsWith('@')) return false;
-        const space = v.indexOf(' ');
-        return space === -1 || (input.selectionStart ?? v.length) <= space;
-      };
-
-      const pickDirectiveKey = ({ fill }) => {
-        input.value = fill;
-        closeSuggestions();
-        retype(replaceLogical(lines, n.line, input.value));
-        input.focus();
-        input.setSelectionRange(fill.length, fill.length);
-      };
-
-      const openSuggestions = () => {
-        if (inDirectiveKey()) {
-          const keys = directiveKeySuggestions(input.value);
-          if (!keys.length) return closeSuggestions();
-          suggestions.innerHTML = '';
-          for (const d of keys) {
-            const item = document.createElement('button');
-            item.type = 'button';
-            item.className = 'suggestion';
-            item.textContent = `${d.key} — ${d.desc}`;
-            item.onmousedown = (e) => e.preventDefault();   // keep focus in the input
-            item.onclick = () => pickDirectiveKey(d);
-            suggestions.append(item);
-          }
-          highlighted = -1;
-          suggestions.hidden = false;
-          return;
-        }
-        const matches = movementSuggestions(movementFragment(input.value));
-        if (!matches.length) return closeSuggestions();
-        suggestions.innerHTML = '';
-        for (const m of matches) {
-          const item = document.createElement('button');
-          item.type = 'button';
-          item.className = 'suggestion';
-          item.textContent = m.title;
-          item.onmousedown = (e) => e.preventDefault();   // keep focus in the input
-          item.onclick = () => pick(m);
-          suggestions.append(item);
-        }
-        highlighted = -1;
-        suggestions.hidden = false;
-      };
-
-      const highlight = (i) => {
-        for (const it of suggestions.children) it.classList.remove('active');
-        const item = suggestions.children[i];
-        if (item) { item.classList.add('active'); item.scrollIntoView({ block: 'nearest' }); }
-        highlighted = i;
-      };
-
-      input.addEventListener('input', () => {
-        clearModHint();
-        // The indent is structure, and the outline is not where you change it —
-        // that is what indent and outdent are for. `replaceLogical` keeps it.
-        //
-        // A row emptied out stays a row. With nothing on the line it would be
-        // spacing: the row would vanish, and a block it was the last line of
-        // would take in whatever follows it.
-        const kept = input.value.trim() || SAYS.test(n.text) ? input.value : '-';
-        retype(replaceLogical(lines, n.line, kept), `row ${n.line}`);
-        openSuggestions();
-      });
-      input.addEventListener('change', () => render(n.line));
-      input.addEventListener('focus', () => { focused = n.line; });
-      input.addEventListener('blur', closeSuggestions);
-      input.addEventListener('blur', clearModHint);
-      input.addEventListener('keydown', (e) => {
-        if (!suggestions.hidden && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
-          e.preventDefault();
-          const count = suggestions.children.length;
-          highlight(e.key === 'ArrowDown' ? (highlighted + 1) % count : (highlighted - 1 + count) % count);
-          return;
-        }
-        if (!suggestions.hidden && e.key === 'Enter' && highlighted >= 0) {
-          e.preventDefault(); suggestions.children[highlighted].click(); return;
-        }
-        if (!suggestions.hidden && e.key === 'Escape') { closeSuggestions(); return; }
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          // Enter summons the palette to add the next movement: in this row when
-          // it is empty, otherwise after it.
-          openPalette();
-          return;
-        }
-      });
-
-      const caret = document.createElement('button');
-      caret.type = 'button';
-      caret.className = 'caret';
-      caret.title = 'Movement suggestions';
-      caret.tabIndex = -1;
-      caret.textContent = '▾';
-      caret.onmousedown = (e) => e.preventDefault();   // keep focus in the input
-      caret.onclick = () => (suggestions.hidden ? (input.focus(), openSuggestions()) : closeSuggestions());
-
-      // The modifier caret: what *this* movement supports, read off the
-      // registry entry the row currently names — laterality, measured
-      // output, load — each with the default text a pick splices in right
-      // after the movement name, the same seam `pick()` replaces it at.
-      // Hidden entirely when the row names no curated movement, or the
-      // entry has nothing to offer, rather than opening to say so.
-      const modifiers = document.createElement('div');
-      modifiers.className = 'suggestions modifiers';
-      modifiers.hidden = true;
-
-      const closeModifiers = () => { modifiers.hidden = true; modifiers.innerHTML = ''; };
-
-      // Where a modifier lands: laterality is the first inline word after the
-      // movement name (spec §4 — "attach to the movement and precede the
-      // target"), load follows it and precedes any comma modifiers (`10
-      // Dumbbell Curl each arm @ 2x35lb`), and measured output is itself a
-      // comma modifier, so it goes at the very end.
-      const applyModifier = (entryTitle, addition, position, perImplement) => {
-        const value = input.value;
-        let next; let caretAt;
-        if (position === 'title' || position === 'end') {
-          // A mutually-exclusive class (laterality mode / measured output):
-          // clear whatever is already on the line, then insert the pick —
-          // unless it is the mode already there, which toggles it off. Strips
-          // every matching token, so a line left doubled by the old
-          // append-only behaviour cleans up in one pick.
-          const re = position === 'title' ? LATERALITY_RE : MEASURE_RE;
-          const modeOf = position === 'title' ? lateralityMode : measureMode;
-          const existing = value.match(re);
-          const base = value.replace(new RegExp(re.source, 'gi'), '').replace(/\s+$/, '');
-          if (existing && modeOf(existing[0]) === modeOf(addition)) {
-            next = base;                               // re-pick of the same mode: clear it
-            caretAt = next.length;
-          } else if (position === 'end') {
-            next = base + addition;                    // measured output trails as a comma modifier
-            caretAt = next.length;
-          } else {
-            // Laterality: the first inline word after the movement name (spec §4).
-            const fragment = movementFragment(base);
-            const prefixLen = base.length - fragment.length;
-            const insertAt = prefixLen + titleMatchLen(fragment, entryTitle);
-            const head = base.slice(0, insertAt);
-            const rest = base.slice(insertAt);
-            const lead = head && !head.endsWith(' ') ? ' ' : '';
-            const trail = rest && !rest.startsWith(' ') && !rest.startsWith(',') ? ' ' : '';
-            next = `${head}${lead}${addition}${trail}${rest}`;
-            caretAt = head.length + lead.length + addition.length;
-          }
-        } else {
-          // position === 'load': after any laterality, before comma modifiers.
-          const fragment = movementFragment(value);
-          const prefixLen = value.length - fragment.length;
-          const titleEnd = prefixLen + titleMatchLen(fragment, entryTitle);
-          const commaIdx = value.slice(titleEnd).indexOf(',');
-          const insertAt = commaIdx === -1 ? value.length : titleEnd + commaIdx;
-          const head = value.slice(0, insertAt);
-          const rest = value.slice(insertAt);
-          const lead = head && !head.endsWith(' ') ? ' ' : '';
-          const trail = rest && !rest.startsWith(' ') && !rest.startsWith(',') ? ' ' : '';
-          next = `${head}${lead}${addition}${trail}${rest}`;
-          caretAt = head.length + lead.length + addition.length;
-        }
-        input.value = next;
-        closeModifiers();
-        retype(replaceLogical(lines, n.line, next));
-        input.focus();
-        input.setSelectionRange(caretAt, caretAt);
-        // The seeded `@ Nx` says how many implements, not a rep count — spell
-        // that out by the caret until the weight is typed (the hint clears on
-        // the next keystroke or blur).
-        if (perImplement) {
-          showModHint(`@ ${perImplement}x is a load in each of ${perImplement} implements — now type the weight: @ ${perImplement}x35lb`);
-        }
-      };
-
-      const openModifiers = () => {
-        const title = movementOf.get(n.line);
-        const entry = title && movementEntry(title);
-        if (!entry) return;
-        const mods = movementModifiers(entry);
-        const items = [
-          ...mods.laterality.map((m) => ({ ...m, addition: m.text, position: 'title' })),
-          ...mods.measures.map((m) => ({ ...m, addition: m.text, position: 'end' })),
-          ...(mods.load ? [{ ...mods.load, addition: mods.load.text, position: 'load' }] : []),
-        ];
-        // Even with no modifiers to offer, the panel still opens for the M5
-        // "edit this movement" control below.
-        modifiers.innerHTML = '';
-        // X2: flag a movement with no live DB row, at the top of the panel.
-        const prov = movementDbState(entry.id);
-        if (!prov.inDb) {
-          const note = document.createElement('div');
-          note.className = 'modifier-info db-note';
-          note.textContent = prov.tier === 'curated-static'
-            ? '● Not in the movement database yet — edit and save to commit it'
-            : '○ Not curated — only in the merged movement corpus';
-          modifiers.append(note);
-        }
-        for (const it of items) {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'suggestion';
-          b.textContent = `${it.text}${it.isDefault ? ' (default)' : ''} — ${it.label}`;
-          b.onmousedown = (e) => e.preventDefault();
-          b.onclick = () => applyModifier(entry.title, it.addition, it.position, it.perImplement);
-          modifiers.append(b);
-        }
-        if (mods.equipment.length) {
-          const info = document.createElement('div');
-          info.className = 'modifier-info';
-          info.textContent = `Equipment: ${mods.equipment.join(', ')}`;
-          modifiers.append(info);
-        }
-        // M5: edit the curated movement itself (its fields in the DB), not the
-        // line — opens the reusable movement editor for this entry.
-        const edit = document.createElement('button');
-        edit.type = 'button';
-        edit.className = 'suggestion modifier-edit';
-        edit.textContent = `Edit “${entry.title}” — its curated fields`;
-        edit.onmousedown = (e) => e.preventDefault();
-        edit.onclick = () => {
-          closeModifiers();
-          if (requireAccount('Editing a movement', { admin: true })) openMovementEditor({ id: entry.id, title: entry.title });
-        };
-        // …and seed a brand-new movement from this one (the editor's Duplicate,
-        // reachable without opening the source first).
-        const copy = document.createElement('button');
-        copy.type = 'button';
-        copy.className = 'suggestion modifier-edit';
-        copy.textContent = `Duplicate “${entry.title}” as a new movement`;
-        copy.onmousedown = (e) => e.preventDefault();
-        copy.onclick = () => {
-          closeModifiers();
-          if (requireAccount('Creating a movement', { admin: true })) openMovementEditor({ id: entry.id, title: entry.title, duplicate: true });
-        };
-        modifiers.append(edit, copy);
-        modifiers.hidden = false;
-      };
-
-      const modCaret = document.createElement('button');
-      modCaret.type = 'button';
-      modCaret.className = 'caret modcaret';
-      modCaret.title = 'What this movement takes';
-      modCaret.tabIndex = -1;
-      modCaret.textContent = '»';
-      modCaret.hidden = true;
-      modCaret.onmousedown = (e) => e.preventDefault();   // keep focus in the input
-      modCaret.onclick = () => (modifiers.hidden ? (input.focus(), openModifiers()) : closeModifiers());
-      input.addEventListener('blur', closeModifiers);
-
-      {
-        // Shown for any row that names a curated movement: the panel offers the
-        // modifiers the movement supports (if any) and, since M5, an "edit this
-        // movement" control — so even a movement with nothing to splice is
-        // reachable for editing from its step row.
-        const title = movementOf.get(n.line);
-        modCaret.hidden = !(title && movementEntry(title));
-      }
-
-      // The block-header caret: the block-level counterpart of `modCaret`. On a
-      // row that parses to a block it opens a panel of what that header can take
-      // next — a duration to finish a bare `AMRAP:` or `EMOM:`, and the comma
-      // modifiers the grammar's `blockModifier` rule allows (`cap`, `for time`,
-      // `as …`, `wearing …`, overrun behaviour, an inherited `@` target) — each
-      // with an editable default spliced in at the grammatically valid spot.
-      // The list comes from `block-affordances.ts`, which reads the grammar, so
-      // it cannot drift from what the parser accepts. Sits where `modCaret`
-      // sits; the two never show on the same row (one needs a movement, the
-      // other a block).
-      const blockPanel = document.createElement('div');
-      blockPanel.className = 'suggestions modifiers';
-      blockPanel.hidden = true;
-      const closeBlockPanel = () => { blockPanel.hidden = true; blockPanel.innerHTML = ''; };
-
-      // Splice into the header — the text before the first `:`. A comma modifier
-      // goes after the existing header content; a kind completion goes right
-      // after the leading kind word (`AMRAP` -> `AMRAP 12min`). Everything after
-      // the colon (an inline block's body) is left untouched.
-      const applyHeaderMod = (addition, mode) => {
-        const value = input.value;
-        const colon = value.indexOf(':');
-        const head = colon === -1 ? value : value.slice(0, colon);
-        const tail = colon === -1 ? '' : value.slice(colon);
-        let newHead; let caretAt;
-        if (mode === 'kind') {
-          // After the kind word, before any comma modifiers already on the line.
-          const m = head.match(/^(\s*-?\s*[^\s,]+)(.*)$/);
-          if (m) { newHead = `${m[1]} ${addition}${m[2]}`; caretAt = m[1].length + 1 + addition.length; }
-          else { newHead = `${head.trim()} ${addition}`; caretAt = newHead.length; }
-        } else {
-          const base = head.replace(/\s+$/, '');
-          newHead = base.trim() ? `${base}, ${addition}` : addition;
-          caretAt = newHead.length;
-        }
-        const next = newHead + tail;
-        input.value = next;
-        closeBlockPanel();
-        retype(replaceLogical(lines, n.line, next));
-        input.focus();
-        input.setSelectionRange(caretAt, caretAt);
-      };
-
-      const openBlockPanel = () => {
-        const block = blockOf.get(n.line);
-        if (!block) return;
-        const { modifiers: mods, completions } = headerAffordances();
-        const header = input.value.split(':')[0];
-        const bareHead = header.replace(/^\s*-?\s*/, '').trim();
-        // The kind occupies the first comma segment; a completion applies only
-        // while that segment is just the kind word, with nothing after it —
-        // which is also what keeps `for time:` from being offered `for`'s
-        // duration, since its first segment is two words.
-        const firstSeg = bareHead.split(',')[0].trim();
-        const kindWord = firstSeg.split(/\s+/)[0];
-        const kindWordStandsAlone = firstSeg === kindWord;
-        const items = [];
-        for (const c of completions) {
-          if (kindWordStandsAlone && c.head.test(kindWord) && !block[c.filled]) {
-            items.push({ text: `${c.insert} — ${c.label}`, addition: c.insert, mode: 'kind' });
-          }
-        }
-        for (const o of mods) {
-          if (o.present && o.present(header)) continue;   // header already carries it
-          items.push({ text: `${o.insert} — ${o.label}`, addition: o.insert, mode: 'comma' });
-        }
-        if (!items.length) return;
-        blockPanel.innerHTML = '';
-        for (const it of items) {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'suggestion';
-          b.textContent = it.text;
-          b.onmousedown = (e) => e.preventDefault();
-          b.onclick = () => applyHeaderMod(it.addition, it.mode);
-          blockPanel.append(b);
-        }
-        blockPanel.hidden = false;
-      };
-
-      const blockCaret = document.createElement('button');
-      blockCaret.type = 'button';
-      blockCaret.className = 'caret modcaret';
-      blockCaret.title = 'What this block can take next';
-      blockCaret.tabIndex = -1;
-      blockCaret.textContent = '»';
-      blockCaret.hidden = !blockOf.has(n.line);
-      blockCaret.onmousedown = (e) => e.preventDefault();
-      blockCaret.onclick = () => (blockPanel.hidden ? (input.focus(), openBlockPanel()) : closeBlockPanel());
-      input.addEventListener('blur', closeBlockPanel);
-
-      // On a block row the movement-name caret has nothing to complete; hide it
-      // so only the one meaningful affordance shows.
-      if (blockOf.has(n.line)) caret.hidden = true;
-
-      wrap.append(input, modCaret, blockCaret, caret, suggestions, modifiers, blockPanel);
-
-      const tools = document.createElement('span');
-      tools.className = 'tools';
-      for (const [glyph, title, fn] of TOOLS) {
-        const b = document.createElement('button');
-        b.textContent = glyph;
-        b.title = title;
-        b.onclick = () => fn(n.line);
-        tools.append(b);
-      }
-
-      // Dragging is for where things go; the buttons stay for one step at a
-      // time, which is easier to aim than a drag when that is all you want.
-      attachRowDrag(node, n.line);
-
-      const movement = movementOf.get(n.line);
-      if (movement) {
-        node.addEventListener('mouseenter', () => hoverBody(musclesFor(movement) ?? { primary: [], secondary: [] }));
-        node.addEventListener('mouseleave', unhoverBody);
-      }
-
-      node.append(rails, wrap, tools);
-      outline.append(node);
-      walk(n.children, depth + 1);
+      box.append(item);
     }
   };
 
-  walk(readLines(text()), 0);
+  const all = document.createElement('div');
+  all.className = 'kids';
+  all.dataset.end = '';
+  walk(readLines(text()), all, false);
+  // Comments with nothing after them have nothing to stand above.
+  for (let k = 1; k <= lines.length; k++) if (isCommentLine(k) && !shown.has(k)) all.append(commentRow(k));
+  outline.replaceChildren(all);
 
-  // Comments with no following real line — a trailing block at end of file, or
-  // after the last child of a block — have no row to hang under. Emit them at
-  // the margin, in source order, after everything else.
-  for (let k = 1; k <= lines.length; k++) {
-    if (isCommentLine(k) && !emitted.has(k)) emitCommentRow(k, 0);
-  }
-
-  const restore = outline.querySelector(`input[data-line="${focused}"]`);
-  if (restore && document.activeElement?.tagName !== 'TEXTAREA') {
-    restore.focus();
-    restore.setSelectionRange(restore.value.length, restore.value.length);
-  }
+  showTools();
+  held?.();
 }
+
+/** Pick a line, or none. With `type`, start typing in it. */
+function pickLine(line, { type = false } = {}) {
+  const was = rowOf(picked);
+  picked = line;
+  if (was) paintRow(was);
+  if (rowOf(line)) paintRow(rowOf(line));
+  showTools();
+  if (line == null) return;
+  if (type) typeInLine(); else rowOf(line)?.querySelector('.line').focus({ preventScroll: true });
+}
+
+function typeInLine(at = lineInput.value.length) {
+  lineInput.focus({ preventScroll: true });
+  lineInput.setSelectionRange(at, at);
+}
+
+// --- the picked line's tools ---
+
+const ICONS = {
+  up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  delete: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+};
+
+function button(key, label, act, { className = '', icon, say } = {}) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.dataset.key = key;
+  b.className = className;
+  if (icon) b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[icon]}</svg>`;
+  b.append(label);
+  if (say) { b.title = say; b.setAttribute('aria-label', say); }
+  b.onclick = act;
+  return b;
+}
+
+/** Put the tools where the picked line is, showing what it can take. */
+function showTools() {
+  const row = rowOf(picked);
+  if (!row) picked = null;
+  tools.hidden = !row;
+  closeSuggestions();
+  setHint('');
+  if (row) {
+    const dock = el('dock');
+    if (narrow.matches) { if (tools.parentElement !== dock) dock.append(tools); }
+    else if (row.nextElementSibling !== tools) row.after(tools);
+    const value = logicalText(lines, picked);
+    lineInput.value = value === '-' ? '- ' : value;   // an empty line, ready to type in
+    showControls();
+  } else el('dock').append(tools);
+  measureDock();
+  if (row && !tools.contains(document.activeElement)) reveal(row);
+}
+
+const reveal = (row) => {
+  row.scrollIntoView({ block: 'nearest' });
+  if (!narrow.matches) tools.scrollIntoView({ block: 'nearest' });
+};
+
+/** Everything in the tools but the text, which may be being typed in. */
+function showControls() {
+  const line = picked;
+  const value = lineInput.value;
+  const error = read.errorOf.get(line);
+  el('line-error').hidden = !error;
+  el('line-error').textContent = error ?? '';
+
+  el('line-numbers').replaceChildren(...numbersIn(value).map((n, i) => {
+    const press = (dir) => () => {
+      change(replaceLogical(lines, line, nudge(value, n, dir)), `number ${line} ${i}`);
+      render(line);
+    };
+    const box = document.createElement('span');
+    box.className = 'num';
+    const shown = document.createElement('output');
+    shown.textContent = n.text;
+    const less = button(`less ${i}`, '−', press(-1), { say: `Less than ${n.text}` });
+    less.disabled = nudge(value, n, -1) === value;
+    box.append(less, shown, button(`more ${i}`, '+', press(1), { say: `More than ${n.text}` }));
+    return box;
+  }));
+
+  const chips = lineChips(line, value);
+  el('line-chips').replaceChildren(...chips.map((c, i) => {
+    const b = button(`chip ${i}`, c.label, c.act, { className: 'line-chip', say: c.say });
+    if (c.on !== undefined) b.setAttribute('aria-pressed', String(c.on));
+    return b;
+  }));
+
+  const can = (dir) => moveLines(lines, line, dir).lines !== lines;
+  const acts = [
+    button('up', 'Up', () => move(line, -1), { icon: 'up' }),
+    button('down', 'Down', () => move(line, 1), { icon: 'down' }),
+    button('copy', 'Copy', () => duplicate(line), { icon: 'copy' }),
+    button('delete', 'Delete', () => remove(line), { icon: 'delete' }),
+  ];
+  acts[0].disabled = !can(-1);
+  acts[1].disabled = !can(1);
+  acts[2].disabled = STAYS.test(value);
+  el('line-acts').replaceChildren(...acts);
+}
+
+/** Rewrite the picked line. `at` is where to go on typing, if there is more to type. */
+function rewrite(value, at) {
+  place({ lines: replaceLogical(lines, picked, value), line: picked });
+  if (at !== undefined) typeInLine(at);
+}
+
+/**
+ * What the line can take next, as things to press. A step's come from its
+ * movement's registry entry and a header's from the grammar
+ * (`block-affordances.ts`), so neither can fall behind what the parser accepts.
+ */
+function lineChips(line, value) {
+  const block = read.blockOf.get(line);
+  if (block) return headerChips(block, value);
+  const movement = read.movementOf.get(line);
+  if (!movement || movement === '-') return [];
+  const chips = [];
+  const entry = movementEntry(movement);
+  if (entry) {
+    const mods = movementModifiers(entry);
+    const NAMES = { split: 'Split', both: 'Both' };
+    for (const m of mods.laterality) {
+      const mode = lateralityMode(m.text);
+      const word = m.text.replace(/^\((.*)\)$/, '$1');
+      const now = value.match(LATERALITY_RE);
+      chips.push({
+        label: NAMES[mode] ?? word[0].toUpperCase() + word.slice(1), say: m.label,
+        on: !!now && lateralityMode(now[0]) === mode,
+        act: () => rewrite(withModifier(value, entry.title, { addition: m.text, position: 'title' }).next),
+      });
+    }
+    for (const m of mods.measures) {
+      const mode = measureMode(m.text);
+      const now = value.match(MEASURE_RE);
+      chips.push({
+        label: `Count ${mode}`, say: m.label, on: !!now && measureMode(now[0]) === mode,
+        act: () => rewrite(withModifier(value, entry.title, { addition: m.text, position: 'end' }).next),
+      });
+    }
+    if (mods.load && !value.includes('@')) {
+      chips.push({
+        label: 'Add a weight', say: mods.load.label,
+        act: () => {
+          const { next, caretAt } = withModifier(value, entry.title, { addition: mods.load.text, position: 'load' });
+          rewrite(next, caretAt);
+          const n = mods.load.perImplement;
+          if (n) setHint(`${n}x is a weight in each of ${n}. Now type the weight, like @ ${n}x35lb.`);
+        },
+      });
+    }
+  }
+  if (!/\bnote:/i.test(value)) {
+    chips.push({
+      label: 'Add a note', say: 'Words shown with this step',
+      act: () => { const next = `${value.trimEnd()}, note: ""`; rewrite(next, next.length - 1); },
+    });
+  }
+  // The movement itself, and not this line of it, for those who may change it.
+  if (entry && currentUser()?.admin) {
+    const { inDb, tier } = movementDbState(entry.id);
+    const where = inDb ? '' : tier === 'curated-static' ? ' It isn’t in the database yet.' : ' It is only in the merged list.';
+    chips.push({ label: 'Edit movement', say: `Change what is known of ${entry.title}.${where}`, act: () => openMovementEditor({ id: entry.id, title: entry.title }) });
+    chips.push({ label: 'New movement from this', say: `Start a new movement as a copy of ${entry.title}`, act: () => openMovementEditor({ id: entry.id, title: entry.title, duplicate: true }) });
+  }
+  return chips;
+}
+
+function headerChips(block, value) {
+  const { modifiers, completions } = headerAffordances();
+  const colon = value.indexOf(':');
+  const head = colon === -1 ? value : value.slice(0, colon);
+  const tail = colon === -1 ? '' : value.slice(colon);
+  // The kind is the first comma segment. A completion applies only while that
+  // is just the kind word, which also keeps `for time:` from being offered
+  // `for`'s duration, since its first segment is two words.
+  const first = head.replace(/^\s*-?\s*/, '').trim().split(',')[0].trim();
+  const chips = [];
+  for (const c of completions) {
+    if (/\s/.test(first) || !c.head.test(first) || block[c.filled]) continue;
+    const [, kind, more] = head.match(/^(\s*-?\s*[^\s,]+)(.*)$/);
+    chips.push({ label: c.insert, say: c.label, act: () => rewrite(`${kind} ${c.insert}${more}${tail}`) });
+  }
+  for (const m of modifiers) {
+    if (m.present?.(head)) continue;
+    const base = head.trimEnd();
+    chips.push({ label: m.insert, say: m.label, act: () => rewrite(`${base ? `${base}, ` : ''}${m.insert}${tail}`) });
+  }
+  return chips;
+}
+
+/**
+ * Where a modifier lands: laterality is the first inline word after the
+ * movement name (spec §4: "attach to the movement and precede the target"), a
+ * load follows it and precedes any comma modifiers (`10 Dumbbell Curl each arm @
+ * 2x35lb`), and measured output is itself a comma modifier, so it goes last.
+ */
+function withModifier(value, entryTitle, { addition, position }) {
+  const splice = (line, at) => {
+    const [head, rest] = [line.slice(0, at), line.slice(at)];
+    const lead = head && !head.endsWith(' ') ? ' ' : '';
+    const trail = rest && !/^[ ,]/.test(rest) ? ' ' : '';
+    return { next: `${head}${lead}${addition}${trail}${rest}`, caretAt: head.length + lead.length + addition.length };
+  };
+  const nameEnd = (line) => {
+    const fragment = movementFragment(line);
+    return line.length - fragment.length + titleMatchLen(fragment, entryTitle);
+  };
+  if (position === 'load') {
+    const comma = value.indexOf(',', nameEnd(value));
+    return splice(value, comma === -1 ? value.length : comma);
+  }
+  // One of a set that exclude each other: clear what the line has, then write
+  // the pick, unless it is what was there, which takes it off. Every matching
+  // word goes, so a line that has two is cleaned up by one press.
+  const re = position === 'title' ? LATERALITY_RE : MEASURE_RE;
+  const modeOf = position === 'title' ? lateralityMode : measureMode;
+  const now = value.match(re);
+  const base = value.replace(new RegExp(re.source, 'gi'), '').trimEnd();
+  if (now && modeOf(now[0]) === modeOf(addition)) return { next: base, caretAt: base.length };
+  if (position === 'end') return { next: base + addition, caretAt: base.length + addition.length };
+  return splice(base, nameEnd(base));
+}
+
+function setHint(words) {
+  el('line-hint').textContent = words;
+  el('line-hint').hidden = !words;
+}
+
+// --- typing in the line ---
+
+/** Typed in since the rows were last drawn as a whole. */
+let typed = false;
+
+lineInput.addEventListener('input', () => {
+  // A row emptied out stays a row. With nothing on the line it would be spacing:
+  // the row would vanish, and a block it was the last line of would take in
+  // whatever follows it.
+  const row = rowOf(picked);
+  const stays = STAYS.test(lineInput.value) || /^(?:title|directive|comment)$/.test(row.dataset.kind);
+  const kept = lineInput.value.trim() || stays ? lineInput.value : '-';
+  retype(replaceLogical(lines, picked, kept), `row ${picked}`);
+  typed = true;
+  readOutline();
+  if (lines[picked - 1].trim()) paintRow(row);
+  setHint('');
+  showControls();
+  measureDock();
+  openSuggestions();
+});
+
+// What was typed can change which block a line is in, so the rows are drawn
+// again, but not under a press that is on its way to one of them.
+lineInput.addEventListener('blur', () => {
+  closeSuggestions();
+  setTimeout(() => { if (typed && document.activeElement !== lineInput) render(); }, 350);
+});
+
+function neighbour(by) {
+  const rows = [...outline.querySelectorAll('.row')].map((r) => Number(r.dataset.line));
+  return rows[rows.indexOf(picked) + by];
+}
+
+lineInput.addEventListener('keydown', (e) => {
+  if (e.isComposing) return;
+  const open = !suggestions.hidden;
+  const by = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+  if (by && e.altKey) {
+    e.preventDefault();
+    move(picked, by);
+  } else if (by && open) {
+    e.preventDefault();
+    const count = suggestions.children.length;
+    highlight((highlighted + by + (highlighted < 0 && by < 0 ? 1 : 0) + count) % count);
+  } else if (by && neighbour(by)) {
+    e.preventDefault();
+    const next = neighbour(by);
+    if (typed) render();
+    pickLine(next, { type: true });
+  } else if (e.key === 'Enter' && open && highlighted >= 0) {
+    e.preventDefault();
+    suggestions.children[highlighted].click();
+  } else if (e.key === 'Escape' && open) {
+    e.stopPropagation();
+    closeSuggestions();
+  } else if (e.key === 'Enter' || e.key === 'Escape') {
+    e.preventDefault();
+    e.stopPropagation();
+    if (typed) render();
+    rowOf(picked)?.querySelector('.line').focus({ preventScroll: true });
+  }
+});
+
+/** The movements a name being typed could be, or an `@` line's words. */
+let highlighted = -1;
+function closeSuggestions() {
+  suggestions.hidden = true;
+  suggestions.replaceChildren();
+  highlighted = -1;
+}
+
+function highlight(i) {
+  for (const it of suggestions.children) it.classList.remove('active');
+  suggestions.children[i]?.classList.add('active');
+  suggestions.children[i]?.scrollIntoView({ block: 'nearest' });
+  highlighted = i;
+}
+
+function openSuggestions() {
+  const value = lineInput.value;
+  const take = (next, at) => () => {
+    lineInput.value = next;
+    lineInput.dispatchEvent(new Event('input'));
+    closeSuggestions();
+    typeInLine(at);
+  };
+  let options;
+  if (value.startsWith('@')) {
+    // Only while the caret is in the word after the `@`.
+    const space = value.indexOf(' ');
+    if (space !== -1 && lineInput.selectionStart > space) return closeSuggestions();
+    options = directiveKeySuggestions(value).map((d) => [`${d.key} — ${d.desc}`, take(d.fill, d.fill.length)]);
+  } else if (/^(?:#|\/\/)/.test(value) || value.includes(':')) {
+    return closeSuggestions();
+  } else {
+    // Only the name is replaced, so the amount and what follows it stay.
+    const fragment = movementFragment(value);
+    const amount = value.slice(0, value.length - fragment.length);
+    options = movementSuggestions(fragment).map((m) => {
+      const rest = fragment.toLowerCase().startsWith(m.title.toLowerCase()) ? fragment.slice(m.title.length) : '';
+      return [m.title, take(amount + m.title + rest, amount.length + m.title.length)];
+    });
+    if (options.length === 1 && options[0][0].toLowerCase() === fragment.trim().toLowerCase()) options = [];
+  }
+  if (!options.length) return closeSuggestions();
+  suggestions.replaceChildren(...options.map(([label, act]) => {
+    const b = button('suggestion', label, act, { className: 'suggestion' });
+    b.tabIndex = -1;
+    b.onpointerdown = (e) => e.preventDefault();   // the caret stays in the line
+    b.onmousedown = (e) => e.preventDefault();
+    return b;
+  }));
+  suggestions.hidden = false;
+  suggestions.scrollTop = 0;
+  highlighted = -1;
+}
+
+// --- presses and keys on the rows ---
+
+outline.addEventListener('click', (e) => {
+  const into = e.target.closest('.add-here')?.dataset.into;
+  if (into) { openPalette(Number(into)); return; }
+  const row = e.target.closest('.row');
+  if (!row) return;
+  const line = Number(row.dataset.line);
+  if (typed) render();
+  if (line !== picked) pickLine(line, { type: e.detail > 0 && typesAtOnce() });
+  else if (e.detail > 0 && typesAtOnce()) typeInLine();
+  else pickLine(null);
+});
+el('line-close').onclick = () => {
+  const row = rowOf(picked);
+  pickLine(null);
+  row?.querySelector('.line').focus({ preventScroll: true });
+};
+
+outline.addEventListener('keydown', (e) => {
+  if (!e.target.matches('.row .line') || e.metaKey || e.ctrlKey) return;
+  const line = Number(e.target.closest('.row').dataset.line);
+  const by = { ArrowUp: -1, ArrowDown: 1 }[e.key];
+  if (by) {
+    e.preventDefault();
+    if (e.altKey) { move(line, by); return; }
+    picked ??= line;
+    const next = neighbour(by);
+    if (next) pickLine(next);
+  } else if (e.key === 'Enter' && line === picked) {
+    e.preventDefault();
+    typeInLine();
+  } else if ((e.key === 'Delete' || e.key === 'Backspace') && line === picked) {
+    e.preventDefault();
+    remove(line);
+  }
+});
+addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && picked != null && !e.defaultPrevented && !document.querySelector('dialog[open]')) pickLine(null);
+});
+
+/** Where the focus is in the tools or on a row, as a way back to it after a redraw. */
+function focusInTools() {
+  const at = document.activeElement;
+  if (at === lineInput) {
+    const { selectionStart: a, selectionEnd: b } = lineInput;
+    return () => { if (picked != null) { lineInput.focus({ preventScroll: true }); lineInput.setSelectionRange(a, b); } };
+  }
+  const row = () => rowOf(picked)?.querySelector('.line').focus({ preventScroll: true });
+  if (outline.contains(at) && !tools.contains(at)) return row;
+  if (!tools.contains(at)) return null;
+  const { key } = at.dataset;
+  return () => {
+    const b = [...tools.querySelectorAll('[data-key]')].find((x) => x.dataset.key === key && !x.disabled);
+    if (b) b.focus({ preventScroll: true }); else row();
+  };
+}
+
+// The page ends above the dock, and so does what it says at its foot.
+function measureDock() {
+  const high = narrow.matches && !tools.hidden && el('view-outline').classList.contains('active');
+  document.documentElement.style.setProperty('--dock', high ? `${el('dock').offsetHeight}px` : '0px');
+}
+new ResizeObserver(measureDock).observe(el('dock'));
+narrow.addEventListener('change', () => { fitHeader(); showTools(); });
+
+/** On a phone the header keeps the workout's name, and the rest goes in a menu. */
+function fitHeader() {
+  const header = document.querySelector('header');
+  const cluster = header.querySelector('.file-cluster');
+  el('more').hidden = !narrow.matches;
+  el('more').open = false;
+  if (narrow.matches) el('more-panel').append(el('browse'), cluster, el('identity'));
+  else { header.querySelector('.mark').after(el('browse')); el('doc-title').after(cluster); header.append(el('identity')); }
+}
+fitHeader();
+addEventListener('click', (e) => { if (!el('more').contains(e.target) || e.target.closest('.file-cluster, #browse')) el('more').open = false; });
+// The keyboard has opened or closed, and the row may be behind it.
+globalThis.visualViewport?.addEventListener('resize', () => { if (narrow.matches && picked != null) rowOf(picked)?.scrollIntoView({ block: 'nearest' }); });
+
+// What a movement adds to the body map, while the mouse is on its row.
+let hoveredRow = null;
+outline.addEventListener('mouseover', (e) => {
+  const row = e.target.closest('.row');
+  if (row === hoveredRow) return;
+  hoveredRow = row;
+  const movement = row && read.movementOf.get(Number(row.dataset.line));
+  if (movement) hoverBody(musclesFor(movement) ?? { primary: [], secondary: [] });
+  else if (hoverMovement) unhoverBody();
+});
+outline.addEventListener('mouseleave', () => { hoveredRow = null; if (hoverMovement) unhoverBody(); });
+
+rowDrag({
+  outline,
+  scroller: () => (outline.scrollHeight > outline.clientHeight + 1 && getComputedStyle(outline).overflowY !== 'visible' ? outline : document.querySelector('.stage')),
+  label: (line) => {
+    const row = rowOf(line);
+    const inside = row.matches('[data-comment]') ? 0 : row.closest('.item').querySelectorAll('.kids .row').length;
+    return row.querySelector('.line').textContent + (inside ? ` + ${inside} line${inside === 1 ? '' : 's'}` : '');
+  },
+  onStart: () => { tools.hidden = true; },
+  onEnd: () => { tools.hidden = picked == null; },
+  onDrop: (line, target, where) => { place(moveToLine(lines, line, target, where)); },
+});
 
 /**
  * One cue as a row in a `.steps` list — the Reads-as tab's uncapped "show
@@ -1801,18 +1756,21 @@ setAnalysisTab(localStorage.getItem('wdl.analysis-tab'));
 }
 
 // --- the movement palette modal --------------------------------------------
-// Summoned, never docked: ⌘K / Ctrl-K anywhere, or "+ movement" / Enter on a
-// blank outline row. It carries the same three filters the drawer did — text
+// Summoned, never docked: ⌘K / Ctrl-K anywhere, "+ movement", or a block's Add.
+// It carries the same three filters the drawer did — text
 // (`#search`), muscle chips (`chosenMuscles` / `worksAll`, AND-combined) and
 // saved set (`#set-pick`) — and `#repertoire` still lives inside it (R8 folds
 // the set management in properly). Picking a movement inserts `lineFor(m)` at
-// the focused row and closes.
+// the picked line, or in the block whose Add was pressed, and closes.
 const paletteModal = el('palette-modal');
+/** The line that what is picked goes after, or the block it goes in. */
+let paletteNear = null;
 /** The element to hand focus back to when the modal closes. */
 let paletteReturnFocus = null;
 
-function openPalette() {
+function openPalette(near = picked) {
   if (paletteModal.open) return;
+  paletteNear = near;
   paletteReturnFocus = document.activeElement;
   renderPalette();
   paletteModal.showModal();
@@ -1832,7 +1790,7 @@ function closePalette() {
 /** A movement chosen in the modal: land it at the caret, then close. */
 function pickFromPalette(m) {
   closePalette();
-  insert(focused, lineFor(m));
+  insert(paletteNear, lineFor(m));
 }
 
 // Every close routes through `closePalette` so focus is handed back. Esc while
@@ -2232,7 +2190,7 @@ el('movement-new').onclick = () => {
 
 el('text').addEventListener('input', () => {
   change(toLines(el('text').value), 'text');
-  focused = null;
+  picked = null;
   paintTextHl();
   renderOutline();
   renderReading();
@@ -2326,7 +2284,7 @@ el('text').addEventListener('keydown', (e) => {
 // builder earns a reputation for fighting you.
 el('canon').onclick = () => {
   const { workout } = parse(text());
-  apply(toLines(format(workout)));
+  apply(toLines(format(workout)), null);
 };
 
 el('download').onclick = () => {
@@ -2355,7 +2313,8 @@ for (const b of document.querySelectorAll('[data-add]')) {
   b.onclick = () => {
     // "+ movement" is the palette now; the other three drop a stub line as before.
     if (b.dataset.add === 'step') { openPalette(); return; }
-    insert(focused, { rest: 'rest 60s', block: '5 rounds:', comment: '// ' }[b.dataset.add]);
+    insert(picked, { rest: 'rest 60s', block: '5 rounds:', comment: '// ' }[b.dataset.add]);
+    if (b.dataset.add === 'comment' || typesAtOnce()) typeInLine();
   };
 }
 
@@ -3114,7 +3073,7 @@ function addSetToOutline(set) {
     alert(`${entries.length - usable.length} entr${entries.length - usable.length === 1 ? 'y' : 'ies'} in “${set.name}” ${entries.length - usable.length === 1 ? 'does' : 'do'} not read as a WDL cue line and ${entries.length - usable.length === 1 ? 'was' : 'were'} not added. They are still in the set (marked ⚠).`);
   }
   if (!usable.length) return;
-  insert(focused, usable.map((e) => fragments.outlineLine(e)));
+  insert(picked, usable.map((e) => fragments.outlineLine(e)));
 }
 
 el('search').addEventListener('input', () => { el('set-pick').value = ''; renderPalette(); });
