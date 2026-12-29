@@ -786,9 +786,10 @@ function reset() {
 /**
  * The weights come up by themselves when a workout is put on the board, since a
  * session nobody was reminded to give them to has none (Chris, 2026-12-29). Never
- * once it has begun: a session picked up after a reload was asked already.
+ * once it has begun: a session picked up after a reload was asked already. Nor for the
+ * workout the front page opened, where Start is the first thing to see (`firstLook`).
  */
-const askWeights = () => { if (state.workout && state.at < 0 && !leading()) panel.ask(); };
+const askWeights = () => { if (state.workout && state.at < 0 && !leading() && state.source !== firstLook) panel.ask(); };
 
 /** Reset, by the person. The session is put away first, because this is one stray press from an hour's work. */
 function startOver() {
@@ -796,6 +797,7 @@ function startOver() {
   const was = state.at >= 0 && totalElapsed() >= 1 ? snapshot() : null;
   if (was) keep.putAway(was);
   reset();
+  firstLook = null;
   if (was) offerKept(was, `The session you had, ${clockText(was.total)}, is put away.`, 'Bring it back');
   else said();
   askWeights();
@@ -1223,6 +1225,17 @@ const readHash = () => {
     division: at ? decodeURIComponent(at[1]) : '',
   };
 };
+
+/**
+ * The workout the front page opened (`?try#<source>`), until it is started over: its
+ * weights are not asked for. `try` is taken out of the address at once, because the address
+ * is what gets shared, and whoever opens it next is asked like anybody.
+ */
+let firstLook = null;
+if (new URLSearchParams(location.search).has('try')) {
+  firstLook = readHash().source;
+  history.replaceState(null, '', location.pathname + location.hash);
+}
 
 const writeHash = () => {
   location.hash = encodeURIComponent(state.source)

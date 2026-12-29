@@ -48,7 +48,7 @@ async function whole() {
       } else if (file.endsWith('.json')) {
         JSON.parse(readFileSync(path, 'utf8'));
       } else if (file.endsWith('.html')) {
-        for (const [, url] of readFileSync(path, 'utf8').matchAll(/<(?:script|link|img)\b[^>]*?\b(?:src|href)="([^"#?]+)/g)) {
+        for (const [, url] of readFileSync(path, 'utf8').matchAll(/<(?:script|link|img|source)\b[^>]*?\b(?:src|href|srcset)="([^"#?]+)/g)) {
           if (/^[a-z]+:/.test(url)) continue;
           const target = url.startsWith('/') ? join(root, url) : resolve(dirname(path), url);
           if (!existsSync(target)) problems.push(`${file}: no ${url}`);

@@ -17,8 +17,8 @@
  *   1. `npm --prefix packages/core test`   — never ship a red suite
  *   2. `node scripts/build-web.mjs`         — emit build/web/core/ as browser modules
  *   3. assemble build/deploy/pb_public/     — apps/, build/web/, the spec /
- *      registry / examples files the apps actually fetch, and a generated
- *      index.html that lands `/` on the browse page
+ *      registry / examples files the apps actually fetch, and the front page,
+ *      apps/home/index.html, as the root index.html
  *   4. `scripts/check-site.mjs`             — every page and module in it loads
  *   5. `rsync -az --delete build/deploy/pb_public/ <ssh>:<remote-dir>/`
  *
@@ -31,7 +31,7 @@
  * deploy.
  */
 import { execFileSync } from 'node:child_process';
-import { rmSync, mkdirSync, cpSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
+import { rmSync, mkdirSync, cpSync, existsSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 const argv = process.argv.slice(2);
@@ -64,18 +64,9 @@ const COPY = [
   ['registry/muscles.json', 'registry/muscles.json'],
 ];
 
-// `/` lands on the browse page. Generated here so `rsync --delete` cannot wipe a
-// hand-placed file — anything in pb_public/ that this script does not write is
-// removed on the next deploy.
-const INDEX_HTML = `<!doctype html>
-<meta charset="utf-8">
-<title>WEX</title>
-<meta http-equiv="refresh" content="0; url=/apps/browse/">
-<link rel="canonical" href="/apps/browse/">
-<style>body{font:15px/1.6 ui-monospace,monospace;margin:2rem auto;max-width:40rem;padding:0 1rem}a{color:inherit}</style>
-<p><a href="/apps/browse/">WEX: find a workout &rarr;</a></p>
-<script>location.replace('/apps/browse/');</script>
-`;
+// What opens at `/`. A copy, because PocketBase answers `/`, and any path it has no
+// file for, with the root index.html. The page links from the root for that reason.
+const FRONT = 'apps/home/index.html';
 
 const run = (cmd, args) => {
   console.log(`$ ${cmd} ${args.join(' ')}`);
@@ -114,7 +105,7 @@ for (const [from, to] of COPY) {
   mkdirSync(dirname(dest), { recursive: true });
   cpSync(from, dest, { recursive: true });
 }
-writeFileSync(join(STAGE, 'index.html'), INDEX_HTML);
+cpSync(FRONT, join(STAGE, 'index.html'));
 console.log(`staged -> ${STAGE}/`);
 
 // 4. The suite covers the core and not the apps, so load what will be served.

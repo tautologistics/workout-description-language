@@ -1,0 +1,101 @@
+/*
+ * The front page. Its colours are the app's own: the board's (board.css) for the dark
+ * bands, in both themes, and the browse page's for the rest.
+ */
+:root{color-scheme:light dark;
+--ink:light-dark(#14161a,#eceef2);--dim:light-dark(#5f6573,#a0a7b5);--page:light-dark(#fbfbfa,#14161a);
+--panel:light-dark(#fff,#1a1d22);--rule:light-dark(#e3e4e8,#2b2f38);--edge:light-dark(#7b8191,#6f7787);
+--accent:light-dark(#1f6feb,#6ea8ff);--night:#0f1115;--go:#ffd23f;--chalk:#f4f4f0;--faint:#a0a7b5;
+--mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:1rem}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--page);color:var(--ink);font:400 1.0625rem/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+img{display:block;width:100%;height:auto}
+a{color:inherit;text-underline-offset:.25em}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.night :focus-visible{outline-color:var(--go)}
+.band{padding:clamp(3rem,7vw,6rem) max(5vw,1.15rem)}
+.in{max-width:72rem;margin:0 auto}
+.night{background:var(--night);color:var(--chalk);color-scheme:dark}
+.night p{color:#c3c8d2}
+h1,h2{margin:0;line-height:1.05;letter-spacing:-.025em;font-weight:750;text-wrap:balance}
+h1{font-size:clamp(2.6rem,6.2vw,4.25rem)}
+.nb{display:inline-block}
+h2{font-size:clamp(1.9rem,4.2vw,2.9rem)}
+h3{margin:0 0 .2rem;font-size:1.0625rem;font-weight:650}
+p{margin:0}
+.lead{margin-top:1rem;font-size:clamp(1.0625rem,1.6vw,1.25rem);max-width:36rem;color:var(--dim)}
+.btns{display:flex;flex-wrap:wrap;gap:.75rem;margin-top:1.75rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:3.25rem;padding:0 1.4rem;border:1px solid var(--edge);border-radius:.75rem;background:none;color:inherit;font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
+.btn.go{border-color:var(--go);background:var(--go);color:#14161a;font-weight:700}
+.btn.go:hover{background:#ffdf73}.btn:hover{border-color:currentColor}
+.small{margin-top:.9rem;font-size:.9375rem;color:var(--dim)}
+
+header{background:var(--night);color:var(--chalk);padding:.35rem max(5vw,1.15rem)}
+header .in{display:flex;align-items:center}
+.mark{margin-right:auto;font-weight:750;letter-spacing:.06em}
+header a{display:inline-flex;align-items:center;min-height:2.75rem;padding-left:1.25rem;font-size:.95rem;text-decoration:none}
+header a:hover{text-decoration:underline}
+
+/* first screen */
+#top{padding-top:clamp(1.75rem,4vw,3.5rem);padding-bottom:0;overflow:hidden}
+#top .in{display:grid;gap:2.5rem}
+.scene{position:relative;height:41rem}
+.phone{border:.5rem solid #2b2f38;border-radius:2.4rem;overflow:hidden;background:#14161a;box-shadow:0 0 0 1px #474d5b}
+.scene .phone{position:absolute;right:0;top:8.75rem;width:min(17.5rem,70vw)}
+.sheet{position:absolute;left:0;top:0;z-index:1;margin:0;padding:1.1rem 1.25rem;background:#fbfbfa;color:#14161a;border-radius:.6rem;box-shadow:0 1.2rem 3rem rgb(0 0 0/.55);font:500 clamp(.78rem,3.35vw,1.1rem)/1.75 var(--mono);transform:rotate(-2deg)}
+.sheet b{font-weight:750}
+.sheet mark{background:#ffe48a;color:inherit;margin:0 -.35rem;padding:.12rem .35rem;border-radius:.2rem}
+@media(min-width:62rem){
+ h1{font-size:min(5.2vw,4.25rem)}
+ #top .in{grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);align-items:start}
+ #top .say{padding-block:2.5rem 5rem}
+ .scene{height:38.5rem}.scene .phone{top:0;width:19.5rem}.sheet{top:23.5rem;left:-1rem;font-size:.95rem}
+}
+@media(min-width:40rem) and (max-width:61.99rem){.scene{height:31rem;max-width:41rem;width:100%;margin:0 auto}.scene .phone{top:0;width:18.5rem}.sheet{top:3.5rem;font-size:1.0625rem}}
+
+/* try it */
+.try{display:grid;gap:2rem 4rem}
+#kinds{display:flex;gap:.5rem;overflow-x:auto;padding:3px;margin:-3px;scrollbar-width:none}
+#kinds button{flex:none;min-height:2.75rem;padding:0 1rem;border:1px solid var(--edge);border-radius:1.4rem;background:var(--panel);color:var(--ink);font:inherit;font-size:.95rem;cursor:pointer}
+#kinds button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--page)}
+label{display:block;font-weight:600;font-size:.95rem;margin-bottom:.6rem}
+textarea{display:block;width:100%;height:16.5rem;margin:.9rem 0;padding:1.1rem 1.2rem;border:1px solid var(--edge);border-radius:.75rem;background:var(--panel);color:var(--ink);font:500 1rem/1.7 var(--mono);resize:vertical}
+.do{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem 1.25rem}
+@media(min-width:56rem){.try{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}}
+
+/* during */
+.pair{display:grid;gap:3rem clamp(2rem,5vw,5rem);align-items:center}
+.shot{border:1px solid var(--rule);border-radius:.9rem;overflow:hidden;background:var(--panel)}
+.night .shot{border-color:#2b2f38}
+.facts{display:grid;gap:1.15rem;margin:1.75rem 0 0;padding:0;list-style:none}
+.facts p{color:var(--dim)}
+.night .facts p{color:#c3c8d2}
+.wide{margin-top:clamp(3rem,6vw,5rem);display:grid;gap:1.5rem clamp(2rem,5vw,4rem);align-items:center}
+.pair>.phone{width:min(19rem,82vw);margin:0 auto}
+@media(min-width:56rem){
+ .pair{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .wide{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)}
+}
+.pad{padding:1.25rem;background:var(--page)}
+.cap{margin-top:.6rem;font-size:.875rem;color:var(--dim)}
+.night .cap{color:var(--faint)}
+
+/* change it, and what it hits */
+.two{display:grid;gap:3.5rem clamp(2rem,5vw,5rem)}
+.two .phone{width:min(19rem,82vw);margin:1.75rem auto 0;background:var(--page);border-color:light-dark(#d5d7dd,#2b2f38);box-shadow:0 0 0 1px light-dark(#b9bdc8,#474d5b)}
+.muscles{margin-top:1.75rem;background:light-dark(#fff,#1a1d22)}
+.two .lead{font-size:1.0625rem}
+@media(min-width:56rem){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+
+.three{display:grid;gap:1.5rem clamp(2rem,4vw,3.5rem);margin-top:2rem}
+.three p{color:var(--dim)}
+@media(min-width:48rem){.three{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.line{border-top:1px solid var(--rule)}
+.last{text-align:center}.last .btns{justify-content:center}
+.last p{margin:1rem auto 0}
+footer{padding:1.75rem max(5vw,1.15rem);background:var(--night);color:var(--faint);font-size:.875rem;border-top:1px solid #2b2f38}
+footer .in{display:flex;flex-wrap:wrap;gap:.5rem 2rem}
+footer p{flex:1 1 20rem}
+footer a{display:inline-flex;align-items:center;min-height:2.75rem;margin:-.6rem 1.25rem -.6rem 0}

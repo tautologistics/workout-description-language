@@ -121,7 +121,7 @@ Settled 2026-12-26: all four as recommended.
 
 | Choice | Recommendation | If the other way |
 |---|---|---|
-| What opens at `/` | Browse, with the builder one click away | The builder stays the front door, and visitors need a link to find browse |
+| What opens at `/` | Browse, with the builder one click away. *Changed by Chris 2026-12-29: a front page, and Browse for people who have used the apps (DEC-074)* | The builder stays the front door, and visitors need a link to find browse |
 | Who appears on the page at first | Only the library accounts | Stage 4 has to come before stage 1 |
 | Workouts that state no time (37 of 43) | Say nothing | Estimates allow a "20 minutes or less" filter, but the page would show times nobody wrote |
 | What to add after CrossFit, HYROX and Tabata | About 40 strength and endurance workouts under a `wex` account | The page launches as a CrossFit library |

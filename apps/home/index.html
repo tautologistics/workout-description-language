@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+  The front page: what opens at `/`, where deploy-web.mjs puts a copy, so every address
+  in here starts at the root. The product's name is in this file and nowhere else in
+  apps/home/: the title, og:title and og:site_name, the header and the footer. The
+  pictures are cut so that they don't show it.
+-->
+<title>WEX: write a workout, then run it</title>
+<meta name="description" content="Type a workout the way it goes on the whiteboard and run it on your phone: the next movement, the clock and every split. No account needed.">
+<link rel="canonical" href="https://wex.androidempathy.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="WEX">
+<meta property="og:title" content="WEX: write a workout, then run it">
+<meta property="og:description" content="Type it like the whiteboard and run it on your phone. No account needed.">
+<meta property="og:url" content="https://wex.androidempathy.com/">
+<meta property="og:image" content="https://wex.androidempathy.com/apps/home/img/card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/apps/home/img/icon.svg" type="image/svg+xml">
+<script id="known">
+// Somebody who has used the apps in this browser wants a workout, not this page: on to
+// Browse, before anything is drawn. Not in a tab that has shown it, or Back from the board
+// would skip it, and not at `/?home`, the link back to it.
+try {
+  const asked = location.pathname.startsWith('/apps/home/') || new URLSearchParams(location.search).has('home');
+  const used = Object.keys(localStorage).some((key) => key.startsWith('wdl.'));
+  if (used && !asked && !sessionStorage.getItem('home')) location.replace('/apps/browse/');
+  else sessionStorage.setItem('home', 'seen');
+} catch { /* storage refused: everyone is new */ }
+</script>
+<link rel="stylesheet" href="/apps/home/home.css">
+</head>
+<body>
+<header><div class="in">
+  <span class="mark">WEX</span>
+  <a href="/apps/browse/">Workouts</a>
+  <a href="/apps/builder/">Builder</a>
+</div></header>
+
+<main>
+<section id="top" class="band night"><div class="in">
+  <div class="say">
+    <h1>Write it like the whiteboard. <span class="nb">Then press Start.</span></h1>
+    <p class="lead">Type a workout the way you'd write it for the gym, and the board runs it: what's next, how many, which round, and the time on every movement.</p>
+    <div class="btns">
+      <a class="btn go" data-example="time" href="/apps/display/">Run this workout</a>
+      <a class="btn" href="#try">Write your own</a>
+    </div>
+    <p class="small">Opens in your browser. No account, nothing to install.</p>
+  </div>
+  <div class="scene">
+    <pre class="sheet"><b>Lunch Rush</b>
+4 rounds for time, cap 20min:
+  - 400m Run
+  - 15 Wall Balls @ 20lb
+<mark>  - 12 Toes-to-Bar</mark>
+  - 9 Power Cleans @ 135lb</pre>
+    <div class="phone"><img src="/apps/home/img/run.webp" width="824" height="1720" alt="The board on a phone, in round 2 of 4: 12 Toes-to-Bar in large type, the clock above it, 9 Power Cleans next, and a big yellow Next button."></div>
+  </div>
+</div></section>
+
+<section id="try" class="band"><div class="in try">
+  <div>
+    <h2>Type today's workout</h2>
+    <p class="lead">Pick a kind, change the numbers, and run it. This is all the writing there is.</p>
+    <ul class="facts">
+      <li><h3>It knows how gyms write</h3><p>21-15-9, AMRAPs, EMOMs, chippers, 5x5, caps, rests, partner rotations, and men's and women's weights on one line.</p></li>
+      <li><h3>The link is the workout</h3><p>Send the board's address to your training partner and it opens on their phone, with no account either.</p></li>
+    </ul>
+  </div>
+  <div>
+    <label for="wdl">The workout</label>
+    <div id="kinds" role="group" aria-label="Start from an example"></div>
+    <textarea id="wdl" spellcheck="false" autocapitalize="off" autocorrect="off"># Lunch Rush
+
+4 rounds for time, cap 20min:
+  - 400m Run
+  - 15 Wall Balls @ 20lb
+  - 12 Toes-to-Bar
+  - 9 Power Cleans @ 135lb</textarea>
+    <div class="do"><a id="run" class="btn go" href="/apps/display/">Run it on the board</a></div>
+  </div>
+</div></section>
+
+<section class="band night"><div class="in">
+  <div class="pair">
+    <div>
+      <h2>Readable when you can barely see straight</h2>
+      <p class="lead">One movement fills the phone, with the next one under it. When you're done, hit the yellow button. It's hard to miss.</p>
+      <ul class="facts">
+        <li><h3>The clock you need</h3><p>Time left in an AMRAP, time to the cap, or seconds of rest, whichever you're in.</p></li>
+        <li><h3>A countdown to get set</h3><p>Ten seconds before the work starts. Pick five, twenty, thirty or none instead.</p></li>
+        <li><h3>Pressed too soon?</h3><p>Back puts you where you were, with the clock right.</p></li>
+      </ul>
+    </div>
+    <div class="phone"><img src="/apps/home/img/amrap.webp" width="824" height="1720" loading="lazy" alt="The board in a 12 minute AMRAP: 8 Goblet Squats in large type, the round and time left above, 6 Burpees next."></div>
+  </div>
+  <div class="wide">
+    <div class="shot"><img src="/apps/home/img/board.webp" width="1800" height="1069" loading="lazy" alt="The board on a laptop: the whole workout as written with the current line lit, the muscles it works, and the step, total and time on the step."></div>
+    <div>
+      <h2>Big screen, whole workout</h2>
+      <p class="lead">On a laptop the board shows every line as you wrote it, lights the one you're on, and dims what's done.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band"><div class="in pair">
+  <div>
+    <h2>See where the minutes went</h2>
+    <p class="lead">Every press is a split. Do the workout again next month and the two sit side by side: each movement, each round, and the weight you used.</p>
+    <ul class="facts">
+      <li><h3>Yours by default</h3><p>With an account your sessions are kept, and nobody else sees one unless you make it public.</p></li>
+      <li><h3>Or keep the file</h3><p>Without an account, save the result to your phone or computer.</p></li>
+    </ul>
+  </div>
+  <div>
+    <div class="shot pad"><picture><source srcset="/apps/home/img/sessions-dark.webp" media="(prefers-color-scheme: dark)"><img src="/apps/home/img/sessions-light.webp" width="900" height="1148" loading="lazy" alt="Four sessions of one workout side by side, from 19:46 in October to 16:18 in December, with the time and weight for each movement and each round."></picture></div>
+    <p class="cap">Example sessions.</p>
+  </div>
+</div></section>
+
+<section class="band line"><div class="in two">
+  <div>
+    <h2>Change it with a thumb</h2>
+    <p class="lead">Tap a line to change its reps or weight, swap the movement, or move it. The text keeps up, and undo covers everything.</p>
+    <div class="phone"><picture><source srcset="/apps/home/img/builder-phone-dark.webp" media="(prefers-color-scheme: dark)"><img src="/apps/home/img/builder-phone-light.webp" width="824" height="1720" loading="lazy" alt="The builder on a phone, with 15 Wall Balls picked and buttons for its reps, weight, swapping and moving."></picture></div>
+  </div>
+  <div>
+    <h2>Know what it hits</h2>
+    <p class="lead">The builder shows the muscles a workout works, and the ones it only touches, before you put anyone through it.</p>
+    <div class="shot pad muscles"><picture><source srcset="/apps/home/img/muscles-dark.webp" media="(prefers-color-scheme: dark)"><img src="/apps/home/img/muscles-light.webp" width="900" height="1035" loading="lazy" alt="Front and back of the body: legs, shoulders and back filled in, forearms and lower back lighter."></picture></div>
+  </div>
+</div></section>
+
+<section class="band night last"><div class="in">
+  <h2>Nothing to write today?</h2>
+  <p class="lead">Find one by name or movement. The classic benchmarks and the full station race are in there, ready to run or to copy and change.</p>
+  <div class="btns"><a class="btn go" href="/apps/browse/">Find a workout</a><a class="btn" href="#try">Write your own</a></div>
+</div></section>
+</main>
+
+<footer><div class="in">
+  <p>WEX is independent. It isn't connected with or endorsed by CrossFit, LLC or HYROX.</p>
+  <div><a href="/apps/browse/">Workouts</a><a href="/apps/builder/">Builder</a></div>
+</div></footer>
+
+<script type="module" src="/apps/home/home.js"></script>
+</body>
+</html>
