@@ -1416,7 +1416,7 @@ setInterval(() => {
 addEventListener('pagehide', persist);
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persist(); });
 addEventListener('storage', lookForChange);
-addEventListener('pageshow', (e) => { if (e.persisted) lookForChange(); });
+addEventListener('pageshow', (e) => { if (e.persisted) { lookForChange(); saver.unwant(); } });
 
 // The registry is only needed for validation hints, so a board still works
 // without it. Say what was lost rather than failing to start.

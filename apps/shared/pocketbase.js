@@ -1060,13 +1060,15 @@ export async function findSession(sessionId) {
 /**
  * Show a session to everyone, or with no `textForOthers` to nobody else. What others
  * get is written from the record as it is now, which may be newer than on the page.
+ * What it throws has `sent` on it where the server may have changed something all the same.
  */
 export async function shareSession(id, textForOthers) {
   const at = `${SESSIONS}/${encodeURIComponent(id)}`;
-  if (!textForOthers) return call(at, { method: 'PATCH', body: { shared: '' } });
+  const put = (query, shared) => call(at + query, { method: 'PATCH', body: { shared } }).catch((e) => { throw Object.assign(e, { sent: true }); });
+  if (!textForOthers) return put('', '');
   let { source } = await call(at);
   for (;;) {
-    const row = await call(`${at}?share=yes`, { method: 'PATCH', body: { shared: textForOthers(source) } });
+    const row = await put('?share=yes', textForOthers(source));
     // Corrected between the two, by somebody who took it for private.
     if (row.source === source) return row;
     ({ source } = row);

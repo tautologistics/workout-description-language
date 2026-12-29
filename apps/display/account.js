@@ -106,8 +106,6 @@ export function account({ button, link, share, say, session, keep }) {
   addEventListener('wdl-auth-change', draw);
   // What new sessions start as may have been changed on another device.
   if (currentUser()) refreshAuth().then(draw);
-  // Back from the sign-in without signing in: the wish to save went with it.
-  addEventListener('pageshow', (e) => { if (e.persisted && want) { want = false; keep(); } });
 
   return {
     draw,
@@ -121,6 +119,8 @@ export function account({ button, link, share, say, session, keep }) {
       draw();
     },
     clear() { saved = undefined; want = false; pick.set(false); },
+    /** Back from the sign-in with the browser's Back, so it isn't wanted any more. */
+    unwant() { if (want) { want = false; keep(); } },
     /** Back from signing in: `wanted` is what was asked for before leaving, as `dump` put it. Says whether it was. */
     resume(wanted) {
       if (!wanted) return false;

@@ -26,7 +26,15 @@ import { levels, onPass } from '../display/stats.js';
 const el = (id) => document.getElementById(id);
 const HOME = document.title;
 
-const store = sessionStore({ send: sendSession, user: () => currentUser()?.id, storage: () => localStorage });
+/** Making a session public or private that is under way. A save goes after it, so what the answers say of one is in order. */
+let sharing = Promise.resolve();
+async function send(session, how) {
+  const owner = currentUser()?.id;
+  await sharing;
+  if (currentUser()?.id !== owner) throw Object.assign(new Error('You are not signed in any more.'), { auth: 'signed-out' });
+  return sendSession(session, how);
+}
+const store = sessionStore({ send, user: () => currentUser()?.id, storage: () => localStorage });
 
 /** `null` until they have loaded. */
 let sessions = null;
@@ -229,8 +237,6 @@ el('json').addEventListener('click', () => download(`${JSON.stringify(opened().d
 el('wdlr').addEventListener('click', () => download(opened().source, 'text/plain', 'wdlr'));
 el('delete').addEventListener('click', () => discard(opened()));
 
-/** Making one public or private that is under way. A correction goes after it, so what each says of the session is in order. */
-let sharing = Promise.resolve();
 el('share-set').addEventListener('click', () => { sharing = share(opened()); });
 async function share(s) {
   const open = s.open === false;
@@ -240,13 +246,15 @@ async function share(s) {
   let why = '';
   try { row = await shareSession(s.id, open ? textForOthers : undefined); }
   catch (e) {
-    // It may have arrived with the answer lost, so ask what is so.
-    row = await findSession(s.sessionId).catch(() => undefined);
-    if (!!row?.shared !== open || !row) why = `It ${row ? 'could not be changed' : 'may not have been changed'}: ${e.message}`;
+    // It may have arrived with the answer lost, so ask what is so. `null` is that nobody could say.
+    const ask = e.sent || e.status === 404;
+    row = ask ? await findSession(s.sessionId).catch(() => null) : undefined;
+    if (ask && row === undefined) why = 'This session is not in your account any more.';
+    else if (!row || !!row.shared !== open) why = `It ${row === null ? 'may not have been' : 'could not be'} changed: ${e.message}`;
   }
   el('share-set').disabled = false;
   if (row) keep.saved(s.sessionId, { owner: row.owner, source: row.source });
-  s.open = row ? !!row.shared : null;
+  if (row !== undefined) s.open = row && !!row.shared;
   // Gone on to something else meanwhile, or signed out.
   if (opened() !== s || editing()) return;
   // Corrected elsewhere since this page read it: what others see is the newer one, so show that.
@@ -372,7 +380,6 @@ async function saveEdit() {
   drawSave();
   let row;
   let why = '';
-  await sharing;
   try { row = await store.save(entry); }
   catch (e) {
     why = !e.kept ? `It could not be saved: ${e.message}`
