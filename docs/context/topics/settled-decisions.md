@@ -2656,7 +2656,7 @@ use or have seen.
   requires equal timelines and equal diagnostics, then compares every export and total.
 
 ### DEC-053 In `A or B`, what follows the last alternative is said of all of them
-*Status: active. Built 2026-12-28 on Chris's yes to fixing the dropped text; the rule is the session's reading, stated in the spec under "Pick one of".*
+*Status: active. Built 2026-12-28 on Chris's yes to fixing the dropped text; the rule is the session's reading, stated in the spec under "Pick one of". Confirmed by Chris 2026-12-29: one weight at the end applies to both, and the only way to give one a different weight is to write it.*
 
 - **What was wrong.** An alternative kept a movement and an amount. Everything else it said
   was parsed and thrown away, so `8 Pull-Up or Ring Row, unscored` was scored, `check` said
@@ -2774,6 +2774,37 @@ is queued as C1 (tasks/current.md).
 - **A target gives way to a set count only.** `Bench Press @ 135lb 3x8` is a load
   and three sets of eight; `400m Run @ 95% 5k` is still a pace.
 - **Not covered:** `Push-Up x 20` is twenty sets (Chris, 2026-09-03).
+
+### DEC-066 After a bare number, `fmt` writes a set count behind a comma
+*Status: active. Built 2026-12-29 on Chris's yes to fixing the lost sets; the spelling is the session's.*
+
+- **What was wrong.** `5x5 Back Squat @ RPE 8` formatted to `@ RPE 8 x5`, and since DEC-041 made
+  a target give way to an amount, `8 x5` was eight sets of five. With a count in front the sets were
+  held as unread text. With none, `3 sets of Back Squat @ RPE 8` quietly became eight sets of
+  three. Until 2026-12-26 the line read right, so this puts a reading back.
+- **It was never about RPE.** Any text that ends in a bare number does it: a target nobody listed
+  (`@ damper 5`), and a movement's own name (`Bear Walk 2`, `Kettlebell Figure 8`).
+- **So the writer looks at how the text ends, not at what it is.** Behind a comma the count can't
+  join the number. A decimal, a range and a tempo go the same way, though most read either way:
+  `RPE 7.5 x5` above `RPE 8, 5 sets` would look like two different things.
+- **Rejected: sets first (`5x5 Back Squat`).** It is what a gym writes, but which spelling is
+  canonical for *every* line is a question of its own, open in
+  [known-debts](known-debts.md), and a bug fix is not where to answer it.
+- **Rejected: `x5` in front of the target.** It does nothing for a name that ends in a number.
+- **The reader has a list, and can afford one.** `numberedTarget` in the grammar gives RPE, RIR, zone,
+  level and tempo their number, so typed lines and files formatted since 2026-12-26 read. Taking the
+  number for *any* word would break `@ heavy 5 x5`. `fmt` doesn't depend on the list. What it wrote in
+  those days after a name (`Bear Walk 2 x3`) or an unlisted word can't be told from an amount.
+- **A listed word gives its number up when more than `x5` follows** (`countGoesOn`): `zone 2 x 20min`,
+  `RPE 8 x 5 reps`. The first version didn't, and took `10x` for a tempo in `Run @ tempo 10x 400m`. The
+  pull request's review found both. So a tempo's X is a capital.
+- **`@tiebreak` is written before the commas** for the same reason: behind one it was part of the
+  modifier's text, and `10 Rows, unbroken @tiebreak` was an unreadable line.
+- **Why no test saw it.** The vocabulary asked whether a second `fmt` changes anything, and the first
+  one did the damage. `set-counts.test.ts` compares what each form means before and after one `fmt`.
+- **Checked against** the 323 workout files at hand, the outside library included: no tree and no canonical text
+  changed.
+- **For SV1:** the reading is what 0.1 had, so only the spelling is new. It is in the plan's 0.2 list.
 
 ### DEC-042 A rest on a sets line is the rest between the sets
 *Status: active. Chris's call, 2026-12-26 (offered with DEC-040; the other way was to hold it and report it).*
