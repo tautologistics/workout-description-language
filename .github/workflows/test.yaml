@@ -1,0 +1,47 @@
+name: Test
+
+# On every pull request, and as the first step of a deploy (deploy.yaml calls it),
+# so what is tested before a merge is what is tested before the site changes.
+# A fork's code can run here: no secret is in reach, and the token only reads.
+
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+# A newer push to a pull request replaces its run. A deploy's run is its own group.
+concurrency:
+  group: test-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+
+      - name: Set up Node 22, as on the VPS
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+
+      - name: Core suite
+        run: npm --prefix packages/core test
+
+      - name: Build and stage the site, and check that every page and module loads
+        run: node scripts/deploy-web.mjs --stage-only --skip-tests
+
+      # From source, checked by Go against its public checksum log. Same version as on the VPS.
+      - name: Install age, which encrypts the backups
+        run: |
+          GOBIN="$RUNNER_TEMP/bin" go install filippo.io/age/cmd/age@v1.4.0 filippo.io/age/cmd/age-keygen@v1.4.0
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Deploy and backup scripts, against a pretend VPS
+        run: node --test deploy/dreamhost/deploy.test.mjs deploy/pocketbase/backup-to-s3.test.mjs deploy/pocketbase/pb_hooks.test.mjs
