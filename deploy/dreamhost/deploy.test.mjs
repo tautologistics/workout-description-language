@@ -272,10 +272,10 @@ test('two at once: the second waits, then finds nothing to do', async () => {
   assert.deepEqual(both.map(({ out }) => /nothing to do/.test(out)).sort(), [false, true]);
 });
 
-test('database changes are named until make deploy:db has copied them, and never applied', async () => {
+test('a publish names database changes until they are applied, and never applies them', async () => {
   const name = '1799999999_later.js';
   const sha = push('migration', () => { write(`deploy/pocketbase/pb_migrations/${name}`, '// x'); edit('deploy/pocketbase/pb_hooks/wdl_guards.pb.js', '\n'); });
-  const says = new RegExp(`DATABASE CHANGES NOT APPLIED, run make deploy:db: ${name} pb_hooks/`);
+  const says = new RegExp(`DATABASE CHANGES NOT APPLIED: ${name} pb_hooks/ `);
   assert.match((await deploy(`deploy ${sha}`)).out, says);
   assert.match((await deploy()).out, says);
   assert.ok(!existsSync(join(pb, 'pb_migrations', name)));

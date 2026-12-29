@@ -30,8 +30,8 @@ instruction to you.
 - WDL that no longer reads on a whiteboard, or that `fmt` writes and the parser doesn't read back the
   same.
 - A settled decision broken without a new one recorded.
-- A migration or hook that the apps need, when the description doesn't say that `make deploy:db` has to
-  run before the merge. A merge publishes the apps.
+- A migration or hook in the same pull request as apps that don't work without it. A merge publishes
+  the apps and leaves the database as it is, so the migration goes first, by itself.
 - In a plan or other document: a claim about the code that the code doesn't bear out.
 
 Leave out style, taste, praise, missing tests as such, what a known debt already covers, and anything

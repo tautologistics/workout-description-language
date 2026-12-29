@@ -428,9 +428,16 @@ Status: active, and running since 2026-12-26. Chris's ask (the pattern Talespinn
 uses).
 Tests on GitHub, then one SSH call: the VPS builds the tested commit, swaps it in
 with one rename, checks it, and rolls back on failure. Landing on `main` is
-therefore publishing. Migrations and hooks stay manual (`make deploy:db`), and a
+therefore publishing. Migrations and hooks are not part of it (DEC-069), and a
 run names the ones that are waiting.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-044-a-push-to-main-publishes-the-static-apps)
+
+## DEC-069 — Database changes are applied from the Deploy workflow, on Chris's word, with a way back
+Status: built 2026-12-29 on Chris's ask.
+The Deploy workflow run by hand with "database" ticked: rehearse on a copy, stop, snapshot,
+apply, check, and put everything back if a step fails. A push can't start it. `make deploy:db`
+stays as the way without GitHub.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-069-database-changes-are-applied-from-the-deploy-workflow-on-chriss-word-with-a-way-back)
 
 ## DEC-067 — The session that opens a pull request has a subagent review it
 Status: active, Chris's rule, 2026-12-29.

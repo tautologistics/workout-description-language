@@ -12,8 +12,11 @@
 #  4. check PocketBase serves exactly that release; if not, put the last one back
 #
 # The client may name the commit its tests ran on (`deploy <40-hex sha>`), and
-# nothing else. Database changes are never applied here, only reported.
+# nothing else. Database changes are never applied by it, only reported.
 # Exit status is 0 only if the target, or something newer, is live and served.
+#
+# `database <40-hex sha>` is the other command. It applies the database changes of
+# that commit, and is all in database.sh beside this file.
 set -euo pipefail
 
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -77,7 +80,7 @@ database_notice() {
     cmp -s "$file" "$PB_DIR/pb_migrations/${file##*/}" || waiting+=" ${file##*/}"
   done
   diff -rq deploy/pocketbase/pb_hooks "$PB_DIR/pb_hooks" >/dev/null 2>&1 || waiting+=" pb_hooks/"
-  if [ -n "$waiting" ]; then log "DATABASE CHANGES NOT APPLIED, run make deploy:db:$waiting"; fi
+  if [ -n "$waiting" ]; then log "DATABASE CHANGES NOT APPLIED:$waiting (to apply them, run Deploy with \"database\" ticked)"; fi
 }
 
 main() {
@@ -88,9 +91,11 @@ main() {
   exec 9>"$RELEASES/.lock"
   flock -w 600 9 || refuse "another deploy has held the lock for 10 minutes"
 
-  local asked="${SSH_ORIGINAL_COMMAND:-deploy ${1:-}}" target head live file
+  local asked="deploy ${1:-}" target head live file
+  if [ "${1:-}" = database ]; then asked="$*"; fi
+  asked="${SSH_ORIGINAL_COMMAND:-$asked}"
   asked="${asked% }"
-  [[ "$asked" =~ ^deploy(\ [0-9a-f]{40})?$ ]] || refuse "this key only runs: deploy [commit]"
+  [[ "$asked" =~ ^(deploy|database)(\ [0-9a-f]{40})?$ ]] || refuse "this key only runs: deploy [commit], database [commit]"
 
   # Non-interactive ssh reads no profile, so a per-user Node is looked for by path.
   PATH="$HOME/.local/node/bin:$PATH"
@@ -104,12 +109,17 @@ main() {
   [ -z "$(git status --porcelain)" ] || refuse "the checkout has local changes (git status)"
   quiet git fetch --quiet origin main || refuse "could not fetch origin/main"
   head="$(git rev-parse HEAD)"
-  target="${asked#deploy}"; target="${target# }"
+  target="${asked#deploy}"; target="${target#database}"; target="${target# }"
   target="${target:-$(git rev-parse origin/main)}"
   git merge-base --is-ancestor "$target" origin/main 2>/dev/null || refuse "$target is not on origin/main"
   live="$(cat "$PB_DIR/pb_public/commit.txt" 2>/dev/null || true)"
 
   answering || refuse "PocketBase is not answering at $BASE_URL"
+  if [[ "$asked" == database* ]]; then
+    source deploy/dreamhost/database.sh
+    database "$target"
+    return
+  fi
   if [ -n "$live" ] && git merge-base --is-ancestor "$target" "$live" 2>/dev/null &&
     git merge-base --is-ancestor "$live" origin/main 2>/dev/null; then
     log "nothing to do: ${live:0:7} is live, and ${target:0:7} is not newer"

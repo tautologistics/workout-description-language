@@ -56,8 +56,9 @@ convenience backup, mode `600`) in `deploy/pocketbase/pocketbase.env` on the box
 | `nginx/wdl.conf` | a hand-managed nginx vhost — **not used on DreamHost** (panel does it); kept for a self-managed host |
 | `../scripts/deploy-web.mjs` | builds + stages the static builder/board, checks it loads, and rsyncs it into `pb_public/` (item 19) |
 | `dreamhost/deploy.sh` | publishes `origin/main` on the VPS; run by the GitHub Action (§11) |
-| `dreamhost/deploy.test.mjs` | that script against a pretend VPS (`make test:deploy`, Linux) |
-| `../.github/workflows/deploy.yaml` | on a push to `main`: tests, then `deploy.sh` over SSH (§11) |
+| `dreamhost/database.sh` | the part of `deploy.sh` that applies migrations and hooks, when a person starts it (§11, "Database changes") |
+| `dreamhost/deploy.test.mjs`, `dreamhost/database.test.mjs` | those two against a pretend VPS (`make test:deploy`, Linux) |
+| `../.github/workflows/deploy.yaml` | on a push to `main`: tests, then `deploy.sh` over SSH. By hand with "database" ticked: the database step (§11) |
 | `../.github/workflows/test.yaml` | those tests, which every pull request runs too |
 
 ---
@@ -131,7 +132,9 @@ From then on, from a repo checkout with SSH to the box, **`make deploy:db`** doe
 this and restarts PocketBase to apply — `rsync` (no `--delete`, so admin-UI
 snapshot migrations on the box are left alone) of
 `deploy/pocketbase/pb_migrations/*.js` then `systemctl --user restart pocketbase`
-+ a health check. Run it whenever a migration is added to the repo.
++ a health check. *Since 2026-12-29 the usual way is the Deploy workflow with "database"
+ticked (§11, "Database changes"), which takes a backup first and puts things back when a
+step fails. `make deploy:db` does neither. It is for a day when GitHub can't be used.*
 
 ---
 
@@ -1019,18 +1022,83 @@ the apps or the script; `main` was rewritten; the checkout has local changes;
 PocketBase is not answering; Node is too old or cannot strip TypeScript. A commit older than the live one is
 "nothing to do".
 
-**Not included: the database.** A push never touches migrations, hooks or data,
-because putting old code back does not undo a migration. If the repo's
-`pb_migrations/` or `pb_hooks/` differ from the box's, the run carries a warning,
-`DATABASE CHANGES NOT APPLIED, run make deploy:db`, naming the files, and so does
-every later run until they match. When the apps need the change, run
-`make deploy:db` from the branch **before** merging.
+**Not included: the database.** A push never touches migrations, hooks or data. If the
+repo's `pb_migrations/` or `pb_hooks/` differ from the box's, the run carries a warning,
+`DATABASE CHANGES NOT APPLIED`, naming the files, and so does every later run until they
+match. "Database changes", below, applies them.
 
 **What it trusts.** Whoever can push to `main` runs code as the VPS user, and
 serves JavaScript on the origin of the admin UI. The key itself can only name a
 commit already on `main`. This repo and its logs are public, so the host, user and
 host key are secrets, and tool output is shown only on failure, without the home
 directory.
+
+### Database changes
+
+**Actions → Deploy → Run workflow, tick "Back up the database…", Run.** It applies the
+migrations and hooks that wait on `main`, and publishes nothing. Chris starts it, or a
+session that Chris told to in that session. The tests run first, then
+[`dreamhost/database.sh`](dreamhost/database.sh) on the VPS:
+
+1. **Rehearses on a copy** of the live database, while the site goes on as it was. It runs
+   the migrations, starts PocketBase with the new hooks, reads a workout as a visitor, and
+   checks that users, workouts and movements are still there. A failure stops here, and
+   nothing has changed.
+2. **Stops PocketBase.** From here the site is away, for about three seconds in the tests.
+   Nobody can save anything in that time, so a way back loses nothing.
+3. **Takes a snapshot and checks it:** `pb_backups/data-<time>-before-<commit>.db`. The
+   nightly line removes it after 30 days, and `make backups:pull` copies it.
+4. **Moves the new files in, runs the migrations, starts PocketBase and checks it.**
+
+**When something fails after step 2,** it puts the old files and the snapshot back, starts
+PocketBase and says whether it is healthy. If PocketBase had already started on the new
+version, somebody may have saved something in the seconds before the check failed. The
+database as it was then is kept too, as `data-<time>-undone.db`, for picking that out by hand.
+
+**A lost connection** doesn't stop it: the server goes on to the end. Start it again, and
+it says "nothing to do" if all went well. It can't run beside a publish or a second time at
+once, because they wait for each other. It refuses a commit that isn't on `main`, and one
+that has older database files than `main` has.
+
+**When the apps need the change,** land the migration or hook first, in a pull request of
+its own, run this, and then merge the apps. A push publishes the apps and can't wait.
+
+What it doesn't cover: `auxiliary.db` (the request logs) and `storage/` (uploaded files,
+none so far) are not in the snapshot. A migration that changes either needs its own plan.
+What PocketBase said is not in GitHub's public log beyond the lines that name an error. The
+whole of the last failure is in `~/pb/pb_releases/last-database-failure.log`.
+
+**To have GitHub ask Chris before every run** (optional, once): the repository's Settings →
+Environments → `database` (New environment, with that name, if it isn't there yet) →
+Required reviewers → Chris → Save protection rules. "Prevent self-review" stays off, because
+runs count as started by Chris. Each run then waits until Chris approves it on its page.
+
+### When a database run was cut off
+
+"An earlier run was cut off while it changed the database" means that the script was killed,
+or the VPS went down, between step 2 and the end, with no chance to put things back. The
+files from before are in `~/pb/pb_database/before/`, and the snapshot is the newest
+`data-*-before-*.db` in `~/pb/pb_backups/`. On the VPS, look first:
+
+```sh
+systemctl --user start pocketbase; sleep 2; curl -sS http://127.0.0.1:8090/api/health
+ls -l ~/pb/pb_database/before ~/pb/pb_migrations ~/pb/pb_hooks; ls -t ~/pb/pb_backups | head -3
+```
+
+- **To keep the new version,** when the site works: put back what is missing from
+  `~/pb/pb_migrations` or `~/pb/pb_hooks`, if one of them is, then `rm -r ~/pb/pb_database`.
+  Run the step again. It applies whatever is left.
+- **To go back,** losing what was saved since:
+
+  ```sh
+  systemctl --user stop pocketbase
+  cd ~/pb
+  for d in pb_migrations pb_hooks; do [ ! -d "pb_database/before/$d" ] || { rm -rf "$d"; mv "pb_database/before/$d" "$d"; }; done
+  cp pb_backups/data-<time>-before-<commit>.db pb_data/data.db
+  rm -f pb_data/data.db-wal pb_data/data.db-shm
+  systemctl --user start pocketbase
+  rm -r pb_database
+  ```
 
 ### Setup (Chris, once)
 
@@ -1100,7 +1168,8 @@ directory.
    `ssh-keygen -F` must print a key: it is the one this computer already trusts.
    For a port other than 22, look up `"[$H]:<port>"` and set `DEPLOY_PORT` too.
 
-5. **Test it:** Actions → Deploy → Run workflow. "Nothing to do" is a pass.
+5. **Test it:** Actions → Deploy → Run workflow, with the box not ticked. "Nothing to do"
+   is a pass.
 
 ### When it fails
 
