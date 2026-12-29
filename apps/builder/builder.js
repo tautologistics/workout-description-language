@@ -4066,8 +4066,8 @@ const planned = () => savePlan(text(), {
 // One button in the header. Where saving can mean only one thing it does that,
 // and where it can't, it opens its panel: an organization's workout is
 // everyone's, a changed ID makes another workout, an admin picks whose a new one
-// is, and the ID can name an account the user can't save to (DEC-059). The panel is drawn again as you type, because its words say
-// what a press will do.
+// is, and the ID can name an account the user can't save to (DEC-059). The panel
+// is drawn again as you type, because its words say what a press will do.
 
 const savePanel = el('save-panel');
 

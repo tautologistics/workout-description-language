@@ -2964,9 +2964,9 @@ is queued as C1 (tasks/current.md).
   too. The builder before it saved `@id <organization>:x` as the admin's own and left that line on screen and in the
   draft, so the prefix hadn't "changed", every save stayed under their own, and the pick jumped back. A stored
   workout always has its owner's prefix, so any other one the user may save to now decides.
-- **A prefix that can't be honored gets a reason** in the menu, someone else's or a mistyped one
-  included: it is replaced, and used to be without a word. For the same reason the editor shows the stored `@id` line
-  after a save.
+  For the same reason the editor shows the stored `@id` line after a save.
+- **A prefix that can't be used gets a reason** in the save panel, someone else's or a mistyped one
+  included. It is replaced, and used to be without a word. Save opens the panel for it (DEC-060).
 - **A new one under an organization is `public`**, the only visibility the rule admits: the view
   rule doesn't know about admins, so a private one would be lost to the admin who made it.
 - **The rule** (`1798600000_admin_adds_org_workouts.js`): `users.admin`, for an owner with `users.org`, `public`,
