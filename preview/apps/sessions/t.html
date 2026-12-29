@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>
+{ const mem=parent.__mem??={}; Object.defineProperty(window,'localStorage',{value:{getItem:k=>k in mem?mem[k]:null,setItem:(k,v)=>{mem[k]=String(v)},removeItem:k=>{delete mem[k]}}});
+  mem['wdl.pb-auth']??=JSON.stringify({token:'t',record:{id:'me',handle:'sam',name:'Sam'}});
+  const R=parent.__rows??=[
+ ['s-fran','2026-12-27T23:05:00.000Z','result: crossfit:fran\ndate: 2026-12-27 18:05\nscore: 2:50\nnotes: grip gave out\n\nloads:\n  - Thruster @ 95lb\n\ntimes:  // 2:50 in all\n  round 1 of 2:  // 2:00\n    - 21 Thrusters in 1:00\n    - 21 Pull-Ups in 1:00\n  round 2 of 2:  // 0:50\n    - 15 Thrusters in 0:30\n    - 15 Pull-Ups in 0:20\n\nsnapshot:\n  # Fran\n  @id crossfit:fran\n\n  for time:\n    21-15:\n      - Thruster @ 95lb\n      - Pull-Up\n'],
+ ['s-swing','2026-12-28T23:05:00.000Z','result:\ndate: 2026-12-28 18:05\nscore: 2\n\nloads:\n  - Kettlebell Swing @ 53lb, 35lb\n\ntimes:  // 3:00 in all\n  round 1:  // 1:00\n    - 10 Kettlebell Swings in 0:30\n    - 10 Goblet Squats in 0:30\n  round 2:  // 2:00\n    - 10 Kettlebell Swings in 1:00\n    - 10 Goblet Squats in 1:00\n\nsnapshot:\n  # Swing and squat\n\n  AMRAP 3min:\n    - 10 Kettlebell Swings\n    - 10 Goblet Squats\n'],
+ ['s-hand','2026-12-20T12:00:00.000Z','result: x\ndate: 2026-12-20\n'],
+ ['s-long','2026-12-26T12:00:00.000Z','result:\ndate: 2026-12-26 07:00\nscore: 21:40\n\nloads:\n  - Deadlift @ 155lb, 155lb, 155lb, 135lb\n  - Hang Power Clean @ 155lb\n  - Box Jump @ 24in\n\ntimes:\n  round 1 of 5:\n    - 12 Deadlifts in 0:41\n    - 9 Hang Power Cleans in 0:38\n    - 6 Box Jumps in 0:27\n  round 2 of 5:\n    - 12 Deadlifts in 0:41\n    - 9 Hang Power Cleans in 0:38\n    - 6 Box Jumps in 0:27\n  round 3 of 5:\n    - 12 Deadlifts in 0:41\n    - 9 Hang Power Cleans in 0:38\n    - 6 Box Jumps in 0:27\n  round 4 of 5:\n    - 12 Deadlifts in 0:41\n    - 9 Hang Power Cleans in 0:38\n    - 6 Box Jumps in 0:27\n  round 5 of 5:\n    - 12 Deadlifts in 0:41\n    - 9 Hang Power Cleans in 0:38\n    - 6 Box Jumps in 0:27\n\nsnapshot:\n  # Five rounds of three\n\n  for time:\n    5 rounds:\n      - 12 Deadlifts @ 155lb\n      - 9 Hang Power Cleans @ 155lb\n      - 6 Box Jumps @ 24in\n'],
+].map(([sessionId,at,source],i)=>({id:'r'+i,sessionId,at,source})); const J=(b,s=200)=>Promise.resolve(new Response(JSON.stringify(b),{status:s}));
+  const real=window.fetch; window.fetch=(u,o={})=>{ const p=String(u); if(!p.startsWith('/api')) return real(u,o); const b=o.body&&JSON.parse(o.body);
+    if(p.includes('auth-refresh')) return J({token:'t',record:JSON.parse(mem['wdl.pb-auth']).record});
+    if(p.includes('/sessions/records')){ if(o.method==='PATCH'){const r=R.find(r=>p.endsWith(r.id)); Object.assign(r,b); return J(r);} if(o.method==='POST'){const r={id:'n'+R.length,...b};R.push(r);return J(r);}
+      const f=new URL(p,'http://x').searchParams.get('filter'); const m=/sessionId="([^"]*)"/.exec(f); return J({items:R.filter(r=>!r.deleted&&(!m||r.sessionId===m[1])),totalPages:1}); }
+    if(p.includes('/workouts/records')) return J({items:p.includes('fran')?[{id:'w1',wdlId:'crossfit:fran',title:'Fran',source:'# Fran\n- 10 Burpees',owner:'org0crossfit001',visibility:'public'}]:[]});
+    return J({},404); }; }
+window.onerror=(m)=>{parent.document.title='ERROR '+m}; addEventListener('unhandledrejection',e=>{parent.document.title='ERROR '+e.reason});
+</script>
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your sessions — WEX</title>
+<link rel="stylesheet" href="../browse/browse.css">
+<link rel="stylesheet" href="../shared/times.css">
+<link rel="stylesheet" href="sessions.css">
+</head>
+<body>
+
+<!--
+  What you have done: the sessions saved to your account from the board, and one
+  of them at `?s=<id>` with every time that workout was done set side by side.
+  Only the owner can read a session, so this page shows nothing signed out.
+-->
+
+<header>
+  <span class="mark">WEX</span>
+  <nav aria-label="Main">
+    <a href="../browse/">Browse</a>
+    <a href="../builder/">Builder</a>
+    <a href="./" aria-current="page">Sessions</a>
+  </nav>
+  <span id="identity"></span>
+</header>
+
+<main>
+  <section id="list">
+    <h1 id="list-title" tabindex="-1">Your sessions</h1>
+    <p class="lead">Run a workout on the board and save it to your account, and it shows here with its times and weights. Only you can see them.</p>
+
+    <p id="count" class="count" role="status">Loading your sessions…</p>
+    <ul id="cards" class="cards"></ul>
+
+    <div id="none" class="notice" hidden>
+      <p>Nothing saved yet.</p>
+      <a class="button" href="../browse/">Find a workout</a>
+    </div>
+    <div id="signed-out" class="notice" hidden>
+      <p id="signed-out-why">Sign in to see the sessions you have saved.</p>
+      <button type="button" id="sign-in">Sign in with Google</button>
+    </div>
+    <div id="failed" class="notice" hidden>
+      <p id="failed-why"></p>
+      <button type="button" id="retry">Try again</button>
+    </div>
+    <noscript><p class="notice">This page needs JavaScript to load your sessions.</p></noscript>
+  </section>
+
+  <article id="session" hidden>
+    <a id="back" class="back" href="./">Back to your sessions</a>
+    <h1 id="title" tabindex="-1"></h1>
+    <p id="when" class="from"></p>
+    <!-- Filled once the workout has been found, so it never leads nowhere. -->
+    <p id="source" class="from" hidden></p>
+    <div class="do">
+      <a id="edit" class="button">Edit</a>
+      <button type="button" id="delete">Delete</button>
+    </div>
+    <p id="said" class="count" role="status"></p>
+    <p id="unsaved" class="unsaved" hidden>This is on this device and not in your account yet.</p>
+
+    <section id="over-time" hidden>
+      <h2>Each time you did this</h2>
+      <div id="compare"></div>
+      <p id="compare-note" class="hint" hidden>+ means part of it was only timed together with other movements, so it took longer than this.</p>
+      <div id="compare-rounds"></div>
+    </section>
+
+    <section id="used" hidden>
+      <h2>Weights used</h2>
+      <ul id="used-list" class="plain"></ul>
+    </section>
+
+    <section id="took" hidden>
+      <h2>Times</h2>
+      <div id="took-each"></div>
+    </section>
+
+    <section id="notes" hidden>
+      <h2>Notes</h2>
+      <p id="notes-text"></p>
+    </section>
+
+    <section id="workout">
+      <h2>The workout</h2>
+      <pre id="text"></pre>
+    </section>
+
+    <div class="actions">
+      <a id="again" class="button primary">Do it again on the board</a>
+      <button type="button" id="json">Save as JSON</button>
+      <button type="button" id="wdlr">Save as .wdlr</button>
+    </div>
+  </article>
+
+  <!-- Correcting one, with the board's own result panel (`../display/record-panel.js`). -->
+  <section id="record" class="record" aria-labelledby="record-title" hidden></section>
+</main>
+
+<script type="module" src="sessions.js"></script>
+</body>
+</html>
