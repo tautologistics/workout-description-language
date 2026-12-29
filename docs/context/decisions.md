@@ -445,6 +445,13 @@ on the steps is Next, unless a clock moves the board on or it is paused. Start a
 screen. Larger screens keep the workout as written, with a marker.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-057-on-a-phone-the-board-shows-one-thing-at-a-time-and-the-steps-are-the-button)
 
+## DEC-062 — Start counts down first, and the workout begins when the countdown is out
+Status: built 2026-12-29 on Chris's ask.
+Ten seconds unless another length, or Off, is chosen beside Start; the device remembers it. Next
+skips it and Cancel calls it off. No time in the record includes it. No sound, and none when
+resuming.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-062-start-counts-down-first-and-the-workout-begins-when-the-countdown-is-out)
+
 ## DEC-055 — Every edit in the builder is a step, and the draft stays on the device
 Status: built 2026-12-28, part 1 of the editor redesign Chris chose that day.
 Undo covers every edit and every workout opened, and brings back what Save writes to. An unsaved
@@ -488,6 +495,13 @@ The server allows the first for `users.admin` on rows whose owner is an `org`, a
 for the title, text and ID. `make workouts:load` still overwrites such an edit unless
 `make workouts:dump` is run first (DEC-052).
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-048-an-admin-may-save-over-an-organizations-workout-and-the-builder-asks-which-every-time)
+
+## DEC-061 — One sheet adds lines and swaps movements, and Movements is a window of its own
+Status: built 2026-12-29, part 5 of the editor redesign.
+Type `20 wall ball 14lb`, press Enter, and go on with the next line. Swap uses the same sheet and
+keeps the count and the weight. Movement sets and the admin's movement tools moved to their own
+window, Chris's pick.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-061-one-sheet-adds-lines-and-swaps-movements-and-movements-is-a-window-of-its-own)
 
 ## DEC-060 — The text stands beside the blocks, and on a phone the rest is a drawer
 Status: built 2026-12-29, part 4 of the editor redesign.

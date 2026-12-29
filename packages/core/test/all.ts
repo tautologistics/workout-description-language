@@ -45,6 +45,7 @@ import './generate.test.ts';
 import './program.test.ts';
 import './result.test.ts';
 import './set-fragments.test.ts';
+import './add-line.test.ts';
 import './edit-history.test.ts';
 // Awaited, so it runs after the imports: it stands in for the browser's globals.
 await import('./listing.test.ts');
@@ -58,5 +59,6 @@ import './movement-layers.test.ts';
 await import('./browse.test.ts');
 await import('./sessions.test.ts');
 await import('./awake.test.ts');
+await import('./countdown.test.ts');
 import { report } from './lib.ts';
 process.exit(report());
