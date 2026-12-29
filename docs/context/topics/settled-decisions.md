@@ -2493,6 +2493,19 @@ block. Chris did not accept losing the labels.
   been edited since.
 - **The same workout** is the same `@id`. Without one it is the title and the text with the numbers
   taken out, so more weight is still the same workout and two called `WOD` are not.
+- **Any saved session can be corrected from the sessions page** (Chris, 2026-12-29: a wrong weight
+  could only be put right while the workout was still on the board). It is the board's own result
+  panel (`recordPanel`), opened on the saved record, so there is one form and one set of
+  corrections, and it saves over the same row.
+  - A record names movements and not lines, so `cuesDone` in `session-model.js` walks it beside
+    its own snapshot to find which weight goes with which round. A test holds that to what the
+    board had, for every example workout.
+  - The board may still hold the same session, on the screen or put away by *Start over*. It takes
+    the correction from this device's storage (`keep.correct`), or its next save would undo it. A
+    session still going takes only the weights and the notes. *Not covered:* a board on another
+    device, which still saves what it has.
+  - Edit and Delete are on each card and under the title. Delete had been the last button of the
+    page, below the times and the workout, and on a phone nobody scrolled to it.
 - **Not covered:** charts, sharing a session, importing a `.wdlr` made by hand, and finding a
   session by name.
 

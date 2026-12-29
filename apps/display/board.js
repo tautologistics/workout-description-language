@@ -844,9 +844,24 @@ function restore(kept) {
   inRounds.reset();
   for (const mark of log.marks) inRounds.enter(onPass(state.levels[mark.cue], mark.lap), mark.at);
   panel.restore(kept.record);
-  saver.restore(kept.account);
+  correct(kept);
   paint();
   tick();
+  persist();
+}
+
+/** A session corrected on the sessions page: all of it once it is over, and what was typed while it is not. */
+function correct(kept) {
+  if (kept.corrected) (state.end ? panel.restore : panel.take)(kept.corrected);
+  saver.restore(kept.account);
+}
+
+/** The same for one that was on the board meanwhile, in another tab or behind this one's Back. */
+function lookForCorrection() {
+  const kept = state.id && keep.corrected(state.id);
+  if (!kept) return;
+  correct(kept);
+  if (panel.isOpen) panel.open();
   persist();
 }
 
@@ -859,7 +874,8 @@ function said(text = '', action, run) {
   el('kept-open').onclick = run ?? null;
 }
 
-const offerKept = (kept, text, action) => said(text, action, () => {
+const offerKept = (was, text, action) => said(text, action, () => {
+  const kept = keep.latest(was);
   if (state.at >= 0) keep.putAway(snapshot());
   if (kept.source === state.source) { if (kept.division !== state.division) chooseDivision(kept.division); reset(); }
   else load(kept.source, kept.division, true, false);
@@ -1398,6 +1414,8 @@ setInterval(() => {
 // The last moment a page is told about before a phone drops it.
 addEventListener('pagehide', persist);
 addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persist(); });
+addEventListener('storage', lookForCorrection);
+addEventListener('pageshow', (e) => { if (e.persisted) lookForCorrection(); });
 
 // The registry is only needed for validation hints, so a board still works
 // without it. Say what was lost rather than failing to start.

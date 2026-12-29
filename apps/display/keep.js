@@ -36,5 +36,22 @@ export const keep = {
     const s = read(NOW);
     return s && (source === undefined || s.source === source) && Date.now() - s.savedAt < FRESH ? s : null;
   },
-  last: () => read(LAST),
+  /**
+   * A session kept here was corrected on the sessions page. The board takes it from
+   * `corrected` when it next looks, or it would save the old one over the correction.
+   * `saved` is what the account has now, if it was sent.
+   */
+  correct(id, corrected, saved) {
+    for (const key of [NOW, LAST]) {
+      const s = read(key);
+      if (s?.id === id) write(key, { ...s, corrected, account: { ...s.account, ...(saved && { saved }) } });
+    }
+  },
+  /** A session read before, as it is kept now. */
+  latest: (was) => [read(LAST), read(NOW)].find((s) => s?.id === was.id) ?? was,
+  /** The session `id` as it is kept, where it was corrected since the board wrote it. */
+  corrected(id) {
+    const s = read(NOW);
+    return s?.id === id && s.corrected ? s : null;
+  },
 };

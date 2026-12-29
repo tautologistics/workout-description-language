@@ -10,7 +10,10 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it, eq, ok } from './lib.ts';
-import { parseResult, resultData } from '../src/result.ts';
+import { formatResult, parseResult, resultData } from '../src/result.ts';
+import { parse } from '../src/parse.ts';
+import { compile } from '../src/timeline.ts';
+import { run } from '../src/run.ts';
 import { movementRecords } from '../src/weights.ts';
 import { movementLookup, sameMovement } from '../src/variants.ts';
 import { canonicalRegistry, defaultRegistry } from '../src/registry.ts';
@@ -19,7 +22,13 @@ import { createMockApi } from '../../../scripts/mock-api.mjs';
 // @ts-ignore
 import { sessionStore } from '../../../apps/shared/session-store.js';
 // @ts-ignore
-import { merge, overTime, savedId, titleOf, workoutKey, workoutLink } from '../../../apps/shared/session-model.js';
+import { cuesDone, merge, overTime, savedId, titleOf, workoutKey, workoutLink } from '../../../apps/shared/session-model.js';
+// @ts-ignore
+import { keep } from '../../../apps/display/keep.js';
+// @ts-ignore
+import { levels } from '../../../apps/display/stats.js';
+// @ts-ignore
+import { timesOf } from '../../../apps/display/session.js';
 // @ts-ignore
 import { lineText, roundTime } from '../../../apps/shared/times-view.js';
 
@@ -276,4 +285,80 @@ describe('sessions — the way to the workout', () => {
     eq(workoutLink({ ...row, owner: 'me', wdlId: 'sam:legs', title: '' }, 'sam:legs'), { href: '../display/?w=sam%3Alegs', title: 'sam:legs', from: '' });
     eq(workoutLink({ ...row, visibility: 'private' }, 'r1').href, '../display/?w=r1');
   });
+});
+
+// --- correcting a saved one ------------------------------------------------------------
+
+// The board knows which cue each movement was. A saved record has only its text, and
+// the weights are asked for by cue, so the way back has to be the same for any workout.
+describe('sessions — a saved record finds its way back to the workout', () => {
+  /** Every cue in order, a section that repeats `laps` times, as the board marks it and as it comes back from the text. */
+  const both = (source: string, laps: number) => {
+    const { cues, cycles } = run(compile(parse(source).workout));
+    const marks: any[] = [];
+    for (let i = 0; i < cues.length;) {
+      const c = cycles.find((x) => x.from === i);
+      const to = c ? c.to ?? cues.length : i + 1;
+      for (let lap = 0; lap < (c ? laps : 1); lap++) for (let k = i; k < to; k++) marks.push({ cue: k, lap, at: marks.length * 600, by: 'press' });
+      i = to;
+    }
+    if (!marks.length) return undefined;
+    const times = timesOf({ marks, end: { at: marks.length * 600, how: 'done' }, cues, levels: levels(cues, cycles) });
+    const read = parseResult(formatResult({ ...parseResult('result: x'), times }));
+    return {
+      board: marks.filter((m) => cues[m.cue].kind === 'step').map((m) => [m.cue, m.lap]),
+      record: cuesDone(cues, levels(cues, cycles), read.times).filter((d: any) => cues[d.cue].kind === 'step').map((d: any) => [d.cue, d.lap]),
+    };
+  };
+  it('for every example workout, whatever comes round in it', () => {
+    const wrong: string[] = [];
+    let n = 0;
+    const walk = (dir: string) => {
+      for (const e of readdirSync(dir, { withFileTypes: true })) {
+        const at = join(dir, e.name);
+        if (e.isDirectory()) { walk(at); continue; }
+        if (!e.name.endsWith('.wdl')) continue;
+        const is = both(readFileSync(at, 'utf8'), 3);
+        if (!is) continue;
+        n++;
+        if (JSON.stringify(is.board) !== JSON.stringify(is.record)) wrong.push(at.slice(root.length));
+      }
+    };
+    walk(join(root, 'examples'));
+    ok(n > 50, `${n} workouts`);
+    eq(wrong, []);
+  });
+  it('a count that grows each round is still its own line', () => {
+    const is = both('AMRAP 10min:\n  - 5 Burpees, +1 each round\n  - 10 Air Squats\n', 4)!;
+    eq(is.record, is.board);
+  });
+  it('what was never reached comes last, and a line put in by hand is nobody\u2019s', () => {
+    const { cues } = run(compile(parse('- 10 Burpees\n- 20 Lunges\n- 30 Sit-Ups\n').workout));
+    eq(cuesDone(cues, levels(cues, []), parseResult('result: x\ntimes:\n  - 10 Burpees in 1:00\n  - 5 Yoga in 1:00\n  - 30 Sit-Ups in 1:00\n').times),
+      [{ cue: 0, lap: 0 }, { cue: 2, lap: 0 }, { cue: 1, lap: 0 }]);
+  });
+});
+
+describe('sessions — a correction and the board that still has the session', () => {
+  const on = (f: () => void) => { const had = g.localStorage; g.localStorage = box(); try { f(); } finally { g.localStorage = had; } };
+  const session = (id: string) => ({ id, source: 'w', record: 'old', savedAt: Date.now(), account: { saved: { owner: 'ann', source: 'old' }, want: false } });
+  it('is taken by the session on the board, and by the one put away', () => on(() => {
+    keep.save(session('a'));
+    keep.save(session('b'));
+    const saved = { owner: 'ann', source: 'new' };
+    keep.correct('a', 'new', saved);
+    keep.correct('b', 'new', saved);
+    eq([keep.corrected('b').corrected, keep.corrected('b').account], ['new', { saved, want: false }]);
+    eq(keep.latest(session('a')).corrected, 'new');
+  }));
+  it('one that has not reached the account is still to be saved there', () => on(() => {
+    keep.save(session('a'));
+    keep.correct('a', 'new', undefined);
+    eq(keep.corrected('a').account.saved.source, 'old');
+  }));
+  it('and touches no other', () => on(() => {
+    keep.save(session('a'));
+    keep.correct('b', 'new', undefined);
+    eq([keep.corrected('a'), keep.corrected('b'), keep.latest(session('c')).id], [null, null, 'c']);
+  }));
 });
