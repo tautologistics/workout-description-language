@@ -107,8 +107,8 @@ const judgedByCurator = new Set(
   JSON.parse(readFileSync('registry/movements.json', 'utf8')).movements
     .filter((r) => Object.keys(r).some((k) => !SAYS_NOTHING_ABOUT_THE_MOVEMENT.has(k)))
     // Keyed by the folded id, not the literal one: `fold` is what identity is
-    // by here, and it collapses the joining words, so curated `clean-and-jerk`
-    // is canonical `clean-jerk`. Matching literally dropped three judged
+    // by here, and it collapses the joining words. When curated
+    // `clean-and-jerk` was canonical `clean-jerk`, matching literally dropped three judged
     // records — `Clean & Jerk` among them — which is how this was caught.
     .map((r) => fold(r.id)));
 

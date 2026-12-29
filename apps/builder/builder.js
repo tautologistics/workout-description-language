@@ -35,7 +35,7 @@ import { validate } from '../../build/web/core/validate.js';
 import { run, roundLabel } from '../../build/web/core/run.js';
 import { provide, has } from '../../build/web/core/env.js';
 import { defaultRegistry } from '../../build/web/core/registry.js';
-import { foldTokens, depluralize, TOKEN_EXPANSIONS } from '../../build/web/core/fold.js';
+import { fold, foldTokens, depluralize, TOKEN_EXPANSIONS } from '../../build/web/core/fold.js';
 import { parseGoals, check } from '../../build/web/core/goals.js';
 import { exposures, muscleLoad, musclesFor, muscles } from '../../build/web/core/muscles.js';
 import { mountBody, paintBody, aggregateStates, highlightStates, heatStates, heatColor, attachZoom } from '../shared/body-map.js';
@@ -47,6 +47,7 @@ import {
   createEquipmentTerm, createPatternTerm,
 } from '../shared/pocketbase.js';
 import { createMovementEditor, movementRecordToEntry, movementEntryToRecord } from '../shared/movement-editor.js';
+import { indexOfMovementId, layerMovements, overlayRow } from '../shared/movement-layers.js';
 import { equipmentVocab, patternVocab } from '../shared/vocab.js';
 import { LIBRARIES } from '../shared/libraries.js';
 import { savePlan, withIdHandle } from '../shared/workout-id.js';
@@ -2119,7 +2120,7 @@ movementEditorModal.addEventListener('click', (e) => {
  */
 function absorbMovement(entry) {
   const merge = (arr) => {
-    const i = arr.findIndex((m) => m.id === entry.id);
+    const i = indexOfMovementId(arr, entry.id, fold);
     const next = arr.slice();
     // X1: a just-saved movement now has a live DB row — stamp the provenance flag
     // so it matches what `applyDbLayer` would set on the next reload.
@@ -2186,7 +2187,8 @@ async function dropMovement(pbId, movementId) {
  * `absorbMovement` / `dropMovement`) but reverted on a hard reload.
  *
  * Now `listMovements()` is fetched on bootstrap and merged into the in-memory
- * lists, keyed on `movementId` / `id`:
+ * lists by `layerMovements`: matched on `movementId` / `id`, else on the folded
+ * id, since the two files and the DB can spell one movement's id differently:
  *
  *   - **Curated list** (`curatedMovements`, what `provide({ movements })` hands
  *     core for `validate` name-checks and `resolve()`): a DB row **replaces**
@@ -2217,37 +2219,24 @@ async function dropMovement(pbId, movementId) {
  * (`scope = "global" && deleted = null`), so this works signed out too.
  */
 function applyDbLayer(rows) {
-  const dbById = new Map();
-  for (const row of rows) {
-    // `movementRecordToEntry` maps a PB row to the registry-entry shape and
-    // drops the canonical-only sub-objects (`support` / `sources` / `origin` /
-    // `muscleClaims`) — only the fields the curated layer owns.
-    const entry = movementRecordToEntry(row);
-    entry.inDb = true;
-    dbById.set(entry.id, entry);
-  }
+  // `movementRecordToEntry` maps a PB row to the registry-entry shape and drops
+  // the canonical-only sub-objects (`support` / `sources` / `origin` /
+  // `muscleClaims`) — only the fields the curated layer owns.
+  const entries = rows.map(movementRecordToEntry);
+  const inFile = new Map((curatedMovements ?? []).map((m) => [fold(m.id), m]));
 
   if (Array.isArray(curatedMovements)) {
-    const seen = new Set();
-    const merged = curatedMovements.map((m) => {
-      const db = dbById.get(m.id);
-      if (db) { seen.add(m.id); return db; }          // DB wins — replace outright
-      return { ...m, inDb: false };
-    });
-    for (const [id, entry] of dbById) if (!seen.has(id)) merged.push(entry);
-    curatedMovements = merged;
+    // DB wins — replace outright
+    curatedMovements = layerMovements(curatedMovements, entries, { fold, combine: (_, db) => db });
     provide({ movements: () => curatedMovements });
   }
 
   if (Array.isArray(catalogue) && catalogue.length) {
-    const seen = new Set();
-    const merged = catalogue.map((m) => {
-      const db = dbById.get(m.id);
-      if (db) { seen.add(m.id); return { ...m, ...db, inDb: true }; }   // overlay — keep canonical-only fields
-      return { ...m, inDb: false };
+    // overlay — keep canonical-only fields, and every source's names
+    catalogue = layerMovements(catalogue, entries, {
+      fold,
+      combine: (m, db) => overlayRow(m, db, { fold, was: inFile.get(fold(db.id)) }),
     });
-    for (const [id, entry] of dbById) if (!seen.has(id)) merged.push({ ...entry, inDb: true });
-    catalogue = merged;
     provide({ canonicalMovements: () => catalogue });
   }
 
@@ -2609,9 +2598,9 @@ const matches = (m, q) => {
  * canonical corpus carries a much larger collision surface (e.g. the deliberate
  * `assault bike` → `Bike`, DEC-015) with no upside a "the answer is…" marker
  * could honestly claim. A name that lives only in the canonical corpus simply
- * gets no pin and stays in the folded list. Curated ids are a subset of
- * canonical ids (curated is the first source in the canonical merge), so
- * `entry.id` always maps into `catalogue`.
+ * gets no pin and stays in the folded list. A curated id is in `catalogue` once
+ * the DB rows are in; from the files alone, one that the canonical merge
+ * absorbed (`rack-pulls` into `rack-pull`) isn't, and gets no pin either.
  */
 function resolvedMovement(query) {
   if (!query || !has('movements')) return undefined;

@@ -1,6 +1,6 @@
 {
  "$comment": "Every merge this pass made, and every variant-of link. Each cluster lists the records absorbed, so a merge can be inspected or unpicked. `asserted` is the subset a curator merged by hand with `sameAs` in registry/movements.json, where no rule over the titles could have reached it.",
- "generated": "2026-12-28",
+ "generated": "2026-12-29",
  "clusters": [
   {
    "key": "abs barbell rollout",
@@ -2055,7 +2055,7 @@
      ]
     },
     {
-     "id": "knees-elbow",
+     "id": "knees-to-elbow",
      "title": "Knees-to-Elbow",
      "sources": [
       "wdl-curated",
@@ -5268,7 +5268,7 @@
    ]
   },
   {
-   "variant": "dumbbell-hang-clean-overhead",
+   "variant": "dumbbell-hang-clean-to-overhead",
    "of": "clean",
    "adds": [
     "dumbbell",
@@ -8199,7 +8199,7 @@
   },
   {
    "variant": "dumbbell-power-clean-jerk",
-   "of": "clean-jerk",
+   "of": "clean-and-jerk",
    "adds": [
     "dumbbell",
     "power"
@@ -8379,7 +8379,7 @@
    ]
   },
   {
-   "variant": "dumbbell-hang-clean-overhead",
+   "variant": "dumbbell-hang-clean-to-overhead",
    "of": "dumbbell-clean",
    "adds": [
     "hang",
@@ -9198,7 +9198,7 @@
    ]
   },
   {
-   "variant": "dumbbell-hang-clean-overhead",
+   "variant": "dumbbell-hang-clean-to-overhead",
    "of": "hang-clean",
    "adds": [
     "dumbbell",
@@ -11842,7 +11842,7 @@
   },
   {
    "variant": "weighted-toes-bar",
-   "of": "toes-bar",
+   "of": "toes-to-bar",
    "adds": [
     "weighted"
    ]
