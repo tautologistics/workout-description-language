@@ -32,7 +32,7 @@ line, the registry and the grammar, never off a list of properties.
 
 Pick a line and its tools open: under it on a computer, at the foot of the screen
 on a phone. They hold the line as text, − and + for every number in it, what else
-the line can take, and Swap, Up, Down, Copy and Delete. See DEC-058.
+the line can take, and Swap, Up, Down, Copy, Group and Delete. See DEC-058.
 
 A row drags by its dots, with a finger or a mouse, and a mouse can take it
 anywhere. The mark shows the gap it will land in, and the block it will land in
@@ -40,6 +40,17 @@ is outlined.
 
 With a keyboard: ↑ and ↓ go from line to line, Enter starts and ends typing,
 Alt with ↑ or ↓ moves the line, Delete deletes it, and Escape closes the tools.
+
+## Blocks
+
+**Group** puts lines in a block. The dots turn into boxes: tick the lines that go together, blocks
+among them, and press what to put them in. They need not stand next to each other. Delete takes all
+of them out.
+
+A block's tools have a row that says what it is (rounds, AMRAP, EMOM, for time, a ladder, a superset,
+any order, a named part), and a press makes it another. The count or the time stays where the new
+type has one, and so does everything else the line says. **Ungroup** takes the block away and keeps
+its lines. See DEC-064.
 
 ## Undo, and the draft
 

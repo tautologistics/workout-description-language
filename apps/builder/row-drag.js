@@ -14,14 +14,14 @@
 const START = 5;      // px a mouse goes before a press is a drag
 const EDGE = 60;      // px from the edge where the list starts to scroll
 
-export function rowDrag({ outline, scroller, label, onStart = () => {}, onEnd = () => {}, onDrop }) {
+export function rowDrag({ outline, scroller, label, can = () => true, onStart = () => {}, onEnd = () => {}, onDrop }) {
   let press = null;
   let drag = null;
 
   outline.addEventListener('pointerdown', (e) => {
     const row = e.target.closest('.row');
     const grip = e.target.closest('.grip');
-    if (!row?.querySelector('.grip') || e.button || drag || (e.pointerType !== 'mouse' && !grip)) return;
+    if (!row?.querySelector('.grip') || !can() || e.button || drag || (e.pointerType !== 'mouse' && !grip)) return;
     press = { row, id: e.pointerId, x: e.clientX, y: e.clientY };
     if (grip) e.preventDefault();      // or the press would select text on the way
     if (grip && e.pointerType !== 'mouse') begin(e);

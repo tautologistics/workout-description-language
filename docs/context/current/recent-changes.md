@@ -10,6 +10,9 @@
 - **2026-12-29: quick adding, Swap, and a Movements window in the builder ([DEC-061](../topics/settled-decisions.md#dec-061-one-sheet-adds-lines-and-swaps-movements-and-movements-is-a-window-of-its-own)).** Part 5 of the
   [editor redesign](../../editor_redesign_plan.md). New: `apps/builder/add-line.js` with `add-line.test.ts`, and `apps/builder/add-sheet.js`. The four add buttons at the end of the rows are one. `#palette-modal` no longer adds to the workout.
 
+- **2026-12-29: group, ungroup and change a block's type in the builder ([DEC-064](../topics/settled-decisions.md#dec-064-a-block-goes-around-lines-away-or-into-another-type-and-its-lines-stay)).** Part 6 and the last of the
+  [editor redesign](../../editor_redesign_plan.md). New: `group`, `ungroup` and `removeAll` in `edit.ts`, `blockTypes` and `retyped` in `block-affordances.ts`. No database step.
+
 - **2026-12-28: tap a line in the builder for its tools, and drag rows with a finger ([DEC-058](../topics/settled-decisions.md#dec-058-one-lines-tools-at-a-time-and-its-numbers-come-from-its-text)).** Part 3 of the
   [editor redesign](../../editor_redesign_plan.md). New: `apps/builder/row-drag.js`, `packages/core/src/line-numbers.ts` with `line-numbers.test.ts`, `moveTo(…, 'end')` for the end of a block, an Add button for each block, and a More menu that makes the header fit a phone.
 

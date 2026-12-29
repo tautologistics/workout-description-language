@@ -17,6 +17,8 @@
  * field per property in the builder" — for why that distinction is the whole
  * point.
  */
+import type { Block } from './ast.ts';
+import { headerText } from './format.ts';
 
 /** The slice of an `ohm.Grammar` this module reads. `WdlParser.grammar` supplies it. */
 export interface GrammarView {
@@ -114,6 +116,35 @@ const KIND_NOTES: Record<string, { filled: 'duration' | 'every'; label: string; 
   blockKind_forDuration: { filled: 'duration', label: 'how long to keep working', insert: '20min' },
   blockKind_work: { filled: 'duration', label: 'how long the work interval lasts', insert: '30s' },
   blockKind_every: { filled: 'every', label: 'how often the clock fires', insert: '90s' },
+};
+
+/**
+ * What a block can be made into with a press, by the grammar's own rule names.
+ * `null` is a kind you say by typing it: it is rare, or it means nothing until
+ * someone has said more (a build's goal, a team's size, a cycle's minute).
+ * `test/block-affordances.test.ts` fails when the grammar has a kind that is not
+ * here.
+ */
+const TYPE_NOTES: Record<string, { label: string; say: string; header: string } | null> = {
+  blockKind_rounds: { label: 'Rounds', say: 'The lines, a number of times over', header: '3 rounds' },
+  blockKind_amrap: { label: 'AMRAP', say: 'As many rounds as fit in a time', header: 'AMRAP 12min' },
+  blockKind_emom: { label: 'EMOM', say: 'Every minute on the minute', header: 'EMOM 10min' },
+  forTime: { label: 'For time', say: 'Once through, against the clock', header: 'for time' },
+  blockKind_ladder: { label: 'Ladder', say: 'Rounds with a count that changes', header: '21-15-9' },
+  blockKind_superset: { label: 'Superset', say: 'One line straight after the other', header: 'superset' },
+  blockKind_tally: { label: 'Any order', say: 'All of it, split up as you like', header: 'any order' },
+  blockKind_section: { label: 'Section', say: 'A part of the workout with a name', header: 'warmup' },
+  blockKind_roundsForTime: null,
+  blockKind_attempts: null,
+  blockKind_teamOf: null,
+  blockKind_forDuration: null,
+  blockKind_every: null,
+  blockKind_work: null,
+  blockKind_cycleEntry: null,
+  blockKind_partnerRotation: null,
+  blockKind_complex: null,
+  blockKind_sequence: null,
+  blockKind_build: null,
 };
 
 // ---------- deriving from the grammar ----------
@@ -243,6 +274,71 @@ export function blockKindCompletions(g: GrammarView): KindCompletion[] {
   return out;
 }
 
+/** The part of the parser that reads a block's line. */
+export interface HeaderReader {
+  tryHeader(text: string): { ok: true; value: Block } | { ok: false };
+}
+
+/** Something a block can be made into. */
+export interface BlockTypeOption {
+  rule: string;
+  label: string;
+  say: string;
+  /** The line of a new block of this type, without its colon. */
+  header: string;
+  /** Whether a block is this already. */
+  is: (block: Block) => boolean;
+}
+
+const byTheClock = (b: Block) => b.score?.primary === 'time';
+
+/** A line that says no more than `for time`. A plain `sequence` is not this. */
+const onlyForTime = (b: Block) => b.type === 'sequence' && !b.name && byTheClock(b);
+
+const readType = (reader: HeaderReader, header: string): Block => {
+  const read = reader.tryHeader(header);
+  if (!read.ok) throw new Error(`block-affordances: the grammar doesn't read \`${header}\``);
+  return read.value;
+};
+
+/** What a block can be made into, in the order to offer it. */
+export function blockTypes(reader: HeaderReader): BlockTypeOption[] {
+  return Object.entries(TYPE_NOTES).flatMap(([rule, note]) => {
+    if (!note) return [];
+    const { type } = readType(reader, note.header);
+    return [{ rule, ...note, is: rule === 'forTime' ? onlyForTime : (b: Block) => b.type === type }];
+  });
+}
+
+/**
+ * A block's line, made into another type, without its colon.
+ *
+ * What the line says besides stays: a load for all of it, a vest, a name to score
+ * by, a word nobody taught the grammar. So does a count or a time, where the new
+ * type has one: 12 minutes of AMRAP is 12 minutes of EMOM. A block that runs for
+ * a set time has no cap and isn't scored by the clock, so there the cap becomes
+ * the time, and `for time` goes.
+ */
+export function retyped(block: Block, to: BlockTypeOption, reader: HeaderReader): string {
+  const next = readType(reader, to.header);
+  const timed = !!next.duration;
+  const structural = ['rounds', 'sets', 'for-duration'];
+  if (next.type === 'repeat' && block.count && !block.every) next.count = block.count;
+  if (timed) next.duration = block.duration ?? block.cap ?? next.duration;
+  else {
+    next.cap = block.cap;
+    if (byTheClock(block) && next.type !== 'section') next.score = block.score;
+  }
+  if (next.type === 'clock' || next.cap) next.onOverrun = block.onOverrun;
+  next.inherited = block.inherited;
+  next.equipment = block.equipment;
+  next.flags = [...next.flags, ...block.flags.filter((f) => !structural.includes(f))];
+  next.unknown = block.unknown;
+  // A build says its name in the middle of its line, and the others after a comma.
+  const label = block.label ? `, as ${block.label}` : '';
+  return headerText(next).replace(/:$/, '') + label;
+}
+
 /**
  * What the coverage test asserts. Empty arrays mean the annotation and the
  * grammar are in step.
@@ -250,6 +346,8 @@ export function blockKindCompletions(g: GrammarView): KindCompletion[] {
 export function affordanceCoverage(g: GrammarView): {
   /** `blockModifier_*` cases the grammar has and this file never mentions. */
   unannotatedModifiers: string[];
+  /** `blockKind_*` cases the grammar has and `TYPE_NOTES` never mentions. */
+  unannotatedKinds: string[];
   /** Keys in the annotation maps naming a rule the grammar no longer has. */
   staleKeys: string[];
   /** Annotated "already present" probes that match a word the rule cannot. */
@@ -260,7 +358,10 @@ export function affordanceCoverage(g: GrammarView): {
   const modifierRules = Object.keys(g.rules).filter((r) => /^blockModifier_[a-z]/i.test(r));
   const unannotatedModifiers = modifierRules.filter((r) => !(r in MODIFIER_NOTES));
 
+  const unannotatedKinds = Object.keys(g.rules).filter((r) => /^blockKind_[a-z]/i.test(r) && !(r in TYPE_NOTES));
+
   const staleKeys = [
+    ...Object.keys(TYPE_NOTES),
     ...Object.keys(MODIFIER_NOTES),
     ...Object.keys(KIND_NOTES),
   ].filter((r) => !g.rules[r]);
@@ -278,5 +379,5 @@ export function affordanceCoverage(g: GrammarView): {
     (r) => g.rules[r] && r !== 'blockKind_every' && !needsDuration(g, r),
   );
 
-  return { unannotatedModifiers, staleKeys, badProbes, kindsWithoutDuration };
+  return { unannotatedModifiers, unannotatedKinds, staleKeys, badProbes, kindsWithoutDuration };
 }
