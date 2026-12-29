@@ -410,7 +410,7 @@ async function saveEdit() {
   keep.correct(s.sessionId, source, row && { owner, source });
   // Signed out meanwhile: the list went with the account.
   if (!sessions) { el('signed-out-why').textContent = why; closeEditor(); return; }
-  const now = toSession({ ...s, ...entry, id: row?.id ?? s.id, waiting: !row });
+  const now = toSession({ ...entry, id: row?.id ?? s.id, waiting: !row });
   sessions = sessions.map((x) => (x === s ? now : x)).sort(newestFirst);
   note = why || 'Saved.';
   leaveEditor(true);
