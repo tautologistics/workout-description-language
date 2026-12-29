@@ -21,7 +21,7 @@ apps/display/          the board: a workout as written, with a marker for where 
                        `phone.js`, `glance.js` and `press.js` are the same board on a phone.
 apps/sessions/         what you did: the sessions saved to your account, and each time a
                        workout was done side by side.
-apps/people/           what somebody shares: the sessions they made public, no account needed.
+apps/people/           what people share: public sessions, by person or by workout, no account needed.
 apps/settings/         your handle, and who can see your new sessions.
 apps/shared/           ES modules both apps import by relative path (no bundler): body-map.js
                        (the SVG figure), pocketbase.js (hand-rolled ~8-call fetch client for

@@ -5,9 +5,9 @@
  * The whole library arrives in one go and is searched here, which is right up to
  * some hundreds of workouts. docs/browse_page_plan.md says what changes past that.
  */
-import { listLibrary, currentUser, beginGoogleSignIn } from '../shared/pocketbase.js';
+import { listLibrary, countWorkoutSessions, currentUser, beginGoogleSignIn } from '../shared/pocketbase.js';
 import { LIBRARIES } from '../shared/libraries.js';
-import { toEntries, select, preview, readView, writeView } from '../shared/browse-model.js';
+import { toEntries, select, preview, readView, writeView, sessionsBy, sessionsOf } from '../shared/browse-model.js';
 
 const el = (id) => document.getElementById(id);
 const make = (tag, className, text) => {
@@ -67,6 +67,20 @@ function drawWorkout(entry) {
   el('run').href = `../display/?w=${key}`;
   el('copy').href = `../builder/?w=${key}`;
   el('said').textContent = '';
+  drawDone(entry.key);
+}
+
+/** Who has done it (DEC-070). It comes after the page, in a line kept free for it, which stays empty where it can't be had. */
+async function drawDone(key) {
+  el('done').replaceChildren();
+  let count;
+  try { count = await countWorkoutSessions(key); }
+  catch (e) { console.warn('could not count its sessions —', e.message); return; }
+  if (view.workout !== key) return;
+  if (!count.sessions) { el('done').textContent = 'No public sessions yet'; return; }
+  const link = make('a', '', sessionsBy(count));
+  link.href = sessionsOf(key);
+  el('done').replaceChildren(link);
 }
 
 /** Put `view` on the page. `moved` is a change of view someone made, so focus and scroll follow it. */

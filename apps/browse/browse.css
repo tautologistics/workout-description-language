@@ -188,7 +188,10 @@ pre {
 /* --- one workout ---------------------------------------------------------- */
 
 #workout { max-width: 46rem; }
-#workout .from { margin: .25rem 0 1.25rem; font-size: 1rem; }
+#workout .from { margin: .25rem 0 0; font-size: 1rem; }
+/* Its height is kept, so the workout doesn't move when the numbers arrive. */
+.done { display: flex; align-items: center; min-height: 2.75rem; margin: 0 0 .5rem; color: var(--dim); }
+.done a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--ink); text-underline-offset: .2em; }
 #workout pre {
   padding: 1.25rem;
   border: 1px solid var(--rule);
