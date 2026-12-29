@@ -3173,4 +3173,10 @@ is queued as C1 (tasks/current.md).
 - **Canonicalise is "Tidy up"** and shows with the text, which is what it rewrites. It is off when
   there is nothing to tidy. That replaces the "edited" badge, which read as "unsaved".
 - **What is wrong leads to the line.** A press on a problem picks the line it is about.
+- **A header menu hangs from the header's edge, not from its button,** up to 1100 px. Part 3 put the More
+  menu's right edge at its button's and let it be as wide as what was in it. Signed in, the account row
+  made it wider than a phone, and it ran off the left edge (Chris, 2026-12-29). It had been looked at
+  only signed out. So look at a header change signed in too, as an admin with a long name.
+- **Whether the header folds into More is measured** (`fitHeader`) above 820 px, because the account's
+  name and handle decide how much room it takes.
 

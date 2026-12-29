@@ -1153,16 +1153,25 @@ function fitFoot() {
 }
 narrow.addEventListener('change', () => { fitHeader(); showViews(); showTools(); });
 
-/** On a phone the header keeps the workout's name, and the rest goes in a menu. */
+/**
+ * On a phone, and wherever else the header runs out of room, it keeps the
+ * workout's name and the links, the file buttons and the account go in a menu.
+ * How much room they take depends on whose account it is, so it is measured.
+ */
+const header = document.querySelector('header');
 function fitHeader() {
-  const header = document.querySelector('header');
-  const cluster = header.querySelector('.file-cluster');
-  el('more').hidden = !narrow.matches;
-  el('more').open = false;
-  if (narrow.matches) el('more-panel').append(el('browse'), cluster, el('identity'));
-  else { header.querySelector('.mark').after(el('browse')); el('doc-title').after(cluster); header.append(el('identity')); }
+  const cluster = document.querySelector('.file-cluster');
+  const more = el('more');
+  const spread = () => { more.hidden = true; header.querySelector('.mark').after(el('browse')); el('doc-title').after(cluster); header.append(el('identity')); };
+  const fold = () => { more.hidden = false; el('more-panel').append(el('browse'), cluster, el('identity')); };
+  if (narrow.matches) { if (!el('more-panel').contains(cluster)) fold(); return; }
+  const wasOpen = more.open;
+  if (el('more-panel').contains(cluster)) spread();
+  if (header.scrollWidth > header.clientWidth) fold();
+  more.open = wasOpen && !more.hidden;
 }
 fitHeader();
+addEventListener('resize', fitHeader);
 el('more').addEventListener('click', (e) => { if (e.target.closest('.file-cluster, #browse')) el('more').open = false; });
 // The keyboard has opened or closed, and the row may be behind it.
 globalThis.visualViewport?.addEventListener('resize', () => { if (narrow.matches && picked != null) rowOf(picked)?.scrollIntoView({ block: 'nearest' }); });
@@ -3898,6 +3907,11 @@ async function startSignIn() {
 }
 
 function renderIdentity() {
+  drawIdentity();
+  fitHeader();
+}
+
+function drawIdentity() {
   const box = el('identity');
   box.innerHTML = '';
   const user = currentUser();
@@ -4108,7 +4122,7 @@ function closeMenus(but) {
   if (!savePanel.hidden && el('save') !== but) openSave(false);
 }
 addEventListener('pointerdown', (e) => closeMenus(e.target.closest?.('.menu')));
-document.querySelector('header').addEventListener('keydown', (e) => {
+header.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || e.defaultPrevented) return;
   const back = e.target.closest('.menu')?.querySelector('summary, #save-more');
   closeMenus();

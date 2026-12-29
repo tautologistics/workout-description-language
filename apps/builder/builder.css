@@ -101,6 +101,7 @@ body {
 /* --- header --------------------------------------------------------------- */
 
 header {
+  position: relative;
   display: flex;
   align-items: center;
   gap: .6rem;
@@ -114,8 +115,8 @@ header {
 /* The document title, read off `parse(text()).workout.title` and repainted by
    `render()`. Centred, and allowed to shrink before the controls do. */
 .doc-title {
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 8rem;
+  min-width: 8rem;
   text-align: center;
   font-size: .9rem;
   font-weight: 600;
@@ -743,19 +744,14 @@ button:hover, .button:hover { border-color: var(--dim); }
 
   /* The header is the workout's name and two menus; the rest is in the first. */
   header { padding-inline: .75rem; gap: .4rem; }
+  .doc-title { min-width: 3rem; }
   .step-btn { width: 2.75rem; height: 2.5rem; }
   .steps { margin-left: auto; align-self: center; }
   .toolbar-btn { margin-inline: .25rem; }
   #canon { order: 1; }
   .save > button { min-height: 2.5rem; }
-  #more > summary { font-size: 0; }
-  #more > summary::after { content: "⋯"; color: var(--ink); font-size: 1.25rem; line-height: 1; }
-  .save > .menu-panel { width: min(24rem, calc(100vw - 1.5rem)); }
   header > .file-cluster, header > #browse { display: none; }
   .doc-title { text-align: left; }
-  #more-panel { display: grid; gap: .4rem; width: max-content; }
-  #more-panel .file-cluster { display: grid; padding: 0; border: 0; }
-  #more-panel button, #more-panel .button { min-height: 2.75rem; justify-content: flex-start; text-align: left; font-size: .95rem; }
   .menu > summary { min-height: 2.5rem; display: flex; align-items: center; gap: .3rem; }
 }
 @media (max-width: 480px) {
@@ -1165,6 +1161,24 @@ button:hover, .button:hover { border-color: var(--dim); }
   flex-direction: column;
   gap: .4rem;
 }
+
+@media (max-width: 1100px) {
+  /* A menu hangs from the header's edge and not from its button, which can be
+     anywhere along it, so no menu can run off the screen. */
+  .menu { position: static; }
+  .menu-panel { right: .75rem; max-width: calc(100% - 1.5rem); }
+}
+
+/* What the header has no room for: links, file buttons and the account. */
+#more > summary { font-size: 0; }
+#more > summary::after { content: "⋯"; color: var(--ink); font-size: 1.25rem; line-height: 1; }
+#more-panel { width: 18rem; }
+#more-panel .file-cluster { display: grid; gap: .4rem; padding: 0; border: 0; }
+#more-panel button, #more-panel .button { min-height: 2.75rem; justify-content: flex-start; text-align: left; font-size: .95rem; }
+#more-panel .identity { display: flex; flex-wrap: wrap; padding-top: .4rem; border-top: 1px solid var(--rule); }
+#more-panel .identity .who, #more-panel .handle-label { max-width: 100%; font-size: .9rem; }
+#more-panel .handle { flex-wrap: wrap; max-width: 100%; }
+#more-panel .handle-error { position: static; margin: 0; white-space: normal; }
 
 .menu-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
 .menu-row button, .menu-row select { font: inherit; font-size: .82rem; }
