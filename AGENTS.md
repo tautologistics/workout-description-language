@@ -75,6 +75,28 @@ asking him to repeat the detail:
 
 This supersedes nothing else; it is the standing meaning of the phrase.
 
+## Opening a pull request
+
+Chris's rule, 2026-12-29: **the session that opens a pull request gets it reviewed, then acts on
+the review.** Nothing on GitHub does this.
+
+1. As soon as the pull request is open, start one fresh subagent on it, not a fork of the session,
+   and not told what you think of the work. Its brief is
+   [docs/pull_request_review.md](docs/pull_request_review.md): pass it that path, the pull request's
+   number and the branch.
+2. When it is done, go through every point and check it in the code. Fix what is real, in one push.
+   Leave what is wrong or not worth it, and know why.
+3. Tell Chris what the review found and what you did about each point, small ones included. "Nothing
+   to fix" is worth saying too. An important point that is still open means the pull request isn't
+   ready to merge, so say that first.
+
+If you can't start a subagent, say so. Reading your own work again is not the review.
+
+**When to review again** *(a suggestion, not Chris's rule):* once more, and only of what changed since,
+if the fixes for an important point were more than a few lines or a later push adds behavior the first
+review didn't see. Not for a merge of `main`, wording, or small fixes. A second reviewer also gets the
+last commit reviewed and the points you left on purpose, with the reason, so it doesn't start over.
+
 ## Two things that are never in doubt
 
 - The at-rest format must read on a whiteboard. That is a hard constraint, not a
