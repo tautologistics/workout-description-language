@@ -94,7 +94,8 @@ If you can't start a subagent, say so. Reading your own work again is not the re
 
 **When to review again** *(a suggestion, not Chris's rule):* once more, and only of what changed since,
 if the fixes for an important point were more than a few lines or a later push adds behavior the first
-review didn't see. Not for a merge of `main`, wording, or small fixes.
+review didn't see. Not for a merge of `main`, wording, or small fixes. A second reviewer also gets the
+last commit reviewed and the points you left on purpose, with the reason, so it doesn't start over.
 
 ## Two things that are never in doubt
 

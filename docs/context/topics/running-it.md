@@ -387,6 +387,8 @@ forgets.
   a pull request opens and on each push.
 - **Review:** by a subagent of the session that opened it, not by GitHub
   ([DEC-067](settled-decisions.md#dec-067-the-session-that-opens-a-pull-request-has-a-subagent-review-it)).
+  The rule on `main` also asks for a review by GitHub's Copilot on every push. None had come by
+  2026-12-29. If one does, that option is where it comes from.
 
 ## Hosting / deployment
 
