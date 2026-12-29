@@ -32,7 +32,7 @@ line, the registry and the grammar, never off a list of properties.
 
 Pick a line and its tools open: under it on a computer, at the foot of the screen
 on a phone. They hold the line as text, − and + for every number in it, what else
-the line can take, and Up, Down, Copy and Delete. See DEC-058.
+the line can take, and Swap, Up, Down, Copy and Delete. See DEC-058.
 
 A row drags by its dots, with a finger or a mouse, and a mouse can take it
 anywhere. The mark shows the gap it will land in, and the block it will land in
@@ -49,33 +49,40 @@ saved workout it belongs to. Undo, redo and Ctrl or ⌘ Z work the same in the o
 What you haven't saved stays on this device. A reload or a sign-in brings back the tab as it was, and
 a new tab picks up the last unsaved draft of a closed one. **New** starts over. See DEC-055.
 
-## The palette
+## Adding and swapping
 
-The core set — 178 movements — rather than all three thousand. The long tail is
-machine variants and rehab work nobody writes into a workout, and a palette you
-have to fight is not a palette. Search reaches the whole registry, and matches
-on pattern, equipment and muscle as well as name, so `kettlebell` and `squat`
-and `lats` all find things.
+**Add** is under every block and at the end of the workout, and Ctrl or ⌘ K opens it
+where you are. Type the line the way you would say it, `20 wall ball 14lb` or
+`row 400m`, and Enter adds the first match. The list shows each line as it would be
+written. The sheet stays open for the next one, and after a block (`5 rounds`,
+`AMRAP 12`) the next line goes into that block. A movement the registry doesn't have
+is added as you wrote it.
 
-A click adds after the picked line, or at the end of the block whose **Add** you
-pressed.
+**Swap**, among a line's tools, puts another movement in and keeps the count, the
+weight and the notes, unless you type new ones. Before you type, it offers movements
+that do the same work.
+
+Without anything typed the list is what the workout has already and the core set, not
+all three thousand: the long tail is machine variants and rehab work nobody writes
+into a workout. Typing reaches the whole registry, and matches on pattern, equipment
+and muscle as well as name, so `kettlebell` and `squat` and `lats` all find things.
 
 **Muscles** filter by what a movement works, and picking more than one is an
-`and`: lats gives 22 of the core set, lats *and* biceps gives 10, and adding
-quads gives one. Selecting a filter should always show you less, so a muscle
-narrows whatever scope you are in rather than widening to the whole registry —
-typing is how you reach past the core set. Matched against primary movers only,
-the same reading `level: primary` has everywhere else, because counting a muscle
-a movement merely assists makes "hits the lats" true of anything you can hang
-from.
+`and`. Selecting a filter should always show you less, so a muscle narrows whatever
+scope you are in rather than widening to the whole registry. Matched against primary
+movers only, the same reading `level: primary` has everywhere else, because counting
+a muscle a movement merely assists makes "hits the lats" true of anything you can
+hang from.
 
-**Sets** are whatever is showing, saved under a name. Filter to `kettlebell`,
-save it as "Kettlebell day", and it is there next time.
+See DEC-061.
 
-That is deliberately not a new file format. A set is a working preference, not
-something a workout depends on — inventing an artifact for it would mean
-inventing a grammar, a parser and a place for it to live before knowing whether
-anyone wants one. It lives in `localStorage` until it earns more.
+## Movements
+
+For whoever is signed in, a window behind **Movements** in the header, or in More on a
+phone. It has your **sets**: movements, or whole lines, saved under a name, to add
+from later. A set is a working preference, not something a workout depends on, so it
+has no file format of its own beyond a plain export (DEC-027, DEC-030). An admin can
+also edit, copy and start movements there.
 
 ## Against your goals
 
@@ -97,7 +104,7 @@ re-checks as you go — which is the fastest way to find out whether a constrain
 says what you meant. `Open…` takes a `.wdlg` file, `Save as…` keeps it under a
 name, and `.wdlg` writes it back out.
 
-Drafts live in `localStorage` alongside the palette sets, for the same reason: a
+Drafts live in `localStorage`: a
 set of rules you are still shaping is a working document, and making it a file
 in the repository before it settles means committing drafts. The file the
 download writes is the one `wdl goals --goals` reads, so nothing here is a
