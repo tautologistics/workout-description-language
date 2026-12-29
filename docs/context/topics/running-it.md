@@ -29,8 +29,8 @@ make workouts:dump   # workouts-from-db.mjs — the way back: run it before a lo
 make vocab:load      # vocab-to-db.mjs — idempotent upsert of registry/{equipment,patterns}.json into the equipment + patterns collections over /api (ARGS=--dry-run)
 make deploy      # node scripts/deploy-web.mjs — static apps into pb_public/  (WDL_DEPLOY_SSH defaults to <ssh-alias> — see "## Hosting")
 make deploy:dry  # same, rsync with -n
-make deploy:db   # rsync deploy/pocketbase/pb_migrations/*.js and pb_hooks/ to the VPS + restart PocketBase to apply
-make test:deploy # the two scripts that run on the VPS, deploy.sh and backup-to-s3.mjs, against a pretend one, and the cache hook (Linux, with age installed; ~30s). WDL_TEST_POCKETBASE=<binary> also asks a real PocketBase about the hook
+make deploy:db   # rsync deploy/pocketbase/pb_migrations/*.js and pb_hooks/ to the VPS + restart PocketBase to apply; no backup first (the Deploy workflow's "database" box has one)
+make test:deploy # the scripts that run on the VPS, deploy.sh, database.sh and backup-to-s3.mjs, against a pretend one, and the hooks and rules (Linux, with age and sqlite3 installed; ~1 min). WDL_TEST_POCKETBASE=<binary> is needed for database.sh and the rules, and also asks a real PocketBase about the hook
 make deploy:unit # install deploy/pocketbase/pocketbase.user.service on the VPS, daemon-reload, restart (since 2026-11-21, SEC-7)
 make backups:pull  # rsync the VPS DB backups off the box into db-backups/ (WDL_BACKUP_DIR; no --delete)
 make backups:check # is a downloaded snapshot fit to restore? FILE=path, default the newest in db-backups/
@@ -400,7 +400,18 @@ checks, and rolls back on failure. Setup and troubleshooting:
 [`deploy/README.md`](../../../deploy/README.md) §11. So landing on `main` is
 publishing, and unfinished work belongs on a branch. Migrations, hooks and data
 loads are not part of it, and the rule below still holds for them and for every
-other way of touching prod. *Corrected 2026-12-26: "landing" used to stop short of
+other way of touching prod.
+
+**Migrations and hooks go up with that same workflow, run by hand with "database"
+ticked** *(since 2026-12-29,
+[DEC-069](settled-decisions.md#dec-069-database-changes-are-applied-from-the-deploy-workflow-on-chriss-word-with-a-way-back))*.
+It rehearses them on a copy, takes a snapshot, applies them, and puts everything back if a
+step fails: [`deploy/README.md`](../../../deploy/README.md) §11, "Database changes". Only
+Chris starts it, or a session that Chris told to in that session. From a session:
+`gh api -X POST repos/<owner>/<repo>/actions/workflows/deploy.yaml/dispatches -f ref=main -F 'inputs[database]=true'`,
+then read the run's `database` job.
+
+*Corrected 2026-12-26: "landing" used to stop short of
 the site for code as well, as the next paragraph says.*
 
 **A session does not deploy to prod — not code, not migrations, not data
@@ -410,7 +421,7 @@ initiative, as the closing step of landed work (the soft-delete epic's D6 among
 them).* "Landing" a task means committed, merged and **pushed to `origin/main`**
 — nothing further. Whether and when `origin/main` goes to
 `wex.androidempathy.com` is Chris's call, made explicitly in the session that
-does it: `make deploy`, `make deploy:dry`, `make deploy:db`, `make backups:pull`,
+does it: `make deploy`, `make deploy:dry`, `make deploy:db`, the Deploy workflow by hand, `make backups:pull`,
 and `make movements:load` / `make workouts:load` / `make vocab:load` /
 `make goals:load` pointed at a prod `WDL_PB_URL` are all his to run. The
 commands and their prod-auth setup are written up below so **Chris** can run
@@ -471,7 +482,8 @@ detail — the MIME finding (`.ohm`/`.wdlg` land as `text/plain`, and are
 - **Runbook:** [`deploy/README.md`](../../../deploy/README.md) — install, the
   panel proxy setup, PocketBase upgrade, SQLite backup/restore, and the
   "port 8090 exposure" known issue (open DreamHost firewall ticket).
-- **Migrations onto the box:** `make deploy:db` — `rsync` of
+- **Migrations onto the box:** *(since 2026-12-29 by the Deploy workflow, above; this is the
+  way by hand)* `make deploy:db` — `rsync` of
   `deploy/pocketbase/pb_migrations/*.js` to `~/pb/pb_migrations/` (no `--delete`)
   then a PocketBase restart so any new migration applies. Run it whenever a
   migration is added; `deploy/README.md` §3 / §7a–b. **All ten repo migrations

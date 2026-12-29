@@ -5,6 +5,10 @@ name: Deploy
 # health check, rollback). Nothing is published until the repository secret
 # DEPLOY_HOST exists. Setup: deploy/README.md, "## 11. Publishing from main".
 #
+# Run by hand with "database" ticked, it applies the waiting migrations and hooks
+# instead (deploy/dreamhost/database.sh). A push never does: it has no box to tick.
+# That job is in the environment "database", where a required reviewer can be set.
+#
 # This repo is public and so are these logs. Everything about the server is a
 # secret, not a variable, and ssh's own messages, which name it, stay in a file.
 # There is no pull_request trigger, so a fork's code never runs beside a secret. The
@@ -14,13 +18,20 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      database:
+        description: Back up the database and apply its waiting changes, instead of publishing
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
-# One deploy at a time, and never cancel one halfway.
+# One at a time, and never cancel one halfway. A run that waits is replaced by the next in
+# its group, so a push must not share one with a database run. The server's lock keeps
+# the two apart.
 concurrency:
-  group: deploy
+  group: ${{ inputs.database && 'database' || 'deploy' }}
   cancel-in-progress: false
 
 jobs:
@@ -43,13 +54,16 @@ jobs:
 
   deploy:
     needs: [test, configured] # a failing test stops here, before anything touches the VPS
-    if: needs.configured.outputs.ready == 'true' && github.ref == 'refs/heads/main'
+    if: needs.configured.outputs.ready == 'true' && github.ref == 'refs/heads/main' && !inputs.database
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    steps:
+    env:
+      COMMAND: deploy
+      FAILED: Not published. The lines above say why, and which version is live.
+    steps: &steps
       # The key can only run deploy.sh, whatever is sent. Naming the commit makes it
-      # publish the one these tests ran on, even if main has moved since.
-      - name: Publish
+      # take the one these tests ran on, even if main has moved since.
+      - name: Run it on the server
         shell: bash
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
@@ -70,7 +84,7 @@ jobs:
           ssh -E "$dir/ssh.log" -i "$dir/key" -o LogLevel=ERROR -o IdentitiesOnly=yes -o BatchMode=yes \
             -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/known_hosts" -o GlobalKnownHostsFile=/dev/null \
             -o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=20 \
-            -p "${DEPLOY_PORT:-22}" "$DEPLOY_USER@$DEPLOY_HOST" "deploy $GITHUB_SHA" | tee "$dir/out" || status=$?
+            -p "${DEPLOY_PORT:-22}" "$DEPLOY_USER@$DEPLOY_HOST" "$COMMAND $GITHUB_SHA" | tee "$dir/out" || status=$?
 
           if waiting="$(grep -o 'DATABASE CHANGES NOT APPLIED.*' "$dir/out")"; then echo "::warning::$waiting"; fi
           if [ "$status" = 255 ]; then
@@ -78,8 +92,19 @@ jobs:
             elif grep -qi 'permission denied' "$dir/ssh.log"; then why="the server refused the key or the user"
             elif grep -qiE 'libcrypto|invalid format' "$dir/ssh.log"; then why="DEPLOY_SSH_KEY is not a readable private key"
             else why="could not connect, or the connection dropped"; fi
-            echo "::error::SSH failed: $why."
+            echo "::error::SSH failed: $why. If the lines above show that it had started, the server goes on to the end by itself: start this again to see how it went."
           elif [ "$status" != 0 ]; then
-            echo "::error::Not published. The lines above say why, and which version is live."
+            echo "::error::$FAILED"
           fi
           exit "$status"
+
+  database:
+    needs: [test, configured]
+    if: needs.configured.outputs.ready == 'true' && github.ref == 'refs/heads/main' && inputs.database
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: database
+    env:
+      COMMAND: database
+      FAILED: The database changes are not applied. The lines above say why, and whether the site is running.
+    steps: *steps

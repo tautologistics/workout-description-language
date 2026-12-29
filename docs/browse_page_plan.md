@@ -27,7 +27,7 @@ The layout is in [browse_page_mockup.html](browse_page_mockup.html). Open it in 
 
 ## Stages
 
-Each stage is one pull request and is useful by itself. Merging publishes the apps. Where the apps depend on a stage's migration, Chris runs `make deploy:db` from the branch before the merge, as [AGENTS.md](../AGENTS.md) asks.
+Each stage is one pull request and is useful by itself. Merging publishes the apps. Where the apps depend on a stage's migration, the migration goes first, in a pull request of its own, and is applied before the apps are merged, as [AGENTS.md](../AGENTS.md) asks.
 
 ### 0. Match the access rules to the labels (live)
 

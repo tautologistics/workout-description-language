@@ -2910,9 +2910,35 @@ is queued as C1 (tasks/current.md).
 - **Rolling back touches the files.** PocketBase answers `If-Modified-Since` by
   date, so an old release with its old dates would leave the bad files in any
   browser that had cached them.
-- **The database stays manual, and that is not settled by Chris yet.** Old code
+- **The database is not part of a push.** Old code
   put back does not undo a migration. The run compares the repo's migrations and
-  hooks with the box's files and warns until they match.
+  hooks with the box's files and warns until they match. *Corrected 2026-12-29: this said
+  that "the database stays manual, and that is not settled by Chris yet". Chris settled
+  it that day: the same workflow applies them, and only when started for it (DEC-069).*
+
+### DEC-069 Database changes are applied from the Deploy workflow, on Chris's word, with a way back
+*Status: built 2026-12-29. Chris: "Add the GitHub step", to the offer of a database step in the GitHub deploy that runs only when Chris says so and backs up the database first. How to run it: `deploy/README.md` §11, "Database changes".*
+
+- **What it replaces.** `make deploy:db`, which needs a terminal with SSH to the VPS. It copies
+  the files under a running PocketBase and restarts it, with no snapshot. A migration that
+  doesn't parse makes PocketBase exit at every start, so the site would have been down until
+  somebody fixed it by hand. It stays, for a day when GitHub can't be used.
+- **No new key and nothing to set up.** The deploy key's forced command is `deploy.sh`, from a
+  checkout that every publish updates. It takes a second command, `database <commit>`, and that
+  commit has to be on `main`. So the key can do no more than whoever can push to `main` already could.
+- **A box to tick, in the same workflow.** A push has no box, so it can't apply anything by itself.
+  The job has an environment, `database`, where Chris can have GitHub ask before each run.
+- **Rehearsed on a copy first,** because that finds what a health check afterwards finds, at no
+  cost. PocketBase runs there with `--hooksWatch=false`. With it on, which is the default and what
+  the live unit has, a hook that doesn't load is left out and PocketBase starts all the same: a
+  write guard would be gone, and only its own log would say so.
+- **Stopped, then the snapshot.** With PocketBase running, whatever is saved between the snapshot
+  and a restore is lost. Stopped, there is nothing to lose until it starts again, and the database
+  from those last seconds is kept if it has to be undone.
+- **Not chosen: undoing with a migration's own down half.** It isn't tested on the live data, and a
+  dropped column doesn't come back with what was in it.
+- **The newest database files or none.** A commit whose migrations and hooks are older than `main`'s
+  is refused, or running an old run again would put old hooks back.
 
 ### DEC-067 The session that opens a pull request has a subagent review it
 *Status: active. Chris's rule, 2026-12-29. The steps are in [AGENTS.md](../../../AGENTS.md), "Opening a pull request", and the reviewer's brief is [pull_request_review.md](../../pull_request_review.md).*

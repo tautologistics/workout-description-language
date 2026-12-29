@@ -155,7 +155,7 @@ A watch app with Fran and Cindy built in. No network, no account, no change to W
 
 **Tests:** the generated cases above; every file in the corpus packs and unpacks to the same cues; the routes on a throwaway PocketBase, as owner, as someone else, with a revoked token, and with an expired code.
 
-**Order:** Chris runs `make deploy:db` from the branch before the merge.
+**Order:** the migration first, in a pull request of its own, applied with the Deploy workflow's "database" box. Then the apps.
 
 ### 2. The watch app, private
 

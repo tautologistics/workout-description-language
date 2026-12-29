@@ -52,11 +52,14 @@ asking him to repeat the detail:
    ready for visitors; anything else goes on a branch, and so does anything
    Chris asked to see first. **A session does nothing else to prod** — not
    `make deploy`, not `make deploy:db`, not any `*:load` against the live
-   PocketBase, not a manual run of the Deploy workflow — even as the closing
-   step of finished work. It runs those only when Chris says so in that session,
-   in as many words. A push does **not** apply migrations or hooks: when the
-   apps need one, keep them on a branch and tell Chris, so `make deploy:db` runs
-   first. See
+   PocketBase, not a manual run of the Deploy workflow, with its "database" box
+   ticked or not — even as the closing step of finished work. It runs those only
+   when Chris says so in that session, in as many words. **A yes to a merge is not
+   a yes to the database step**, and one yes is one run. If GitHub asks for a
+   review before the run, that is Chris's to give, never a session's.
+   A push does **not** apply migrations or hooks: when the apps need one, land it
+   first in a pull request of its own, tell Chris that it waits, and merge the apps
+   once it is applied. See
    [docs/context/topics/running-it.md](docs/context/topics/running-it.md)
    "## Hosting / deployment".
 2. **Pick the top-prioritized next task.** Read

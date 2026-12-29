@@ -60,7 +60,9 @@ deploy/                hosting the public instance: the PocketBase process unit 
                        DreamHost's panel proxies instead), and README.md, the runbook
                        (its "## 10. Static apps" covers item 19's pb_public/ deploy).
                        dreamhost/deploy.sh publishes origin/main on the VPS, called by
-                       .github/workflows/deploy.yaml on a push to main (README §11).
+                       .github/workflows/deploy.yaml on a push to main (README §11);
+                       dreamhost/database.sh beside it applies migrations and hooks when a
+                       person runs that workflow with "database" ticked.
                        pocketbase/backup-to-s3.mjs encrypts the nightly snapshot and copies it
                        to Wasabi and Backblaze B2 (README §9).
                        No secrets: *.env / pb_data / the binary are gitignored.

@@ -58,7 +58,7 @@ test: ## Run the core test suite
 	npm --prefix packages/core test
 
 test\:deploy: ## Run the scripts that live on the VPS against a pretend one  (needs Linux: flock, GNU mv; and age)
-	node --test deploy/dreamhost/deploy.test.mjs deploy/pocketbase/backup-to-s3.test.mjs deploy/pocketbase/pb_hooks.test.mjs deploy/pocketbase/pb_rules.test.mjs
+	node --test deploy/dreamhost/deploy.test.mjs deploy/dreamhost/database.test.mjs deploy/pocketbase/backup-to-s3.test.mjs deploy/pocketbase/pb_hooks.test.mjs deploy/pocketbase/pb_rules.test.mjs
 
 build: ## Emit the core as browser modules into build/web/core/
 	node scripts/build-web.mjs
@@ -118,7 +118,7 @@ deploy: ## Deploy the static apps  (needs WDL_DEPLOY_SSH in .env)
 deploy\:dry: ## Same as deploy, but rsync runs with -n (no writes)
 	node scripts/deploy-web.mjs --dry-run
 
-deploy\:db: ## Sync pb_migrations/ and pb_hooks/ to the VPS and restart PocketBase to apply
+deploy\:db: ## Sync pb_migrations/ and pb_hooks/ to the VPS and restart PocketBase to apply. No backup, no way back: the Deploy workflow with "database" ticked has both
 	$(need_ssh)
 	rsync -av deploy/pocketbase/pb_migrations/*.js $(WDL_DEPLOY_SSH):pb/pb_migrations/
 	rsync -av --delete deploy/pocketbase/pb_hooks/ $(WDL_DEPLOY_SSH):pb/pb_hooks/
