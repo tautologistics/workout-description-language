@@ -82,7 +82,7 @@ Everything else is derived from it or checked against it:
 | `package.json` | Its major and minor match, held by a test. |
 | Specification | `spec/versions.md`, generated: each version, what it added and changed, and the forms it first read. |
 
-**Sessions are the one record worth stamping.** A `.wdlr` holds the workout's text word for word and is never rewritten, so it can't be brought up to date the way a workout can. Sessions saved before the field exists go by their `date:`, which the dates in `VERSIONS` turn into a version. It needs no migration, because the record is stored as text.
+**Sessions are the one record worth stamping.** A `.wdlr` holds the workout's text word for word and is never rewritten, so it can't be brought up to date the way a workout can. So the field arrives with the number, in part 1. **A record without it counts as 0.2**: accounts have only held sessions since 2026-12-27, when nearly all of 0.2 was in the parser. The `date:` can't stand in for it. It says when the workout was done, it can be typed, and every session so far is older than the day 0.2 gets its number. No migration is needed, because the record is stored as text.
 
 **The files in `spec/` lose the number from their names** (`grammar.ohm`, `spec.md`, `goals.md`, `results.md`), once. Otherwise 0.2 lives in `grammar-0.1.ohm`, or every version renames a file that the apps, the deploy list and the tests all fetch by path: 169 mentions in 47 files. Git tags `wdl-0.1`, `wdl-0.2` keep the old texts.
 
@@ -141,8 +141,8 @@ Built from the measurement and the commits after `973d80a`, which is the parser 
 
 Two pull requests, neither with a database step.
 
-1. **The number and the record.** Rename the `spec/` files. `version.ts`, the ledger, the three tests, `spec/versions.md`, `wdl --version`, the builder's suggestion. Fill the vocabulary gaps. Tag `wdl-0.1` at `973d80a`, and `wdl-0.2` at the merge. To give each form its `since`, run the 0.1 parser over the vocabulary: `git archive 973d80a packages/core spec registry` runs as it is on Node 22.
-2. **Acting on it.** The checker's rule, `fmt` raising the line, the board's warning, `wdl:` in result records and their JSON.
+1. **The number and the record.** Rename the `spec/` files. `version.ts`, the ledger, the three tests, `spec/versions.md`, `wdl --version`, the builder's suggestion, and `wdl:` in result records and their JSON. Fill the vocabulary gaps. Tag `wdl-0.1` at `973d80a`, and `wdl-0.2` at the merge. To give each form its `since`, run the 0.1 parser over the vocabulary: `git archive 973d80a packages/core spec registry` runs as it is on Node 22.
+2. **Acting on it.** The checker's rule, `fmt` raising the line, the board's warning.
 
 Do part 1 before the next change to the language. Each one that lands first has to be sorted by hand later.
 
@@ -152,7 +152,7 @@ Do part 1 before the next change to the language. Each one that lands first has 
 
 | Left out | Why | What would change that |
 |---|---|---|
-| A version column on `workouts` | One parser reads every row, and `updated` with the version dates already says roughly which version saved it. | A second site or app that writes to the same database |
+| A version column on `workouts` | One parser reads every row, and comparing two parsers over a dump finds what a change affects. | A second site or app that writes to the same database |
 | `@wdl` added to every saved workout | It puts a line of machinery above every whiteboard, to say what is true of all of them. | Workouts traded as files between tools that lag each other |
 | Keeping old parsers, or a mode for each version | Only 0.1's few changed forms would ever differ. | 1.0, and somebody who can't update |
 | `wdl needs <file>`: the oldest version that reads a file | It could come from the ledger and the grammar with no list by hand, but nobody would ask it yet. | A second reader |
