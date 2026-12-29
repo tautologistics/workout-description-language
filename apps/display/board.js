@@ -1171,16 +1171,18 @@ function loadRun(text) {
   const bare = panel.dump();
   if (session !== sent) restore(session);
   // On this device, one that waits to be saved may have more in it.
-  const waits = panel.dump() === bare && saver.waits(session.id);
+  const waits = panel.dump() === bare && saver.waits();
   if (waits) takeUp(waits);
   panel.open();
   offerAside();
   const now = panel.dump();
   const was = session.account?.saved?.source;
-  if (waits || (now !== bare && now !== was)) return;
+  if (now !== bare && now !== was) return;
   saver.find(session.id).then((there) => {
     if (!there || there.source === was || state.id !== session.id || panel.dump() !== now) return;
     takeUp(there);
+    // Only the bare one waits, or it would be on the board now.
+    if (waits) saver.drop(session.id);
     panel.open();
     panel.said('This one is in your account already, so here it is as you saved it.');
   }).catch(() => { /* saving asks again */ });

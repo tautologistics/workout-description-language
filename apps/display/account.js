@@ -21,7 +21,7 @@ import { fromWatch } from './watch.js';
  */
 export function account({ button, link, share, say, session, keep }) {
   const store = sessionStore({ send: sendSession, user: () => currentUser()?.id, storage: () => localStorage });
-  let saved;         // `{ owner, source }`, as it was last saved
+  let saved;         // `{ owner, source }`, as it was last saved. `told`: another version, that was only told of
   let want = false;  // to be saved as soon as someone is signed in
   let busy = false;
   let known = [];    // the texts of this session that were sent from here, or put here to go on with
@@ -53,9 +53,11 @@ export function account({ button, link, share, say, session, keep }) {
    * There is another version of this session, in the account or waiting to go there, with
    * something in it that is not here: a watch can send one again after it was given its
    * weights. Saving over that takes a second press, and not the second half of a double one.
+   * It isn't kept on this device: the line that tells of it is gone after a reload, so then
+   * it is told again.
    */
   function another(there, owner) {
-    saved = { owner, source: there.source };
+    saved = { owner, source: there.source, told: there.source !== session().source };
     say(isSaved() ? '' : 'There is another version of this session, saved before. Saving the changes replaces it.');
     keep();
     busy = true;
@@ -90,8 +92,9 @@ export function account({ button, link, share, say, session, keep }) {
         );
       }
     } catch (e) {
-      if (e.there && session().id === id) { another(e.there, owner); draw(); return; }
-      say(!e.kept ? 'It could not be saved, and this browser will not keep it either. Save it as a file.'
+      if (e.there && here()) { another(e.there, owner); draw(); return; }
+      say(e.there ? 'The session you saved was not saved: there is another version of it, saved before. Bring it back to choose.'
+        : !e.kept ? 'It could not be saved, and this browser will not keep it either. Save it as a file.'
         : e.auth === 'expired' || e.auth === 'signed-out' ? 'Your sign-in has run out. The session is kept on this device: sign in to save it.'
         : `It could not be saved just now. It is kept on this device and will be sent when you open the board again.${show ? ' Only you will see it, until you make it public on your sessions page.' : ''} (${e.message})`);
     }
@@ -132,15 +135,24 @@ export function account({ button, link, share, say, session, keep }) {
   // What new sessions start as may have been changed on another device.
   if (currentUser()) refreshAuth().then(draw);
 
+  const dump = () => ({
+    want,
+    ...(!saved?.told && { saved }),
+    ...(known.length && { known }),
+    ...(pick.choice && saved?.owner !== pick.choice.by && { share: pick.choice }),
+  });
+
   return {
     draw,
     flush,
-    /** What waits on this device of the session `id` to be saved, as `{ known }` for `restore`. */
-    waits(id) {
-      const it = store.waiting().find((e) => e.sessionId === id);
-      return it && { known: [it.source], source: it.source };
+    /** What waits on this device of the session on the board to be saved, for `restore`, with its text as `source`. */
+    waits() {
+      const it = store.waiting().find((e) => e.sessionId === session().id);
+      return it && { ...dump(), known: [...known, it.source], source: it.source };
     },
-    /** What the account has of the session `id`, as `{ saved }` for `restore`, or nothing. */
+    /** Leave what waits unsent. */
+    drop: (id) => store.drop(id),
+    /** What the account has of the session `id`, in the same way, or nothing. */
     async find(id) {
       if (!currentUser()) return undefined;
       const before = saves;
@@ -149,12 +161,14 @@ export function account({ button, link, share, say, session, keep }) {
       const owner = currentUser()?.id;
       if (!owner) return undefined;
       const row = await findSession(id);
-      if (row) return { saved: { owner, source: row.source }, source: row.source };
+      // Saved from here meanwhile, so this is about what was before.
+      if (before !== saves) return undefined;
+      if (row) return { ...dump(), saved: { owner, source: row.source }, source: row.source };
       // Deleted since it was saved from here.
-      if (before === saves && session().id === id && mine()) { saved = undefined; draw(); keep(); }
+      if (session().id === id && mine()) { saved = undefined; draw(); keep(); }
       return undefined;
     },
-    dump: () => ({ saved, want, ...(known.length && { known }), ...(pick.choice && saved?.owner !== pick.choice.by && { share: pick.choice }) }),
+    dump,
     restore(kept) {
       saved = kept?.saved;
       known = kept?.known ?? [];

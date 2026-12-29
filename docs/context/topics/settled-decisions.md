@@ -3294,7 +3294,9 @@ is queued as C1 (tasks/current.md).
   is in the account, or waits on the device to go there, nothing is changed until a second press.
   *Rejected: asking the account before the save.* A save that waited for a connection went around it.
   *Rejected: counting what waits as seen.* A bare one took the place of weights that never got through
-  (found in the third review). A new one goes public by the
+  (found in the third review).
+  *Rejected: keeping the version a person was told of.* After a reload the line is gone and one press
+  was enough (the fourth). A new one goes public by the
   same press as any other (DEC-065), and one the account had already stays as it is there.
 - **Touch is refused,** and the upper right button is read in `onKey`: `onSelect` hears a tap too.
 - **Not covered:** choosing a division, weights on the watch, and getting back into a session after the

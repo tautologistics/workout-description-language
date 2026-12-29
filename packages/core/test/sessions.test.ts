@@ -478,6 +478,11 @@ describe('sessions — a correction and the board that still has the session', (
     eq([keep.changed('b').corrected, keep.changed('b').account], ['new', { saved, want: false }]);
     eq(keep.latest(session('a')).corrected, 'new');
   }));
+  it('one that was put away, brought back and typed in is the one on the board', () => on(() => {
+    keep.putAway(session('a'));
+    keep.save({ ...session('a'), record: 'typed' });
+    eq(keep.latest(session('a')).record, 'typed');
+  }));
   it('one that has not reached the account is still to be saved there', () => on(() => {
     keep.save(session('a'));
     keep.correct('a', 'new', undefined);
