@@ -37,8 +37,8 @@ Need a design pass or a decision first:
   and Chris's watch is connected to the account and got a workout sent to it on 2026-12-30 (DEC-075, stages 1 and 2 of
   [the plan](../../garmin_watch_plan.md)). Next is one real workout with it ([steps](../../../watch/garmin/README.md)).
   - *After that:* a private beta upload, so that Garmin shows what the laps say.
-  - *Garmin's store:* everything is in [watch/garmin/store/](../../../watch/garmin/store/README.md) (DEC-078). Open, and all
-    Chris's: the name, a support address, the full workout, then the upload. Once approved, `WATCH_APP` gets the address.
+  - *Garmin's store:* everything is in [watch/garmin/store/](../../../watch/garmin/store/README.md) (DEC-078). Open, and
+    Chris's: the full workout, then the upload. Once approved, `WATCH_APP` gets the address.
   - *Not for now, Chris's words:* "support multiple watches or devices". Ten watches can be connected already, and all of
     them get the same workouts.
 - **DL1: erase what is only hidden.** Accounts and sessions are done (DEC-079). The second part of

@@ -3656,7 +3656,7 @@ is queued as C1 (tasks/current.md).
 - **Eight models first, of the 49 in the manifest:** the fēnix 7 family. Garmin's rules want only watches that work, and
   those have the screen, the buttons and the version of Chris's. *The cost:* most watches can't get it yet.
   A model whose files are missing stops the package, so that a watch never drops out of the listing unseen.
-- **The name is in one place,** `AppName`, for the watch's list, the title, the description and the wide picture. The
+- **It stays WEX** (Chris, 2026-12-30, with the support address that is on the privacy page). The name is in one place, `AppName`, for the watch's list, the title, the description and the wide picture. The
   watch's screens say WEX by themselves, as the site does.
 - **The pictures come from the app's own code,** like the front page's, in the watch drawn for that page. Not
   Garmin's: its rules allow no Garmin mark in them.
@@ -3665,7 +3665,10 @@ is queued as C1 (tasks/current.md).
   stale and be one more thing to merge on the day.
 - **The privacy page says what happens and not what is planned,** also that a deleted workout is only hidden. What
   Garmin's agreement asks for came of it: DEC-079, and [a second part](../../deletion_plan.md) for Chris to decide.
-- **GitHub packs it and stops there.** Uploading, the agreement and the account are Chris's.
+- **GitHub packs it and stops there.** Uploading, the agreement and the account are Chris's. *Rejected: GitHub uploads it
+  too,* which Chris asked about. Garmin offers no such way. Others copy the calls of its upload page: that takes the
+  account's password as a secret here, fails with two-step sign-in, and breaks when Garmin changes the page. Its
+  agreement says not to share the login.
 
 ### DEC-077 Some of what was sent to the watch always stays there, and no workout has a star
 *Status: decided 2026-12-30. Chris: "maybe not favorites, but like it'd be good to have be able to manage the watch", with "favorited workouts that are just always there that I don't have to send every time". The rest is ours. Server: `watch_workouts.keep`, `1798900000_keep_watch_workouts.js`. Apps: *Your watch* in `apps/settings/`, and **Always keep it there** after a workout is sent.*
