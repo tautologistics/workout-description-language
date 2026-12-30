@@ -30,11 +30,14 @@ export function parts(cue, round = 1) {
   return { amount, unit, name, load: load.replace(/^[\s,]+/, '') };
 }
 
+/** How much of what: `20s Air Squat`, where no count stands apart from the name. */
+export const together = ({ amount, unit, name }) => `${amount}${unit} ${name}`.trim();
+
 /** The same on one line, for what comes after. */
 export function said(cue, round) {
   const p = parts(cue, round);
   if (cue.kind === 'rest') return cue.label.replace(/^r/, 'R');
-  return `${p.amount}${p.unit} ${p.name} ${p.load}`.trim();
+  return `${together(p)} ${p.load}`.trim();
 }
 
 /** The round a changing count is read by: the innermost, as the record has it. */

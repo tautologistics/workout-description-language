@@ -11,7 +11,7 @@
  * too, behind **Workout**, and by default shows the marked line alone at the size
  * of the screen, because a phone at arm's length has no room for both.
  */
-import { bars, byItself, coming, largest, parts, roundOf, row, said } from './glance.js';
+import { bars, byItself, coming, largest, parts, roundOf, row, said, together } from './glance.js';
 import { fmt } from './stats.js';
 import { fingers, RESTING, tapped } from './press.js';
 
@@ -146,8 +146,14 @@ export function phone({ view, act }) {
     if (leading) put('stat-step', 'Starts in', '.name');
     else if (v.holding) put('stat-step', 'Ready when you are', '.name');
     else if (early) put('stat-lap', `${v.rounds.findLast((l) => l.every).word} ${roundOf(v.rounds)} starts in`, '.name');
-    const small = [...list.filter((s) => s.id !== big), ...(move ? [{ id: 'move', label: 'Movement', value: fmt(step), room: '00:00' }] : [])]
+    // What is left of a cap is a deadline, so it stays, over whichever clock is large.
+    const total = slot('total');
+    if (big !== 'total') put(`stat-${big}`, total.label === 'Total time' ? total.note ?? '' : '', '.note');
+    // `Round time left` is wider than its number, and four in a row have no room for that.
+    const short = (s) => ({ ...s, label: s.label.replace(' time left', ' left') });
+    const small = [...list.filter((s) => s.id !== big).map(short), ...(move ? [{ id: 'move', label: 'Movement', value: fmt(step), room: '00:00' }] : [])]
       .sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
+    if (big !== 'lap' && slot('lap')) put('stat-lap', short(slot('lap')).label, '.name');
     body.dataset.last = small.length > 1 ? small[small.length - 1].id : '';
     // Over what `drawStats` put there, which counts a row without the step in it.
     for (const id of ['bar', 'stats']) el(id).style.setProperty('--ems', ems(small).toFixed(2));
@@ -164,7 +170,7 @@ export function phone({ view, act }) {
     // Its own time is running down above, in the largest type there is.
     const count = p && !timed ? p.amount : '';
     const [name, load] = !p ? [v.timeUp ? 'Time' : 'Done', v.timeUp ? 'cap reached' : '']
-      : [timed && (leading || early) ? `${p.amount} ${p.name}` : p.name, p.load];
+      : [timed && (leading || early) ? together(p) : p.name, p.load];
     const now = JSON.stringify([name, load, count, p?.unit, look]);
     if (now !== drawn) {
       drawn = now;
@@ -198,6 +204,10 @@ export function phone({ view, act }) {
    */
   function fit() {
     if (!box.offsetParent) return;
+    // Too little is left for it on a short screen with large type, or with the problems open:
+    // then the clock and the buttons give some of theirs.
+    body.classList.remove('tight');
+    body.classList.toggle('tight', box.clientHeight < 6 * parseFloat(getComputedStyle(document.documentElement).fontSize));
     const most = el('glance-count').hidden ? 84 : 66;
     const largestIn = (beside) => {
       box.classList.toggle('beside', beside);
@@ -212,8 +222,9 @@ export function phone({ view, act }) {
       return low;
     };
     const [beside, over] = [largestIn(true), largestIn(false)];
-    box.classList.toggle('beside', beside > over * 1.2);
-    box.style.fontSize = `${beside > over * 1.2 ? beside : over}px`;
+    const better = beside > over * 1.2 || over < 20;
+    box.classList.toggle('beside', better);
+    box.style.fontSize = `${better ? beside : over}px`;
   }
   new ResizeObserver(fit).observe(box);
 

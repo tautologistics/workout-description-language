@@ -149,8 +149,8 @@ header > :is(.now, .bodymap) { display: none; }
 }
 :is([data-big=total] #stat-total, [data-big=step] #stat-step, [data-big=lap] #stat-lap) .name { font-size: 1.0625rem; }
 :is([data-big=total] #stat-total, [data-big=step] #stat-step, [data-big=lap] #stat-lap) .value { grid-column: 1 / -1; grid-row: 2; justify-items: start; font-size: min(7.5rem, 20dvh - 2.6rem, 90vw / var(--big-ems)); line-height: .95; letter-spacing: -.03em; }
-/* What is left of a cap is a deadline, so it stays, over the clock it ends. */
-body.capped[data-big=total] #stat-total .note { display: block; color: var(--ink); font-size: 1.0625rem; font-weight: 600; text-align: right; }
+/* What is left of a cap is a deadline, so it stays, over whichever clock is large. */
+:is(.capped[data-big=total] #stat-total, .capped[data-big=step] #stat-step, .capped[data-big=lap] #stat-lap) .note { display: block; color: var(--ink); font-size: 1.0625rem; font-weight: 600; text-align: right; }
 
 #bars { flex: 1 0 100%; display: grid; gap: 6px; padding: .5rem 0 .6rem; }
 #bars > div:not([hidden]) { display: flex; gap: 4px; }
@@ -226,6 +226,20 @@ html:has(body[data-phase=work]) { overscroll-behavior: none; }
 .row-of-four button:active { background: var(--panel); }
 .row-of-four button[aria-pressed=true] { background: var(--ink); color: #14161a; }
 .row-of-four svg { width: 1.7rem; height: 1.7rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Little is left for the movement (`fit` in phone.js), so what is around it gives way. */
+.tight header .stat .value { font-size: min(1.75rem, 90vw / var(--ems)); }
+:is(.tight[data-big=total] #stat-total, .tight[data-big=step] #stat-step, .tight[data-big=lap] #stat-lap) .value { font-size: min(2.75rem, 90vw / var(--big-ems)); }
+.tight .problems { max-height: 15dvh; }
+.tight #bars { gap: 4px; padding: .25rem 0; }
+.tight #glance { padding-block: .3rem; }
+@media (max-aspect-ratio: 5/4) {
+  .tight #then { min-height: 0; padding-block: .35rem; }
+  .tight #then-what { -webkit-line-clamp: 1; }
+  .tight #pad-next { height: 4rem; font-size: min(1.75rem, 8vw); }
+  .tight .row-of-four { padding-block: .3rem; }
+  .tight .row-of-four button { min-height: 3.25rem; }
+}
 
 /* --- the strips under the workout ------------------------------------------- */
 
@@ -354,6 +368,7 @@ body[data-phase=ready] .kept { position: sticky; bottom: 0; border-top: 1px soli
   #pad { grid-area: 1 / 2 / 4 / 3; display: flex; flex-direction: column; min-height: 0; }
   #pad-ready { flex: 1; align-content: end; border-top: 0; border-left: 1px solid var(--rule); }
   #pad-work { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .stat .name { font-size: min(.9375rem, max(15px, 2.3vw)); }
   .stat .value { font-size: min(1.875rem, 48vw / var(--ems)); }
   :is([data-big=total] #stat-total, [data-big=step] #stat-step, [data-big=lap] #stat-lap) .value { font-size: min(5.5rem, 21dvh, 48vw / var(--big-ems)); }
   header { padding-top: .35rem; }

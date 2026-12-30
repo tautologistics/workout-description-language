@@ -8,7 +8,7 @@ import { parse } from '../src/parse.ts';
 import { compile } from '../src/timeline.ts';
 import { run } from '../src/run.ts';
 // @ts-ignore a plain browser module with no types
-import { bars, byItself, coming, largest, parts, row, said } from '../../../apps/display/glance.js';
+import { bars, byItself, coming, largest, parts, row, said, together } from '../../../apps/display/glance.js';
 // @ts-ignore a plain browser module with no types
 import { levels, onPass } from '../../../apps/display/stats.js';
 
@@ -50,6 +50,12 @@ describe('the movement, large on a phone', () => {
     for (const c of lay('# w\nfor time:\n  21-15-9:\n    - Thrusters @ 95lb\n    - Pull-Ups\n  rest 2min\n  - 50m Sled Push @ 152kg\n').cues) {
       if (c.kind !== 'rest') eq(said(c), c.label);
     }
+  });
+
+  it('keeps the unit when it is said in one piece, so 20 seconds are not 20 squats', () => {
+    eq(together(parts(first('8 rounds:\n  - 20s Air Squat\n  rest 10s\n'))), '20s Air Squat');
+    eq(together(parts(first('for time:\n  - 1min Plank\n'))), '1:00 Plank');
+    eq(together(parts(first('for time:\n  - Handstand Walk\n'))), 'Handstand Walk');
   });
 
   it('calls a rest a rest', () => eq(parts(lay('for time:\n  - 5 Burpees\n  rest 2min\n  - 5 Burpees\n').cues[1]).name, 'Rest'));
