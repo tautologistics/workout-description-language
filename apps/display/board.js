@@ -490,7 +490,18 @@ function tick() {
     rest: timedLeft(at, elapsed),
   });
   drawStats(list);
-  phone.tick(list);
+  // What an AMRAP has in place of a number of rounds: how much of its clock is left.
+  const over = section?.window ?? state.cap;
+  // A movement reached before its interval begins with it, as in the record (`waited`).
+  const clocked = roundsAt(at).findLast((l) => l.every);
+  const into = clocked ? inRounds.block(clocked, total) - (clocked.round - 1) * clocked.every : Infinity;
+  phone.tick(list, {
+    step: Math.max(0, Math.min(elapsed, into)),
+    left: over && Math.max(0, Math.min(
+      section?.window === undefined ? Infinity : section.window - (cycle ? cycleElapsed() : 0),
+      state.cap === undefined ? Infinity : state.cap - total,
+    ) / over),
+  });
 
   // The cap ends the whole workout where the cursor stands — spec §5.6 — so it
   // is checked before a section's own clock: the outermost deadline outranks

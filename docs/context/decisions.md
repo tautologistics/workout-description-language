@@ -473,7 +473,8 @@ Rows drag by their dots with pointer events, so a finger works.
 
 ## DEC-057 — On a phone the board shows one thing at a time, and the steps are the button
 Status: built 2026-12-28 on Chris's yes to a mockup.
-The movement you are on fills the screen, with the one after it named under it. A tap anywhere
+The movement you are on and one clock fill the screen, with the next movement named under them and two
+rows of bars for the round and the movement in it (2026-12-30). A tap anywhere
 on the steps is Next, unless a clock moves the board on or it is paused. Start asks for the whole
 screen. Larger screens keep the workout as written, with a marker.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-057-on-a-phone-the-board-shows-one-thing-at-a-time-and-the-steps-are-the-button)

@@ -6,8 +6,8 @@
  * size its space allows (`fit` in phone.js), nothing is under 15px, and nothing you
  * press is under 44px. Type is in rem, so it follows the size set on the phone.
  *
- * Two colours mean something. Yellow is the step you are on and the button that is
- * waiting for you. A blue screen is time that is not work: a rest, or the countdown
+ * Three colours mean something. Yellow is the step you are on and the button that is
+ * waiting for you. Orange is the time an AMRAP has left. A blue screen is time that is not work: a rest, or the countdown
  * before the start, so that the change of color is the start.
  */
 
@@ -63,11 +63,11 @@ main { position: relative; }
 
 /* --- before the start -------------------------------------------------------- */
 
-body[data-phase=ready] :is(header, #marks, #glance, #pad-work),
+body[data-phase=ready] :is(header, #glance, #pad-work),
 body[data-phase=work] :is(.meta, #ready-links, #pad-ready),
-body[data-phase=done] :is(.meta, #ready-links, #pad-ready, #marks, #board),
-body:not([data-phase]) :is(#marks, #glance, #ready-links, #pad),
-body.recording :is(header, .meta, #marks, #glance, #ready-links, #pad) { display: none; }
+body[data-phase=done] :is(.meta, #ready-links, #pad-ready, #bars, #board),
+body:not([data-phase]) :is(#bars, #glance, #ready-links, #pad),
+body.recording :is(header, .meta, #glance, #ready-links, #pad) { display: none; }
 
 .meta { --title-line: 2.43rem; display: block; padding: 1rem 1.25rem .4rem; border: 0; background: none; font-size: 1rem; }
 .meta .title { display: block; font-size: 2.25rem; line-height: 1.08; overflow-wrap: anywhere; }
@@ -122,31 +122,48 @@ body[data-phase=ready] .board { overflow: visible; }
 body { transition: background-color .2s; }
 body.resting { --dim: #c4d8ec; --rule: #2d608f; --edge: #6fa5d4; --panel: #0d2f50; background: var(--blue); }
 
-/* The slots of the bar in one row. The step's own clock comes to stand among them,
-   unless it is the large number in the middle. */
-header { gap: 0 .6rem; justify-content: space-between; align-items: flex-start; padding: .7rem 1.1rem 0; border: 0; background: none; }
-header :is(.now, .bodymap) { display: none; }
+/* One number is large, the bars are under it, and the rest of the numbers are a row under
+   those. Which one is large is `largest` in glance.js. */
+header { flex-wrap: wrap; gap: 0 .4rem; justify-content: space-between; align-items: flex-start; align-content: flex-start; padding: .6rem 1.1rem 0; border: 0; background: none; }
+header > :is(.now, .bodymap) { display: none; }
 .stats { display: contents; }
-#stat-round { order: 1; } #stat-inner { order: 2; } #stat-step { order: 3; margin: 0; } #stat-lap { order: 4; } #stat-total { order: 5; }
+#bars { order: 1; }
+#stat-round { order: 2; } #stat-inner { order: 3; } #stat-step { order: 4; margin: 0; } #stat-lap { order: 5; } #stat-move { order: 6; } #stat-total { order: 7; }
 .stat { text-align: left; }
-#stat-total { margin-left: auto; text-align: right; }
-.stat .name { font-size: .9375rem; }
-.stat .value { justify-items: start; font-size: min(2.75rem, 90vw / var(--ems)); }
-#stat-total .value { justify-items: end; }
+#stat-move:not([hidden]) { display: block; }
+.stat .name { font-size: min(.9375rem, 4.2vw); }
+.stat .value { justify-items: start; font-size: min(2.5rem, 90vw / var(--ems)); }
 .stat .note { display: none; }
-/* What is left of a cap is a deadline, so it stays. */
-body.capped #stat-total .note { display: block; font-size: .9375rem; }
-.big-step #stat-step, .big-lap #stat-lap { display: none; }
+:is([data-last=lap] #stat-lap, [data-last=step] #stat-step, [data-last=move] #stat-move, [data-last=total] #stat-total) { text-align: right; }
+:is([data-last=lap] #stat-lap, [data-last=step] #stat-step, [data-last=move] #stat-move, [data-last=total] #stat-total) .value { justify-items: end; }
 .resting .stat.live .value { color: var(--ink); }
 
-#marks { display: flex; gap: 4px; padding: .65rem 1.1rem 0; }
-#marks:empty { display: none; }
-#marks i { flex: 1; height: 8px; border-radius: 4px; background: #3a404c; }
-#marks .done { background: var(--ink); }
-#marks .now { background: var(--now); }
-.resting #marks i { background: #2d608f; }
-.resting #marks .done { background: var(--ink); }
-.resting #marks .now { background: #8fd0ff; }
+:is([data-big=total] #stat-total, [data-big=step] #stat-step, [data-big=lap] #stat-lap) {
+  order: 0;
+  flex: 1 0 100%;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  column-gap: .8rem;
+  text-align: left;
+}
+:is([data-big=total] #stat-total, [data-big=step] #stat-step, [data-big=lap] #stat-lap) .name { font-size: 1.0625rem; }
+:is([data-big=total] #stat-total, [data-big=step] #stat-step, [data-big=lap] #stat-lap) .value { grid-column: 1 / -1; grid-row: 2; justify-items: start; font-size: min(7.5rem, 20dvh - 2.6rem, 90vw / var(--big-ems)); line-height: .95; letter-spacing: -.03em; }
+/* What is left of a cap is a deadline, so it stays, over whichever clock is large. */
+:is(.capped[data-big=total] #stat-total, .capped[data-big=step] #stat-step, .capped[data-big=lap] #stat-lap) .note { display: block; color: var(--ink); font-size: 1.0625rem; font-weight: 600; text-align: right; }
+
+#bars { flex: 1 0 100%; display: grid; gap: 6px; padding: .5rem 0 .6rem; }
+#bars > div:not([hidden]) { display: flex; gap: 4px; }
+#bars:not(:has(> div:not([hidden]))) { padding: 0 0 .6rem; }
+#bars i { flex: 1; height: 10px; border-radius: 5px; background: var(--ahead); }
+body { --ahead: #3a404c; --left-of: #ff9d3c; }
+#bars .done { background: var(--ink); }
+#bars .now { background: var(--now); }
+#bars .fill { background: linear-gradient(90deg, var(--ink) calc(var(--at) * 100%), var(--now) 0 calc(var(--at) * 100% + max(6px, var(--one) * 100%)), var(--ahead) 0); }
+#bars .left { background: linear-gradient(90deg, var(--left-of) var(--left), var(--ahead) 0); }
+#bars [hidden] { display: none; }
+.resting { --ahead: #2d608f; }
+.resting #bars { --now: #8fd0ff; }
 
 #glance {
   flex: 1;
@@ -155,15 +172,15 @@ body.capped #stat-total .note { display: block; font-size: .9375rem; }
   flex-direction: column;
   justify-content: center;
   overflow: hidden;
-  padding: .4rem 1.1rem;
+  padding: .7rem 1.1rem;
   font-weight: 700;
   line-height: 1.04;
   letter-spacing: -.02em;
 }
-#glance-count { color: var(--now); font-size: 2.3em; line-height: .95; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#glance-count { color: var(--now); font-size: 1.7em; line-height: .95; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#glance-work > :not([hidden]) { display: block; }
+.beside #glance-work > :not([hidden]) { display: inline; font-size: 1em; }
 #glance-count small { margin-left: .06em; font-size: .5em; }
-#glance-count.over { color: var(--warn); }
-#glance-what { margin-bottom: .25em; color: var(--dim); font-size: .6em; font-weight: 600; }
 #glance-load { margin-top: .22em; font-size: .72em; font-weight: 600; }
 .resting #glance-count { color: #fff; }
 
@@ -188,10 +205,11 @@ body[data-phase=work] .row { padding-block: .38em; }
   line-height: 1.15;
   overflow-wrap: anywhere;
 }
+@media (max-height: 680px) { #then { min-height: 4.4rem; padding-block: .5rem; } #then-what { font-size: 1.375rem; } }
 
 /* A finger here is a press, however rough (`press.js`), so the browser is not to take it
    for a scroll, a zoom, a selection or a reload. Only the list has something to scroll. */
-body[data-phase=work]:not(.recording) :is(main, #then), #pad-work { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+body[data-phase=work]:not(.recording) :is(header, main, #then), #pad-work { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #pad-work button { touch-action: none; }
 body[data-phase=work] #board { touch-action: pan-y; }
 html:has(body[data-phase=work]) { overscroll-behavior: none; }
@@ -199,7 +217,7 @@ html:has(body[data-phase=work]) { overscroll-behavior: none; }
 #pad-sleeps { margin: 0; padding: 0 1.1rem .4rem; color: var(--dim); font-size: .9375rem; }
 
 .act { display: flex; gap: .6rem; padding: .25rem .8rem 0; }
-#pad-next { height: clamp(6rem, 21dvh, 11rem); flex: 2; font-size: 2.25rem; }
+#pad-next { height: clamp(4.75rem, 26dvh - 3.2rem, 11rem); flex: 2; font-size: min(2.25rem, 9.5vw); line-height: 1.1; }
 #pad-next.by-itself { border: 2px solid var(--edge); background: none; color: var(--ink); font-size: 1.5rem; }
 :is(#pad-leave, #pad-call-off) { flex: 1; border-width: 2px; border-radius: 1rem; font-size: 1.125rem; font-weight: 650; }
 
@@ -208,6 +226,21 @@ html:has(body[data-phase=work]) { overscroll-behavior: none; }
 .row-of-four button:active { background: var(--panel); }
 .row-of-four button[aria-pressed=true] { background: var(--ink); color: #14161a; }
 .row-of-four svg { width: 1.7rem; height: 1.7rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Little is left for the movement (`makeRoom` in phone.js), so what is around it gives way. */
+.two-lines #then-what { min-height: 2.3em; }
+.tight header .stat .value { font-size: min(1.75rem, 90vw / var(--ems)); }
+:is(.tight[data-big=total] #stat-total, .tight[data-big=step] #stat-step, .tight[data-big=lap] #stat-lap) .value { font-size: min(3.5rem, 90vw / var(--big-ems)); }
+.tight .problems { max-height: 15dvh; }
+.tight #bars { gap: 4px; padding: .25rem 0; }
+.tight #glance { padding-block: .3rem; }
+@media (max-aspect-ratio: 5/4) {
+  .tight #then { min-height: 0; padding-block: .35rem; }
+  .tight #then-what { -webkit-line-clamp: 1; }
+  .tight #pad-next { height: 4.5rem; font-size: min(1.75rem, 8vw); }
+  .tight .row-of-four { padding-block: .5rem .4rem; }
+  .tight .row-of-four button { min-height: 3.25rem; }
+}
 
 /* --- the strips under the workout ------------------------------------------- */
 
@@ -328,15 +361,22 @@ body[data-phase=ready] .kept { position: sticky; bottom: 0; border-top: 1px soli
 @media (min-aspect-ratio: 5/4) {
   body[data-phase]:not(.recording) {
     display: grid;
-    grid-template: auto auto auto minmax(0, 1fr) / minmax(0, 1fr) min(42vw, 24rem);
+    grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) min(42vw, 24rem);
     column-gap: .5rem;
   }
-  header, #marks, .meta, main { grid-column: 1; }
-  header { grid-row: 1; } #marks { grid-row: 2; } .meta { grid-row: 3; } main { grid-row: 4; }
-  #pad { grid-area: 1 / 2 / 5 / 3; display: flex; flex-direction: column; min-height: 0; }
+  header, .meta, main { grid-column: 1; }
+  header { grid-row: 1; } .meta { grid-row: 2; } main { grid-row: 3; }
+  #pad { grid-area: 1 / 2 / 4 / 3; display: flex; flex-direction: column; min-height: 0; }
   #pad-ready { flex: 1; align-content: end; border-top: 0; border-left: 1px solid var(--rule); }
   #pad-work { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-  .stat .value { font-size: min(2.25rem, 48vw / var(--ems)); }
+  .stat .name { font-size: min(.9375rem, max(15px, 2.3vw)); }
+  .stat .value { font-size: min(1.875rem, 48vw / var(--ems)); }
+  .tight header .stat .value { font-size: min(1.625rem, 48vw / var(--ems)); }
+  :is([data-big=total] #stat-total, [data-big=step] #stat-step, [data-big=lap] #stat-lap) .value { font-size: min(5.5rem, 21dvh, 48vw / var(--big-ems)); }
+  :is(.tight[data-big=total] #stat-total, .tight[data-big=step] #stat-step, .tight[data-big=lap] #stat-lap) .value { font-size: min(2.75rem, 48vw / var(--big-ems)); }
+  header { padding-top: .35rem; }
+  #bars { gap: 5px; padding: .3rem 0 .35rem; }
+  #glance { padding-block: .35rem; }
   #then { flex: 1; min-height: 0; border-top: 0; border-bottom: 1.5px solid var(--rule); }
   #then-what { font-size: 1.375rem; }
   #pad-sleeps { padding-top: .3rem; }

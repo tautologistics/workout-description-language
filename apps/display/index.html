@@ -49,11 +49,14 @@
       <div class="name"></div><div class="value"><span class="n"></span></div><div class="note"></div>
     </div>
   </div>
+  <!-- On a phone: a bar for each round, a bar for each movement of this one, and the time
+       on it. Everything with the class `phone` is shown there and nowhere else; `phone.js`
+       fills it. -->
+  <div id="bars" class="phone" aria-hidden="true"><div id="bars-round"></div><div id="bars-step"></div></div>
+  <div class="stat phone" id="stat-move" hidden>
+    <div class="name">Movement</div><div class="value" data-room="00:00"><span class="n"></span></div>
+  </div>
 </header>
-
-<!-- On a phone: a mark for each step of the round. Everything with the class
-     `phone` is shown there and nowhere else; `phone.js` fills it. -->
-<div id="marks" class="phone" aria-hidden="true"></div>
 
 <!--
   The preamble, lifted off the board.
@@ -69,9 +72,7 @@
 
 <main>
   <section id="glance" class="phone" aria-live="off">
-    <div id="glance-what"></div>
-    <div id="glance-count"></div>
-    <div id="glance-name"></div>
+    <div id="glance-work"><span id="glance-count"></span> <span id="glance-name"></span></div>
     <div id="glance-load"></div>
   </section>
   <section id="board" class="board" aria-live="off">

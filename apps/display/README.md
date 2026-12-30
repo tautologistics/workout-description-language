@@ -125,14 +125,35 @@ place that says what a phone is, either way up. Nothing here has a clock or a cu
 button calls what the big board's buttons call.
 
 **One thing fills the screen.** Before the start it is the workout, whole, with Start under
-it. During, it is the movement you are on, as large as its space allows, with the one after it
-named below. After, it is the result. **Workout** shows the text as written with the line
+it. During, it is one clock, and the movement you are on, as large as its space allows, with the one
+after it named below. After, it is the result. **Workout** shows the text as written with the line
 marked, and the choice is remembered.
 
-**Two colors mean something.** Yellow is the step you are on and the button that is waiting
-for you. A blue screen is time that is not work: a rest, or the countdown before the start. Where a clock moves the board on, the button is an outline.
+**One clock is large** (`largest` in `glance.js`): the time so far for work done for time, the time
+left for an AMRAP. A clock that moves you on before that one takes its place: the countdown before
+the start, a hold, a rest, the minute of an EMOM. The others are small, in a row: the round, the time
+in it, the time on this movement, and the workout's own clock where it isn't the large one. What is left
+of a cap stands over the large one, whichever that is. Where the movement would have too little room, as
+on a small phone with large type, the clock and the buttons give up some of theirs (`makeRoom` in `phone.js`).
 
-**A tap on the steps is Next**, anywhere on the movement, the one after it or the list, and it
+**Two rows of bars are between them** (`bars`): the rounds on top, the movements of this one below,
+white for done and yellow for now.
+
+| Workout | Top row | Bottom row |
+|---|---|---|
+| Rounds, tiers, sets, an EMOM | a bar for each round | a bar for each movement and rest of this round |
+| An AMRAP | one orange bar, the time left on its clock or on the cap. None if neither | the same |
+| A round that is one movement, with a rest or without | as above | none |
+| No rounds | none | the whole workout |
+| Rounds inside rounds | the inner ones | the movements of the inner round |
+| In a round, outside the rounds in it | the outer ones | a block with rounds of its own is one bar |
+| Before or after the rounds | none | the parts of the workout, a block with rounds as one |
+| More than 20 in a row | one bar that fills up | the same |
+
+**Three colors mean something.** Yellow is the step you are on and the button that is waiting
+for you. Orange is the time an AMRAP has left. A blue screen is time that is not work: a rest, or the countdown before the start. Where a clock moves the board on, the button is an outline.
+
+**A tap on the steps is Next**, anywhere on the movement, the one after it, the list, or the clocks and bars, and it
 starts a timed movement that waits. Only while the board waits for a press: a rest, a clock that is
 running down, the countdown and a paused workout need the button, and a tap on a step then puts a
 ring around it. To a screen reader and a keyboard the button is the only way, so nothing is
