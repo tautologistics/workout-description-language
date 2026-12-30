@@ -45,8 +45,9 @@ class Buttons extends WatchUi.BehaviorDelegate {
             }
             if (page == SENT || page == PAIR || page == GETTING) {
                 self.board.home();
-            } else {
-                self.board.back();
+            } else if (!self.board.back() && page == WORK) {
+                // Back at the very beginning, so it is out that somebody wants.
+                self.halt();
             }
             return true;
         }
@@ -55,6 +56,8 @@ class Buttons extends WatchUi.BehaviorDelegate {
                 self.board.move(key == WatchUi.KEY_UP ? -1 : 1);
             } else if (key == WatchUi.KEY_DOWN && (page == WORK || page == DONE)) {
                 self.halt();
+            } else if (key == WatchUi.KEY_DOWN && page == LEAD) {
+                self.board.home();
             } else if (page == LEAD || page == WORK) {
                 self.board.clocks = !self.board.clocks;
                 WatchUi.requestUpdate();
@@ -64,14 +67,13 @@ class Buttons extends WatchUi.BehaviorDelegate {
         return false;
     }
 
-    // The lower left button: the first press stops the clock, and the next one asks what
-    // to do with a workout that isn't going on. The upper right one goes on with it.
+    // The lower left button stops the clock and asks what now. Going on is what the list
+    // opens at, so the upper right button does that, and every way out is on it.
     private function halt() as Void {
         if (self.board.page == WORK && (self.board.walk as Walk).running) {
             self.board.pause();
-        } else {
-            self.ask();
         }
+        self.ask();
     }
 
     private function pair() as Void {
@@ -137,9 +139,9 @@ class Choices extends WatchUi.Menu2InputDelegate {
     function onSelect(item as WatchUi.MenuItem) as Void {
         var id = item.getId() as String;
         WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
-        // The clock went on behind the menu, and may have ended the workout.
+        // The clock may have gone on behind the menu, and have ended the workout.
         if (id.equals("discard")) {
-            self.board.discard();
+            WatchUi.pushView(new WatchUi.Confirmation("Discard this workout?"), new Discarding(self.board), WatchUi.SLIDE_IMMEDIATE);
         } else if (self.board.page != WORK) {
             return;
         } else if (id.equals("pause")) {
@@ -147,9 +149,29 @@ class Choices extends WatchUi.Menu2InputDelegate {
         } else if (id.equals("resume")) {
             self.board.resume();
         } else if (id.equals("leave")) {
+            if (!(self.board.walk as Walk).running) {
+                self.board.resume();
+            }
             self.board.leave();
         } else if (id.equals("stop")) {
             self.board.stopHere();
         }
+    }
+}
+
+// It can't be had back, so it is asked once more.
+class Discarding extends WatchUi.ConfirmationDelegate {
+    private var board as Board;
+
+    function initialize(board_ as Board) {
+        ConfirmationDelegate.initialize();
+        self.board = board_;
+    }
+
+    function onResponse(response as WatchUi.Confirm) as Boolean {
+        if (response == WatchUi.CONFIRM_YES) {
+            self.board.discard();
+        }
+        return true;
     }
 }
