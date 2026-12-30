@@ -8,7 +8,7 @@ file. If anything here disagrees with the spec, the spec wins.
 ## Shape of a file
 
 ```wdl
-@wdl 0.2
+@wdl 0.3
 @tags conditioning
 
 # Fran
@@ -20,6 +20,8 @@ for time:
 ```
 
 - A line ending in `:` opens a block. A line starting with `- ` is a step.
+  Text pasted from a whiteboard may leave both out (`AMRAP 12`, `21-15-9`,
+  `Strength`), and `wdl fmt` writes them. Always write them yourself (§2).
   Nesting is two-space indentation (§2).
 - One step on its own is a valid workout: `- 1mi Run`.
 - One file is one workout. Write its parts one after another at the top level;

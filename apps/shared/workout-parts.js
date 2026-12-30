@@ -203,7 +203,7 @@ class Line {
   // --- any line ---
 
   /** One statement: a line, or one of the entries inside braces. Says which kind it was. */
-  say(text, { variant = false } = {}) {
+  say(text, { variant = false, bare = false } = {}) {
     const dash = text.match(/^-\s+|^-$/)?.[0] ?? '';
     const said = text.slice(dash.length);
     const score = !variant && said.match(/^((?:score|on\s*cap|tiebreak)\s*:)([^]*)$/i);
@@ -221,11 +221,11 @@ class Line {
     }
     const brace = said.match(/^([^{"]*:)(\s*\{[^]*)$/);
     const body = said.match(/^(every\s[^]*?|work\s[^]*?|min(?:ute)?\s+\d+):(?![0-5]\d\b)(\s*\S[^]*)$/i);
-    if (/:$/.test(said) || brace || body) {
+    if (/:$/.test(said) || brace || body || bare) {
       this.add('mark', dash);
-      const head = brace ? brace[1].slice(0, -1) : body ? body[1] : said.slice(0, -1);
+      const head = brace ? brace[1].slice(0, -1) : body ? body[1] : bare ? said : said.slice(0, -1);
       this.header(head);
-      this.add('mark', ':');
+      if (!bare) this.add('mark', ':');
       if (brace) { if (!this.braces(brace[2])) this.add('', brace[2]); }
       else if (body) {
         const lead = body[2].match(/^\s*/)[0];
@@ -266,6 +266,42 @@ const REPEAT = /^\d+(?:\s*(?:rounds?|sets?|attempts?)|(?:\.\.\d+|[-–]\d+)+(?:\
 /** A rest after a comma, said either way round: `rest 90s`, `90s rest`. */
 const REST = /^(?:rest\b|\d[^]*\srest\s*$)/i;
 const ORDER = /^(?:team\s*of\s*\d+|partner\s*rotation|any\s*order|superset|complex|sequence|choice)$/i;
+
+// --- a header without its colon ---
+
+const LONG = String.raw`(?:${TIME}|\d+)`;
+const ROUNDS = String.raw`\d+\s*(?:rounds?|sets?|attempts?)|\d+(?:(?:\.\.\d+)+|(?:[-–]\d+){2,})(?:\s*(?:min|mi|km|ft|yd|cal|m|s))?`;
+const KIND = String.raw`(?:${ROUNDS}|\d+\s*rft|amrap(?:\s*${LONG})?|e\d*mom\s*${LONG}|every\s*${LONG}(?:\s*(?:until\s*failure|for\s*${LONG}|[x×]\s*\d+))?`
+  + String.raw`|work\s*${LONG}|min(?:ute)?\s*\d+|for\s*${LONG}|team\s*of\s*\d+|partner\s*rotation|any\s*order|superset|complex|sequence|build\s+to\s+\S[^,@]*\sin\s+${LONG}(?:\s*as\s+[\w-]+)?)`;
+const PART = '(?:warm[- ]?up|cool[- ]?down|strength|skill|conditioning|accessory|(?:buy|cash)[- ](?:in|out)|metcon|wod|workout|finisher|part [a-z])';
+const TAIL = String.raw`(?:\s*,?\s*(?:for\s*time|@[^,@]+)|\s*,\s*(?:cap\s*${LONG}|wearing[^,]+|as\s+[\w-]+|(?:carry|cut|fail)\s*on\s*overrun|building|unbroken|synchronized|shared|${KIND}))*`;
+const BARE = new RegExp(String.raw`^(?:(?:${KIND}|${PART})\b|for\s*time\b)${TAIL}$`, 'i');
+const PART_BARE = new RegExp(`^${PART}\\b`, 'i');
+const COUNT_BARE = new RegExp(`^(?:${ROUNDS})(?!.*for\\s*time)`, 'i');
+const DATE = /^(?:\d+-\d+-(?:19|20)\d\d|(?:19|20)\d\d-\d+-\d+)$/;
+
+/**
+ * Whether the line at `i` opens a block though it has no colon. `src/headers.ts` in
+ * the core decides that, and says why each of these is asked; here it is only a color.
+ * `code` is every line without its comment.
+ */
+function bareAt(code, i) {
+  const next = code.findIndex((l, n) => n > i && l.trim());
+  if (next < 0) return false;
+  const depth = (l) => l.length - l.trimStart().length;
+  const said = code[i].trim();
+  const below = code[next].trim();
+  const words = said.replace(/^-\s+/, '');
+  if (depth(code[next]) < depth(code[i]) || /^(?:[#@]|(?:score|on cap|tiebreak|variants)\s*:)/i.test(below)) return false;
+  const known = BARE.test(words) && !DATE.test(words);
+  const work = below.replace(/^-\s+/, '');
+  const amount = /^\d/.test(work) && !BARE.test(work);
+  if (depth(code[next]) > depth(code[i])) return known || (/^[a-z][a-z -]*$/i.test(said) && (amount || /:$/.test(work) || BARE.test(work)));
+  if (!known || said !== words || /^(?:work\s*\d|min|build)/i.test(words)) return false;
+  const above = code[i - 1]?.trim();
+  if (PART_BARE.test(words) || next === i + 1 || !above || /^[#@]|:$|^(?:score|rest)\b/i.test(above) || BARE.test(above)) return true;
+  return !/\d/.test(above) && (!COUNT_BARE.test(words) || amount);
+}
 
 /** Another way to do the step: `or`, `|`, or a `/` that isn't in a number. */
 const OR = /(?<=\s)or\b|\||\/(?!\d|(?:arm|leg|side|hand|direction)\b)/iy;
@@ -318,6 +354,7 @@ function commentAt(raw) {
 export function readParts(source) {
   const raw = String(source ?? '').split('\n');
   const out = [];
+  const stripped = raw.map((l) => l.slice(0, commentAt(l)));
   /** The indent of the `variants:` these lines are under, or -1. */
   let variants = -1;
   for (let i = 0; i < raw.length; i++) {
@@ -342,7 +379,7 @@ export function readParts(source) {
         line.add('mark', ':');
         kind = 'variant';
         variants = indent.length;
-      } else kind = line.say(said, { variant: variants >= 0 });
+      } else kind = line.say(said, { variant: variants >= 0, bare: variants < 0 && !/\{|:(?!\d)/.test(said) && bareAt(stripped, i) });
     }
     line.add('', code.slice(indent.length + said.length));
     if (comment) line.add('comment', comment);

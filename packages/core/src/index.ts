@@ -3,6 +3,7 @@ export { VERSIONS, WDL_VERSION, checkVersion, compareVersions, isNewer, type Ver
 export { parse, type ParseError } from './parse.ts';
 export { format } from './format.ts';
 export { readLines } from './lines.ts';
+export { readTree } from './headers.ts';
 export {
   spans, move, nest, moveTo, add, remove, duplicate, logicalText, replaceLogical, logicalEnd,
   type Placed, type Span,

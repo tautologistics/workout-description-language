@@ -247,7 +247,7 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
   const walkBlocks = (
     nodes: Node[], inForTime: boolean, inCap = false, inherited: Target[] = [], stepped?: number,
   ) => {
-    for (const n of nodes) {
+    for (const [i, n] of nodes.entries()) {
       if (n.node === 'step') { checkRuns(n, stepped); checkStep(n); continue; }
       if (n.node === 'interrupt') {
         // An overlay has cycles of its own, and nothing counts them (§5.8).
@@ -257,6 +257,17 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
       if (n.node !== 'block') continue;
 
       if (n.label) labels.add(n.label);
+
+      // `Back Squat`, `5-5-5-5-5`, `Bench Press`: with no colon and no blank line, only
+      // knowing the movements tells that from `Fran`, `21-15-9`, `Thruster`.
+      const over = nodes[i - 1];
+      if (n.bare && !n.score && ['repeat', 'ladder', 'attempts'].includes(n.type)
+          && over?.node === 'step' && over.quantity.kind === 'open' && !over.sets
+          && [reg, opts.corpus].some((r) => r && r.resolve(over.movement).status !== 'unregistered')) {
+        add({ severity: 'warning', code: 'count-under-movement', line: n.line,
+              message: `this is read as said of the lines under it, and not of \`${over.movement}\` above it. `
+                + 'If it is about that movement, put it on the same line (`5x5 Back Squat`)' });
+      }
 
       // A bare `AMRAP:` is legal only where an enclosing cap supplies the
       // window — "run 1.5 miles, then AMRAP in the time remaining".
@@ -485,7 +496,8 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
       const r = opts.corpus!.resolve(name);
       if (r.status === 'unregistered') {
         add({ severity: 'note', code: 'unregistered-movement', line: s.line,
-              message: `\`${name}\` matches no movement in the registry — it will not count toward muscle, volume or goal analysis` });
+              message: `\`${name}\` matches no movement in the registry — it will not count toward muscle, volume or goal analysis`
+                + (s.quantity.kind === 'open' && /^[a-z][a-z -]*$/i.test(name) ? '. If it names a part of the workout, end it with a colon' : '') });
       } else if (r.status === 'ambiguous') {
         add({ severity: 'note', code: 'ambiguous-corpus-movement', line: s.line,
               message: `\`${name}\` matches more than one movement in the registry — analysis cannot pick one`,
@@ -535,6 +547,15 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
 
   function checkStep(s: Step) {
     const q = s.quantity;
+    if (s.headerWords) {
+      const [words, inOne] = [s.headerWords, /^(?:work|min)/i.test(s.headerWords)];
+      add({ severity: 'warning', code: 'header-as-step', line: s.line,
+            message: `\`${words}\` is read as a movement. `
+              + (inOne ? `Put its work on the same line (\`${words}: 10 Burpee\`), or end it with a colon and indent the work under it`
+                : 'If it is about the lines under it, end it with a colon')
+              + (/^\d/.test(words) ? '. If it is about the movement above it, put it on that line (`5x5 Back Squat`)' : '') });
+      return;
+    }
     // `-` alone: the line an editor keeps in a block with nothing in it yet.
     if (s.movement === '-') {
       add({ severity: 'warning', code: 'empty-step', line: s.line,

@@ -3,7 +3,8 @@
 import type {
   Workout, Node, Step, Rest, Block, Interrupt, Score,
 } from './ast.ts';
-import { readLines, expandInline, type Line } from './lines.ts';
+import { expandInline, type Line } from './lines.ts';
+import { bareHeader, readTree } from './headers.ts';
 import { wdl } from './grammar/parser.ts';
 import { blankStep } from './grammar/step-semantics.ts';
 import { alternatives, readAlternatives } from './options.ts';
@@ -45,7 +46,10 @@ class Parser {
    */
   parseStep(text: string, line: Line): Step {
     const got = wdl().tryStep(text, line);
-    if (got.ok) return got.value;
+    if (got.ok) {
+      if (bareHeader(text)) got.value.headerWords = text;
+      return got.value;
+    }
 
     // Not a step. Held rather than dropped — the text survives as the movement
     // name, which is what every consumer already does with a name it cannot
@@ -150,8 +154,11 @@ class Parser {
   parseNode(line: Line): Node | null {
     const { head, inline, tail } = expandInline(line);
     const kids = inline ? [...inline, ...line.children] : line.children;
-    const raw = head.trim();
-    if (!raw) return null;
+    const written = head.trim();
+    if (!written) return null;
+    // A header that left its colon out reads as if it were there, from here on.
+    const bare = !!line.opens && !line.text.endsWith(':');
+    const raw = bare ? `${written}:` : written;
 
     // Spec §2 states two rules that `- AMRAP 3min:` satisfies at once — a line
     // beginning `- ` is a step, a line ending in `:` opens a block — and never
@@ -285,6 +292,7 @@ class Parser {
     if (text.endsWith(':')) {
       const block = this.parseHeader(text, line);
       if (line.adopted) block.adopted = true;
+      if (bare) block.bare = true;
       for (const k of kids) {
         // A `score:` nested inside a block belongs to that block; at the top
         // level it belongs to the workout. One rule, no ambiguity with siblings.
@@ -433,7 +441,7 @@ function liftScores(roots: Line[]): Line[] {
 export function parse(source: string): { workout: Workout; errors: ParseError[] } {
   const p = new Parser();
   const workout: Workout = { node: 'workout', directives: {}, body: [], comments: [] };
-  const tree = readLines(source);
+  const tree = readTree(source);
   const roots = [...tree, ...liftScores(tree)];
 
   for (const line of roots) {

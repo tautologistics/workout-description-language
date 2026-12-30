@@ -317,7 +317,8 @@ marks the ones worth a top-level pointer.
   the other direction.
 
 - **A line that is both a step and a block header is a block header.** Settled
-  2026-08-15 by queue item 0b. Spec §2 has always said two things — a line
+  2026-08-15 by queue item 0b. *Since 2026-12-30 a header may leave its colon out, and then a dash does
+  say step: [DEC-080](#dec-080-a-block-header-may-leave-its-colon-out-where-its-words-can-be-nothing-else).* Spec §2 has always said two things — a line
   beginning `- ` is a step, a line ending in `:` opens a block — and `- AMRAP
   3min:` satisfies both. The colon wins, because **a step never ends in one**, so
   it is the more specific signal, and because phase 1 has already given the line
@@ -2967,6 +2968,36 @@ is queued as C1 (tasks/current.md).
 - **Checked against** the 323 workout files at hand, the outside library included: no tree and no canonical text
   changed.
 - **For SV1:** the reading is what 0.1 had, so only the spelling is new. It is in the plan's 0.2 list.
+
+### DEC-080 A block header may leave its colon out where its words can be nothing else
+*Status: built 2026-12-30, WDL 0.3. Chris, that day: "fix the AMRAP 12 issue (it's like broader than that; for
+anything that normally has a trailing ":")". Spec §2, "Headers without their colon".*
+
+- **The gap was raw text:** the Text tab, a paste, a file, and the box on the front page. The Add box has taken
+  `AMRAP 12` and written the colon since DEC-061. Both now ask the same list, `bareHeader` in the grammar, so
+  they can't drift apart. The Add box changed in one way: `Buy-in`, `Metcon` and the other names on that list are
+  offered as a part first, as `warmup` was, and not after the movements.
+- **One rule:** it reads as if the colon were there. `parseNode` puts the colon back, so there is no second
+  reading of a header, and where the block ends is what it was for a flat file (§2).
+- **Phase 1 still knows no words.** `readLines` takes `opens`, a question about a line and its neighbours, and
+  `src/headers.ts` answers it from the grammar. `readTree` is the two together. **Whoever reads a workout's lines
+  uses `readTree`**, or a header with no colon is a step there: `parse.ts`, `edit.ts` and the builder's rows do.
+- **Why a dash still says step.** `fmt` writes a dash on every step and a colon on every header, so nothing that
+  was ever formatted is even asked. That was checked over every file and form in the repo.
+- **The evidence.** None of the registry's 3,537 names and aliases is a header by `bareHeader`. Of 896 headers in
+  329 workouts, all read the same with the colon off, and all but three with the indentation off as well: those
+  are `build to …`, on purpose. `headers.test.ts` repeats this.
+- **Rejected: any plain words over a line with an amount.** `Plank` over `10 Burpee` is a plank, and only the
+  registry could tell it from `Finisher`. A parse that depends on the registry was declined long ago (spec §3). So
+  the usual names of parts are a list, and for the rest the checker's note says to add a colon.
+- **Rejected: a blank line ends the block.** It would be a second way for a block to end, with the colon and
+  without it reading differently, and people put blank lines after headers.
+- **Edits write the colon** (`toDoc` in `edit.ts`) on every header in the text that lacks one. Whether such a line
+  is a header depends on its neighbours, and an edit changes those.
+- **Not covered, since the colon isn't what is missing:** `4 RFT (20 min cap)` and `, 20 min cap`; `5 rounds of`;
+  `A. Strength`; a `Tabata` with a clock; `95/65` without its `@`; a title with no `#`. `work 20s` and `min 1` need
+  their lines indented, because in flat text the `Rest 10s` or the `Min 2` after them goes to the wrong place.
+  It does with the colon too.
 
 ### DEC-071 One number for the language, and a record that is measured
 *Status: active. Chris's ask, 2026-12-29; both parts of [the plan](../../syntax_versioning_plan.md) are built.*

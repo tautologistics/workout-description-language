@@ -4,7 +4,7 @@
 
 The test of this draft is §13 — the hardest workouts in the corpus, written out. If any of them reads badly, the notation is wrong, not the workout.
 
-File extension `.wdl`. This is WDL 0.2, and a file may say so with `@wdl 0.2`. What each version added and changed is in [versions.md](versions.md).
+File extension `.wdl`. This is WDL 0.3, and a file may say so with `@wdl 0.3`. What each version added and changed is in [versions.md](versions.md).
 
 ---
 
@@ -23,7 +23,7 @@ Restating from the spec development plan, because they decide every question bel
 ## 2. File structure
 
 ```wdl
-@wdl 0.2
+@wdl 0.3
 @id crossfit:fran
 @date 2026-08-09
 @tags conditioning, benchmark
@@ -55,9 +55,36 @@ score: time
 ```
 - **Sections** (optional) group blocks: `warmup:`, `strength:`, `conditioning:`, `accessory:`, `cooldown:`, or any custom label (§5.1) — a bare heading with no digit and no kind-word, read literally and noted.
 
-Nesting is by indentation (two spaces canonical). A line ending in `:` opens a block. A line beginning with `- ` is a step. `//` begins a comment, which survives round-tripping.
+Nesting is by indentation (two spaces canonical). A line ending in `:` opens a block, and a line that can only be a block's header may leave it out (below). A line beginning with `- ` is a step. `//` begins a comment, which survives round-tripping.
 
 **A line that is both wins on the colon.** `- AMRAP 3min:` opens a block, and the `- ` is decoration, exactly as it is on a step. *Stated 2026-08-15; the two rules above had collided since 0.1 was written and neither said which applied.* A step never ends in a colon, so the colon is the more specific signal — and reading the line as a step made a movement named `AMRAP 3min:` and dropped everything indented under it without a word. *Extended 2026-08-28 to the one-line forms that carry a body after the colon — `- min 1: 12cal Row`, `- work 20s: Pull-Up`, `- every 1min: 5 Burpee`: the dash is decoration there too, and `wdl fmt` writes it back without one. A *general* block header carrying an inline body (`AMRAP 3min: 10 Push-Up`, `for time: 50 Burpee`, `21-15-9: Thruster`, dashed or not) has no rule and stays a step — but as of 2026-08-28 it is **reported**, not silent: the parser sees a recognized block kind before the colon with text after it, and says the header opens a block whose body belongs on the next line (or in braces). Only `min`/`work`/`every` and the brace form put a body on the header line.*
+
+### Headers without their colon
+
+On a whiteboard nobody writes the colon, so text may leave it out. **A header without its colon reads exactly as it would with one,** in what it means and in where its block ends, and `wdl fmt` writes the colon. *Since 2026-12-30 (0.3, DEC-080). Before that such a line was a movement by that name: `AMRAP 12` over ten burpees was a step called `AMRAP 12` and a step of ten burpees, with no clock.*
+
+```
+Strength                 AMRAP 12              Barbell work
+Back Squat 5x5             5 Pull-Up             10 Deadlift
+                           10 Push-Up            10 Power Clean
+For Time
+21-15-9
+Thruster @ 95lb
+Pull-Up
+```
+
+A step read as a header would take the lines after it along, so this is only for a line that is sure to be one:
+
+1. **The whole line is a header by its words** (`bareHeader` in the grammar): any kind of block (§5) with its modifiers, `for time`, or what gyms call a part of a class: the fixed sections (§5.1), `warm up`, `cool down`, `buy-in`, `buy-out`, `cash-in`, `cash-out`, `metcon`, `WOD`, `workout`, `finisher`, `part A`. No movement in the registry goes by any of them. A date (`12-30-2026`) and a scheme of two (`8-12`) are not schemes here.
+2. **There is work under it.** The last line of a block (`any order`) and one with only a `score:` after it are not headers.
+3. **It has no `- `,** unless its lines are indented under it. A dash says step, and `wdl fmt` writes one on every step, so text that was formatted never comes to read differently.
+4. **It doesn't end a paragraph.** Where a blank line follows, a header that stands right under work (`10 Burpee`, `3 rounds`) is said of that work, and stays a step (the name of a part never is). So does a count (`5-5-5-5-5`, `3 sets`) under a name with no amount, like `Back Squat`, unless the work after the blank line has amounts of its own.
+
+**Three kinds need more than their words when nothing is indented:** `work 20s` and `min 1`, since flat text can't show where they end, and `build to … in 15min`, which says all there is to do and would take in the next part. Indent what is under them, or write the colon.
+
+**A name of your own** (`Barbell work`) looks like a movement, so it is a header only with no dash and with work indented under it. Flat, it needs its colon. `choice:` and `variants:` always do.
+
+What stays a step though its words are a header's is reported as a warning (`header-as-step`, §12), with the way out. One case can't be told from the text at all: `Back Squat`, `5-5-5-5-5`, `Bench Press` with no blank line looks like `Fran`, `21-15-9`, `Thruster`. The scheme is read as a header, and `wdl check` warns where the line above it is a movement it knows (`count-under-movement`).
 
 ### Lines that were never indented
 
@@ -82,7 +109,7 @@ Four rules, and each is separately justified:
 
 **A block header that lands somewhere its own indentation did not put it is reported**, as a `note` (§12) — the adoption rule makes a structural guess, and a guess should not also be silent. `wdl fmt` writes the indentation, which settles it.
 
-**Only the trailing `:` is doing the work in rules 1–3.** That is syntax rather than semantics — true of every kind of block without naming any of them — which is what keeps the indentation pass free of WDL knowledge and phase 2 an ordinary line grammar. It is also the one place the "an empty block is not something anyone writes" argument is weaker than it looks: a `tally` block is the one kind the validator lets stand childless, so an empty `any order:` will adopt the line after it.
+**Only the trailing `:` is doing the work in rules 1–3** (or being a header without it, which the grammar says and the indentation pass is told). That is syntax rather than semantics — true of every kind of block without naming any of them — which is what keeps the indentation pass free of WDL knowledge and phase 2 an ordinary line grammar. It is also the one place the "an empty block is not something anyone writes" argument is weaker than it looks: a `tally` block is the one kind the validator lets stand childless, so an empty `any order:` will adopt the line after it.
 
 ---
 
@@ -292,7 +319,7 @@ team of 2 for time:       for time, team of 2:
 
 **A header states at most one kind.** A second is not a reordering but a contradiction — `AMRAP 12min, 3 rounds:` cannot be both — so the first one stands and the second is held verbatim and reported, the same answer the language gives anything else it will not act on (§11.1).
 
-A header has exactly one colon, the one that opens the block. Modifiers are comma-separated words or phrases before it, never `key: value` pairs.
+A header has exactly one colon, the one that opens the block, and text may leave it out (§2). Modifiers are comma-separated words or phrases before it, never `key: value` pairs.
 
 **Targets and equipment may sit on the header and are inherited by the steps inside.** A step's own target always wins; the block's applies otherwise.
 

@@ -1177,6 +1177,37 @@ export const SOURCES: { group: string; name: string; src: string }[] = [
   { group: 'refused', name: 'two scores', src: 'for time:\n  - 10 Burpee\nscore: time\nscore: rounds + reps' },
   { group: 'refused', name: 'a tiebreak with no score', src: 'for time:\n  - 10 Burpee\ntiebreak: time' },
   { group: 'refused', name: '`on cap:` with no score', src: 'for time:\n  - 10 Burpee\non cap: reps' },
+
+  // --- headers without their colon (spec §2, DEC-080) ---
+  // Read as if the colon were there, and then the lines that stay steps.
+  { group: 'no colon', name: 'AMRAP', src: 'AMRAP 12\n5 Pull-Up\n10 Push-Up' },
+  { group: 'no colon', name: 'EMOM with its minutes', src: 'EMOM 16\nMin 1: 12 cal Row\nMin 2: 10 Burpee' },
+  { group: 'no colon', name: 'every', src: 'Every 2:00 x 5\n3 Power Clean @ 185lb' },
+  { group: 'no colon', name: 'rounds', src: '5 Rounds\n10 Burpee\n400m Run' },
+  { group: 'no colon', name: 'rounds for time, with a cap', src: '3 Rounds For Time, cap 20min\n10 Burpee\n400m Run' },
+  { group: 'no colon', name: 'RFT', src: '4 RFT\n400m Run\n15 Wall Ball' },
+  { group: 'no colon', name: 'a scheme inside for time', src: 'For Time\n21-15-9\nThruster @ 95lb\nPull-Up' },
+  { group: 'no colon', name: 'names of parts', src: 'Warm up\n500m Row\n\nStrength\n5x5 Back Squat\n\nMetcon\nAMRAP 12\n10 Burpee\n\nCash-out\n1 mile Run' },
+  { group: 'no colon', name: 'a part with a letter', src: 'Part A\n10 Deadlift\nPart B\n10 Row' },
+  { group: 'no colon', name: 'two blocks one after the other', src: 'AMRAP 7\n\n3 Thruster\n\nRest 3 min\n\nAMRAP 7\n\n6 Thruster' },
+  { group: 'no colon', name: 'indented', src: 'For Time\n  21-15-9\n    Thruster @ 95lb\n    Pull-Up' },
+  { group: 'no colon', name: 'indented, with dashes', src: '- 3 rounds\n  - 10 Burpee\n  - 400m Run' },
+  { group: 'no colon', name: 'indented, a name of your own', src: 'Barbell work\n  10 Deadlift\n  10 Power Clean' },
+  { group: 'no colon', name: 'indented, a minute', src: 'EMOM 12\n  Min 1\n    10 Burpee\n  Min 2\n    12cal Row' },
+  { group: 'no colon', name: 'indented, a build', src: 'Build to a heavy single in 15min\n  Clean' },
+  { group: 'no colon', name: 'a title over it', src: 'Cindy\nAMRAP 20\n\n5 Pull-Up\n10 Push-Up' },
+  { group: 'no colon', name: 'a dash says step', src: '- AMRAP 12\n- 5 Pull-Up' },
+  { group: 'no colon', name: 'nothing under it', src: '3 rounds:\n  - 10 Burpee\nFor time' },
+  { group: 'no colon', name: 'a scheme said of the movement over it', src: 'Back Squat\n5-5-5-5-5\n\nFor Time\n30 Snatch @ 135lb' },
+  { group: 'no colon', name: 'rounds said of the work over them', src: '10 Burpee\n400m Run\n3 rounds\n\n50 Double-Under' },
+  { group: 'no colon', name: 'a build says all there is to do', src: 'Build to a heavy single in 15min\n\nFor Time\n30 Snatch @ 135lb' },
+  { group: 'no colon', name: 'a clock inside another, flat', src: '8 Rounds\nWork 20s\nPush-Up\nRest 10s' },
+  { group: 'no colon', name: 'a date', src: '12-30-2026\nFor Time\n50 Wall Ball' },
+  { group: 'no colon', name: 'a rep range', src: 'Curl\n8-12\nRow' },
+  { group: 'no colon', name: 'a name of your own, flat', src: 'Barbell work\n10 Deadlift' },
+  { group: 'no colon', name: 'a modifier it cannot read', src: 'AMRAP 12, 5 Pull-Up\n10 Push-Up' },
+  { group: 'no colon', name: 'a note under a movement', src: 'Thruster\n  note: "easy"' },
+  { group: 'no colon', name: 'a score under it', src: '10 Burpee\nFor time\nscore: time' },
 ];
 
 /** Compare ASTs ignoring source position and comment placement. */

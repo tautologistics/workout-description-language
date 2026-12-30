@@ -37,7 +37,8 @@
  * the rest.
  */
 
-import { readLines, type Line } from './lines.ts';
+import type { Line } from './lines.ts';
+import { readTree } from './headers.ts';
 
 export interface Span {
   node: Line;
@@ -125,7 +126,7 @@ export function spans(lines: string[]): Map<number, Span> {
       walk(n.children);
     });
   };
-  walk(readLines(`${lines.join('\n')}\n`));
+  walk(readTree(`${lines.join('\n')}\n`));
 
   // Own-line comments as their own addressable, single-line spans. Added after
   // the walk so `[...out.values()][0]` stays the first real node.
@@ -213,6 +214,10 @@ const SCORE = /^(?:score|on cap|tiebreak)\s*:/i;
 /** The ones that say more about the score above them, and mean nothing without it. */
 const QUALIFIER = /^(?:on cap|tiebreak)\s*:/i;
 
+/**
+ * A header without its colon gets one here (`AMRAP 12`, `headers.ts`): whether it is
+ * one depends on its neighbours, and an edit is about to change those.
+ */
 function toDoc(lines: string[]): Doc {
   const doc: Doc = { head: [], kids: [], tail: [] };
   let next = 1;
@@ -225,11 +230,14 @@ function toDoc(lines: string[]): Doc {
       const comments = between.slice(0, between.length - blanks);
       if (comments.length) (into.at(-1)?.trail ?? parent?.own ?? doc.head).push(...comments);
       const end = logicalEnd(lines, n.line);
+      const own = lines.slice(n.line - 1, end);
+      const text = n.opens && !n.text.endsWith(':') ? `${n.text}:` : n.text;
+      own[0] = own[0].replace(n.text, () => text);
       const item: Item = {
-        text: n.text,
+        text,
         gap: between.slice(between.length - blanks),
         lead: lines.slice(from - 1, n.line - 1),
-        own: lines.slice(n.line - 1, end),
+        own,
         kids: [],
         trail: [],
         loose: SCORE.test(n.text) && (!parent || !!n.adopted),
@@ -240,7 +248,7 @@ function toDoc(lines: string[]): Doc {
       walk(n.children, item, item.kids);
     }
   };
-  walk(readLines(`${lines.join('\n')}\n`), null, doc.kids);
+  walk(readTree(`${lines.join('\n')}\n`), null, doc.kids);
   doc.tail = lines.slice(next - 1);
   return doc;
 }
@@ -304,7 +312,7 @@ const fill = (item: Item) => {
  * Draw an edited tree so that it reads back as that tree.
  *
  * The file may be written flat, and then what a line belongs to depends on what
- * stands around it (`readLines`, *adoption*): an edit that is right about the
+ * stands around it (`readTree`, *adoption*): an edit that is right about the
  * tree can still be read as another. So it is read back. When it says something
  * else, the blocks around the edit get the spacing that says it plainly, and
  * only if that is not enough does the rest of the file. `plainly` gives them that
@@ -727,7 +735,7 @@ const or = (placed: Placed, line: number): Placed => (placed.line ? placed : { .
 function commentAt(lines: string[], text: string, target: number, where: 'before' | 'after'): Placed {
   const span = spans(lines).get(target);
   if (!span) return { lines, line: target };
-  const inside = where === 'after' && !isComment(lines, target) && span.node.text.endsWith(':');
+  const inside = where === 'after' && !isComment(lines, target) && !!span.node.opens;
   const child = span.node.children[0]?.line;
   const indent = !inside ? indentOf(lines[target - 1]) : child ? indentOf(lines[child - 1]) : indentOf(lines[target - 1]) + 2;
   const at = where === 'before' ? target - 1 : inside ? logicalEnd(lines, target) : span.contentEnd;
