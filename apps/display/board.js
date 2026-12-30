@@ -41,7 +41,7 @@ import {
 } from '../shared/pocketbase.js';
 import { titleOf } from '../shared/session-model.js';
 import { copyLink } from '../shared/copy-link.js';
-import { appFor } from '../shared/watch-app.js';
+import { WATCH_APP_FOR, appFor } from '../shared/watch-app.js';
 import { levels, onPass, roundClock, slots } from './stats.js';
 import { measuredOf } from './measure.js';
 import { couldBe, soon, startsBy, stay, timed, trail, visits } from './session.js';
@@ -995,7 +995,7 @@ async function sendWorkout() {
     });
   } catch (e) {
     const app = appFor(e);
-    said(`It could not be sent to your watch: ${e.message}`, app && 'Get the watch app', () => open(app, '_blank', 'noopener'));
+    said(`It could not be sent to your watch: ${e.message}${app && ` ${WATCH_APP_FOR}`}`, app && 'Get the watch app', () => open(app, '_blank', 'noopener'));
   }
   sending = false;
   el('watch-send').disabled = el('pad-watch').disabled = false;

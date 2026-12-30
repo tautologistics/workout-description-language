@@ -92,8 +92,6 @@ textarea{display:block;width:100%;height:16.5rem;margin:.9rem 0;padding:1.1rem 1
 .watch img{width:65%;border-radius:50%}
 .watches figcaption{margin-top:.75rem;text-align:center;font-size:.9375rem;color:var(--faint)}
 .more .facts{margin-top:0}
-.note{margin-top:1.75rem;padding:1rem 1.15rem;border:1px solid #2b2f38;border-radius:.75rem;font-size:.9375rem}
-.note b{color:var(--chalk)}
 /* A phone has room for one that can be read. */
 @media(max-width:39.99rem){
  .watches{display:block;width:100%;max-width:23rem;margin:0 auto}

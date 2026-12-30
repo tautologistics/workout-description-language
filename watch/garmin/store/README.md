@@ -47,10 +47,12 @@ and your city, state and country.
 
 ## When Garmin has approved it
 
-- Put the listing's address in `apps/shared/watch-app.js`, as `WATCH_APP`. With it the store shows in three places:
-  *Your watch* in the settings, and after **Send to watch** in browse and on the board, when no watch is connected.
-- The front page has a place of its own, marked in `apps/home/index.html`.
-- `../README.md` begins with building it yourself. Put the store first there.
+The links are in WEX already: `WATCH_APP` in `apps/shared/watch-app.js` is the address, for *Your watch* in the settings and
+for **Send to watch** in browse and on the board, when no watch is connected. The front page has it in its own text.
+Two things go, once the page opens for somebody who isn't signed in:
+
+- the sentence about Garmin still reviewing it, in `WATCH_APP_FOR` and in `apps/home/index.html`;
+- the same in `../README.md`.
 
 ## An update
 
