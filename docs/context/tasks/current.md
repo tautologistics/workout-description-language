@@ -34,9 +34,14 @@ No order has been set by Chris. Dispatchable as they stand:
 Need a design pass or a decision first:
 
 - **GW1: a Garmin watch app.** The proof of concept is written ([DEC-068](../topics/settled-decisions.md#dec-068-the-watch-walks-a-list-wex-prepared-and-hands-back-presses-in-a-link)),
-  and ran once on Chris's watch on 2026-12-29. Next is one real workout with it ([steps](../../../watch/garmin/README.md)).
-  Connecting it to an account, stages 1 and 2 of [the plan](../../garmin_watch_plan.md) (DEC-075), is written and
-  waits to be compiled and tried on the watch. After that: a private beta upload, so that Garmin shows what the laps say.
+  and Chris's watch is connected to the account and got a workout sent to it on 2026-12-30 (DEC-075, stages 1 and 2 of
+  [the plan](../../garmin_watch_plan.md)). Next is one real workout with it ([steps](../../../watch/garmin/README.md)).
+  - *Next to build:* a page to manage the watch, with workouts that always stay on it. Chris, 2026-12-30: "manage the
+    watch", with "favorited workouts that are just always there that I don't have to send every time". It isn't FV1:
+    no stars. It needs a migration.
+  - *Then:* a private beta upload, so that Garmin shows what the laps say.
+  - *Not for now, Chris's words:* "support multiple watches or devices". Ten watches can be connected already, and all of
+    them get the same workouts.
 - **C1** — `fmt` leaves a comment where it found it.
 - **F1** — formatting levels for `fmt` and Canonicalise (would settle C1 too).
 - **TM1** — a proper token mapping.

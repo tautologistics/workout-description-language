@@ -37,7 +37,7 @@ import { provide, has } from '../../build/web/core/env.js';
 import { exposures, musclesFor } from '../../build/web/core/muscles.js';
 import { mountBody, paintBody, aggregateStates, highlightStates, attachZoom } from '../shared/body-map.js';
 import {
-  currentUser, getByAnyId as pbGetByAnyId, linkKey, listWatches, sendToWatch, shareUrl,
+  currentUser, getByAnyId as pbGetByAnyId, linkKey, needWatch, shareUrl,
 } from '../shared/pocketbase.js';
 import { titleOf } from '../shared/session-model.js';
 import { copyLink } from '../shared/copy-link.js';
@@ -51,7 +51,8 @@ import { awake } from './awake.js';
 import { clock } from './clock.js';
 import { countdown } from './countdown.js';
 import { phone as onPhone } from './phone.js';
-import { planFor, sameWorkout, sessionFrom } from './watch.js';
+import { sessionFrom } from './watch.js';
+import { toWatch } from './to-watch.js';
 import * as core from './core.js';
 
 // The core is handed its data; it reads no files itself. On Node that is
@@ -959,19 +960,10 @@ const saver = account({
 
 // --- a watch ------------------------------------------------------------------
 
-/** What a watch can keep in one piece, and what the server takes. */
-const WATCH_HOLDS = 32000;
-let watches = false;   // whoever is signed in has one connected
 let sending = false;
-const canSend = () => watches && state.at < 0 && !leading() && state.cues.some((c) => c.kind === 'step');
-
-function lookForWatch() {
-  const user = currentUser()?.id;
-  const have = (yes) => { if (user === currentUser()?.id && watches !== yes) { watches = yes; if (state.workout) paint(); } };
-  if (user) listWatches().then((all) => have(all.length > 0), () => {}); else have(false);
-}
-addEventListener('wdl-auth-change', lookForWatch);
-lookForWatch();
+/** Whoever has no watch connected is told how on the press. */
+const canSend = () => Boolean(currentUser()) && state.at < 0 && !leading() && state.cues.some((c) => c.kind === 'step');
+addEventListener('wdl-auth-change', () => { if (state.workout) paint(); });
 
 /** This workout, as it stands before the start: the division, and the weights that were set. */
 async function sendWorkout() {
@@ -979,14 +971,12 @@ async function sendWorkout() {
   sending = true;
   el('watch-send').disabled = el('pad-watch').disabled = true;
   try {
+    await needWatch();
     // The weights are matched to their movements by name.
     await Promise.allSettled([curated, corpus]);
-    const record = panel.dump();
     const title = titleOf({ workout: state.workout?.directives?.id, snapshot: state.source });
-    const plan = planFor({ record, title }, { ...core, look: (name) => records(name) });
-    if (JSON.stringify(plan).length > WATCH_HOLDS) throw new Error('it is too long for a watch to keep');
-    await sendToWatch({ title, plan }, (other) => sameWorkout(plan, other, core));
     const { all, set } = panel.tally();
+    await toWatch({ record: panel.dump(), title }, { ...core, look: (name) => records(name) });
     said(`${title} is on its way to your watch${set ? ', with your weights' : all ? ', with no weights set' : ''}. Open WEX there with your phone near.`);
   } catch (e) { said(`It could not be sent to your watch: ${e.message}`); }
   sending = false;

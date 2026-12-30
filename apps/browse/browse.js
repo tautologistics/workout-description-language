@@ -5,7 +5,7 @@
  * The whole library arrives in one go and is searched here, which is right up to
  * some hundreds of workouts. docs/browse_page_plan.md says what changes past that.
  */
-import { listLibrary, countWorkoutSessions, currentUser, beginGoogleSignIn } from '../shared/pocketbase.js';
+import { listLibrary, countWorkoutSessions, currentUser, beginGoogleSignIn, needWatch } from '../shared/pocketbase.js';
 import { LIBRARIES } from '../shared/libraries.js';
 import { toEntries, select, preview, readView, writeView, sessionsBy, sessionsOf } from '../shared/browse-model.js';
 import { workoutText } from '../shared/workout-text.js';
@@ -75,8 +75,48 @@ function drawWorkout(entry) {
   el('run').href = `../display/?w=${key}`;
   el('copy').href = `../builder/?w=${key}`;
   el('said').textContent = '';
+  el('as').hidden = true;
   drawDone(entry.key);
 }
+
+let sending = false;
+
+/**
+ * To the watch of whoever is signed in. Where the workout has divisions, which one is asked
+ * first, so that the watch shows the weights of that one. `''` is the workout as it is written.
+ */
+async function sendToWatch(entry, division) {
+  if (sending) return;
+  sending = true;
+  el('as').hidden = true;
+  const said = (text) => { if (view.workout === entry.key) el('said').textContent = text; };
+  said('Sending it to your watch…');
+  try {
+    await needWatch();
+    const { divisionsOf, send } = await import('./send.js');
+    const names = division === undefined ? await divisionsOf(entry.source) : [];
+    if (names.length) {
+      said('');
+      if (view.workout === entry.key) askWhich(entry, names);
+    } else {
+      await send(entry, division ?? '');
+      said(`${entry.title} is on its way to your watch. Open WEX there with your phone near. To do it with weights of your own, set them on the board and send it from there.`);
+    }
+  } catch (e) { said(`It could not be sent to your watch: ${e.message}`); }
+  sending = false;
+}
+
+function askWhich(entry, names) {
+  el('as-list').replaceChildren(...[...names, ''].map((name) => {
+    const button = make('button', '', name || 'As written');
+    button.type = 'button';
+    button.onclick = () => { el('watch').focus(); sendToWatch(entry, name); };
+    return button;
+  }));
+  el('as').hidden = false;
+  el('as-list').firstChild.focus();
+}
+el('watch').onclick = () => sendToWatch(entries.find((e) => e.key === view.workout));
 
 /** Who has done it (DEC-070). It comes after the page, in a line kept free for it, which stays empty where it can't be had. */
 async function drawDone(key) {
@@ -167,6 +207,7 @@ el('retry').addEventListener('click', load);
 
 function drawIdentity() {
   const user = currentUser();
+  el('watch').hidden = !user;
   if (user) {
     const link = make('a', '', user.name || user.handle || 'Your account');
     link.href = '../settings/';
