@@ -38,7 +38,8 @@ Need a design pass or a decision first:
   [the plan](../../garmin_watch_plan.md)). Next is one real workout with it ([steps](../../../watch/garmin/README.md)).
   - *Next to build:* a page to manage the watch, with workouts that always stay on it. Chris, 2026-12-30: "manage the
     watch", with "favorited workouts that are just always there that I don't have to send every time". It isn't FV1:
-    no stars. It needs a migration.
+    no stars. The server's side is written: DEC-077, `1798900000_keep_watch_workouts.js`. It has to be applied on the live
+    site before the page is merged.
   - *Then:* a private beta upload, so that Garmin shows what the laps say.
   - *Not for now, Chris's words:* "support multiple watches or devices". Ten watches can be connected already, and all of
     them get the same workouts.

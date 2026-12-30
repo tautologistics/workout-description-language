@@ -66,7 +66,11 @@ function ownerOf(watch) {
 
 const newest = (app, owner, limit, skip) => app.findRecordsByFilter("watch_workouts", "owner = {:owner} && keep = false", "-created,-id", limit, skip, { owner });
 
-/** Refuses one more to keep where there are enough. One that is new may be the 21st: it takes the place of an older one. */
+/**
+ * Refuses one more to keep where there are enough. Several marked in the same moment can get
+ * past it, and `sentTo` lists those too, so that none is said to stay and doesn't. One that is new
+ * may be the 21st: it takes the place of an older one.
+ */
 function roomToKeep(app, row) {
   if (!row.getBool("keep")) return;
   const others = app.countRecords("watch_workouts", $dbx.exp("owner = {:owner} AND keep = TRUE AND id != {:id}", { owner: row.getString("owner"), id: row.id }));
@@ -84,7 +88,7 @@ function sentTo(app, watch) {
     watch.set("seen", stamp(Date.now()));
     app.save(watch);
   }
-  const kept = app.findRecordsByFilter("watch_workouts", "owner = {:owner} && keep = true", "title,id", KEPT + 1, 0, { owner });
+  const kept = app.findRecordsByFilter("watch_workouts", "owner = {:owner} && keep = true", "title,id", 200, 0, { owner });
   return [...newest(app, owner, SENT, 0), ...kept]
     .map((w) => ({ id: w.id, title: w.getString("title"), keep: w.getBool("keep") }));
 }
