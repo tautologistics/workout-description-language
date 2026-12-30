@@ -49,7 +49,11 @@ class BoardView extends WatchUi.View {
     private function pick(dc as Graphics.Dc) as Void {
         var one = self.board.picked();
         var kind = one[0] as Number;
-        self.line(dc, 0.14, kind == IS_SENT ? "WEX, sent to you" : "WEX", Graphics.COLOR_LT_GRAY);
+        var where = "WEX";
+        if (kind == IS_SENT) {
+            where = one[3] == true ? "WEX, always here" : "WEX, sent to you";
+        }
+        self.line(dc, 0.14, where, Graphics.COLOR_LT_GRAY);
         if (kind == IS_RUN) {
             var run = one[2] as Array;
             var day = Gregorian.info(new Time.Moment(run[2] as Number), Time.FORMAT_MEDIUM);

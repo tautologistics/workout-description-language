@@ -108,6 +108,11 @@ signal is fine. The list looks for new ones by itself, every 15 seconds for the 
 one comes. To look at once, press Up on the first workout, then START on *Look for new workouts*. The ten sent
 last are kept.
 
+**Always on the watch.** Press **Always keep it there** once a workout is sent, or **Keep** beside it under *Your
+watch* in the settings of WEX. Twenty can stay for good, with the weights they were sent with. They come after the
+ten sent last, by title, and need no phone once they are there. *Your watch* also takes one off. Sent again with
+other weights, a workout takes its old place.
+
 **Afterwards** press START to save. The watch leaves the session with your account, now or the next time
 it is open with the phone near, and it is on your sessions page with your weights, for you alone. The reps
 of an unfinished round are yours to add there. Once you have changed or deleted a session, the watch doesn't change it back.

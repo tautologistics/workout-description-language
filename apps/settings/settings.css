@@ -26,5 +26,9 @@ main { max-width: 44rem; }
 #pair { margin: 1.25rem 0 2.25rem; }
 #pair h2, #watches h2 { margin: 0 0 .4rem; font-size: 1.2rem; }
 #pair .check { margin: .5rem 0 1rem; font-size: 3rem; font-weight: 700; letter-spacing: .12em; font-variant-numeric: tabular-nums; }
-#watch-list { margin: .75rem 0 0; padding: 0; list-style: none; }
-#watch-list li { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; max-width: 38rem; padding: .5rem 0; border-top: 1px solid var(--edge); }
+#watches h3 { margin: 1.75rem 0 0; font-size: 1.05rem; }
+#watches p a { padding: 0; }
+#watches ul { margin: .75rem 0 0; padding: 0; list-style: none; }
+#watches li > :first-child { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+#watches small { display: block; color: var(--dim); font-size: .9rem; }
+#watches li { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; max-width: 38rem; padding: .5rem 0; border-top: 1px solid var(--edge); }

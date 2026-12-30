@@ -40,13 +40,10 @@ function runText(run as Array) as String {
     return run[3] as String;
 }
 
-// False where the watch has no room for it. What can be fetched again makes way first.
+// False where the watch has no room for it, whatever makes way.
 function keepRun(run as Array, text as String) as Boolean {
-    if (!store("r" + run[2], text)) {
-        dropPlans();
-        if (!store("r" + run[2], text)) {
-            return false;
-        }
+    if (!storeFirst("r" + run[2], text, true)) {
+        return false;
     }
     var all = [run] as Array;
     var before = runs();
@@ -62,17 +59,33 @@ function keepRun(run as Array, text as String) as Boolean {
             all.add(old);
         }
     }
-    if (store(RUNS, all as Application.Storage.ValueType)) {
-        return true;
-    }
-    dropPlans();
-    return store(RUNS, all as Application.Storage.ValueType);
+    return storeFirst(RUNS, all as Application.Storage.ValueType, true);
 }
 
-function dropPlans() as Void {
+// Before the workouts that can be fetched again: first those sent last make way, and then,
+// where it matters more than `all` of them, those that are to stay for when there is no phone.
+function storeFirst(key as String, value as Application.Storage.ValueType, all as Boolean) as Boolean {
+    if (store(key, value)) {
+        return true;
+    }
+    dropPlans(false);
+    if (store(key, value)) {
+        return true;
+    }
+    if (!all) {
+        return false;
+    }
+    dropPlans(true);
+    return store(key, value);
+}
+
+function dropPlans(kept as Boolean) as Void {
     var list = sentList();
     for (var i = 0; i < list.size(); i++) {
-        Application.Storage.deleteValue("p" + (list[i] as Array)[0]);
+        var one = list[i] as Array;
+        if (isKept(one) == kept) {
+            Application.Storage.deleteValue("p" + one[0]);
+        }
     }
 }
 

@@ -29,8 +29,8 @@ export async function divisionsOf(source) {
   return core.divisions(core.parse(source).workout);
 }
 
-/** `division` is `''` for the workout as it is written. */
+/** `division` is `''` for the workout as it is written. Gives back what `toWatch` does. */
 export async function send({ source, title }, division) {
   await Promise.all([grammar(), division && movements()]);
-  await toWatch({ record: recordOf(source, division, core), title }, core);
+  return toWatch({ record: recordOf(source, division, core), title }, core);
 }

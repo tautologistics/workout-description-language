@@ -19,7 +19,7 @@ const PAIR = 5;
 const GETTING = 6;
 
 // What is on the list, from the top: the way to connect the watch while it isn't, workouts
-// that were sent, those built in, runs that WEX hasn't got, and a way to look for new ones,
+// that were sent and then those that always stay, those built in, runs that WEX hasn't got, and a way to look for new ones,
 // which is one press up from the top.
 const IS_SENT = 0;
 const IS_BUILT_IN = 1;
@@ -78,7 +78,7 @@ class Board {
         var sent = sentList();
         for (var i = 0; i < sent.size(); i++) {
             var one = sent[i] as Array;
-            all.add([IS_SENT, one[1], one[0]]);
+            all.add([IS_SENT, one[1], one[0], isKept(one)]);
         }
         var built = plans();
         for (var i = 0; i < built.size(); i++) {
@@ -164,13 +164,18 @@ class Board {
         WatchUi.requestUpdate();
     }
 
-    // A workout that wasn't here before is, at the top. Whoever waits for it is taken there.
-    function arrived() as Void {
+    // A workout that wasn't here before is. Whoever waits for it is taken there.
+    function arrived(id as String) as Void {
         if (self.page != PICK) {
             return;
         }
         if ((self.picked()[0] as Number) == IS_LOOK) {
-            self.pick = 0;
+            for (var i = 0; i < self.list.size(); i++) {
+                var one = self.list[i] as Array;
+                if (one[0] == IS_SENT && id.equals(one[2] as String)) {
+                    self.pick = i;
+                }
+            }
         }
         self.buzz(200);
     }

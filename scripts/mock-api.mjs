@@ -55,7 +55,7 @@
  *   POST   /api/collections/sessions/records         — save; the bare 400 signed out or for another owner, 400 validation_not_unique on a `sessionId` you already have
  *   PATCH  /api/collections/sessions/records/:id     — change, share or soft-delete your own; 404 otherwise
  *   POST   /api/watch/pair, GET and POST /api/watch/pair/:code, GET /api/watch/workouts[/:id], POST /api/watch/runs — what a watch does, and the page that connects one (DEC-075); gone when the server stops
- *   GET    /api/collections/{watches,watch_workouts,watch_runs}/records — your own, newest first; DELETE one of them; POST to watch_workouts sends one
+ *   GET    /api/collections/{watches,watch_workouts,watch_runs}/records — your own, newest first; DELETE one of them; POST to watch_workouts sends one, PATCH keeps one there
  *   GET    /api/collections/public_sessions/records  — the shared ones, open to anyone: id, handle, source (DEC-065)
  *   GET    /api/collections/public_sessions/records/:id — one of them; 404 for a private or deleted one
  *
@@ -560,8 +560,9 @@ export function createMockApi(root) {
         const by = watch.watches.find((w) => w.token === req.headers['x-watch-token']);
         if (by && !by.owner && what === 'workouts' && !key) return json(res, 200, { connected: false });
         if (!by?.owner) return json(res, 401, err(401, "This watch isn't connected."));
-        const sent = watch.watch_workouts.filter((w) => w.owner === by.owner).reverse();
-        if (what === 'workouts' && !key) return json(res, 200, { connected: true, workouts: sent.map(({ id, title }) => ({ id, title })) });
+        const all = watch.watch_workouts.filter((w) => w.owner === by.owner).reverse();
+        const sent = [...all.filter((w) => !w.keep), ...all.filter((w) => w.keep).sort((a, b) => a.title.localeCompare(b.title))];
+        if (what === 'workouts' && !key) return json(res, 200, { connected: true, workouts: sent.map(({ id, title, keep }) => ({ id, title, keep })) });
         if (what === 'workouts') {
           const one = sent.find((w) => w.id === key);
           return one ? json(res, 200, JSON.parse(one.plan)) : json(res, 404, err(404, "This workout isn't there."));
@@ -578,12 +579,26 @@ export function createMockApi(root) {
         const [, name, id] = ofWatch;
         const mine = watch[name].filter((r) => r.owner && r.owner === signedIn);
         const shown = ({ token, code, check, ...row }) => row;
+        const tenNewest = () => {
+          const old = watch.watch_workouts.filter((r) => r.owner === signedIn && !r.keep).slice(0, -10);
+          watch.watch_workouts = watch.watch_workouts.filter((r) => !old.includes(r));
+        };
         if (!id && method === 'GET') return json(res, 200, listEnvelope(applyQuery(mine, url).map(shown), url));
         if (!id && method === 'POST' && name === 'watch_workouts') {
-          const { owner, title, plan } = await readBody(req);
+          const { owner, title, plan, keep = false } = await readBody(req);
           if (!signedIn || owner !== signedIn || !title || !plan || plan.length > 32000) return ruleDenied(res, method);
-          const row = { id: mkId('ww'), owner, title, plan, created: pbNow() };
+          const row = { id: mkId('ww'), owner, title, plan, keep, created: pbNow() };
           watch.watch_workouts.push(row);
+          tenNewest();
+          return json(res, 200, row);
+        }
+        if (id && method === 'PATCH' && name === 'watch_workouts' && mine.some((r) => r.id === id)) {
+          const { keep, ...rest } = await readBody(req);
+          if (Object.keys(rest).length) return ruleDenied(res, method);
+          if (keep && mine.filter((r) => r.keep && r.id !== id).length >= 20) return json(res, 400, err(400, '20 workouts stay on your watch already. Take one off first.'));
+          const row = mine.find((r) => r.id === id);
+          row.keep = keep;
+          tenNewest();
           return json(res, 200, row);
         }
         if (id && method === 'DELETE' && mine.some((r) => r.id === id)) {
