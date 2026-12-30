@@ -10,8 +10,7 @@ of `index.html` at the root, so everything in it is addressed from there. On the
 - **The watch's screens** are drawn by the app's own code in `watch/garmin/source/`, through
   `scripts/home-watch.mjs`. `ONLY=watch` takes those two alone. The watch around them is ours: no product
   of Garmin's, and none of its logos or pictures.
-- **Once the watch app is in Garmin's store,** its link takes the place of the note "You can't get it yet",
-  at the comment in `index.html`, and the line above the heading goes. No link and no date before that.
+- **The watch app's link** is the address in `../shared/watch-app.js`, and a test holds the two together.
 - **The product's name** is only in `index.html`: the title, two `og:` tags, the header and the footer.
 - **A claim on this page is something that works in the apps today.** Change it when they change.
 

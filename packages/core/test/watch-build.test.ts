@@ -110,6 +110,8 @@ describe('the listing in Garmin\'s store', () => {
   });
   it('is linked from WEX only at Garmin, and only for whoever has no watch connected', () => {
     ok(WATCH_APP === '' || WATCH_APP.startsWith('https://apps.garmin.com/'), WATCH_APP);
+    // The front page is plain HTML and has the address in its own text.
+    eq(readFileSync(join(root, 'apps/home/index.html'), 'utf8').match(/https:\/\/apps\.garmin\.com[^"]*/g) ?? [], WATCH_APP ? [WATCH_APP] : []);
     const none = Object.assign(new Error('none is connected'), { noWatch: true });
     eq([appFor(none, 'x'), appFor(new Error('no signal'), 'x'), appFor(none, '')], ['x', '', '']);
   });

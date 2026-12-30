@@ -60,7 +60,7 @@ function stop(why) {
 function build(device) {
   const garmin = garminFolder();
   const current = join(garmin, 'current-sdk.cfg');
-  if (!existsSync(current)) stop(`No Garmin SDK here (${current} is missing).\nOpen Garmin's SDK Manager and get the newest SDK: watch/garmin/README.md, "Put it on your watch".`);
+  if (!existsSync(current)) stop(`No Garmin SDK here (${current} is missing).\nOpen Garmin's SDK Manager and get the newest SDK: watch/garmin/README.md, "Build it yourself".`);
   const monkeyc = join(readFileSync(current, 'utf8').trim(), 'bin/monkeyc');
   if (!existsSync(monkeyc)) stop(`The SDK that SDK Manager has as the current one isn't there any more: ${monkeyc}\nOpen SDK Manager and pick one.`);
   const key = keyFile();

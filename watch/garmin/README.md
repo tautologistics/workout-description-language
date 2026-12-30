@@ -5,11 +5,18 @@ Connect it to your WEX account once. Then workouts go to it from the board, with
 you do on it goes to your sessions by itself.
 
 **Hardly tried.** On a Fenix 7 Solar, a short test's session opened on WEX (2026-12-29), and the watch was
-connected to an account and got a workout that was sent to it (2026-12-30). No full workout has been done with
-it yet, and nobody has looked at the pause button, what the laps say, or a session that came back by itself.
+connected to an account and got a workout that was sent to it (2026-12-30). A workout of a
+minute was saved to the sessions the same day. No full one has been done with it yet, and nobody has looked at the
+pause button or what the laps say.
 No other watch has been tried.
 
-## Put it on your watch
+## Get it from Garmin
+
+[WEX in Garmin's store](https://apps.garmin.com/apps/dfa38503-06b5-4a5f-a8a2-185a27a8adc3), for the fēnix 7 family.
+Chris submitted it on 2026-12-30, and until Garmin has approved it that page opens for nobody else. An app that was
+copied to the watch by hand is another one: delete `WEX.prg` from `GARMIN/APPS`, and connect the new one.
+
+## Build it yourself
 
 Once, on a computer. The licence and the sign-in are yours to accept.
 
