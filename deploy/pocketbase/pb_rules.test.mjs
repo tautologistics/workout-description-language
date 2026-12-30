@@ -272,7 +272,7 @@ test('a watch gets what was sent to it and adds what was done, for the person wh
   const plan = { v: 1, title: 'Fran', cues: [{ label: '21 Thrusters' }] };
   const give = (who, title, over) => send('POST', 'watch_workouts/records', who.token, { owner: who.id, title, plan: JSON.stringify(plan), ...over });
   const fran = await give(ann, 'Fran');
-  assert.deepEqual((await ask('GET', 'workouts', { watch: one.token })).workouts, [{ id: fran.id, title: 'Fran' }]);
+  assert.deepEqual((await ask('GET', 'workouts', { watch: one.token })).workouts, [{ id: fran.id, title: 'Fran', keep: false }]);
   assert.deepEqual(await ask('GET', `workouts/${fran.id}`, { watch: one.token }), { status: 200, ...plan });
   assert.deepEqual((await ask('GET', 'workouts', { watch: two.token })).workouts, []);
   assert.equal(await status('GET', `workouts/${fran.id}`, { watch: two.token }), 404);
@@ -280,8 +280,36 @@ test('a watch gets what was sent to it and adds what was done, for the person wh
   const bobs = await give(bob, 'Old');
   for (let i = 0; i < 12; i++) await give(ann, `W${i}`);
   assert.deepEqual((await ask('GET', 'workouts', { watch: one.token })).workouts.map((w) => w.title), [11, 10, 9, 8, 7, 6, 5, 4, 3, 2].map((i) => `W${i}`));
-  assert.deepEqual([(await all('watch_workouts')).length, (await ask('GET', 'workouts', { watch: two.token })).workouts], [11, [{ id: bobs.id, title: 'Old' }]]);
+  assert.deepEqual([(await all('watch_workouts')).length, (await ask('GET', 'workouts', { watch: two.token })).workouts], [11, [{ id: bobs.id, title: 'Old', keep: false }]]);
   assert.equal((await give(ann, 'Too big', { plan: `"${'x'.repeat(32000)}"` })).status, 400);
+
+  // One to keep stays beside the ten newest, after them and by title, until its owner lets it go.
+  const keep = (id, on, token = ann.token) => send('PATCH', `watch_workouts/records/${id}`, token, { keep: on });
+  const listed = async () => (await ask('GET', 'workouts', { watch: one.token })).workouts;
+  const [w2, w3] = (await listed()).slice(8).reverse();
+  assert.equal((await keep(w3.id, true)).keep, true);
+  assert.equal((await give(ann, 'Always', { keep: true })).keep, true);
+  for (let i = 12; i < 24; i++) await give(ann, `W${i}`);
+  assert.deepEqual((await listed()).map((w) => [w.title, w.keep]), [...[23, 22, 21, 20, 19, 18, 17, 16, 15, 14].map((i) => [`W${i}`, false]), ['Always', true], ['W3', true]]);
+  assert.equal((await keep(w2.id, true)).status, 404);
+  assert.deepEqual(await ask('GET', `workouts/${w3.id}`, { watch: one.token }), { status: 200, ...plan });
+  for (const [body, who] of [[{ keep: false, title: 'x' }, ann], [{ plan: '{}' }, ann], [{ owner: bob.id }, ann], [{ 'owner+': bob.id }, ann], [{ keep: false }, bob], [{ keep: false }, boss]]) {
+    assert.ok([400, 403, 404].includes((await send('PATCH', `watch_workouts/records/${w3.id}`, who.token, body)).status), JSON.stringify(body));
+  }
+  for (const field of ['title+', '+title', 'plan+', 'title-']) await send('PATCH', `watch_workouts/records/${w3.id}`, ann.token, { [field]: 'x' });
+  assert.deepEqual([(await listed()).at(-1).title, (await listed()).length], ['W3', 12]);
+  assert.deepEqual(await ask('GET', `workouts/${w3.id}`, { watch: one.token }), { status: 200, ...plan });
+  // An old one that is let go is older than the ten newest, and goes.
+  assert.equal((await keep(w3.id, false)).status, 200);
+  assert.equal((await listed()).some((w) => w.id === w3.id), false);
+  assert.equal((await send('GET', `watch_workouts/records/${w3.id}`, ann.token)).status, 404);
+  // Twenty at most. A new one may come before the one it replaces is gone.
+  for (let i = 0; i < 19; i++) assert.equal((await give(ann, `K${i}`, { keep: true })).status, 200, String(i));
+  const [newest] = await listed();
+  assert.deepEqual([(await keep(newest.id, true)).status, (await give(ann, 'Again', { keep: true })).status, (await give(ann, 'More', { keep: true })).status], [400, 200, 400]);
+  assert.equal((await give(bob, 'Mine', { keep: true })).status, 200);
+  assert.equal((await listed()).length, 31);
+  for (const w of (await listed()).filter((w) => w.keep)) assert.ok([200, 204].includes((await send('DELETE', `watch_workouts/records/${w.id}`, ann.token)).status));
 
   // A run sent twice is one row, and what isn't a run is refused.
   for (let i = 0; i < 2; i++) assert.deepEqual(await ask('POST', 'runs', { watch: one.token, body: { run: RUN(1767000000) } }), { status: 200, kept: true });
@@ -308,7 +336,7 @@ test('a watch gets what was sent to it and adds what was done, for the person wh
     assert.ok((await send('POST', 'watch_workouts/records', token, { owner: ann.id, title: 'x', plan: '{}' })).status >= 400, who);
   }
   for (const [name, id] of Object.entries(rows)) {
-    assert.equal((await send('PATCH', `${name}/records/${id}`, ann.token, { title: 'x', owner: bob.id })).status, 403, name);
+    assert.ok([403, 404].includes((await send('PATCH', `${name}/records/${id}`, ann.token, { title: 'x', owner: bob.id })).status), name);
   }
   for (const [name, body] of [['watches', { owner: ann.id, tokenHash: 'x' }], ['watch_runs', { owner: ann.id, began: '5', run: RUN(5) }]]) {
     assert.equal((await send('POST', `${name}/records`, ann.token, body)).status, 403, name);
