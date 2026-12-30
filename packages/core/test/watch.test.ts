@@ -160,6 +160,29 @@ describe('watch: the walk', () => {
     eq(w.marks(), '0 start 0, 1 clock 30, 1 go 60');
     eq(w.walk.roundLeft(w.now()), 60000);
   });
+  it('counts the time of the round, and of no round that is one movement', () => {
+    const at = (w: any) => w.walk.onRound(w.now());
+    const fran = watch(FRAN).start();
+    eq(at(fran), 0);
+    eq(at(fran.done(50).wait(5)), 55000);
+    eq(at(fran.done(40).wait(3)), 3000);
+    eq(at(fran.back()), 98000);
+    const cindy = watch(CINDY).start().done(10, 10, 10);
+    eq(at(cindy.wait(4)), 4000);
+    eq(at(cindy.done(10).wait(1)), 15000);
+    eq(at(watch('- 100 Burpee').start().wait(9)), -1);
+    eq(at(watch('AMRAP 7min:\n  - 5 Burpee').start().done(9).wait(9)), -1);
+  });
+  it('counts the innermost of rounds in rounds', () => {
+    const w = watch('3 rounds:\n  - 400m Run\n  - 2 rounds:\n    - 10 Kettlebell Swing\n    - 5 Burpee').start();
+    const at = () => w.walk.onRound(w.now());
+    w.wait(90);
+    eq(at(), 90000);
+    w.press().wait(30).press().wait(20);
+    eq(at(), 50000);
+    w.press().wait(7);
+    eq(at(), 7000);
+  });
 
   it('makes the marks that the board\'s own rules make, on every workout here', () => {
     const files: URL[] = [];

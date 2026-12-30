@@ -75,9 +75,23 @@ what is after `agreement-hash=` in `sdkmanager-config.ini`, in SDK Manager's fol
 | Button | Choosing | In a workout | Afterwards |
 |---|---|---|---|
 | Upper right (START) | Begin, after 10 seconds | Next. Skips the countdown, starts a hold, ends a pause. | Save |
-| Lower right (BACK) | Leave the app | Undo the last press | Undo the finish |
-| Lower left (DOWN) | Another workout | Pause. Paused, Stop here or Discard. | Discard |
+| Lower right (BACK) | Leave the app | Undo the last press. With none to undo, the way out. | Undo the finish |
+| Lower left (DOWN) | Another workout | Pause, and the way out. | Discard |
 | Middle left (UP) | Another workout | The movement, or the clocks. Held, End this part as well. | |
+
+**To stop before the end,** press the lower left button. The clock stops at once, and a list asks what now:
+
+- **Resume** is first, so the upper right button goes on with the workout.
+- **End this part** goes on to what follows, in a workout with parts that go round.
+- **Stop here** ends it and keeps what is done.
+- **Discard** keeps nothing, and asks once more.
+
+BACK closes the list and leaves the workout paused. A small pause sign marks the button while the clock runs.
+In the 10 seconds before the start the same button goes back to the list of workouts.
+
+**The big number** is your time on this movement. Where a clock runs down, a hold, a rest or the minute of an
+EMOM, it is what is left of that. Under it are the time of the round and the total. An AMRAP has what is left
+of it in place of the total. Heart rate, the total and the time of day are on the clocks, middle left.
 
 Touch does nothing. A short buzz says a press was taken, and a long one that a clock moved you on.
 

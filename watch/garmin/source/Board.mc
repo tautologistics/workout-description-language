@@ -279,15 +279,17 @@ class Board {
         WatchUi.requestUpdate();
     }
 
-    // The lower right button. In a workout it only ever takes back a press.
-    function back() as Void {
+    // The lower right button. In a workout it only ever takes back a press. False where there
+    // is none to take back.
+    function back() as Boolean {
         if (self.page == LEAD) {
             self.home();
-            return;
+            return true;
         }
         var walk = self.walk as Walk;
         var was = walk.ended;
-        if (walk.back(System.getTimer())) {
+        var did = walk.back(System.getTimer());
+        if (did) {
             if (was) {
                 self.page = WORK;
                 if (walk.running && self.activity != null) {
@@ -298,6 +300,7 @@ class Board {
             self.buzz(80);
         }
         WatchUi.requestUpdate();
+        return did;
     }
 
     function pause() as Void {

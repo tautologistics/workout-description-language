@@ -142,6 +142,48 @@ class Walk {
         return self.total(now) - self.cueFrom;
     }
 
+    // Milliseconds in this round, the innermost one that has more than this one movement,
+    // or -1 where there is none.
+    function onRound(now as Number) as Number {
+        if (!self.begun() || self.ended) {
+            return -1;
+        }
+        var here = self.last();
+        var list = (self.cues[here.cue] as Dictionary)["rounds"] as Array;
+        for (var deep = list.size() - 1; deep >= 0; deep--) {
+            if (self.sharedAt(here.cue - 1, here.cue, deep) || self.sharedAt(here.cue + 1, here.cue, deep)) {
+                var i = self.marks.size() - 1;
+                while (i > 0 && self.sameRound(self.marks[i - 1] as Mark, here, deep)) {
+                    i--;
+                }
+                return self.total(now) - (self.marks[i] as Mark).at;
+            }
+        }
+        return -1;
+    }
+
+    // Whether two cues are in one round, as deep as this, if it is on the same pass.
+    private function sharedAt(i as Number, k as Number, deep as Number) as Boolean {
+        if (i < 0 || i >= self.cues.size() || self.cycleAt(i) != self.cycleAt(k)) {
+            return false;
+        }
+        var one = (self.cues[i] as Dictionary)["rounds"] as Array;
+        var other = (self.cues[k] as Dictionary)["rounds"] as Array;
+        if (one.size() <= deep) {
+            return false;
+        }
+        for (var d = 0; d <= deep; d++) {
+            if ((one[d] as Array)[1] != (other[d] as Array)[1] || (one[d] as Array)[2] != (other[d] as Array)[2]) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private function sameRound(was as Mark, here as Mark, deep as Number) as Boolean {
+        return was.lap == here.lap && self.sharedAt(was.cue, here.cue, deep);
+    }
+
     // What is left of a cue that a clock ends, or -1 for one that a press ends.
     function cueLeft(now as Number) as Number {
         var cue = self.cue();
