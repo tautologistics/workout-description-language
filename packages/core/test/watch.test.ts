@@ -373,6 +373,22 @@ describe('watch: a workout that is sent', () => {
     const [a, b] = ['for time:\n  - 50 Burpee', 'for time:\n  - 50 Thruster @ 95lb'];
     eq([sameWorkout(plan(b), plan(b, { Thruster: '65lb' }), core), sameWorkout(plan(a), plan(b), core)], [true, false]);
   });
+  it('says in one line what the workout is, and whose version', () => {
+    const about = (text: string) => planOf({ text, title: 'x', laid: layOut(text) }).about;
+    eq(about(FRAN), 'for time: 21-15-9: Thrusters @ 95lb, Pull-Ups');
+    eq(about(CINDY), 'AMRAP 20min: 5 Pull-Ups, 10 Push-Ups, 15 Air Squats');
+    const long = about(`for time:\n${'  - 10 Übung\n'.repeat(30)}`);
+    ok(Buffer.byteLength(long) <= 111 && long.endsWith('...'), long);
+    const text = 'for time:\n  - 21 Thruster @ 95lb/65lb(women)';
+    const plan = planFor({ record: begun(text, { division: 'women' }), title: 'x' }, core);
+    eq([plan.division, plan.about, planFor({ record: begun(text), title: 'x' }, core).division], ['women', 'for time: 21 Thruster @ 95lb/65lb(women)', undefined]);
+  });
+  it('says which round a lap was in, and the time of one that ended with it', () => {
+    const laps = (w: any) => w.walk.marks.map((_: any, i: number) => `${w.walk.roundWas(i)} ${w.walk.roundTook(i) / 1000}`).join(', ');
+    eq(laps(watch(FRAN).start().done(50, 45, 40, 30, 25, 20)), '1 of 3 -0.001, 1 of 3 95, 2 of 3 -0.001, 2 of 3 70, 3 of 3 -0.001, 3 of 3 45');
+    eq(laps(watch(CINDY).start().done(10, 10, 10, 10).stop()), '1 -0.001, 1 -0.001, 1 30, 2 -0.001, 2 -0.001');
+    eq(laps(watch('- 100 Burpee').start().done(90)), ' -0.001');
+  });
   it('fits a lap field in bytes, whole letters only', () => {
     const { cues } = planOf({ text: '', title: 'x', laid: layOut('- 10 Übung mit einem sehr langen Namen, der ä und ö und ü hat') });
     ok(Buffer.byteLength(cues[0].lap[1]) <= 47 && !cues[0].lap[1].includes('\ufffd'), cues[0].lap[1]);

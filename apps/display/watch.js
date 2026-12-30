@@ -82,14 +82,18 @@ function cadence(i, rounds) {
  *   title    what the watch calls it
  *   laid     from `run`
  *   shown    its cues with the weights to use in them, where those were chosen
+ *   source   the workout as written, for the line the Garmin activity has of it
+ *   division whose version it is, where it isn't the one as written
  */
-export function planOf({ text, title, laid, shown = laid.cues }) {
+export function planOf({ text, title, laid, shown = laid.cues, source = text, division = '' }) {
   const { cues, cycles, cap } = laid;
   const rounds = levels(cues, cycles);
   return {
     v: VERSION,
     title,
     text: pack(text),
+    about: aboutOf(source),
+    ...(division ? { division: cut(division, 23) } : {}),
     ...(cap === undefined ? {} : { cap: ms(cap) }),
     cycles: cycles.map((c) => ({
       from: c.from, to: c.to ?? cues.length, ...(c.window === undefined ? {} : { window: ms(c.window) }),
@@ -123,6 +127,14 @@ const cut = (text, bytes) => {
   }
   return out;
 };
+
+/** The workout in one line, for the Garmin activity: `for time: 21-15-9: Thrusters @ 95lb, Pull-Ups`. */
+function aboutOf(source) {
+  const lines = source.split('\n').map((l) => l.replace(/(^|\s)\/\/.*$/, '').trim()).filter((l) => l && !/^[#@]/.test(l));
+  const text = lines.map((l) => l.replace(/^- /, '')).reduce((all, l) => (all ? `${all}${all.endsWith(':') ? ' ' : ', '}${l}` : l), '');
+  const short = cut(text, 111);
+  return short === text ? text : `${cut(text, 108)}...`;
+}
 
 /** What the Garmin activity says of it: how much, of what, and with what. Board.mc has the same lengths. */
 function lapOf(cue) {
@@ -187,7 +199,7 @@ export function planFor({ record, title }, core) {
   const { snapshot = '', division = '', loads } = core.parseResult(record);
   const laid = layOut(snapshot, division, core);
   if (!laid.cues.length) throw new Error('there is nothing to do in it');
-  return planOf({ text: record, title, laid, shown: withWeights(laid.cues, loads, core) });
+  return planOf({ text: record, title, laid, shown: withWeights(laid.cues, loads, core), source: snapshot, division });
 }
 
 /** Whether two plans are of one workout, by its id or by the text that was sent. `what` is a plan. */

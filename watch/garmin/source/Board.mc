@@ -53,6 +53,7 @@ class Board {
 
     private var list as Array = [];
     private var fields as Array<FitContributor.Field> = [] as Array<FitContributor.Field>;
+    private var result as FitContributor.Field?;
     private var plan as Dictionary?;
     private var began as Number = 0;
     private var run as Array?;
@@ -224,18 +225,34 @@ class Board {
         self.began = Time.now().value() - (System.getTimer() - at) / 1000;
         (self.walk as Walk).begin(at, led);
         self.page = WORK;
-        self.activity = ActivityRecording.createSession({
-            :name => plain(self.title),
-            :sport => Activity.SPORT_TRAINING,
-            :subSport => Activity.SUB_SPORT_CARDIO_TRAINING
-        });
+        // Garmin advises 15 letters for a name and doesn't say what more of them do, so a watch
+        // that refuses the longer one still records.
+        try {
+            self.activity = self.record(40);
+        } catch (e) {
+            self.activity = self.record(15);
+        }
         self.nameLaps(self.activity as ActivityRecording.Session);
+        self.nameAll(self.activity as ActivityRecording.Session);
         (self.activity as ActivityRecording.Session).start();
         self.buzz(600);
     }
 
+    // HIIT, which Strava knows as that too, where it calls cardio only a workout. Garmin has it
+    // from 4.1.6 on, and a watch from before that takes cardio.
+    private function record(letters as Number) as ActivityRecording.Session {
+        var has_ = System.getDeviceSettings().monkeyVersion;
+        var hiit = (Activity has :SPORT_HIIT)
+            && (has_[0] > 4 || (has_[0] == 4 && (has_[1] > 1 || (has_[1] == 1 && has_[2] >= 6))));
+        return ActivityRecording.createSession({
+            :name => plain(self.title, letters),
+            :sport => hiit ? Activity.SPORT_HIIT : Activity.SPORT_TRAINING,
+            :subSport => hiit ? Activity.SUB_SPORT_HIIT : Activity.SUB_SPORT_CARDIO_TRAINING
+        });
+    }
+
     // Each lap of the Garmin activity says what was done in it: the movement, how much,
-    // and with what. The numbers are the `fitField`s of resources/fit/fit.xml, and the
+    // with what, and in which round. The numbers are the `fitField`s of resources/fit/fit.xml, and the
     // lengths, one more than the text, are those of `lapOf` in apps/display/watch.js.
     private function nameLaps(activity_ as ActivityRecording.Session) as Void {
         var lap = FitContributor.MESG_TYPE_LAP;
@@ -243,20 +260,76 @@ class Board {
         self.fields = [
             activity_.createField("amount", 0, text, { :mesgType => lap, :count => 16 }),
             activity_.createField("movement", 1, text, { :mesgType => lap, :count => 48 }),
-            activity_.createField("weight", 2, text, { :mesgType => lap, :count => 32 })
+            activity_.createField("weight", 2, text, { :mesgType => lap, :count => 32 }),
+            activity_.createField("round", 3, text, { :mesgType => lap, :count => 24 })
         ] as Array<FitContributor.Field>;
+    }
+
+    // And the whole of it: what the workout is, and how it went. Garmin has room for 256 bytes
+    // of these in an activity, and they take 220. A plan from before has no line about it.
+    private function nameAll(activity_ as ActivityRecording.Session) as Void {
+        var all = FitContributor.MESG_TYPE_SESSION;
+        var text = FitContributor.DATA_TYPE_STRING;
+        var plan_ = self.plan as Dictionary;
+        activity_.createField("workout", 4, text, { :mesgType => all, :count => 48 }).setData(plain(self.title, 47));
+        self.result = activity_.createField("result", 5, text, { :mesgType => all, :count => 36 });
+        if (plan_["division"] != null) {
+            activity_.createField("division", 6, text, { :mesgType => all, :count => 24 }).setData(plan_["division"] as String);
+        }
+        if (plan_["about"] != null) {
+            activity_.createField("what", 7, text, { :mesgType => all, :count => 112 }).setData(plan_["about"] as String);
+        }
+    }
+
+    // The clock stops for good, unless the finish is taken back.
+    private function stopActivity() as Void {
+        if (self.activity == null) {
+            return;
+        }
+        var walk = self.walk as Walk;
+        self.lapWas(walk.marks.size() - 1);
+        if (self.result != null) {
+            (self.result as FitContributor.Field).setData(self.how());
+        }
+        (self.activity as ActivityRecording.Session).stop();
+    }
+
+    // `3:33`, or `8 rounds in 20:00` where it goes round until its time is up. At its longest
+    // `Out of time at 1:05:00, 12 rounds`.
+    private function how() as String {
+        var walk = self.walk as Walk;
+        var time = up(walk.endAt);
+        if (walk.endHow == HOW_HELD) {
+            time = "Stopped at " + time;
+        } else if (walk.endHow == HOW_CAP) {
+            time = "Out of time at " + time;
+        }
+        // Nobody counted a round there, or there were none to count.
+        var passes = walk.passes();
+        if (passes < 1) {
+            return time;
+        }
+        var rounds = passes + (passes == 1 ? " round" : " rounds");
+        // The time is that of the rounds only where the workout is nothing else.
+        var all = walk.allRounds() && walk.endHow != HOW_HELD && walk.endHow != HOW_CAP;
+        return all ? rounds + " in " + time : time + ", " + rounds;
     }
 
     // The lap that is about to close was this movement. Garmin writes down what the fields
     // hold when it closes.
-    private function lapWas(mark as Mark) as Void {
-        var said = ((self.walk as Walk).cues[mark.cue] as Dictionary)["lap"] as Array?;
+    private function lapWas(i as Number) as Void {
+        var walk = self.walk as Walk;
+        var said = (walk.cues[(walk.marks[i] as Mark).cue] as Dictionary)["lap"] as Array?;
         if (said == null) {
             return;
         }
-        for (var i = 0; i < self.fields.size(); i++) {
-            self.fields[i].setData(said[i] as String);
+        for (var k = 0; k < 3; k++) {
+            self.fields[k].setData(said[k] as String);
         }
+        // The last lap of a round has its time as well: `2 of 3 in 1:15`.
+        var round = walk.roundWas(i);
+        var took = walk.roundTook(i);
+        self.fields[3].setData(took < 0 ? round : round + " in " + up(took));
     }
 
     // The upper right button.
@@ -367,16 +440,13 @@ class Board {
     private function moved(marks as Number) as Void {
         var walk = self.walk as Walk;
         if (marks > 0 && walk.marks.size() > marks && walk.last().by != BY_GO && self.activity != null) {
-            self.lapWas(walk.marks[marks - 1] as Mark);
+            self.lapWas(marks - 1);
             (self.activity as ActivityRecording.Session).addLap();
         }
         if (walk.ended && self.page == WORK) {
             self.page = DONE;
             self.timer.stop();
-            if (self.activity != null) {
-                self.lapWas(walk.last());
-                (self.activity as ActivityRecording.Session).stop();
-            }
+            self.stopActivity();
             self.buzz(1000);
         }
     }
@@ -457,10 +527,7 @@ class Board {
     function close() as Void {
         if (self.page == WORK) {
             (self.walk as Walk).stop(System.getTimer());
-            if (self.activity != null) {
-                self.lapWas((self.walk as Walk).last());
-                (self.activity as ActivityRecording.Session).stop();
-            }
+            self.stopActivity();
             self.keep();
         } else if (self.page == DONE) {
             self.keep();
@@ -474,12 +541,12 @@ class Board {
     }
 }
 
-// The name of a Garmin activity: Garmin advises 15 letters at most, and some watches stop
-// at a longer one or at letters beyond the plain ones.
-function plain(title as String) as String {
+// The name of a Garmin activity, in the plain letters only: Garmin's own simulator stops at
+// some of the others in a long one.
+function plain(title as String, most as Number) as String {
     var letters = title.toCharArray();
     var out = "";
-    for (var i = 0; i < letters.size() && out.length() < 15; i++) {
+    for (var i = 0; i < letters.size() && out.length() < most; i++) {
         var code = letters[i].toNumber();
         if (code >= 32 && code < 127) {
             out = out + letters[i];
