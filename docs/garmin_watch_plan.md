@@ -78,7 +78,7 @@ The token can fetch the workouts its person sent (every watch of theirs gets the
 
 ```
         Round 2 of 3
-           1:03
+           1:03        v
        this movement
       15 Thrusters @
            95lb
@@ -87,7 +87,7 @@ The token can fetch the workouts its person sent (every watch of theirs gets the
         1:03   2:18
 ```
 
-The big number is the time on this movement, or what is left where a clock runs down: a hold, a rest, the minute of an EMOM. *Chris, 2026-12-30, of the total shown twice: "The main timer, the big one, should be showing the movement and or the rounds time in addition to the total workout time."* The round has no time where it is one movement, which would be the big number again. An AMRAP's own clock takes the place of the total. A workout of one movement shows the total once. The two bars are the sign for a pause, beside its button. Heart rate made room for the times and is on the clocks, middle left.
+The big number is the time on this movement, or what is left where a clock runs down: a hold, a rest, the minute of an EMOM. *Chris, 2026-12-30, of the total shown twice: "The main timer, the big one, should be showing the movement and or the rounds time in addition to the total workout time."* The round has no time where it is one movement, which would be the big number again. An AMRAP's own clock takes the place of the total. A workout of one movement shows the total once. The two bars are the sign for a pause, beside its button. At the upper right one is a green check mark, asked for by Chris on 2026-12-30 ("to show that that's the thing that checks off the movement or the next step"), and a play sign where the press starts a hold, the workout or the clock. Heart rate made room for the times and is on the clocks, middle left.
 
 Labels run to 50 characters at most, and in 95% of files to 34 or fewer, so two lines hold nearly all of them. It buzzes when a timed step or a rest ends, because nobody watches the screen then.
 
