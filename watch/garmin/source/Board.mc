@@ -164,12 +164,12 @@ class Board {
         WatchUi.requestUpdate();
     }
 
-    // A workout that wasn't here before is, at the top. Whoever asked for it is taken there.
-    function arrived(asked as Boolean) as Void {
+    // A workout that wasn't here before is, at the top. Whoever waits for it is taken there.
+    function arrived() as Void {
         if (self.page != PICK) {
             return;
         }
-        if (asked) {
+        if ((self.picked()[0] as Number) == IS_LOOK) {
             self.pick = 0;
         }
         self.buzz(200);

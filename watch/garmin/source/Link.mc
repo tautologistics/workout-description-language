@@ -299,11 +299,13 @@ class Link {
         var more = self.take(got["workouts"] as Array);
         if (asked) {
             self.look = more ? LOOK_NOT : LOOK_NOTHING;
+        } else {
+            self.look = LOOK_NOT;
         }
         if (first) {
             self.board.buzz(600);
         } else if (more) {
-            self.board.arrived(asked);
+            self.board.arrived();
         }
         self.go();
         WatchUi.requestUpdate();

@@ -86,7 +86,7 @@ let sending = false;
  * first, so that the watch shows the weights of that one. `''` is the workout as it is written.
  */
 async function sendToWatch(entry, division) {
-  if (sending) return;
+  if (sending) { el('said').textContent = 'The last one is still being sent. Press again in a moment.'; return; }
   sending = true;
   el('as').hidden = true;
   const said = (text) => { if (view.workout === entry.key) el('said').textContent = text; };

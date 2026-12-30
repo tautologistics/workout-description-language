@@ -259,6 +259,10 @@ describe('watch: a workout that is sent', () => {
     eq(labels(plan).slice(0, 2), ['21 Thrusters @ 65lb', '21 Pull-Ups']);
     ok(sameWorkout(plan, planFor({ record: begun(text, { loads: { Thruster: '50lb' } }).replace('result:', 'result: crossfit:fran'), title: 'x' }, core), core));
   });
+  it('has the movements of a division that does others', () => {
+    const text = 'variants:\n  scaled:\n    pull-up: Ring Row\n\nfor time:\n  - 21 Pull-Up';
+    eq(labels(planFor({ record: recordOf(text, 'scaled', core), title: 'x' }, core)), ['21 Ring Rows']);
+  });
   it('has the weight of each round, where it changes', () => {
     const plan = planFor({ record: begun(FRAN, { loads: { Thruster: '95lb, 85lb' } }), title: 'Fran' }, core);
     eq(labels(plan).filter((l: string) => /Thr/.test(l)), ['21 Thrusters @ 95lb', '15 Thrusters @ 85lb', '9 Thrusters @ 85lb']);
