@@ -66,7 +66,8 @@ it is open with the phone near, and it is on your sessions page with your weight
 of an unfinished round are yours to add there. Once you have changed or deleted a session, the watch doesn't change it back.
 
 **Not connected,** the phone shows a notice instead. Tap it and the board opens with your times. Add the
-weights and press **Save to your account**. The last five of those stay on the watch and can be sent again.
+weights and press **Save to your account**. The last five that your phone was shown stay on the watch and
+can be sent again. One that has gone nowhere yet always stays.
 
 The Garmin activity is saved as Cardio, with a lap for each movement: how much, of what, and with what
 weight. Garmin shows those three only for an app from its store, a private beta included. A press taken

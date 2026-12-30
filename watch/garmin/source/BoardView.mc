@@ -192,6 +192,8 @@ class BoardView extends WatchUi.View {
             self.words(dc, 0.44, 0.44, "Sending it to WEX", Graphics.COLOR_WHITE);
         } else if (sent == SENT_SHOWN) {
             self.words(dc, 0.44, 0.44, "Look at your phone to finish it on WEX", Graphics.COLOR_WHITE);
+        } else if (sent == SENT_NO_ROOM) {
+            self.words(dc, 0.44, 0.44, "The watch is full and can't keep it. Get your phone, then press START.", Graphics.COLOR_YELLOW);
         } else if (self.board.link.connected()) {
             self.words(dc, 0.44, 0.44, "It is kept here, and goes to WEX the next time you open this near your phone.", Graphics.COLOR_WHITE);
         } else {

@@ -12,9 +12,13 @@ import Toybox.Lang;
 
 const SITE = "https://wex.androidempathy.com";
 const RUNS = "runs";
+// Of those that were shown on the phone. One that was neither shown nor left with the
+// account is the only copy there is, and stays however many there are.
 const KEPT = 5;
 
-// Newest first: [title, seconds taken, when it began, what `readRun` takes].
+// Newest first: [title, seconds taken, when it began, whether the phone was shown it].
+// What `readRun` takes of each is kept beside them, since a value has a limit to its size.
+// The first version of the app had it in the list, in place of the last one.
 function runs() as Array {
     var there = Application.Storage.getValue(RUNS);
     if (there == null) {
@@ -23,24 +27,76 @@ function runs() as Array {
     return there as Array;
 }
 
-function keepRun(run as Array) as Void {
+function wasShown(run as Array) as Boolean {
+    return run[3] != false;
+}
+
+function runText(run as Array) as String {
+    var there = Application.Storage.getValue("r" + run[2]);
+    if (there != null) {
+        return there as String;
+    }
+    return run[3] as String;
+}
+
+// False where the watch has no room for it. What can be fetched again makes way first.
+function keepRun(run as Array, text as String) as Boolean {
+    if (!store("r" + run[2], text)) {
+        dropPlans();
+        if (!store("r" + run[2], text)) {
+            return false;
+        }
+    }
     var all = [run] as Array;
     var before = runs();
-    for (var i = 0; i < before.size() && all.size() < KEPT; i++) {
-        all.add(before[i]);
-    }
-    // The older ones make room where they don't all fit.
-    while (all.size() > 0) {
-        try {
-            Application.Storage.setValue(RUNS, all as Application.Storage.ValueType);
-            return;
-        } catch (e) {
-            all = all.slice(0, all.size() - 1);
+    var shown = 0;
+    for (var i = 0; i < before.size(); i++) {
+        var old = before[i] as Array;
+        if (wasShown(old)) {
+            shown = shown + 1;
         }
+        if (wasShown(old) && shown > KEPT) {
+            Application.Storage.deleteValue("r" + old[2]);
+        } else {
+            all.add(old);
+        }
+    }
+    if (store(RUNS, all as Application.Storage.ValueType)) {
+        return true;
+    }
+    dropPlans();
+    return store(RUNS, all as Application.Storage.ValueType);
+}
+
+function dropPlans() as Void {
+    var list = sentList();
+    for (var i = 0; i < list.size(); i++) {
+        Application.Storage.deleteValue("p" + (list[i] as Array)[0]);
     }
 }
 
-// By when it began.
+function store(key as String, value as Application.Storage.ValueType) as Boolean {
+    try {
+        Application.Storage.setValue(key, value);
+        return true;
+    } catch (e) {
+        return false;
+    }
+}
+
+// Whether the phone was shown it, by when it began.
+function markRun(began as Number, shown as Boolean) as Void {
+    var all = runs();
+    for (var i = 0; i < all.size(); i++) {
+        var run = all[i] as Array;
+        // One of the first version keeps its text where the mark would go.
+        if (run[2] == began && Application.Storage.getValue("r" + began) != null) {
+            run[3] = shown;
+        }
+    }
+    store(RUNS, all as Application.Storage.ValueType);
+}
+
 function dropRun(began as Number) as Void {
     var all = [] as Array;
     var before = runs();
@@ -49,14 +105,15 @@ function dropRun(began as Number) as Void {
             all.add(before[i]);
         }
     }
-    Application.Storage.setValue(RUNS, all as Application.Storage.ValueType);
+    store(RUNS, all as Application.Storage.ValueType);
+    Application.Storage.deleteValue("r" + began);
 }
 
 // False where the phone is out of reach.
-function sendRun(run as Array) as Boolean {
+function sendRun(text as String) as Boolean {
     if (!near()) {
         return false;
     }
-    Communications.openWebPage(SITE + "/apps/display/", { "run" => run[3] as String }, null);
+    Communications.openWebPage(SITE + "/apps/display/", { "run" => text }, null);
     return true;
 }

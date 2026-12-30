@@ -22,7 +22,7 @@ import { levels } from '../../../apps/display/stats.js';
 // @ts-ignore
 import { timesOf } from '../../../apps/display/session.js';
 // @ts-ignore
-import { planFor, planOf, readRun, sessionFrom, sessionOf } from '../../../apps/display/watch.js';
+import { planFor, planOf, readRun, sameWorkout, sessionFrom, sessionOf } from '../../../apps/display/watch.js';
 // @ts-ignore
 import { collectRuns } from '../../../apps/shared/watch-runs.js';
 // @ts-ignore
@@ -289,6 +289,11 @@ describe('watch: a workout that is sent', () => {
     const text = Buffer.from('result: x\nscore: 5').toString('base64url');
     try { sessionFrom(w.walk.said(text, 1), core); } catch (e) { why = (e as Error).message; }
     eq(why, 'its workout is missing');
+  });
+  it('takes the place of the same workout with other weights, and of no other with that title', () => {
+    const plan = (text: string, loads = {}) => planFor({ record: begun(text, { loads }), title: 'for time:' }, core);
+    const [a, b] = ['for time:\n  - 50 Burpee', 'for time:\n  - 50 Thruster @ 95lb'];
+    eq([sameWorkout(plan(b), plan(b, { Thruster: '65lb' }), core), sameWorkout(plan(a), plan(b), core)], [true, false]);
   });
   it('fits a lap field in bytes, whole letters only', () => {
     const { cues } = planOf({ text: '', title: 'x', laid: layOut('- 10 Übung mit einem sehr langen Namen, der ä und ö und ü hat') });

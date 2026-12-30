@@ -33,6 +33,7 @@ const SENT_KEPT = 0;
 const SENT_SHOWN = 1;
 const SENT_GOING = 2;
 const SENT_SAVED = 3;
+const SENT_NO_ROOM = 4;
 
 // What the watch does around the walk: the clock, the buzz, the Garmin activity.
 class Board {
@@ -53,6 +54,8 @@ class Board {
     private var plan as Dictionary?;
     private var began as Number = 0;
     private var run as Array?;
+    private var said as String = "";
+    private var kept as Boolean = true;
     private var activity as ActivityRecording.Session?;
     private var timer as Timer.Timer;
 
@@ -90,14 +93,26 @@ class Board {
         if (self.pick > 0) {
             var on = self.picked();
             for (var i = 0; i < all.size(); i++) {
-                var one = all[i] as Array;
-                if (one[0] == on[0] && (one[1] as String).equals(on[1] as String)) {
+                if (self.isSame(all[i] as Array, on)) {
                     to = i;
                 }
             }
         }
         self.pick = to;
         self.list = all;
+    }
+
+    private function isSame(one as Array, other as Array) as Boolean {
+        if (one[0] != other[0]) {
+            return false;
+        }
+        if (one[0] == IS_SENT) {
+            return (one[2] as String).equals(other[2] as String);
+        }
+        if (one[0] == IS_RUN) {
+            return (one[2] as Array)[2] == (other[2] as Array)[2];
+        }
+        return (one[1] as String).equals(other[1] as String);
     }
 
     function choices() as Number {
@@ -123,6 +138,8 @@ class Board {
             self.link.connect();
         } else if (kind == IS_RUN) {
             self.run = one[2] as Array;
+            self.said = runText(one[2] as Array);
+            self.kept = true;
             self.send();
         } else if (kind == IS_BUILT_IN) {
             self.open(WatchUi.loadResource(one[2] as ResourceId) as Dictionary);
@@ -184,7 +201,7 @@ class Board {
         (self.walk as Walk).begin(at, led);
         self.page = WORK;
         self.activity = ActivityRecording.createSession({
-            :name => self.title,
+            :name => plain(self.title),
             :sport => Activity.SPORT_TRAINING,
             :subSport => Activity.SUB_SPORT_CARDIO_TRAINING
         });
@@ -352,18 +369,23 @@ class Board {
             self.activity = null;
         }
         var text = (self.plan as Dictionary)["text"] as String;
-        self.run = [self.title, walk.endAt / 1000, self.began, walk.said(text, self.began)];
-        keepRun(self.run as Array);
+        self.said = walk.said(text, self.began);
+        self.run = [self.title, walk.endAt / 1000, self.began, false];
+        self.kept = keepRun(self.run as Array, self.said);
     }
 
     // A connected watch leaves it with the account, now or when the phone is near again.
     // Any other shows it on the phone, and so does this one with a run that WEX refused.
     function send() as Void {
-        if (self.link.connected() && !self.link.turnedAway((self.run as Array)[2] as Number)) {
+        var began = (self.run as Array)[2] as Number;
+        if (self.kept && self.link.connected() && !self.link.turnedAway(began)) {
             self.sent = near() ? SENT_GOING : SENT_KEPT;
-            self.link.refresh();
+            self.link.bring(began);
+        } else if (sendRun(self.said)) {
+            self.sent = SENT_SHOWN;
+            markRun(began, true);
         } else {
-            self.sent = sendRun(self.run as Array) ? SENT_SHOWN : SENT_KEPT;
+            self.sent = self.kept ? SENT_KEPT : SENT_NO_ROOM;
         }
         self.page = SENT;
         WatchUi.requestUpdate();
@@ -373,6 +395,9 @@ class Board {
     function answered() as Void {
         if (self.page != SENT) {
             self.listChanged();
+            return;
+        }
+        if (!self.kept) {
             return;
         }
         var began = (self.run as Array)[2] as Number;
@@ -413,4 +438,18 @@ class Board {
             Attention.vibrate([new Attention.VibeProfile(100, length)] as Array<Attention.VibeProfile>);
         }
     }
+}
+
+// The name of a Garmin activity: Garmin advises 15 letters at most, and some watches stop
+// at a longer one or at letters beyond the plain ones.
+function plain(title as String) as String {
+    var letters = title.toCharArray();
+    var out = "";
+    for (var i = 0; i < letters.size() && out.length() < 15; i++) {
+        var code = letters[i].toNumber();
+        if (code >= 32 && code < 127) {
+            out = out + letters[i];
+        }
+    }
+    return out.equals("") ? "WEX" : out;
 }

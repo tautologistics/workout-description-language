@@ -61,7 +61,7 @@ el('sign-out').addEventListener('click', signOut);
 const pairing = { code: new URLSearchParams(location.search).get('pair') ?? '', watch: undefined, done: false };
 const nameOf = (watch) => watch.name || 'A watch';
 
-function drawPair(why = '') {
+function drawPair(why = '', again = false) {
   el('pair').hidden = !pairing.code;
   const signedIn = !!currentUser();
   const { watch, done } = pairing;
@@ -70,7 +70,7 @@ function drawPair(why = '') {
     : !signedIn ? 'Your workouts go to it, and what you do on it is saved to your sessions.'
     : !watch ? 'One moment…'
     : `${nameOf(watch)} asks to be connected to your account. Does it show this number? If it doesn't, or you didn't ask for this, press Not now.`);
-  const ask = signedIn && !!watch && !done && !why;
+  const ask = signedIn && !!watch && !done && (!why || again);
   for (const id of ['pair-check', 'pair-yes', 'pair-no']) el(id).hidden = !ask;
   el('pair-check').textContent = watch?.check ?? '';
 }
@@ -94,7 +94,7 @@ el('pair-yes').addEventListener('click', async () => {
     forget();
     drawPair();
     drawWatches();
-  } catch (e) { drawPair(`It could not be connected: ${e.message}`); }
+  } catch (e) { drawPair(`It could not be connected: ${e.message}`, e.status !== 404); }
   el('pair-yes').disabled = false;
 });
 el('pair-no').addEventListener('click', () => { pairing.code = ''; forget(); drawPair(); });

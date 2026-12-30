@@ -1230,11 +1230,11 @@ export const connectWatch = (code) => call(`/watch/pair/${encodeURIComponent(cod
 export const listWatches = () => listOwn(WATCHES, '-created');
 export const removeWatch = (id) => call(`${WATCHES}/${encodeURIComponent(id)}`, { method: 'DELETE' });
 
-/** Send a workout to every watch of one's own, in place of the one sent before under this title. */
-export async function sendToWatch({ title, plan }) {
+/** Send a workout to every watch of one's own, in place of an older one that is the `same`, by its plan. */
+export async function sendToWatch({ title, plan }, same) {
   const row = await call(SENT, { method: 'POST', body: { owner: currentUser()?.id, title, plan: JSON.stringify(plan) } });
   // It is there, whatever becomes of the older ones.
-  await listOwn(SENT, '-created').then((all) => Promise.all(all.filter((w) => w.title === row.title && w.id !== row.id)
+  await listOwn(SENT, '-created').then((all) => Promise.all(all.filter((w) => w.id !== row.id && same(JSON.parse(w.plan)))
     .map((w) => call(`${SENT}/${encodeURIComponent(w.id)}`, { method: 'DELETE' })))).catch(() => {});
   return row;
 }

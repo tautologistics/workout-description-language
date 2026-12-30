@@ -183,6 +183,12 @@ export function planFor({ record, title }, core) {
   return planOf({ text: record, title, laid, shown: withWeights(laid.cues, loads, core) });
 }
 
+/** Whether two plans are of one workout, by its id or by the text that was sent. `what` is a plan. */
+export function sameWorkout(what, other, { parseResult }) {
+  const [a, b] = [what, other].map((plan) => parseResult(unpack(plan.text)));
+  return a.workout && b.workout ? a.workout === b.workout : a.snapshot === b.snapshot;
+}
+
 const BY = { s: 'start', p: 'press', c: 'clock', x: 'cut', g: 'go' };
 const HOW = { d: 'done', x: 'cut', c: 'cap', h: 'held' };
 

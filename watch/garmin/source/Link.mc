@@ -45,6 +45,9 @@ class Link {
     private var wanted as String = "";
     private var fetching as String = "";
     private var posting as Number = 0;
+    // A run to leave with the account though the phone was shown it: somebody asked for that.
+    private var asked as Number = 0;
+    private var pairing as Boolean = false;
 
     function initialize(board_ as Board) {
         self.board = board_;
@@ -74,13 +77,15 @@ class Link {
             self.state = LINK_FAILED;
             return;
         }
-        self.request(Communications.HTTP_REQUEST_METHOD_POST, "pair",
-            { "name" => WatchUi.loadResource(Rez.Strings.WatchName) as String }, method(:onPair));
+        // After the answer that is on its way, which may be that it is connected already.
+        self.pairing = true;
+        self.go();
     }
 
     function onPair(status as Number, data as Dictionary or String or Null) as Void {
         self.busy = false;
         if (self.board.page != PAIR) {
+            self.go();
             return;
         }
         if (status != 200 || !(data instanceof Dictionary)) {
@@ -113,6 +118,7 @@ class Link {
 
     // Away from the page. What was asked on the phone can still be answered.
     function leave() as Void {
+        self.pairing = false;
         if (self.polling) {
             self.timer.stop();
             self.polling = false;
@@ -140,12 +146,34 @@ class Link {
         self.go();
     }
 
+    // Leave this run with the account.
+    function bring(began as Number) as Void {
+        self.asked = began;
+        self.refresh();
+    }
+
     function unwant() as Void {
         self.wanted = "";
     }
 
     function go() as Void {
-        if (self.busy || Application.Storage.getValue(TOKEN) == null || !near()) {
+        if (self.busy) {
+            return;
+        }
+        if (self.pairing) {
+            self.pairing = false;
+            if (self.connected()) {
+                self.state = LINK_DONE;
+            } else if (!near()) {
+                self.state = LINK_FAILED;
+            } else {
+                self.request(Communications.HTTP_REQUEST_METHOD_POST, "pair",
+                    { "name" => WatchUi.loadResource(Rez.Strings.WatchName) as String }, method(:onPair));
+                return;
+            }
+            WatchUi.requestUpdate();
+        }
+        if (Application.Storage.getValue(TOKEN) == null || !near()) {
             return;
         }
         if (self.connected()) {
@@ -156,9 +184,9 @@ class Link {
             var all = runs();
             for (var i = 0; i < all.size(); i++) {
                 var run = all[i] as Array;
-                if (!self.failed.hasKey(run[2])) {
+                if ((!wasShown(run) || run[2] == self.asked) && !self.failed.hasKey(run[2])) {
                     self.posting = run[2] as Number;
-                    self.request(Communications.HTTP_REQUEST_METHOD_POST, "runs", { "run" => run[3] as String }, method(:onRun));
+                    self.request(Communications.HTTP_REQUEST_METHOD_POST, "runs", { "run" => runText(run) }, method(:onRun));
                     return;
                 }
             }
@@ -205,11 +233,13 @@ class Link {
                 self.leave();
                 self.state = LINK_FAILED;
             }
+            self.go();
             WatchUi.requestUpdate();
             return;
         }
         var got = data as Dictionary;
         if (got["connected"] != true) {
+            self.go();
             return;
         }
         var first = !self.connected();
@@ -232,7 +262,6 @@ class Link {
             var one = sent[i] as Dictionary;
             now.add([one["id"], one["title"]]);
         }
-        Application.Storage.setValue(SENT_LIST, now as Application.Storage.ValueType);
         for (var i = 0; i < before.size(); i++) {
             var id = (before[i] as Array)[0] as String;
             var stays = false;
@@ -245,6 +274,8 @@ class Link {
                 Application.Storage.deleteValue("p" + id);
             }
         }
+        // What went made room. Without any, the list is what it was, less the workouts themselves.
+        store(SENT_LIST, now as Application.Storage.ValueType);
         self.board.listChanged();
     }
 
@@ -261,9 +292,7 @@ class Link {
             self.wanted = "";
         }
         if (status == 200 && data instanceof Dictionary) {
-            try {
-                Application.Storage.setValue("p" + id, data as Application.Storage.ValueType);
-            } catch (e) {
+            if (!store("p" + id, data as Application.Storage.ValueType)) {
                 // The watch is full. It is fetched again when it is chosen.
                 self.failed[id] = true;
             }
@@ -290,6 +319,10 @@ class Link {
         Application.Storage.deleteValue(TOKEN);
         Application.Storage.deleteValue(CONNECTED);
         self.take([] as Array);
+        if (!self.wanted.equals("")) {
+            self.wanted = "";
+            self.board.missed();
+        }
         return true;
     }
 

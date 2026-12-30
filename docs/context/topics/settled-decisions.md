@@ -3611,6 +3611,8 @@ is queued as C1 (tasks/current.md).
   shows one it can't read, with a way to delete it.
 - **A session in the account is never changed by the watch.** Was it saved, corrected or deleted there, the
   run is dropped.
+- **What waits on the watch goes to whoever it is connected to next.** *The cost:* disconnected from one
+  person and connected to another, it hands over what the first one did in between. A watch has one owner.
 
 ### DEC-073 A workout's text is colored by what each part is, the same everywhere
 *Status: active. Chris, 2026-12-29: in place of the color strip at the left of a line, "the text itself is colored, because then it could be applied to both the graphical or GUI editor, the text editor, as well as the workout details view", and "The important thing is picking an appropriate set of colors". Chris picked the second of three schemes in [text_colors_mockup.html](../../text_colors_mockup.html). The rest is ours.*

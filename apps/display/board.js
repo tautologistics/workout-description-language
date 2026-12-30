@@ -51,7 +51,7 @@ import { awake } from './awake.js';
 import { clock } from './clock.js';
 import { countdown } from './countdown.js';
 import { phone as onPhone } from './phone.js';
-import { planFor, sessionFrom } from './watch.js';
+import { planFor, sameWorkout, sessionFrom } from './watch.js';
 import * as core from './core.js';
 
 // The core is handed its data; it reads no files itself. On Node that is
@@ -985,7 +985,7 @@ async function sendWorkout() {
     const title = titleOf({ workout: state.workout?.directives?.id, snapshot: state.source });
     const plan = planFor({ record, title }, { ...core, look: (name) => records(name) });
     if (JSON.stringify(plan).length > WATCH_HOLDS) throw new Error('it is too long for a watch to keep');
-    await sendToWatch({ title, plan });
+    await sendToWatch({ title, plan }, (other) => sameWorkout(plan, other, core));
     const { all, set } = panel.tally();
     said(`${title} is on its way to your watch${set ? ', with your weights' : all ? ', with no weights set' : ''}. Open WEX there with your phone near.`);
   } catch (e) { said(`It could not be sent to your watch: ${e.message}`); }
