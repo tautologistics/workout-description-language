@@ -14,7 +14,7 @@ import { parse } from '../src/parse.ts';
 import { format } from '../src/format.ts';
 import { validate } from '../src/validate.ts';
 import { readLines } from '../src/lines.ts';
-import { bareHeader, readTree } from '../src/headers.ts';
+import { bareHeader, marked, readTree } from '../src/headers.ts';
 import { canonicalRegistry } from '../src/registry.ts';
 import * as edit from '../src/edit.ts';
 import { allCases } from './golden/vocabulary.ts';
@@ -149,6 +149,18 @@ describe('a header without its colon — what stays a step', () => {
     eq(steps('10 Burpee\nFor time\nscore: time'), ['step', 'step']);
     eq(steps('3 rounds:\n  10 Burpee\n  for time\n400m Run'), ['repeat', 'step']);
   });
+  it('a scheme with only a rest under it', () => {
+    eq(steps('Back Squat\n5-5-5-5-5\nRest 2 min\n\nFor time\n10 Burpee'), ['step', 'step', 'rest', 'sequence']);
+    eq(steps('10 Burpee\n3 rounds\nRest 2 min\n\nAMRAP 5\n10 Burpee'), ['step', 'step', 'rest', 'amrap']);
+  });
+  it('a rest, a choice and a table with lines indented under them', () => {
+    for (const word of ['Rest', 'Rest up', 'Choice', 'Variants']) {
+      const src = `3 rounds\n  10 Burpee\n  ${word}\n    2 min between\n20 Sit-Up`;
+      const once = fmt(src);
+      ok(once.includes('20 Sit-Up'), once);
+      eq(fmt(once), once, word);
+    }
+  });
   it('dates and rep ranges', () => {
     for (const text of ['12-30-2026', '2026-12-30', '12-30-26', '30-12-26', '8-12', '15-9']) eq(bareHeader(text), undefined, text);
     for (const text of ['21-15-9', '10-20-30', '5-10-5', '1..10', '50-40-30-20-10', '10-8-6']) ok(bareHeader(text), text);
@@ -167,6 +179,11 @@ describe('a header without its colon — what the checker says', () => {
     ok(d.message.includes('colon'), d.message);
     ok(codes('8 rounds\nWork 20s\nPush-Up').includes('header-as-step'));
   });
+  it('asks about a movement that became the name of a part', () => {
+    ok(codes('For time\n  50 Wall Ball\n  Run\n    400m easy').includes('movement-as-section'));
+    ok(!codes('Barbell work\n  10 Deadlift').includes('movement-as-section'));
+    ok(!codes('Run:\n  400m easy').includes('movement-as-section'));
+  });
   it('asks about a scheme between two movements, and not under a title', () => {
     ok(codes('Back Squat\n5-5-5-5-5\nBench Press').includes('count-under-movement'));
     ok(!codes('Fran\n21-15-9\nThruster\nPull-Up').includes('count-under-movement'));
@@ -175,6 +192,38 @@ describe('a header without its colon — what the checker says', () => {
 });
 
 describe('a header without its colon — edits', () => {
+  it('a header still waiting for its work takes it', () => {
+    eq(edit.add(['AMRAP 12'], null, '- 10 Burpee').lines, ['AMRAP 12:', '  - 10 Burpee']);
+    eq(edit.add(['Strength', '5x5 Back Squat', '', 'Metcon'], null, '- 10 Burpee').lines,
+      ['Strength:', '5x5 Back Squat', '', 'Metcon:', '  - 10 Burpee']);
+  });
+  it('a step with a header\'s words stays one', () => {
+    const board = ['Back Squat', '5-5-5-5-5', '', 'For time', '30 Snatch'];
+    eq(edit.remove(board, 1).lines, ['- 5-5-5-5-5', '', 'For time:', '30 Snatch']);
+    eq(edit.add(board, 2, '10 Burpee').lines, ['Back Squat', '- 5-5-5-5-5', '10 Burpee', '', 'For time:', '30 Snatch']);
+    eq(edit.move(['Pull-Up', 'For time'], 1, 1).lines, ['- For time', 'Pull-Up']);
+  });
+  it('takes every edit that the same board takes with its colons and dashes written', () => {
+    const pool = ['AMRAP 12', 'For time', '21-15-9', '3 rounds', 'Strength', 'Metcon', 'Back Squat', '10 Burpee', '400m Run', 'Rest 2 min', '', '', 'Build to a heavy single in 15min', 'Min 1'];
+    let seed = 7;
+    const random = (n: number) => { seed = (seed * 48271) % 2147483647; return seed % n; };
+    const refused: string[] = [];
+    for (let i = 0; i < 400; i++) {
+      const board = Array.from({ length: 2 + random(6) }, () => pool[random(pool.length)]);
+      const said = marked(board);
+      const at = 1 + random(board.length);
+      const to = 1 + random(board.length);
+      const edits: ((lines: string[]) => edit.Placed)[] = [
+        (l) => edit.move(l, at, 1), (l) => edit.move(l, at, -1), (l) => edit.remove(l, at), (l) => edit.duplicate(l, at),
+        (l) => edit.nest(l, at, 1), (l) => edit.nest(l, at, -1), (l) => edit.moveTo(l, at, to, 'before'),
+        (l) => edit.add(l, at, '5 Pull-Up'), (l) => edit.add(l, null, '5 Pull-Up'), (l) => edit.moveTo(l, '5 Pull-Up', null, 'end'),
+      ];
+      const n = random(edits.length);
+      const [bare, full] = [edits[n](board), edits[n](said)];
+      if (full.lines.join('\n') !== said.join('\n') && bare.lines.join('\n') !== full.lines.join('\n')) refused.push(`${n} at ${at}, ${to}: ${board.join(' / ')}`);
+    }
+    eq(refused, []);
+  });
   const board = ['AMRAP 12 // hard', '10 Burpee', '400m Run', '', 'For time', '30 Snatch'];
   it('writes the colon, since what is around the line changes', () => {
     eq(edit.move(board, 3, -1).lines, ['AMRAP 12: // hard', '400m Run', '10 Burpee', '', 'For time:', '30 Snatch']);

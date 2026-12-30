@@ -269,6 +269,13 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
                 + 'If it is about that movement, put it on the same line (`5x5 Back Squat`)' });
       }
 
+      if (n.bare && n.type === 'section' && n.name
+          && [reg, opts.corpus].some((r) => r && r.resolve(n.name!).status !== 'unregistered')) {
+        add({ severity: 'warning', code: 'movement-as-section', line: n.line,
+              message: `\`${n.name}\` is read as the name of a part, because there is work indented under it. `
+                + `If it is the movement, put how much on its own line (\`400m Run\`, \`5x5 Back Squat\`)` });
+      }
+
       // A bare `AMRAP:` is legal only where an enclosing cap supplies the
       // window — "run 1.5 miles, then AMRAP in the time remaining".
       if (n.type === 'amrap' && !n.duration && !inCap) {

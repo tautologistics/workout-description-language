@@ -45,11 +45,12 @@ export function bareHeader(text: string): Block | undefined {
   return got.value;
 }
 
+const REST = /^rest\b/i;
 const isHeader = (text: string) => text.endsWith(':') || (!DASHED.test(text) && !!bareHeader(text));
 
 /** A line as the step it would be, or undefined where it is something else. */
 function stepOf(text: string): Step | undefined {
-  if (ABOUT.test(text) || isHeader(text) || /^rest\b/i.test(text)) return undefined;
+  if (ABOUT.test(text) || isHeader(text) || REST.test(text)) return undefined;
   const got = wdl().tryStep(undashed(text));
   return got.ok ? got.value : undefined;
 }
@@ -57,6 +58,8 @@ const hasAmount = (step?: Step) => !!step && (step.quantity.kind !== 'open' || !
 
 /** Plain words and nothing else: a name of your own for a part of the workout. */
 function isLabel(text: string): boolean {
+  // Words of the language's own, that say something else.
+  if (REST.test(text) || /^(?:choice|variants)$/i.test(text)) return false;
   const got = wdl().tryHeader(text);
   return got.ok && got.value.type === 'section' && got.value.name === text;
 }
@@ -68,9 +71,11 @@ function isLabel(text: string): boolean {
  * own. A name nobody knows needs to have no dash and work under it too, or the note
  * under a `Thruster` would make a part of the workout out of the thruster.
  *
- * With its lines **straight under it**, three things more, because nothing but the
+ * With its lines **straight under it**, four things more, because nothing but the
  * words says it is a header:
  *
+ * - It has work under it, and a rest isn't any: `5-5-5-5-5` over `Rest 2 min` is said
+ *   of the lift above.
  * - It has no `- `. A dash says step, and it is what `fmt` writes, so no workout that
  *   was ever formatted can come to read differently.
  * - It isn't `Build to a heavy single in 15min`, which says all there is to do, and
@@ -87,11 +92,36 @@ export function opensBare({ text, above, below }: Place): boolean {
     const work = undashed(below.text);
     return !!header || (!DASHED.test(text) && isLabel(text) && (isHeader(work) || hasAmount(stepOf(work))));
   }
-  if (!header || DASHED.test(text) || INDENTED.has(header.type)) return false;
+  if (!header || DASHED.test(text) || INDENTED.has(header.type) || REST.test(below.text)) return false;
   if (header.type === 'section' || !below.gap || !above || above.gap) return true;
   const before = stepOf(above.text);
   if (hasAmount(before)) return false;
   return !before || !COUNTS.has(header.type) || !!header.score || hasAmount(stepOf(below.text));
+}
+
+/**
+ * The lines with it written on each header without its colon what it is now read as,
+ * because an edit is about to change the lines around it: a colon where it is a header,
+ * a dash where it is a step. The last line of the workout can only be waiting for its
+ * work, unless it closes a paragraph (`10 Burpee`, `For time`).
+ */
+export function marked(lines: string[]): string[] {
+  const out = [...lines];
+  const isWork = (l: string | undefined) => !!l?.trim() && !/^\s*\/\//.test(l) && !ABOUT.test(l.trim());
+  const last = lines.findLastIndex(isWork) + 1;
+  const walk = (nodes: Line[]) => {
+    for (const { text, line, opens, children } of nodes) {
+      walk(children);
+      if (!line || text.endsWith(':') || (!opens && DASHED.test(text))) continue;
+      const header = opens ? undefined : bareHeader(text);
+      if (!opens && !header) continue;
+      const above = lines[line - 2]?.trim();
+      const waits = line === last && !INDENTED.has(header?.type ?? '') && !(above && stepOf(above));
+      out[line - 1] = out[line - 1].replace(text, () => (opens || waits ? `${text}:` : `- ${text}`));
+    }
+  };
+  walk(readTree(`${lines.join('\n')}\n`));
+  return out;
 }
 
 /** Phase 1 for a workout: the line tree, with the headers that have no colon in it. */

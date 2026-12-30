@@ -38,7 +38,7 @@
  */
 
 import type { Line } from './lines.ts';
-import { readTree } from './headers.ts';
+import { marked, readTree } from './headers.ts';
 
 export interface Span {
   node: Line;
@@ -214,11 +214,9 @@ const SCORE = /^(?:score|on cap|tiebreak)\s*:/i;
 /** The ones that say more about the score above them, and mean nothing without it. */
 const QUALIFIER = /^(?:on cap|tiebreak)\s*:/i;
 
-/**
- * A header without its colon gets one here (`AMRAP 12`, `headers.ts`): whether it is
- * one depends on its neighbours, and an edit is about to change those.
- */
-function toDoc(lines: string[]): Doc {
+/** The tree of a file, with a header's words marked as what they are read as (`marked`). */
+function toDoc(text: string[]): Doc {
+  const lines = marked(text);
   const doc: Doc = { head: [], kids: [], tail: [] };
   let next = 1;
   const walk = (nodes: Line[], parent: Item | null, into: Item[]) => {
@@ -230,14 +228,11 @@ function toDoc(lines: string[]): Doc {
       const comments = between.slice(0, between.length - blanks);
       if (comments.length) (into.at(-1)?.trail ?? parent?.own ?? doc.head).push(...comments);
       const end = logicalEnd(lines, n.line);
-      const own = lines.slice(n.line - 1, end);
-      const text = n.opens && !n.text.endsWith(':') ? `${n.text}:` : n.text;
-      own[0] = own[0].replace(n.text, () => text);
       const item: Item = {
-        text,
+        text: n.text,
         gap: between.slice(between.length - blanks),
         lead: lines.slice(from - 1, n.line - 1),
-        own,
+        own: lines.slice(n.line - 1, end),
         kids: [],
         trail: [],
         loose: SCORE.test(n.text) && (!parent || !!n.adopted),

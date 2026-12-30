@@ -2991,8 +2991,10 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
   the usual names of parts are a list, and for the rest the checker's note says to add a colon.
 - **Rejected: a blank line ends the block.** It would be a second way for a block to end, with the colon and
   without it reading differently, and people put blank lines after headers.
-- **Edits write the colon** (`toDoc` in `edit.ts`) on every header in the text that lacks one. Whether such a line
-  is a header depends on its neighbours, and an edit changes those.
+- **An edit first writes on each such line what it is read as** (`marked`): a colon on a header, a dash on a step
+  with a header's words. Which it is depends on its neighbours, and an edit changes those. *With the colon alone,
+  one edit in seven was refused beside such a step (found in review).* A last line with nothing under it is
+  waiting for its work, so it gets the colon.
 - **Not covered, since the colon isn't what is missing:** `4 RFT (20 min cap)` and `, 20 min cap`; `5 rounds of`;
   `A. Strength`; a `Tabata` with a clock; `95/65` without its `@`; a title with no `#`. `work 20s` and `min 1` need
   their lines indented, because in flat text the `Rest 10s` or the `Min 2` after them goes to the wrong place.

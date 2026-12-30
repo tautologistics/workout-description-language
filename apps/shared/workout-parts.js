@@ -274,7 +274,7 @@ const ROUNDS = String.raw`\d+\s*(?:rounds?|sets?|attempts?)|\d+(?:(?:\.\.\d+)+|(
 const KIND = String.raw`(?:${ROUNDS}|\d+\s*rft|amrap(?:\s*${LONG})?|e\d*mom\s*${LONG}|every\s*${LONG}(?:\s*(?:until\s*failure|for\s*${LONG}|[x×]\s*\d+))?`
   + String.raw`|work\s*${LONG}|min(?:ute)?\s*\d+|for\s*${LONG}|team\s*of\s*\d+|partner\s*rotation|any\s*order|superset|complex|sequence|build\s+to\s+\S[^,@]*\sin\s+${LONG}(?:\s*as\s+[\w-]+)?)`;
 const PART = '(?:warm[- ]?up|cool[- ]?down|strength|skill|conditioning|accessory|(?:buy|cash)[- ](?:in|out)|metcon|wod|workout|finisher|part [a-z])';
-const TAIL = String.raw`(?:\s*,?\s*(?:for\s*time|@[^,@]+)|\s*,\s*(?:cap\s*${LONG}|wearing[^,]+|as\s+[\w-]+|(?:carry|cut|fail)\s*on\s*overrun|building|unbroken|synchronized|shared|${KIND}))*`;
+const TAIL = String.raw`(?:(?:\s*,)?\s*(?:for\s*time|@(?:(?!\s+for\s*time\b)[^,@])+)|\s*,\s*(?:cap\s*${LONG}|wearing[^,]+(?=,|$)|as\s+[\w-]+|(?:carry|cut|fail)\s*on\s*overrun|building|unbroken|synchronized|shared|${KIND}))*`;
 const BARE = new RegExp(String.raw`^(?:(?:${KIND}|${PART})\b|for\s*time\b)${TAIL}$`, 'i');
 const PART_BARE = new RegExp(`^${PART}\\b`, 'i');
 const COUNT_BARE = new RegExp(`^(?:${ROUNDS})(?!.*for\\s*time)`, 'i');
@@ -296,8 +296,8 @@ function bareAt(code, i) {
   const known = BARE.test(words) && !DATE.test(words);
   const work = below.replace(/^-\s+/, '');
   const amount = /^\d/.test(work) && !BARE.test(work);
-  if (depth(code[next]) > depth(code[i])) return known || (/^[a-z][a-z -]*$/i.test(said) && (amount || /:$/.test(work) || BARE.test(work)));
-  if (!known || said !== words || /^(?:work\s*\d|min|build)/i.test(words)) return false;
+  if (depth(code[next]) > depth(code[i])) return known || (/^(?!rest\b|(?:choice|variants)$)[a-z][a-z -]*$/i.test(said) && (amount || /:$/.test(work) || BARE.test(work)));
+  if (!known || said !== words || /^(?:work\s*\d|min|build)/i.test(words) || /^rest\b/i.test(below)) return false;
   const above = code[i - 1]?.trim();
   if (PART_BARE.test(words) || next === i + 1 || !above || /^[#@]|:$|^(?:score|rest)\b/i.test(above) || BARE.test(above)) return true;
   return !/\d/.test(above) && (!COUNT_BARE.test(words) || amount);
