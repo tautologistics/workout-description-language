@@ -43,6 +43,10 @@ Need a design pass or a decision first:
   - *Then:* a private beta upload, so that Garmin shows what the laps say.
   - *Not for now, Chris's words:* "support multiple watches or devices". Ten watches can be connected already, and all of
     them get the same workouts.
+- **LB1: the board on the phone follows the watch, live.** Chris, 2026-12-30: "one can have both the watch, but also have
+  the phone showing the same thing", with little delay and no frequent polling. "Plan it before Strava", so it comes ahead
+  of writing sessions to Strava. [The plan](../../live_board_plan.md) is written, and nothing is built. Its first stage is
+  a test on Chris's watch of how long a press takes to reach the server. That needs Chris's yes.
 - **C1** — `fmt` leaves a comment where it found it.
 - **F1** — formatting levels for `fmt` and Canonicalise (would settle C1 too).
 - **TM1** — a proper token mapping.
@@ -79,8 +83,8 @@ Need a design pass or a decision first:
   *What is there and what isn't (not Chris's words):* the library organizations are not this. They are
   accounts nobody signs in to, added by a migration, and only a site admin adds or edits their
   workouts in the app (DEC-048, DEC-059). A gym needs members, admins of its own, and a schedule, so new collections and
-  rules. Nothing in the apps hears from the server without asking. PocketBase can push, but that is
-  untried behind DreamHost's proxy. The board's countdown ends at a moment and not after a count of
+  rules. Nothing in the apps hears from the server without asking. PocketBase can push, and
+  DreamHost's proxy lets it through ([LB1's plan](../../live_board_plan.md)). The board's countdown ends at a moment and not after a count of
   ticks (DEC-062), so phones could be given one moment to start at, if their clocks are first set
   against the server's.
   To settle first: whether only the start is shared, or also pause, stop and each step; what somebody
