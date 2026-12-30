@@ -18,12 +18,14 @@ const SENT = 4;
 const PAIR = 5;
 const GETTING = 6;
 
-// What is on the list, from the top: workouts that were sent, those built in, runs that
-// WEX hasn't got, and the way to connect the watch while it isn't.
+// What is on the list, from the top: the way to connect the watch while it isn't, workouts
+// that were sent, those built in, runs that WEX hasn't got, and a way to look for new ones,
+// which is one press up from the top.
 const IS_SENT = 0;
 const IS_BUILT_IN = 1;
 const IS_RUN = 2;
 const IS_CONNECT = 3;
+const IS_LOOK = 4;
 
 // Long enough to get to the first movement, as on the board. Next skips it.
 const COUNTDOWN = 10000;
@@ -70,6 +72,9 @@ class Board {
     // Each one is [kind, title, what it takes to open it].
     function listChanged() as Void {
         var all = [] as Array;
+        if (!self.link.connected()) {
+            all.add([IS_CONNECT, "Connect to WEX", null]);
+        }
         var sent = sentList();
         for (var i = 0; i < sent.size(); i++) {
             var one = sent[i] as Array;
@@ -85,8 +90,8 @@ class Board {
             var one = left[i] as Array;
             all.add([IS_RUN, one[0], one]);
         }
-        if (!self.link.connected()) {
-            all.add([IS_CONNECT, "Connect to WEX", null]);
+        if (self.link.connected()) {
+            all.add([IS_LOOK, "Look for new workouts", null]);
         }
         // Somebody who has moved down the list stays on what they are looking at.
         var to = 0;
@@ -126,6 +131,7 @@ class Board {
     function move(by as Number) as Void {
         var n = self.choices();
         self.pick = (self.pick + by + n) % n;
+        self.link.look = LOOK_NOT;
         WatchUi.requestUpdate();
     }
 
@@ -136,6 +142,8 @@ class Board {
         if (kind == IS_CONNECT) {
             self.page = PAIR;
             self.link.connect();
+        } else if (kind == IS_LOOK) {
+            self.link.lookNow();
         } else if (kind == IS_RUN) {
             self.run = one[2] as Array;
             self.said = runText(one[2] as Array);
@@ -154,6 +162,17 @@ class Board {
             }
         }
         WatchUi.requestUpdate();
+    }
+
+    // A workout that wasn't here before is, at the top. Whoever waits for it is taken there.
+    function arrived() as Void {
+        if (self.page != PICK) {
+            return;
+        }
+        if ((self.picked()[0] as Number) == IS_LOOK) {
+            self.pick = 0;
+        }
+        self.buzz(200);
     }
 
     // The workout that was waited for is here, or isn't coming.

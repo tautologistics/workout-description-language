@@ -3589,7 +3589,7 @@ is queued as C1 (tasks/current.md).
   the tools say so, since taking counts off is a second thing nobody asked for.
 
 ### DEC-076 GitHub compiles the watch app without a login, and builds it for the watch with one
-*Status: built 2026-12-30. Chris: "This is something that should actually be automated, and I'd actually like to add a GitHub action for building the app", with the key as a base64 secret. The signed half has not run: it waits for the key and a Garmin account. How: `.github/workflows/watch.yaml`, [the README](../../../watch/garmin/README.md).*
+*Status: built 2026-12-30. Chris: "This is something that should actually be automated, and I'd actually like to add a GitHub action for building the app", with the key as a base64 secret. The signed half ran first on 2026-12-30, and Chris's watch runs the file it made. How: `.github/workflows/watch.yaml`, [the README](../../../watch/garmin/README.md).*
 
 - **Two jobs, because Garmin gates one thing and not the other.** The SDK is a download without a login. The
   files of each model are behind one. Without them `monkeyc` still compiles, for no device (`DEVICE=none`), and
@@ -3611,7 +3611,7 @@ is queued as C1 (tasks/current.md).
   Garmin doesn't say.
 
 ### DEC-075 A watch is connected to an account by a tap on the phone, and has a token of its own
-*Status: decided 2026-12-29. Chris: "what's the best seamless way to tie this all together to minimize friction and also properly capture everything", then "build it" to connecting the watch once. The server's side: `pb_hooks/wdl_watch.pb.js`, `1798800000_create_watches.js`. The apps' and the watch's side is written since 2026-12-30, and not compiled yet. Plan: [../../garmin_watch_plan.md](../../garmin_watch_plan.md).*
+*Status: decided 2026-12-29. Chris: "what's the best seamless way to tie this all together to minimize friction and also properly capture everything", then "build it" to connecting the watch once. The server's side: `pb_hooks/wdl_watch.pb.js`, `1798800000_create_watches.js`. The apps' and the watch's side is written since 2026-12-30. Connecting and getting a sent workout worked on Chris's watch that day. Plan: [../../garmin_watch_plan.md](../../garmin_watch_plan.md).*
 
 - **No code to type and no sign-in on the watch.** Google refuses to sign anybody in inside the page that
   Garmin opens for it. The watch can open WEX in the phone's own browser, though, which worked on Chris's
@@ -3627,6 +3627,14 @@ is queued as C1 (tasks/current.md).
   the server,* a second one to keep in step.
 - **What is sent carries its weights,** as the start of the session's own record in the `text` of the plan.
   The watch doesn't read that, and hands it back with the presses, so a run needs nothing kept beside it.
+- **Send to watch shows for whoever is signed in,** and the press says how to connect where no watch is. *Until
+  2026-12-30 it was hidden without a watch,* and Chris, with one not connected yet, looked for it and didn't find
+  it. It is on a workout's page in browse too, as written and by the division, since Chris looked there. That page
+  still opens without the core, and gets it on the press. *The cost:* people with no Garmin see a button that isn't for them.
+- **The watch asks, since nothing can be pushed to it.** It looks when the app opens and when it is back at its
+  list. Chris had the list open and had to leave the app to see what was sent, so an open list looks again every
+  15 seconds, for 5 minutes, and *Look for new workouts* is on it. Those two numbers are ours.
+  *Rejected: looking without an end.* Each look is a message through the phone, and a watch left on the bench would go on.
 - **Limits:** ten watches, the ten workouts sent last (32 KB each) and 100 waiting runs a person, and 300 watches waiting to be connected at once. *The
   cost:* somebody who keeps those 300 filled stops others from connecting. Anybody already connected goes on.
 - **The server looks at a run only roughly,** so that a newer watch isn't turned away. The sessions page

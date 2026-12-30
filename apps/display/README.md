@@ -161,7 +161,8 @@ opens into its movements.
 `watch/garmin/` is this board on a Garmin watch, with a button for Next. `watch.js` prepares a workout
 for it and reads the session that comes back: the watch has the phone open `/apps/display/?run=…`, and
 the board shows that session as if it had been done here, with its times, the weights to give and the
-button that saves it (DEC-068).
+button that saves it (DEC-068). A watch connected to the account gets a workout by **Send to watch**, here with
+its weights or from its page in browse (`to-watch.js`, DEC-075).
 
 **A change to when the board moves on is a change to `watch/garmin/source/Walk.mc` too.**
 `watch.test.ts` runs that file against `session.js` and `stats.js`. It doesn't see `board.js`, so a

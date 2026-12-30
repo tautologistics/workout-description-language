@@ -4,6 +4,6 @@ export { clockText, declaredScore, formatResult, loadsOf, parseResult } from '..
 export { run } from '../../build/web/core/run.js';
 export { compile } from '../../build/web/core/timeline.js';
 export { formatTarget } from '../../build/web/core/units.js';
-export { resolve } from '../../build/web/core/variants.js';
+export { divisions, resolve } from '../../build/web/core/variants.js';
 export { WDL_VERSION } from '../../build/web/core/version.js';
 export { compose, fields, movementKey } from '../../build/web/core/weights.js';

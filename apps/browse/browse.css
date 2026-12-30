@@ -212,6 +212,9 @@ pre {
 
 .actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; }
 .actions > * { flex: 1 1 10rem; }
+#as p { margin: 1rem 0 0; }
+#as .actions { margin-top: .5rem; }
+#as .actions > * { flex-basis: 7rem; }
 
 .button, main button {
   display: inline-flex;

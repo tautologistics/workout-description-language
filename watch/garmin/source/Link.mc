@@ -11,6 +11,17 @@ const LINK_WAITING = 1;
 const LINK_DONE = 2;
 const LINK_FAILED = 3;
 
+// What came of looking for new workouts, where somebody asked for it.
+const LOOK_NOT = 0;
+const LOOK_ASKING = 1;
+const LOOK_NOTHING = 2;
+const LOOK_FAILED = 3;
+
+// While the list is on the screen it looks by itself, every 15 seconds for 5 minutes. Each
+// one is a message through the phone, so a watch that is left lying there stops.
+const LOOK_EVERY = 15000;
+const LOOKS = 20;
+
 const TOKEN = "token";
 const CONNECTED = "connected";
 const SENT_LIST = "sent";
@@ -29,11 +40,13 @@ class Link {
     var state as Number = LINK_ASKING;
     // The number that the page on the phone has to show too.
     var check as String = "";
+    var look as Number = LOOK_NOT;
 
     private var board as Board;
     private var timer as Timer.Timer;
     private var code as String = "";
     private var polling as Boolean = false;
+    private var looked as Number = 0;
     private var busy as Boolean = false;
     // The list of sent workouts was asked for, since the app opened or came back to its list.
     private var listed as Boolean = true;
@@ -103,6 +116,7 @@ class Link {
         self.check = got["check"] as String;
         self.state = LINK_WAITING;
         self.polling = true;
+        self.timer.stop();
         self.timer.start(method(:onTimer), 3000, true);
         self.open();
         WatchUi.requestUpdate();
@@ -114,6 +128,13 @@ class Link {
     }
 
     function onTimer() as Void {
+        if (!self.polling) {
+            self.looked = self.looked + 1;
+            if (self.looked > LOOKS || self.board.page != PICK) {
+                self.timer.stop();
+                return;
+            }
+        }
         self.listed = false;
         self.go();
     }
@@ -133,7 +154,18 @@ class Link {
     function refresh() as Void {
         self.listed = false;
         self.failed = {};
+        if (!self.polling) {
+            self.looked = 0;
+            self.timer.stop();
+            self.timer.start(method(:onTimer), LOOK_EVERY, true);
+        }
         self.go();
+    }
+
+    // The same, for somebody who waits for the answer.
+    function lookNow() as Void {
+        self.look = LOOK_ASKING;
+        self.refresh();
     }
 
     // A workout that is on the list and not on the watch. The board hears of it.
@@ -182,6 +214,9 @@ class Link {
                 self.board.missed();
             }
             self.board.waits();
+            if (self.look == LOOK_ASKING) {
+                self.look = LOOK_FAILED;
+            }
             return;
         }
         if (Application.Storage.getValue(TOKEN) == null) {
@@ -238,7 +273,11 @@ class Link {
     function onList(status as Number, data as Dictionary or String or Null) as Void {
         self.busy = false;
         self.listed = true;
+        var asked = self.look == LOOK_ASKING;
         if (status != 200 || !(data instanceof Dictionary)) {
+            if (asked) {
+                self.look = LOOK_FAILED;
+            }
             if (self.refused(status) && self.polling) {
                 // The ten minutes to answer on the phone are over.
                 self.leave();
@@ -257,22 +296,31 @@ class Link {
         Application.Storage.setValue(CONNECTED, true);
         self.leave();
         self.state = LINK_DONE;
-        self.take(got["workouts"] as Array);
+        var more = self.take(got["workouts"] as Array);
+        if (asked) {
+            self.look = more ? LOOK_NOT : LOOK_NOTHING;
+        } else {
+            self.look = LOOK_NOT;
+        }
         if (first) {
             self.board.buzz(600);
+        } else if (more) {
+            self.board.arrived();
         }
         self.go();
         WatchUi.requestUpdate();
     }
 
-    // The list is the one on WEX. What is no longer on it leaves the watch.
-    private function take(sent as Array) as Void {
+    // The list is the one on WEX. What is no longer on it leaves the watch. True where there
+    // is one that wasn't here.
+    private function take(sent as Array) as Boolean {
         var before = sentList();
         var now = [] as Array;
         for (var i = 0; i < sent.size(); i++) {
             var one = sent[i] as Dictionary;
             now.add([one["id"], one["title"]]);
         }
+        var stayed = 0;
         for (var i = 0; i < before.size(); i++) {
             var id = (before[i] as Array)[0] as String;
             var stays = false;
@@ -281,13 +329,16 @@ class Link {
                     stays = true;
                 }
             }
-            if (!stays) {
+            if (stays) {
+                stayed = stayed + 1;
+            } else {
                 Application.Storage.deleteValue("p" + id);
             }
         }
         // What went made room. Without any, the list is what it was, less the workouts themselves.
         store(SENT_LIST, now as Application.Storage.ValueType);
         self.board.listChanged();
+        return now.size() > stayed;
     }
 
     private function fetch(id as String) as Void {

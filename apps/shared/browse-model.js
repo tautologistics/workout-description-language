@@ -3,7 +3,8 @@
  * what a card shows, and how the view is written in the address bar. Pure, so
  * `packages/core/test/browse.test.ts` can run it.
  *
- * It doesn't import the core. Reading a workout needs the grammar and the
+ * It doesn't import the core, and neither does the page, until somebody sends a workout to a
+ * watch (../browse/send.js). Reading a workout needs the grammar and the
  * registry, some hundred times the size of the whole library's text, and the
  * text is what this page is for.
  */
@@ -75,7 +76,7 @@ export function toEntries(rows) {
     const text = board(row.source);
     const title = row.title || row.wdlId || 'Untitled workout';
     return [{
-      key: row.wdlId || row.id, title, text, library, added: time(row.created),
+      key: row.wdlId || row.id, title, text, source: row.source, library, added: time(row.created),
       words: ` ${fold([title, library.label, row.wdlId, text].join(' '))}`,
     }];
   })).sort(byTitle);

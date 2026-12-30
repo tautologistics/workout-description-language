@@ -144,11 +144,11 @@ Each stage is one pull request or two, and each ends in something Chris can use 
 
 ### 2. Connected
 
-*Written 2026-12-29, not compiled yet and not tried on a watch.*
+*Written 2026-12-29. On 2026-12-30 Chris's watch was connected and got a workout sent to it.*
 
 - **Connect:** the page the watch opens, and the connected watches in the settings, each with Disconnect.
-- **Send to watch** on the board, with its division and the weights put down there. Shown to whoever has a watch connected.
-- **The watch** fetches what was sent when the app opens, and keeps it, so a gym with no signal is fine. A finished run is written to storage first and sent then, or the next time the app is open with the phone near.
+- **Send to watch** on the board, with its division and the weights put down there, and on a workout's page in browse, as written. Shown to whoever is signed in.
+- **The watch** fetches what was sent when the app opens and while its list is on the screen, and keeps it, so a gym with no signal is fine. A finished run is written to storage first and sent then, or the next time the app is open with the phone near.
 - **WEX** makes sessions of the runs that wait when the sessions page opens, always private. Where the account has the session already, that one stays.
 - If a run's text no longer lays out as it did when it was sent, it is kept and said, rather than put times on the wrong movements.
 - **The Garmin activity** is named after the workout, and each lap has its movement, reps and weight as fields of the app's own. Garmin shows those only for an app that came from its store, a private *beta app* included (Doc, Forum). By two forum posts the phone app shows words in a lap; by one of them the website then shows [no laps at all](https://forums.garmin.com/apps-software/mobile-apps-web/f/garmin-connect-web/432521/garmin-connect-web-bug-custom-fit-field-on-a-lap-results-in-no-laps-data). Untested here.

@@ -9,8 +9,10 @@ open http://localhost:8081/apps/browse/
 ```
 
 - **The workout as written leads each card.** That text is what the format is
-  for. The page never loads the core: the grammar and the registry are about a
+  for. The page opens without the core: the grammar and the registry are about a
   hundred times the size of the library's text.
+- **Send to watch** is on a workout's page for whoever is signed in. It loads the core and the grammar
+  on the press ([`send.js`](send.js)), and asks which division, where there are any.
 - **The text is colored by what each part is** (DEC-073), from
   [`../shared/workout-parts.js`](../shared/workout-parts.js), which works that out without the core.
 - **What a view holds** is in [`../shared/browse-model.js`](../shared/browse-model.js),

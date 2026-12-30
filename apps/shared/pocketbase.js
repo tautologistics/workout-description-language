@@ -1228,6 +1228,13 @@ export const connectWatch = (code) => call(`/watch/pair/${encodeURIComponent(cod
 
 /** The watches of whoever is signed in: `{ id, name, created, seen }`. */
 export const listWatches = () => listOwn(WATCHES, '-created');
+/** Throws where whoever is signed in has none, and says what to do. Asked on the press, so one connected just now counts. */
+export async function needWatch() {
+  if ((await listWatches()).length) return;
+  // A sign-in that has run out gets an empty list too.
+  if (!await refreshAuth()) throw new Error('your sign-in has run out. Sign in again, then send it.');
+  throw new Error('none is connected to your account yet. Open WEX on the watch, pick Connect to WEX, and press Connect on your phone.');
+}
 export const removeWatch = (id) => call(`${WATCHES}/${encodeURIComponent(id)}`, { method: 'DELETE' });
 
 /** Send a workout to every watch of one's own, in place of an older one that is the `same`, by its plan. */

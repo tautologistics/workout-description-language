@@ -58,8 +58,28 @@ class BoardView extends WatchUi.View {
         } else {
             self.words(dc, 0.46, 0.34, one[1] as String, Graphics.COLOR_WHITE);
         }
-        self.line(dc, 0.76, kind == IS_RUN ? "START to send it" : "START to begin", Graphics.COLOR_YELLOW);
+        var does = "START to begin";
+        if (kind == IS_RUN) {
+            does = "START to send it";
+        } else if (kind == IS_CONNECT) {
+            does = "START to connect";
+        } else if (kind == IS_LOOK) {
+            does = self.looks();
+        }
+        self.line(dc, 0.76, does, Graphics.COLOR_YELLOW);
         self.line(dc, 0.87, "" + (self.board.pick + 1) + " of " + self.board.choices(), Graphics.COLOR_LT_GRAY);
+    }
+
+    private function looks() as String {
+        var look = self.board.link.look;
+        if (look == LOOK_ASKING) {
+            return "Looking";
+        } else if (look == LOOK_NOTHING) {
+            return "Nothing new";
+        } else if (look == LOOK_FAILED) {
+            return "No answer from WEX";
+        }
+        return "START to look";
     }
 
     private function pair(dc as Graphics.Dc) as Void {

@@ -135,6 +135,7 @@ function lapOf(cue) {
  * the weight changes from round to round there is one for each time the movement comes.
  */
 function withWeights(cues, loads, { compose, fields, formatTarget, loadsOf, look, movementKey }) {
+  if (!loads.length) return cues;
   const met = new Map();
   return cues.map((cue) => {
     if (cue.kind === 'rest') return cue;
@@ -169,12 +170,18 @@ function layOut(source, division, core) {
   return { ...laid, workout, levels: levels(laid.cues, laid.cycles) };
 }
 
+/** The record of a workout nobody has begun, as the board has it while no weights are set. */
+export const recordOf = (source, division, core) => core.formatResult({
+  ...core.parseResult('result: x'),
+  ...measuredOf({ source, division, marks: [], paused: 0 }, layOut(source, division, core), core).fields,
+});
+
 /**
  * The plan of a workout on the board, with the division and the weights somebody chose.
  *
  *   record  the session's own record before it began, as text: the workout, the division
  *           and the weights. It comes back with the run, which so has them already
- *   core    the core, and `look`, which finds a movement by name
+ *   core    the core, and `look`, which finds a movement by name. Without weights it isn't asked
  */
 export function planFor({ record, title }, core) {
   const { snapshot = '', division = '', loads } = core.parseResult(record);

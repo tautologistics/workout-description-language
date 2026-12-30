@@ -4,10 +4,10 @@ A proof of concept: the board, stripped down to one screen, with the upper right
 Connect it to your WEX account once. Then workouts go to it from the board, with your weights, and what
 you do on it goes to your sessions by itself.
 
-**Tried once.** It compiled for the fēnix 7 (SDK 9.3.1) and ran on a Fenix 7 Solar on 2026-12-29, and its
-session opened on WEX. No full workout has been done with it yet. No other watch has been tried.
-What came after that has not been compiled: connecting, sent workouts, the pause button and what the
-laps say.
+**Hardly tried.** On a Fenix 7 Solar, a short test's session opened on WEX (2026-12-29), and the watch was
+connected to an account and got a workout that was sent to it (2026-12-30). No full workout has been done with
+it yet, and nobody has looked at the pause button, what the laps say, or a session that came back by itself.
+No other watch has been tried.
 
 ## Put it on your watch
 
@@ -81,14 +81,18 @@ what is after `agreement-hash=` in `sdkmanager-config.ini`, in SDK Manager's fol
 
 Touch does nothing. A short buzz says a press was taken, and a long one that a clock moved you on.
 
-**Connect it once.** Press Up on the first workout: *Connect to WEX* is the last one on the list. Your
-phone shows a notice from Garmin Connect. Tap it, sign in to WEX if you have to, check that the number is
+**Connect it once.** *Connect to WEX* is the first on the list until that is done. Press START. Your phone shows a notice from Garmin Connect. Tap it, sign in to WEX if you have to, check that the number is
 the one on the watch, and press **Connect**. The settings page of WEX has a list of your watches, each
 with **Disconnect**.
 
-**Send a workout** from the board on WEX, on a phone or a computer: choose the division, set the weights,
-then press **Send to watch**, beside Weights. It is at the top of the watch's list the next time WEX is
-open there with the phone near, and stays, so a gym with no signal is fine. The ten sent last are kept.
+**Send a workout** from WEX, on a phone or a computer, signed in. **Send to watch** is on each workout's page in
+Browse, for the workout as it is written. It is on the board too, beside Weights, for one with the division
+and the weights you set there. After that you can close the page.
+
+It is at the top of the watch's list when WEX is open there with the phone near, and stays, so a gym with no
+signal is fine. The list looks for new ones by itself, every 15 seconds for the first 5 minutes, and buzzes when
+one comes. To look at once, press Up on the first workout, then START on *Look for new workouts*. The ten sent
+last are kept.
 
 **Afterwards** press START to save. The watch leaves the session with your account, now or the next time
 it is open with the phone near, and it is on your sessions page with your weights, for you alone. The reps
@@ -122,7 +126,7 @@ your own. `make watch:plans` without a list puts the four back, and the tests fa
 - Can you read it at arm's length? Is the long buzz enough to notice?
 - Does a swipe to the right undo a press? On some watches Garmin reports it as the lower right button.
 - Does the notice show on the phone, and does it open the right browser?
-- After connecting: does a sent workout arrive, and does its session show on WEX, with nothing else to press?
+- Does a session show on WEX with nothing else to press? Does a workout sent while the list is open arrive by itself?
 - What do Garmin Connect and Strava make of the laps? Garmin's website [may show no laps at
   all](https://forums.garmin.com/apps-software/mobile-apps-web/f/garmin-connect-web/432521/garmin-connect-web-bug-custom-fit-field-on-a-lap-results-in-no-laps-data)
   where a lap has words in it. The phone app does show them, by the same report.

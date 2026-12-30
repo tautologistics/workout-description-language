@@ -573,13 +573,13 @@ besides.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-064-a-block-goes-around-lines-away-or-into-another-type-and-its-lines-stay)
 
 ## DEC-076 — GitHub compiles the watch app without a login, and builds it for the watch with one
-Status: built 2026-12-30 on Chris's ask; the signed build waits for the key and a Garmin account.
+Status: built 2026-12-30 on Chris's ask; the signed build has run, and its file is on Chris's watch.
 Pull requests are compiled with no secret in reach. Only `main` can use the key, and Garmin's files are
 never cached or uploaded, because the repo is public and the agreement forbids passing them on.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-076-github-compiles-the-watch-app-without-a-login-and-builds-it-for-the-watch-with-one)
 
 ## DEC-075 — A watch is connected to an account by a tap on the phone, and has a token of its own
-Status: decided 2026-12-29 on Chris's yes; built 2026-12-30, the watch's side not compiled yet.
+Status: decided 2026-12-29 on Chris's yes; built 2026-12-30, and it connected Chris's watch that day.
 The watch opens WEX on the phone, and whoever is signed in there compares a number and presses Connect. The
 token it gets fetches the workouts the person sent and adds the ones done, and opens nothing else.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-075-a-watch-is-connected-to-an-account-by-a-tap-on-the-phone-and-has-a-token-of-its-own)

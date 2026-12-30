@@ -13,7 +13,7 @@ import { parse } from '../src/parse.ts';
 import { compile } from '../src/timeline.ts';
 import { run } from '../src/run.ts';
 import * as records from '../src/result.ts';
-import { resolve } from '../src/variants.ts';
+import { divisions, resolve } from '../src/variants.ts';
 import { formatTarget } from '../src/units.ts';
 import { WDL_VERSION } from '../src/version.ts';
 import { compose, fields, movementKey, movementRecords } from '../src/weights.ts';
@@ -22,14 +22,14 @@ import { levels } from '../../../apps/display/stats.js';
 // @ts-ignore
 import { timesOf } from '../../../apps/display/session.js';
 // @ts-ignore
-import { planFor, planOf, readRun, sameWorkout, sessionFrom, sessionOf } from '../../../apps/display/watch.js';
+import { planFor, planOf, readRun, recordOf, sameWorkout, sessionFrom, sessionOf } from '../../../apps/display/watch.js';
 // @ts-ignore
 import { collectRuns } from '../../../apps/shared/watch-runs.js';
 // @ts-ignore
 import { USUAL, plansFrom } from '../../../scripts/watch-plans.mjs';
 
 const { formatResult, parseResult } = records;
-const core = { parse, compile, run, resolve, ...records, WDL_VERSION, compose, fields, formatTarget, movementKey, look: movementRecords() };
+const core = { parse, compile, run, divisions, resolve, ...records, WDL_VERSION, compose, fields, formatTarget, movementKey, look: movementRecords() };
 
 const root = new URL('../../../', import.meta.url);
 const { Walk } = monkeyc(new URL('watch/garmin/source/Walk.mc', root), ['Walk']);
@@ -249,6 +249,19 @@ describe('watch: a workout that is sent', () => {
     const s = sessionFrom(w.walk.said(w.plan.text, 1767000000), core);
     const r = parseResult(s.record);
     eq([s.id, s.source, r.loads.map((l) => `${l.movement} @ ${l.value}`), r.score, r.times.length, r.snapshot], ['watch-1767000000', FRAN.trimEnd(), ['Thruster @ 85lb'], '3:30', 6, FRAN.trimEnd()]);
+  });
+  it('is sent as it is written from its page in browse, by the division, with the record the board would have', () => {
+    const text = '@id crossfit:fran\n' + FRAN.replace('@ 95lb', '(women 65lb / men 95lb)');
+    const record = recordOf(text, 'women', core);
+    eq([record, parseResult(record).workout], [begun(text, { division: 'women' }).replace('result:', 'result: crossfit:fran'), 'crossfit:fran']);
+    // No movement is looked up, for a page that has no list of them.
+    const plan = planFor({ record, title: 'Fran' }, { ...core, look: undefined });
+    eq(labels(plan).slice(0, 2), ['21 Thrusters @ 65lb', '21 Pull-Ups']);
+    ok(sameWorkout(plan, planFor({ record: begun(text, { loads: { Thruster: '50lb' } }).replace('result:', 'result: crossfit:fran'), title: 'x' }, core), core));
+  });
+  it('has the movements of a division that does others', () => {
+    const text = 'variants:\n  scaled:\n    pull-up: Ring Row\n\nfor time:\n  - 21 Pull-Up';
+    eq(labels(planFor({ record: recordOf(text, 'scaled', core), title: 'x' }, core)), ['21 Ring Rows']);
   });
   it('has the weight of each round, where it changes', () => {
     const plan = planFor({ record: begun(FRAN, { loads: { Thruster: '95lb, 85lb' } }), title: 'Fran' }, core);
