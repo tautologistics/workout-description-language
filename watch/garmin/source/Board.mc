@@ -238,16 +238,13 @@ class Board {
         self.buzz(600);
     }
 
-    // HIIT, which Strava knows as that too, where it calls cardio only a workout. Garmin has it
-    // from 4.1.6 on, and a watch from before that takes cardio.
+    // Cardio and not HIIT, though Strava has a kind for HIIT: with that one a Fenix 7 said
+    // "workout complete" and buzzed as this began. Those words are the watch's, not ours.
     private function record(letters as Number) as ActivityRecording.Session {
-        var has_ = System.getDeviceSettings().monkeyVersion;
-        var hiit = (Activity has :SPORT_HIIT)
-            && (has_[0] > 4 || (has_[0] == 4 && (has_[1] > 1 || (has_[1] == 1 && has_[2] >= 6))));
         return ActivityRecording.createSession({
             :name => plain(self.title, letters),
-            :sport => hiit ? Activity.SPORT_HIIT : Activity.SPORT_TRAINING,
-            :subSport => hiit ? Activity.SUB_SPORT_HIIT : Activity.SUB_SPORT_CARDIO_TRAINING
+            :sport => Activity.SPORT_TRAINING,
+            :subSport => Activity.SUB_SPORT_CARDIO_TRAINING
         });
     }
 

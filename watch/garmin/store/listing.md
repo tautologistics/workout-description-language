@@ -22,7 +22,7 @@ IN A WORKOUT
 - Buttons only, so sweat on the screen changes nothing. One takes back a press, one pauses.
 
 AFTERWARDS
-- A HIIT activity on your watch and in Garmin Connect, named after the workout, with a lap for each movement.
+- A Cardio activity on your watch and in Garmin Connect, named after the workout, with a lap for each movement.
 - Connected to an account: your times, rounds and weights, in your sessions on the website.
 - No signal at the gym? The watch keeps the result and sends it later.
 

@@ -3494,10 +3494,12 @@ is queued as C1 (tasks/current.md).
   movement. *Until 2026-12-30 it was the total twice* where nothing ran down, which Chris reported. *Rejected: the
   movement's time big,* which was built first and which Chris turned around on seeing it drawn: the focus of a workout
   for time is the time spent. Two rows of bars say which round and which movement, in place of a line of words.
-- **The Garmin activity is HIIT,** where the watch has it (4.1.6 on), and Cardio before that. Chris: "capture as much
-  metadata and populate as many fields as possible". Strava has HIIT as a kind and calls Cardio only "Workout".
-  *The cost:* Garmin counts it under HIIT and not with older Cardio ones. The title goes along as the name, but
-  Strava takes no name from Garmin.
+- **The Garmin activity is Cardio.** *It was HIIT for some hours on 2026-12-30,* because Strava has that kind and
+  calls Cardio only "Workout". With it Chris's watch gave "an alert and a buzz saying that workout complete" when the
+  countdown was over, and then the workout went on. The words are nowhere in our code, and Chris had
+  used the app with Cardio and reported nothing like it. So we take it that the watch runs something of its own HIIT
+  activity along with the recording. That is inferred: Garmin documents nothing about it. *The cost:* Strava says "Workout" again. The kind can be changed by hand in both afterwards.
+  The title goes along as the name, but Strava takes no name from Garmin.
 - **Not covered:** choosing a division, weights on the watch, and getting back into a session after the
   app was closed. It is stopped there and kept.
 
