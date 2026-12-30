@@ -10,6 +10,7 @@ import { LIBRARIES } from '../shared/libraries.js';
 import { toEntries, select, preview, readView, writeView, sessionsBy, sessionsOf } from '../shared/browse-model.js';
 import { workoutText } from '../shared/workout-text.js';
 import { copyLink } from '../shared/copy-link.js';
+import { appFor } from '../shared/watch-app.js';
 
 const el = (id) => document.getElementById(id);
 const make = (tag, className, text) => {
@@ -75,7 +76,7 @@ function drawWorkout(entry) {
   el('run').href = `../display/?w=${key}`;
   el('copy').href = `../builder/?w=${key}`;
   el('said').textContent = '';
-  el('as').hidden = el('sent').hidden = true;
+  el('as').hidden = el('sent').hidden = el('no-watch').hidden = true;
   drawDone(entry.key);
 }
 
@@ -88,7 +89,7 @@ let sending = false;
 async function sendToWatch(entry, division) {
   if (sending) { el('said').textContent = 'The last one is still being sent. Press again in a moment.'; return; }
   sending = true;
-  el('as').hidden = el('sent').hidden = true;
+  el('as').hidden = el('sent').hidden = el('no-watch').hidden = true;
   const here = () => view.workout === entry.key;
   const said = (text) => { if (here()) el('said').textContent = text; };
   said('Sending it to your watch…');
@@ -104,7 +105,11 @@ async function sendToWatch(entry, division) {
       said(`${entry.title} is on its way to your watch. Open WEX there with your phone near. To do it with weights of your own, set them on the board and send it from there.`);
       if (here()) drawSent(entry, keep, said);
     }
-  } catch (e) { said(`It could not be sent to your watch: ${e.message}`); }
+  } catch (e) {
+    said(`It could not be sent to your watch: ${e.message}`);
+    const app = appFor(e);
+    if (app && here()) { el('get-app').href = app; el('no-watch').hidden = false; }
+  }
   sending = false;
 }
 

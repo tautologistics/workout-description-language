@@ -24,7 +24,7 @@ main { max-width: 44rem; }
 #settings .said:empty { display: none; }
 #settings p a { display: inline-block; padding: .5rem 0; color: var(--ink); text-underline-offset: .2em; }
 #pair { margin: 1.25rem 0 2.25rem; }
-#pair h2, #watches h2 { margin: 0 0 .4rem; font-size: 1.2rem; }
+#pair h2, #watches h2, #no-watch h2 { margin: 0 0 .4rem; font-size: 1.2rem; }
 #pair .check { margin: .5rem 0 1rem; font-size: 3rem; font-weight: 700; letter-spacing: .12em; font-variant-numeric: tabular-nums; }
 #watches h3 { margin: 1.75rem 0 0; font-size: 1.05rem; }
 #watches p a { padding: 0; }
@@ -32,3 +32,5 @@ main { max-width: 44rem; }
 #watches li > :first-child { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
 #watches small { display: block; color: var(--dim); font-size: .9rem; }
 #watches li { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; max-width: 38rem; padding: .5rem 0; border-top: 1px solid var(--edge); }
+.privacy { margin: 2.25rem 0 0; }
+.privacy a { color: var(--dim); text-underline-offset: .2em; }
