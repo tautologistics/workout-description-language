@@ -73,7 +73,7 @@ Measured with PocketBase 0.40.1 on one computer, without a network. The middle o
 | A message to a phone app of ours | 1.5 to 2 s there and back, Fenix 7 Pro, Android 16, 2026 | Goes through Garmin Connect too |
 | A Bluetooth link of our own to that app | The same developer's didn't connect until Garmin Connect was stopped | Not to be built on |
 
-All three are single developers' posts, not Garmin's.
+These are two developers' forum posts, and not Garmin's figures.
 
 ### Corrections to what the chat said first
 
@@ -88,7 +88,7 @@ All three are single developers' posts, not Garmin's.
 - **Why the time on this step:** going Back to a rest that ran out starts it again, and no press says so (`arrived` in `Walk.mc`). Without it the phone would skip the rest.
 - **The workout's text goes first,** when the ten-second countdown starts, so it should arrive before the first movement. It goes again until the server has answered. The board asks only for the fields it needs, so the text isn't in every message.
 - **What is worth sending:** the countdown and calling it off, the start, Next, Back, pause, resume, the end of a part, the end, and Discard. Not what a clock did.
-- **One request on its way at a time.** A press meanwhile waits, and the next request holds it too. If no answer comes for a long time, a second one goes. How long depends on stage 1, since a second one too soon slows the first. Garmin gives no number for how many may wait. A forum answer says three, and that one is safer.
+- **One request on its way at a time.** A press meanwhile waits, and the next request holds it too. If no answer comes for a long time, a second one goes. How long depends on stage 1, since a second one too soon slows the first. Garmin gives no number for how many may wait. A forum answer says three, and that a single one is safer.
 - **Nothing on the watch waits for it.** The run is kept and saved as it is today.
 
 ### When something goes wrong
