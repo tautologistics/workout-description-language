@@ -130,65 +130,159 @@ class BoardView extends WatchUi.View {
         if (cue == null) {
             return;
         }
-        // The one number that matters now, and what it is.
-        var big = up(walk.onCue(now));
-        var what = "this movement";
+        // The number that matters now: the total, or in green what is left where a clock runs
+        // down. The two small ones are the clocks that it isn't. It says what it is only
+        // where the color doesn't.
+        var big = up(walk.total(now));
+        var what = "";
         var color = Graphics.COLOR_WHITE;
+        var small = ["round", "movement"] as Array<String>;
         if (self.board.page == LEAD) {
             big = down(self.board.leadAt - now);
             what = "starts in";
             color = Graphics.COLOR_GREEN;
+            small = [] as Array<String>;
         } else if (walk.holding()) {
             big = down(walk.cueLeft(now));
             what = "START when you are there";
             color = Graphics.COLOR_YELLOW;
+            small = ["round", "total"] as Array<String>;
         } else if (walk.untilRound(now) >= 0) {
             big = down(walk.untilRound(now));
             what = "until it starts";
             color = Graphics.COLOR_YELLOW;
+            small = ["total"] as Array<String>;
         } else if (walk.cueLeft(now) >= 0) {
             big = down(walk.cueLeft(now));
-            what = "left";
             color = Graphics.COLOR_GREEN;
+            small = ["round", "total"] as Array<String>;
         } else if (walk.roundLeft(now) >= 0) {
             big = down(walk.roundLeft(now));
-            what = "left in this round";
-        } else if (walk.sectionLeft(now) >= 0 && walk.onRound(now) < 0) {
+            color = Graphics.COLOR_GREEN;
+            small = ["movement", "total"] as Array<String>;
+        } else if (walk.sectionLeft(now) >= 0) {
             big = down(walk.sectionLeft(now));
-            what = "left";
-        }
-        // One movement and no clock: its time is the total, so that isn't said twice.
-        var only = walk.cues.size() == 1 && what.equals("this movement");
-        if (only) {
-            what = "total";
+            color = Graphics.COLOR_GREEN;
+        } else if (walk.cues.size() == 1) {
+            // Its time is the total.
+            small = [] as Array<String>;
         }
         var stands = self.board.page == WORK && !walk.running;
         if (stands) {
             what = "paused, START to go on";
             color = Graphics.COLOR_YELLOW;
         }
-        self.line(dc, 0.08, self.where(dc, walk, self.room(0.08)), Graphics.COLOR_LT_GRAY);
-        self.number(dc, 0.225, big, color);
-        self.line(dc, 0.355, what, color);
-        self.words(dc, 0.53, 0.29, cue["label"] as String, Graphics.COLOR_WHITE);
-        self.line(dc, 0.71, stands ? "DOWN to stop" : self.coming(dc, walk), Graphics.COLOR_LT_GRAY);
+        self.pulse(dc);
+        // From here down each takes the room it needs, by the sizes that the watch gives its
+        // letters, and the movement gets what is left of it.
+        var y = self.figures(dc, 0.205, big, color);
+        if (!what.equals("")) {
+            var tall = dc.getFontHeight(Graphics.FONT_XTINY);
+            self.line(dc, (y + tall * 0.5) / self.h, what, color);
+            y += tall;
+        }
+        y += self.h * 0.025;
+        // Where in the workout this is: the rounds, or the time where nobody knows how many
+        // there will be, and under it the movements of this round.
+        var round = walk.roundsHere();
+        var steps = walk.stepsHere();
+        if (round.size() > 0 && round[1] != 0) {
+            y = self.bars(dc, y, (round[0] as Number) - 1, round[1] as Number);
+        } else if (walk.sectionLeft(now) >= 0) {
+            y = self.left(dc, y, walk.sectionLeft(now), walk.sectionLong());
+        }
+        if (steps.size() > 0) {
+            y = self.bars(dc, y, steps[0] as Number, steps[1] as Number);
+        }
+        var end = self.h * 0.715 - dc.getFontHeight(Graphics.FONT_XTINY) * 0.5;
+        self.words(dc, ((y + end) / 2 / self.h).toFloat(), ((end - y) / self.h).toFloat(), cue["label"] as String, Graphics.COLOR_WHITE);
+        self.line(dc, 0.715, stands ? "DOWN to stop" : self.coming(dc, walk), Graphics.COLOR_LT_GRAY);
+        self.marks(dc, walk);
         if (self.board.page == LEAD) {
             self.line(dc, 0.82, "DOWN to stop", Graphics.COLOR_LT_GRAY);
-            self.marks(dc, walk);
             return;
         }
-        var round = walk.onRound(now);
-        if (round >= 0) {
-            self.time(dc, 0.36, "round", up(round));
+        // A round of one movement has the movement's time, and is what it is called then.
+        var named = round.size() > 0 ? (round[2] as String).toLower() + " " + round[0] : "";
+        if (walk.onRound(now) < 0) {
+            small.remove("round");
         }
-        // A part that goes round until its time is up says how much of that is left. That is
-        // a clock for the whole of it, like the total, so it has the same place.
-        if (round >= 0 && walk.sectionLeft(now) >= 0) {
-            self.time(dc, 0.64, "left", down(walk.sectionLeft(now)));
-        } else if (!only) {
-            self.time(dc, round >= 0 ? 0.64 : 0.5, "total", up(walk.total(now)));
+        for (var i = 0; i < small.size(); i++) {
+            var name = small[i];
+            var ms = walk.total(now);
+            if (name.equals("round")) {
+                ms = walk.onRound(now);
+                name = named;
+            } else if (name.equals("movement")) {
+                ms = walk.onCue(now);
+                if (round.size() > 0 && walk.onRound(now) < 0) {
+                    name = named;
+                }
+            }
+            self.time(dc, small.size() == 1 ? 0.5 : 0.345 + 0.315 * i, name, up(ms));
         }
-        self.marks(dc, walk);
+    }
+
+    // The big number, and where the next thing can begin: the line that the figures stand on.
+    private function figures(dc as Graphics.Dc, y as Float, text as String, color as Graphics.ColorType) as Float {
+        self.number(dc, y, text, color);
+        var font = self.numberFont(text);
+        return (self.h * y - dc.getFontHeight(font) * 0.5 + Graphics.getFontAscent(font)).toFloat();
+    }
+
+    // The heart rate at the top, with a small heart before it.
+    private function pulse(dc as Graphics.Dc) as Void {
+        var info = Activity.getActivityInfo();
+        var text = info == null || info.currentHeartRate == null ? "--" : "" + info.currentHeartRate;
+        var r = self.w * 0.015;
+        var gap = r;
+        var wide = dc.getTextWidthInPixels(text, Graphics.FONT_XTINY);
+        var x = self.w / 2 - (r * 4 + gap + wide) / 2 + r * 2;
+        var y = self.h * 0.06;
+        dc.setColor(Graphics.COLOR_RED, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(x - r * 0.95, y - r * 0.6, r);
+        dc.fillCircle(x + r * 0.95, y - r * 0.6, r);
+        dc.fillPolygon([[x - r * 1.8, y], [x + r * 1.8, y], [x, y + r * 2]]);
+        self.put(dc, (x + r * 2 + gap + wide / 2) / self.w, 0.063, Graphics.FONT_XTINY, text, Graphics.COLOR_WHITE);
+    }
+
+    // One bar for each, as `on` of `all`: what is done, the one it is on, and what is ahead.
+    // More than can be told apart are one bar that fills up.
+    // Gives back where the next thing can begin.
+    private function bars(dc as Graphics.Dc, top as Float, on as Number, all as Number) as Float {
+        var wide = self.w * 0.72;
+        var x = (self.w - wide) / 2;
+        var under = top + self.h * 0.036;
+        var high = (self.h * 0.02).toNumber();
+        if (all > 20) {
+            dc.setColor(Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
+            dc.fillRectangle(x, top, wide, high);
+            dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+            dc.fillRectangle(x, top, wide * on / all, high);
+            dc.setColor(Graphics.COLOR_GREEN, Graphics.COLOR_TRANSPARENT);
+            dc.fillRectangle(x + wide * on / all, top, wide / all < 4 ? 4 : wide / all, high);
+            return under;
+        }
+        var gap = all > 12 ? 2 : 4;
+        var each = (wide - gap * (all - 1)) / all;
+        for (var i = 0; i < all; i++) {
+            var color = i < on ? Graphics.COLOR_LT_GRAY : Graphics.COLOR_DK_GRAY;
+            dc.setColor(i == on ? Graphics.COLOR_GREEN : color, Graphics.COLOR_TRANSPARENT);
+            dc.fillRectangle(x + i * (each + gap), top, each, high);
+        }
+        return under;
+    }
+
+    // The time of an AMRAP, which gets shorter.
+    private function left(dc as Graphics.Dc, top as Float, ms as Number, of as Number) as Float {
+        var wide = self.w * 0.72;
+        var x = (self.w - wide) / 2;
+        var high = (self.h * 0.02).toNumber();
+        dc.setColor(Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.fillRectangle(x, top, wide, high);
+        dc.setColor(Graphics.COLOR_GREEN, Graphics.COLOR_TRANSPARENT);
+        dc.fillRectangle(x, top, wide * ms / of, high);
+        return top + self.h * 0.036;
     }
 
     // What comes next, clear of the sign beside it: without its weight where that is too
@@ -209,9 +303,9 @@ class BoardView extends WatchUi.View {
 
     // One of the small clocks at the bottom, with its name over it.
     private function time(dc as Graphics.Dc, x as Float, name as String, text as String) as Void {
-        self.put(dc, x, 0.79, Graphics.FONT_XTINY, name, Graphics.COLOR_LT_GRAY);
+        self.put(dc, x, 0.797, Graphics.FONT_XTINY, name, Graphics.COLOR_LT_GRAY);
         // Two of an hour and more don't fit side by side in the larger type.
-        self.put(dc, x, 0.87, text.length() > 5 ? Graphics.FONT_XTINY : Graphics.FONT_TINY, text, Graphics.COLOR_WHITE);
+        self.put(dc, x, 0.875, text.length() > 5 ? Graphics.FONT_XTINY : Graphics.FONT_TINY, text, Graphics.COLOR_WHITE);
     }
 
     // What the two buttons do now, each at its button, the way Garmin's own screens mark
@@ -340,9 +434,12 @@ class BoardView extends WatchUi.View {
     }
 
     private function number(dc as Graphics.Dc, y as Float, text as String, color as Graphics.ColorType) as Void {
-        // An hour and more is too wide for the larger figures.
-        var font = text.length() > 5 ? Graphics.FONT_NUMBER_MILD : Graphics.FONT_NUMBER_MEDIUM;
-        self.at(dc, y, font, text, color);
+        self.at(dc, y, self.numberFont(text), text, color);
+    }
+
+    // An hour and more is too wide for the larger figures.
+    private function numberFont(text as String) as Graphics.FontDefinition {
+        return text.length() > 5 ? Graphics.FONT_NUMBER_MILD : Graphics.FONT_NUMBER_MEDIUM;
     }
 
     // One small line, cut to what a round glass leaves at that height.

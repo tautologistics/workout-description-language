@@ -149,17 +149,89 @@ class Walk {
             return -1;
         }
         var here = self.last();
-        var list = (self.cues[here.cue] as Dictionary)["rounds"] as Array;
+        var deep = self.roundAt(here.cue);
+        if (deep < 0) {
+            return -1;
+        }
+        var i = self.marks.size() - 1;
+        while (i > 0 && self.sameRound(self.marks[i - 1] as Mark, here, deep)) {
+            i--;
+        }
+        return self.total(now) - (self.marks[i] as Mark).at;
+    }
+
+    // How deep that round is among those that a cue is in, or -1.
+    private function roundAt(cue as Number) as Number {
+        var list = (self.cues[cue] as Dictionary)["rounds"] as Array;
         for (var deep = list.size() - 1; deep >= 0; deep--) {
-            if (self.sharedAt(here.cue - 1, here.cue, deep) || self.sharedAt(here.cue + 1, here.cue, deep)) {
-                var i = self.marks.size() - 1;
-                while (i > 0 && self.sameRound(self.marks[i - 1] as Mark, here, deep)) {
-                    i--;
-                }
-                return self.total(now) - (self.marks[i] as Mark).at;
+            if (self.sharedAt(cue - 1, cue, deep) || self.sharedAt(cue + 1, cue, deep)) {
+                return deep;
             }
         }
         return -1;
+    }
+
+    // Which round this is, of how many, and what it is called: that round, or the innermost of
+    // one movement each. 0 of them where nobody knows how many, and nothing where there is none.
+    function roundsHere() as Array {
+        var cue = self.here();
+        var list = (self.cues[cue] as Dictionary)["rounds"] as Array;
+        if (list.size() == 0) {
+            return [];
+        }
+        var deep = self.roundAt(cue);
+        var r = list[deep < 0 ? list.size() - 1 : deep] as Array;
+        if (r[2] == 0) {
+            return [self.lap + 1, 0, r[0]];
+        }
+        return [r[1], r[2], r[0]];
+    }
+
+    // Which cue of that round it stands at, counted from 0, and how many there are. Where the
+    // workout has no rounds it is of all of it. Nothing where there is only one movement in it.
+    function stepsHere() as Array {
+        var cue = self.here();
+        var deep = self.roundAt(cue);
+        var on = 0;
+        var all = 0;
+        var moves = 0;
+        for (var i = 0; i < self.cues.size(); i++) {
+            var other = self.cues[i] as Dictionary;
+            if (deep < 0) {
+                if ((other["rounds"] as Array).size() > 0) {
+                    return [];
+                }
+            } else if (!self.sharedAt(i, cue, deep)) {
+                continue;
+            }
+            if (i == cue) {
+                on = all;
+            }
+            all++;
+            if (other["rest"] != true) {
+                moves++;
+            }
+        }
+        if (moves < 2) {
+            return [];
+        }
+        return [on, all];
+    }
+
+    private function here() as Number {
+        if (self.at < 0) {
+            return 0;
+        }
+        return self.at < self.cues.size() ? self.at : self.cues.size() - 1;
+    }
+
+    // How long the section that repeats is, where it has a clock, or -1.
+    function sectionLong() as Number {
+        var c = self.cycleAt(self.at);
+        if (c < 0 || (self.cycles[c] as Dictionary)["window"] == null) {
+            return -1;
+        }
+        return (self.cycles[c] as Dictionary)["window"] as Number;
     }
 
     // Whether two cues are in one round, as deep as this, if it is on the same pass.

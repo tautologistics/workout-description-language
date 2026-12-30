@@ -183,6 +183,22 @@ describe('watch: the walk', () => {
     w.press().wait(7);
     eq(at(), 7000);
   });
+  it('says which round and which movement of it this is, for the bars', () => {
+    const at = (w: any) => [w.walk.roundsHere(), w.walk.stepsHere()];
+    const fran = watch(FRAN);
+    eq(at(fran), [[1, 3, 'Round'], [0, 2]]);
+    eq(at(fran.start().done(50, 45, 40)), [[2, 3, 'Round'], [1, 2]]);
+    eq(at(watch(CINDY).start().done(10, 10, 10, 10)), [[2, 0, 'Round'], [1, 3]]);
+    eq(at(watch('- 100 Burpee').start()), [[], []]);
+    eq(at(watch('for time:\n  - 50 Burpee\n  - 50 Pull-Up').start().done(90)), [[], [1, 2]]);
+    // Sets of one movement, with a rest after each.
+    eq(at(watch('5 sets:\n  - 5 Back Squat\n  rest 2min').start().done(20).wait(121)), [[2, 5, 'Set'], []]);
+    // The inner of rounds in rounds, and a movement before them is part of none.
+    const nest = watch('for time:\n  - 400m Run\n  - 3 rounds:\n    - 200m Row\n    - 2 rounds:\n      - 10 Kettlebell Swing\n      - 5 Burpee').start();
+    eq(at(nest), [[], []]);
+    eq(at(nest.done(90)), [[1, 3, 'Round'], [0, 5]]);
+    eq(at(nest.done(60, 30)), [[1, 2, 'Round'], [1, 2]]);
+  });
   it('counts a round that has an AMRAP in it from its own start', () => {
     const w = watch('3 rounds:\n  - 400m Run\n  - AMRAP 1min:\n    - 5 Burpee\n    - 5 Air Squat\n  - 400m Row').start();
     const at = () => w.walk.onRound(w.now());

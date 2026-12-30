@@ -68,7 +68,7 @@ The token can fetch the workouts its person sent (every watch of theirs gets the
 | Upper right | Next. Before the start, Start. During the countdown, skip it. On a timed movement that waits, start its clock. Paused, resume. |
 | Lower right | Back, which undoes a press. It never leaves the app mid-workout. With nothing to undo, the same list as lower left, and the clock goes on. |
 | Lower left | Pause, and at once a list: Resume, End this part, Stop here, Discard, which asks once more. During the countdown, back to the workouts. *Since 2026-12-30. The first press only paused, and Chris found "no way to bail out of a workout".* |
-| Middle left | The movement, or times and heart rate. Held: the menu, with End this part as well. |
+| Middle left | The movement, or the clocks with the time of day. Held: the menu, with End this part as well. |
 | Touch | Ignored, so sweat and sleeves can't press Next |
 
 - **This is the reverse of Garmin's own workouts,** where the lower right button moves on and the upper right one pauses. It is what Chris asked for, and it matches the board.
@@ -77,17 +77,19 @@ The token can fetch the workouts its person sent (every watch of theirs gets the
 ### The screen
 
 ```
-        Round 2 of 3
-           1:03        v
-       this movement
-      15 Thrusters @
-           95lb
+          <3 142
+           1:39        v
+      ==== ====   ====      rounds
+      ======= -------       movements of this one
+     15 Thrusters @ 95lb
      next: 15 Pull-Ups
- ||    round  total
-        1:03   2:18
+ ||   round 2  movement
+        0:24    0:24
 ```
 
-The big number is the time on this movement, or what is left where a clock runs down: a hold, a rest, the minute of an EMOM. *Chris, 2026-12-30, of the total shown twice: "The main timer, the big one, should be showing the movement and or the rounds time in addition to the total workout time."* The round has no time where it is one movement, which would be the big number again. An AMRAP's own clock takes the place of the total. A workout of one movement shows the total once. The two bars are the sign for a pause, beside its button. At the upper right one is a green check mark, asked for by Chris on 2026-12-30 ("to show that that's the thing that checks off the movement or the next step"), and a play sign where the press starts a hold, the workout or the clock. Heart rate made room for the times and is on the clocks, middle left.
+The big number is the total, or in green what is left where a clock runs down: an AMRAP, a hold, a rest, the minute of an EMOM. The small ones are the round and the movement, or the total where the big one says that already. *Chris, 2026-12-30, after a first drawing that had the movement's time big: "if it's rounds for time, I think the main focus is still how much time you've spent. Should be the big number. And for AMRAP, it's the time remaining", "that times at the bottom should be the current round and current movement", and at the top "a little heart symbol and the heart rate".* The bars are Chris's too, "a double set of bars", from the board on a phone; what they do with more than 20, and with rounds inside rounds, is ours. No word says what the big number is, since the color does, and words under the figures had no room.
+
+The two bars at the left are the sign for a pause, beside its button. At the upper right one is a green check mark, asked for by Chris the same day ("to show that that's the thing that checks off the movement or the next step"), and a play sign where the press starts a hold, the workout or the clock.
 
 Labels run to 50 characters at most, and in 95% of files to 34 or fewer, so two lines hold nearly all of them. It buzzes when a timed step or a rest ends, because nobody watches the screen then.
 

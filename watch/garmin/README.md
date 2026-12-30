@@ -93,9 +93,14 @@ In the 10 seconds before the start the same button goes back to the list of work
 and a play sign starts something: the workout, a hold, or the clock after a pause. At the lower left one an orange
 pause sign shows while the clock runs.
 
-**The big number** is your time on this movement. Where a clock runs down, a hold, a rest or the minute of an
-EMOM, it is what is left of that. Under it are the time of the round and the total. An AMRAP has what is left
-of it in place of the total. A workout of one movement has the total alone. Heart rate, the total and the time of day are on the clocks, middle left.
+**The big number** is the total, in white. Where a clock runs down it is what is left of that, in green: an AMRAP, a
+hold, a rest or the minute of an EMOM. The two small ones at the bottom are this round, with its number, and this
+movement. Where the big one is one of those already, the total takes its place. Your heart rate is at the top. The
+time of day is on the clocks, middle left.
+
+**The bars** are the rounds, and under them the movements of this round: gray is done, green is now, dark is ahead. In an
+AMRAP the upper one is the time left. More than 20 are one bar that fills up. Of rounds inside rounds they show the
+inner one, and a workout with no rounds has one row for all of it.
 
 Touch does nothing. A short buzz says a press was taken, and a long one that a clock moved you on.
 

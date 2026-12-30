@@ -3446,10 +3446,10 @@ is queued as C1 (tasks/current.md).
   of a workout and have to finish it". *The cost:* a plain pause has a list over it, with Resume picked.
   *Rejected: Garmin's own `Confirmation` before Discard.* On a Fenix 7 the lower right button closes the whole app
   there (Garmin's bug CIQQA-4730, acknowledged), so a second list asks.
-- **The big number is about the movement, never the whole workout,** since Chris saw the total twice. The
-  exceptions have only one movement: an AMRAP shows its time left, and anything else the total, once. `onRound` in `Walk.mc` has the round's.
-- **Not covered:** choosing a division, weights on the watch, and getting back into a session after the
-  app was closed. It is stopped there and kept.
+- **The big number is the total, or what is left where a clock runs down,** and the small ones are the round and the
+  movement. *Until 2026-12-30 it was the total twice* where nothing ran down, which Chris reported. *Rejected: the
+  movement's time big,* which was built first and which Chris turned around on seeing it drawn: the focus of a workout
+  for time is the time spent. Two rows of bars say which round and which movement, in place of a line of words.
 
 ### DEC-055 Every edit in the builder is a step, and the draft stays on the device
 *Status: built 2026-12-28, part 1 of [the editor redesign](../../editor_redesign_plan.md), which Chris chose whole the same day.*
