@@ -2491,6 +2491,7 @@ block. Chris did not accept losing the labels.
   a session again after it was made private or deleted elsewhere. *What it costs:* a session saved
   without a connection is private when it arrives, even where new ones start out public, and the
   board says so. Who can see a saved session is changed on the sessions page alone, not in its editor.
+  *Since 2026-12-30 there is one share without a press:* a new session from the watch, by the setting (DEC-075).
 - **The server holds to that.** It refuses a change that takes a private session public without
   `?share=yes`, a correction of a public one that doesn't bring what others see (an older app), and
   a save marked `?again=yes`, one that had been waiting, of a session deleted since
@@ -3640,8 +3641,10 @@ is queued as C1 (tasks/current.md).
   the server,* a second one to keep in step.
 - **Who can see it is what the owner chose for new sessions,** as on the board. *Until 2026-12-30 it was always
   private,* and Chris, who had chosen public, "had to manually make it public". The choice is asked of the server
-  right then. Only a new session becomes public: one that the account had already stays as it is. Where that fails
-  the session is private and the page says so, and it isn't tried again later (DEC-065).
+  when the sessions page makes the session, so a workout done before a change of it follows the new choice. Only a
+  new session becomes public: one that the account had already stays as it is. Where sharing it fails it stays
+  private, the page says so, and it isn't tried again. *The cost:* one whose save arrived without its answer, or
+  whose page was closed right then, counts as there already the next time, and stays private with nothing said.
 - **What is sent carries its weights,** as the start of the session's own record in the `text` of the plan.
   The watch doesn't read that, and hands it back with the presses, so a run needs nothing kept beside it.
 - **Send to watch shows for whoever is signed in,** and the press says how to connect where no watch is. *Until

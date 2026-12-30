@@ -438,16 +438,19 @@ async function collect(owner) {
     got = await collectRuns({
       list: listRuns, remove: removeRun, read: (run) => sessionFrom(run, core), save: sendSession,
       shares: sharesByDefaultNow, share: (id) => shareSession(id, textForOthers),
+      mine: () => currentUser()?.id === owner,
     });
   } catch (e) { console.warn('could not look for workouts from a watch —', e.message); }
   if (currentUser()?.id === owner) drawUnread(got.unread, got.closed);
 }
 
-/** What went wrong with the ones from the watch: `closed` were saved and may not have become public. */
+/** What went wrong with the ones from the watch, as `collectRuns` says it. */
 function drawUnread(unread = [], closed = []) {
   const dayOf = (began) => began.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
-  el('unread').replaceChildren(...closed.map((began) => make('p', 'notice',
-    `The workout from your watch of ${dayOf(began)} is saved, but making it public may not have worked. Its entry below says who can see it.`)), ...unread.map(({ id, began, why }) => {
+  const closedNote = ({ began, asked }) => make('p', 'notice', `The workout from your watch of ${dayOf(began)} is saved, ${asked
+    ? 'but making it public may not have worked. Open it below to see who can see it.'
+    : 'for you alone. Whether your new sessions are public could not be looked up.'}`);
+  el('unread').replaceChildren(...closed.map(closedNote), ...unread.map(({ id, began, why }) => {
     const day = dayOf(began);
     const item = make('div', 'notice');
     const del = make('button', '', 'Delete it');

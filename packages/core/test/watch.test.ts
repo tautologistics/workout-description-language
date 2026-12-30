@@ -317,7 +317,7 @@ describe('watch: a workout that is sent', () => {
 describe('watch: what it left with the server', () => {
   const said = (began: number) => watch(FRAN).start(true).done(50, 45, 40, 30, 25, 20).walk.said(watch(FRAN).plan.text, began);
   /** Runs `collectRuns`, where saving the session `watch-<began>` fails as `fails` has it, or gives back a row the account `had`. */
-  async function collect(runs: any[], fails: Record<string, any> = {}, { shares = async () => false, share = async () => {} }: { shares?: () => Promise<boolean>; share?: () => Promise<void> } = {}) {
+  async function collect(runs: any[], fails: Record<string, any> = {}, { shares = async () => false, share = async () => {}, mine = (_: any) => true }: { shares?: () => Promise<boolean>; share?: () => Promise<void>; mine?: (saved: any[]) => boolean } = {}) {
     const [saved, removed, shared]: any[][] = [[], [], []];
     const { unread, closed } = await collectRuns({
       list: async () => runs,
@@ -330,9 +330,10 @@ describe('watch: what it left with the server', () => {
         return { id: session.sessionId };
       },
       shares,
+      mine: () => mine(saved),
       share: async (id: string) => { shared.push(id); await share(); },
     });
-    return { saved, removed, unread, shared, closed: closed.map((d: Date) => d.getTime() / 1000) };
+    return { saved, removed, unread, shared, closed: closed.map((c: any) => [c.began.getTime() / 1000, c.asked]) };
   }
   const row = (began: number, run = said(began)) => ({ id: `r${began}`, began: String(began), run });
   it('becomes a session, and is then gone from there', async () => {
@@ -352,10 +353,14 @@ describe('watch: what it left with the server', () => {
   it('is saved and told of where it could not be made public', async () => {
     const no = async () => { throw new Error('no'); };
     const { saved, closed, removed } = await collect([row(1)], {}, { shares: async () => true, share: no });
-    eq([saved.length, closed, removed], [1, [1], ['r1']]);
+    eq([saved.length, closed, removed], [1, [[1, true]], ['r1']]);
     // What new sessions start as isn't known then.
     const { shared, closed: untold } = await collect([row(1)], {}, { shares: no });
-    eq([shared, untold], [[], [1]]);
+    eq([shared, untold], [[], [[1, false]]]);
+  });
+  it('stops where somebody else signed in meanwhile', async () => {
+    const { saved, removed, shared } = await collect([row(1), row(2)], {}, { shares: async () => true, mine: (done) => !done.length });
+    eq([saved.map((s) => s[0]), removed, shared], [['watch-1'], [], []]);
   });
   it('waits where it could not be saved, and the next one is still tried', async () => {
     const { saved, removed, unread } = await collect([row(1), row(2)], { 'watch-1': { status: 500 } });

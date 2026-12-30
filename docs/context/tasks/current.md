@@ -74,8 +74,9 @@ Need a design pass or a decision first:
   still compares.
 - **ST1: writing sessions to Strava directly.** Chris, 2026-12-30, "some new work that needs to be kind of explored
   and thought out first", for after the present watch work.
-  *What is known (not Chris's words):* Strava gets the watch's activity through Garmin, with its kind, time, heart rate
-  and laps, and neither the workout's name nor what was done in a lap. Writing there would name it and describe it.
+  *What is known (not Chris's words):* seen in Chris's Strava on 2026-12-30, the watch's activity comes through Garmin
+  with its kind, time, heart rate and laps, with no names on the laps. Strava's staff wrote in 2024 that a title
+  doesn't come over from Garmin. Writing there would name it and describe it.
   To settle first: a new activity or a change of the one that Garmin sent, so that there aren't two; a connection of
   each person's own account; and what Strava's terms and its application for developers ask.
 - **GC1: gyms and clubs, and a workout that starts for everyone at once.** Chris, 2026-12-29, "just
