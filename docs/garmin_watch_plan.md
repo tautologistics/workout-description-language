@@ -140,16 +140,18 @@ Each stage is one pull request or two, and each ends in something Chris can use 
 
 ### 1. The server
 
-*Written 2026-12-29:* the three collections and the watch's routes (DEC-075). A pull request of its own, applied with the Deploy workflow's "database" box before the next stage is merged.
+*Written 2026-12-29:* the three collections and the watch's routes (DEC-075). Applied on the live site on 2026-12-30, before the next stage was merged.
 
 ### 2. Connected
+
+*Written 2026-12-29, not compiled yet and not tried on a watch.*
 
 - **Connect:** the page the watch opens, and the connected watches in the settings, each with Disconnect.
 - **Send to watch** on the board, with its division and the weights put down there. Shown to whoever has a watch connected.
 - **The watch** fetches what was sent when the app opens, and keeps it, so a gym with no signal is fine. A finished run is written to storage first and sent then, or the next time the app is open with the phone near.
-- **WEX** makes sessions of the runs that wait when a page of it opens, always private. Where the account has the session already, that one stays.
+- **WEX** makes sessions of the runs that wait when the sessions page opens, always private. Where the account has the session already, that one stays.
 - If a run's text no longer lays out as it did when it was sent, it is kept and said, rather than put times on the wrong movements.
-- **The Garmin activity** is named after the workout, and each lap has its movement, reps and weight as fields of the app's own. Garmin shows those only for an app that came from its store, a private *beta app* included (Doc, Forum). Whether it shows words in a lap is untested.
+- **The Garmin activity** is named after the workout, and each lap has its movement, reps and weight as fields of the app's own. Garmin shows those only for an app that came from its store, a private *beta app* included (Doc, Forum). By two forum posts the phone app shows words in a lap; by one of them the website then shows [no laps at all](https://forums.garmin.com/apps-software/mobile-apps-web/f/garmin-connect-web/432521/garmin-connect-web-bug-custom-fit-field-on-a-lap-results-in-no-laps-data). Untested here.
 - Uploading the beta app is Chris's to do. After it, updates come through Garmin Connect without a cable.
 
 **Done when** a workout sent from the board is done on the watch with the phone out of reach, and its session shows on WEX once the phone is back.

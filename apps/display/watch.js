@@ -16,6 +16,8 @@
  * Pure, like `session.js`, so it can be tested without a browser.
  */
 
+import { parts } from './glance.js';
+import { measuredOf } from './measure.js';
 import { least, startsBy, timed } from './session.js';
 import { levels } from './stats.js';
 
@@ -74,12 +76,14 @@ function cadence(i, rounds) {
  * A workout as the watch wants it. Times are whole milliseconds, the watch's own unit,
  * and what would be the usual is left out.
  *
- *   text     the workout as written. It goes along to come back with the run, so the
- *            times are put on what was done and not on what the file says by then
+ *   text     the workout as written, or the beginning of its record (`planFor`). It goes
+ *            along to come back with the run, so the times are put on what was done and
+ *            not on what the file says by then
  *   title    what the watch calls it
  *   laid     from `run`
+ *   shown    its cues with the weights to use in them, where those were chosen
  */
-export function planOf({ text, title, laid }) {
+export function planOf({ text, title, laid, shown = laid.cues }) {
   const { cues, cycles, cap } = laid;
   const rounds = levels(cues, cycles);
   return {
@@ -95,7 +99,8 @@ export function planOf({ text, title, laid }) {
       const waits = waitsAfter(i, laid, rounds);
       const every = cadence(i, rounds);
       return {
-        label: cue.kind === 'rest' ? 'Rest' : cue.label,
+        label: cue.kind === 'rest' ? 'Rest' : shown[i].label,
+        lap: lapOf(shown[i]),
         ...(cue.kind === 'rest' ? { rest: true } : {}),
         ...(timed(cue) ? { ms: ms(cue.seconds) } : {}),
         ...(quickest === 1000 ? {} : { least: quickest }),
@@ -107,6 +112,81 @@ export function planOf({ text, title, laid }) {
       };
     }),
   };
+}
+
+/** What fits in `bytes` as UTF-8, whole letters only. */
+const cut = (text, bytes) => {
+  let out = '';
+  for (const letter of text) {
+    if (new TextEncoder().encode(out + letter).length > bytes) break;
+    out += letter;
+  }
+  return out;
+};
+
+/** What the Garmin activity says of it: how much, of what, and with what. Board.mc has the same lengths. */
+function lapOf(cue) {
+  const { amount, unit, name, load } = parts(cue);
+  return [cut(amount + unit, 15), cut(name, 47), cut(load.replace(/^@\s*/, ''), 31)];
+}
+
+/**
+ * The cues with the weights somebody chose in place of the ones the file asks for. Where
+ * the weight changes from round to round there is one for each time the movement comes.
+ */
+function withWeights(cues, loads, { compose, fields, formatTarget, loadsOf, look, movementKey }) {
+  const met = new Map();
+  return cues.map((cue) => {
+    if (cue.kind === 'rest') return cue;
+    let value;
+    for (const name of cue.choices ?? [cue.movement]) {
+      const key = movementKey(name, look);
+      const nth = met.get(key) ?? 0;
+      met.set(key, nth + 1);
+      const load = loads.find((l) => movementKey(l.movement, look) === key);
+      const values = load ? loadsOf(load) : [];
+      value ??= values[Math.min(nth, values.length - 1)];
+    }
+    if (!value) return cue;
+    // The label is the work and then what is asked of it: divisions in brackets, each target
+    // after an `@`, who does it, and what changes each round. A chosen size stands for its own part.
+    const work = cue.work ?? cue.label;
+    const sizes = (cue.targets ?? []).filter((t) => t.kind === 'load' || t.kind === 'height').map(formatTarget);
+    const rest = sizes.reduce((text, size) => text.replace(` @ ${size}`, ''), cue.label.slice(work.length))
+      .replace(/^ \([^)]*\)/, '').replace(/, [+-][\d.]+(lb|kg) each round/, '');
+    // Of a weight and a height, somebody may have set one, and the other is as written.
+    const [{ other, ...asked }, chosen] = [fields(sizes.join(' to ')), fields(value)];
+    const size = chosen.weight || chosen.height ? compose({ ...asked, ...chosen }) : value;
+    return { ...cue, label: `${work} @ ${size}${rest}` };
+  });
+}
+
+/** The workout as this division does it. */
+function layOut(source, division, core) {
+  const { workout } = core.parse(source);
+  const read = division ? core.resolve(workout, division) : undefined;
+  const laid = core.run(core.compile(read && !read.diagnostics.some((d) => d.severity === 'error') ? read.workout : workout));
+  return { ...laid, workout, levels: levels(laid.cues, laid.cycles) };
+}
+
+/**
+ * The plan of a workout on the board, with the division and the weights somebody chose.
+ *
+ *   record  the session's own record before it began, as text: the workout, the division
+ *           and the weights. It comes back with the run, which so has them already
+ *   core    the core, and `look`, which finds a movement by name
+ */
+export function planFor({ record, title }, core) {
+  const { snapshot = '', division = '', loads } = core.parseResult(record);
+  const laid = layOut(snapshot, division, core);
+  if (!laid.cues.length) throw new Error('there is nothing to do in it');
+  return planOf({ text: record, title, laid, shown: withWeights(laid.cues, loads, core) });
+}
+
+/** Whether two plans are of one workout, by its id or by the text that was sent. `what` is a plan. */
+export function sameWorkout(what, other, { parseResult }) {
+  const [a, b] = [what, other].map((plan) => parseResult(unpack(plan.text)));
+  return a.workout && b.workout ? a.workout === b.workout : a.snapshot === b.snapshot;
 }
 
 const BY = { s: 'start', p: 'press', c: 'clock', x: 'cut', g: 'go' };
@@ -175,14 +255,12 @@ function marksOf(run, laid) {
 }
 
 /**
- * A run as the session `board.js` would have kept of it, for its `restore`. The board
- * then has what it always has after a workout: the times, a score, the weights to ask
- * for, and the button that saves it.
+ * A run as the session `board.js` would have kept of it, without the record.
  *
- *   run    from `readRun`
- *   laid   from `run`, of `run.text`
+ *   run       from `readRun`
+ *   laid      from `run`, of `source` as `division` does it
  */
-export function sessionOf(run, laid) {
+export function sessionOf(run, laid, { source = run.text, division = '' } = {}) {
   const marks = marksOf(run, laid);
   const last = marks[marks.length - 1];
   const { how, at } = run.end;
@@ -197,8 +275,8 @@ export function sessionOf(run, laid) {
     v: 1,
     // The same run sent twice is the same session, here and in the account.
     id: `watch-${run.began / 1000}`,
-    source: run.text,
-    division: '',
+    source,
+    division,
     savedAt: Date.now(),
     began: run.began,
     at: past ? laid.cues.length : last.cue,
@@ -213,7 +291,23 @@ export function sessionOf(run, laid) {
     paused,
     // Standing still since the end of it, by the wall clock, and not since it was opened.
     pausedAt: run.began + (total + paused) * 1000,
-    // Nothing typed yet: the panel takes it all from the marks.
-    record: '',
   };
+}
+
+/**
+ * What the watch sent, as a session the board can `restore`, `record` included: the times,
+ * the score, and the weights and the division it was sent there with.
+ *
+ * Throws where it can't be read, or doesn't fit its workout.
+ */
+export function sessionFrom(said, core) {
+  const run = readRun(said);
+  const sent = /^result:/.test(run.text);
+  const before = core.parseResult(sent ? run.text : 'result: x');
+  if (before.errors.length || (sent && !before.snapshot)) throw new Error('its workout is missing');
+  const { division = '' } = before;
+  const source = sent ? before.snapshot : run.text;
+  const laid = layOut(source, division, core);
+  const session = sessionOf(run, laid, { source, division });
+  return { ...session, record: core.formatResult({ ...before, ...measuredOf(session, laid, core).fields }) };
 }

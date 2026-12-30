@@ -10,10 +10,12 @@ import { compile } from '../../build/web/core/timeline.js';
 import { resolve } from '../../build/web/core/variants.js';
 import { movementRecords, weightRows } from '../../build/web/core/weights.js';
 import {
-  beginGoogleSignIn, canShare, currentHandle, currentUser, findSession, listSessions, refreshAuth, removeSession, shareSession,
+  beginGoogleSignIn, canShare, currentHandle, currentUser, findSession, listRuns, listSessions, refreshAuth, removeRun, removeSession,
+  shareSession,
 } from '../shared/pocketbase.js';
 import { copyLink } from '../shared/copy-link.js';
 import { sessionStore } from '../shared/session-store.js';
+import { collectRuns } from '../shared/watch-runs.js';
 import { cuesDone, merge, newestFirst, overTime } from '../shared/session-model.js';
 import {
   boardLink, make, plural, reading, sessionCard, sessionParts, sourceLine, summary, toSession, when,
@@ -23,7 +25,8 @@ import { roundName } from '../shared/times-view.js';
 import { keep } from '../display/keep.js';
 import { recordPanel } from '../display/record-panel.js';
 import { levels, onPass } from '../display/stats.js';
-import { fromWatch } from '../display/watch.js';
+import { fromWatch, sessionFrom } from '../display/watch.js';
+import * as core from '../display/core.js';
 
 const el = (id) => document.getElementById(id);
 const HOME = document.title;
@@ -426,6 +429,34 @@ async function saveEdit() {
 }
 addEventListener('beforeunload', (e) => { if (changed()) e.preventDefault(); });
 
+// --- from a watch ---------------------------------------------------------------
+
+/** What was done on a watch goes into the account. Without it the page still has the rest. */
+async function collect(owner) {
+  let unread = [];
+  try { unread = await collectRuns({ list: listRuns, remove: removeRun, read: (run) => sessionFrom(run, core), save: sendSession }); }
+  catch (e) { console.warn('could not look for workouts from a watch —', e.message); }
+  if (currentUser()?.id === owner) drawUnread(unread);
+}
+
+function drawUnread(unread) {
+  el('unread').replaceChildren(...unread.map(({ id, began, why }) => {
+    const day = began.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+    const item = make('div', 'notice');
+    const del = make('button', '', 'Delete it');
+    del.type = 'button';
+    del.onclick = async () => {
+      if (!confirm(`Delete the workout from your watch of ${day}? It is not in your sessions.`)) return;
+      del.disabled = true;
+      try { await removeRun(id); item.remove(); }
+      catch (e) { del.disabled = false; said.textContent = `It could not be deleted: ${e.message}`; }
+    };
+    const said = make('p', '', `The workout from your watch of ${day} could not be read: ${why}. It is kept, and tried again each time you open this page.`);
+    item.append(said, del);
+    return item;
+  }));
+}
+
 // --- loading ------------------------------------------------------------------
 
 async function load() {
@@ -442,6 +473,7 @@ async function load() {
       await refreshAuth();
       if (!currentUser()) { drawList(); return; }
       await store.flush();
+      await collect(owner);
       rows = await listSessions();
     } catch (e) {
       console.warn('could not load the sessions —', e.message);
@@ -477,6 +509,7 @@ addEventListener('wdl-auth-change', () => {
   if (whose === currentUser()?.id) return;
   whose = currentUser()?.id;
   sessions = null;
+  drawUnread([]);
   draw();
   if (whose) load();
 });

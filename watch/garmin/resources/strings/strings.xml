@@ -1,3 +1,5 @@
 <resources>
     <string id="AppName">WEX</string>
+    <!-- What the account calls the watch. A model can say its own, as in resources-fenix7. -->
+    <string id="WatchName">Garmin watch</string>
 </resources>

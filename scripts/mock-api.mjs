@@ -54,6 +54,8 @@
  *   GET    /api/collections/sessions/records/:id     — one of your own; 404 otherwise
  *   POST   /api/collections/sessions/records         — save; the bare 400 signed out or for another owner, 400 validation_not_unique on a `sessionId` you already have
  *   PATCH  /api/collections/sessions/records/:id     — change, share or soft-delete your own; 404 otherwise
+ *   POST   /api/watch/pair, GET and POST /api/watch/pair/:code, GET /api/watch/workouts[/:id], POST /api/watch/runs — what a watch does, and the page that connects one (DEC-075); gone when the server stops
+ *   GET    /api/collections/{watches,watch_workouts,watch_runs}/records — your own, newest first; DELETE one of them; POST to watch_workouts sends one
  *   GET    /api/collections/public_sessions/records  — the shared ones, open to anyone: id, handle, source (DEC-065)
  *   GET    /api/collections/public_sessions/records/:id — one of them; 404 for a private or deleted one
  *
@@ -456,6 +458,9 @@ export function createMockApi(root) {
   const goalIdTaken = (goalId, exceptId) =>
     currentGoals().some((g) => g.id !== exceptId && g.goalId === goalId && !isDeleted(g));
 
+  // -- a watch (DEC-075): kept only while this runs ------------------------
+  const watch = { watches: [], watch_workouts: [], watch_runs: [] };
+
   // -- sessions (DEC-051): nothing committed to start from ---------------
   const sessionsPath = P('fixtures/sessions.local.json');
   const sessions = existsSync(sessionsPath) ? (readJson(sessionsPath).records ?? []) : [];
@@ -531,6 +536,63 @@ export function createMockApi(root) {
           persistUsers();
           return json(res, 200, users[idx]);
         }
+      }
+
+      // -- a watch --------------------------------------------------------------
+      const signedIn = req.headers.authorization ? fixtureUser.id : '';
+      if (pathname.startsWith('/api/watch/')) {
+        const [, , , what, key] = pathname.split('/').map(decodeURIComponent);
+        const random = (n) => Array.from({ length: n }, () => Math.floor(Math.random() * 10)).join('');
+        if (what === 'pair' && !key && method === 'POST') {
+          const { name = '' } = await readBody(req);
+          const waiting = { id: mkId('wa'), owner: '', name, token: random(40), code: random(24), check: random(4), seen: '', created: pbNow() };
+          watch.watches.push(waiting);
+          return json(res, 200, { token: waiting.token, code: waiting.code, check: waiting.check });
+        }
+        if (what === 'pair') {
+          if (!signedIn) return json(res, 401, err(401, 'The request requires valid record authorization token.'));
+          const waiting = watch.watches.find((w) => w.code === key && !w.owner);
+          if (!waiting) return json(res, 404, err(404, 'This link was used already, or is older than ten minutes.'));
+          if (method === 'GET') return json(res, 200, { check: waiting.check, name: waiting.name });
+          Object.assign(waiting, { owner: signedIn, code: '' });
+          return json(res, 200, { connected: true });
+        }
+        const by = watch.watches.find((w) => w.token === req.headers['x-watch-token']);
+        if (by && !by.owner && what === 'workouts' && !key) return json(res, 200, { connected: false });
+        if (!by?.owner) return json(res, 401, err(401, "This watch isn't connected."));
+        const sent = watch.watch_workouts.filter((w) => w.owner === by.owner).reverse();
+        if (what === 'workouts' && !key) return json(res, 200, { connected: true, workouts: sent.map(({ id, title }) => ({ id, title })) });
+        if (what === 'workouts') {
+          const one = sent.find((w) => w.id === key);
+          return one ? json(res, 200, JSON.parse(one.plan)) : json(res, 404, err(404, "This workout isn't there."));
+        }
+        if (what === 'runs' && method === 'POST') {
+          const { run } = await readBody(req);
+          const began = run.split('.')[2];
+          watch.watch_runs = [...watch.watch_runs.filter((r) => r.began !== began), { id: mkId('wr'), owner: by.owner, began, run, created: pbNow() }];
+          return json(res, 200, { kept: true });
+        }
+      }
+      const ofWatch = /^\/api\/collections\/(watches|watch_workouts|watch_runs)\/records(?:\/(\w+))?$/.exec(pathname);
+      if (ofWatch) {
+        const [, name, id] = ofWatch;
+        const mine = watch[name].filter((r) => r.owner && r.owner === signedIn);
+        const shown = ({ token, code, check, ...row }) => row;
+        if (!id && method === 'GET') return json(res, 200, listEnvelope(applyQuery(mine, url).map(shown), url));
+        if (!id && method === 'POST' && name === 'watch_workouts') {
+          const { owner, title, plan } = await readBody(req);
+          if (!signedIn || owner !== signedIn || !title || !plan || plan.length > 32000) return ruleDenied(res, method);
+          const row = { id: mkId('ww'), owner, title, plan, created: pbNow() };
+          watch.watch_workouts.push(row);
+          return json(res, 200, row);
+        }
+        if (id && method === 'DELETE' && mine.some((r) => r.id === id)) {
+          watch[name] = watch[name].filter((r) => r.id !== id);
+          res.writeHead(204);
+          res.end();
+          return true;
+        }
+        return ruleDenied(res, method);
       }
 
       // -- sessions -----------------------------------------------------------

@@ -35,7 +35,8 @@ Need a design pass or a decision first:
 
 - **GW1: a Garmin watch app.** The proof of concept is written ([DEC-068](../topics/settled-decisions.md#dec-068-the-watch-walks-a-list-wex-prepared-and-hands-back-presses-in-a-link)),
   and ran once on Chris's watch on 2026-12-29. Next is one real workout with it ([steps](../../../watch/garmin/README.md)).
-  Being built: connecting it to an account, stages 1 and 2 of [the plan](../../garmin_watch_plan.md) (DEC-075).
+  Connecting it to an account, stages 1 and 2 of [the plan](../../garmin_watch_plan.md) (DEC-075), is written and
+  waits to be compiled and tried on the watch. After that: a private beta upload, so that Garmin shows what the laps say.
 - **C1** — `fmt` leaves a comment where it found it.
 - **F1** — formatting levels for `fmt` and Canonicalise (would settle C1 too).
 - **TM1** — a proper token mapping.

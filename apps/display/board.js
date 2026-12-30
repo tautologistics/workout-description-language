@@ -34,13 +34,16 @@ import { divisions, resolve } from '../../build/web/core/variants.js';
 import { clockText, declaredScore } from '../../build/web/core/result.js';
 import { movementRecords, weightRows } from '../../build/web/core/weights.js';
 import { provide, has } from '../../build/web/core/env.js';
-import { WDL_VERSION } from '../../build/web/core/version.js';
 import { exposures, musclesFor } from '../../build/web/core/muscles.js';
 import { mountBody, paintBody, aggregateStates, highlightStates, attachZoom } from '../shared/body-map.js';
-import { getByAnyId as pbGetByAnyId, linkKey, shareUrl } from '../shared/pocketbase.js';
+import {
+  currentUser, getByAnyId as pbGetByAnyId, linkKey, listWatches, sendToWatch, shareUrl,
+} from '../shared/pocketbase.js';
+import { titleOf } from '../shared/session-model.js';
 import { copyLink } from '../shared/copy-link.js';
 import { levels, onPass, roundClock, slots } from './stats.js';
-import { couldBe, roundsClosed, soon, startsBy, stay, timed, timesOf, trail, visits } from './session.js';
+import { measuredOf } from './measure.js';
+import { couldBe, soon, startsBy, stay, timed, trail, visits } from './session.js';
 import { keep } from './keep.js';
 import { recordPanel } from './record-panel.js';
 import { account } from './account.js';
@@ -48,7 +51,8 @@ import { awake } from './awake.js';
 import { clock } from './clock.js';
 import { countdown } from './countdown.js';
 import { phone as onPhone } from './phone.js';
-import { readRun, sessionOf } from './watch.js';
+import { planFor, sameWorkout, sessionFrom } from './watch.js';
+import * as core from './core.js';
 
 // The core is handed its data; it reads no files itself. On Node that is
 // packages/core/node.ts, here it is a fetch.
@@ -357,6 +361,7 @@ function paint() {
   // reached the end: a workout you stopped halfway still happened.
   el('record-open').hidden = state.at < 0;
   el('weights-open').hidden = state.at >= 0 || lead || !state.cues.some((c) => c.kind === 'step');
+  el('watch-send').hidden = !canSend();
   el('countdown-pick').hidden = state.at >= 0 || lead;
   el('start').textContent = lead ? 'Cancel' : state.running ? 'Pause' : timeUp ? 'Time' : state.at < 0 ? 'Start' : 'Resume';
 
@@ -900,83 +905,12 @@ function offerAside() {
 
 // --- the record -------------------------------------------------------------
 
-/**
- * When the session began, in local time: `2026-12-27 18:05`.
- *
- * `toISOString` is the obvious call and it is the wrong one: it converts to UTC,
- * so a session at nine in the evening west of Greenwich is stamped tomorrow. This
- * cost a day in `generate` once already.
- */
-function stamp(d) {
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
 /** Seconds on the workout clock, whether it is running or held. */
 const totalElapsed = () =>
   (state.running ? (now() - state.startedAt) / 1000 : state.heldTotal ?? 0);
 
-/**
- * What the board is *entitled* to claim it measured.
- *
- * It held a clock and it counted passes, and that is the whole of what it knows.
- * A workout scored by time gets its time; one scored by rounds gets the passes
- * of the section that repeats. Everything else — a load, a tiebreak, the reps in
- * the last partial round — is a fact about the athlete that no clock observed,
- * so the board says it could not and leaves the line to be typed. Writing a
- * plausible number there would be the board making something up about somebody's
- * training, which is the one thing a log must never do.
- */
-function measuredScore() {
-  const primary = declaredScore(state.workout) ?? '';
-  const total = totalElapsed();
-  if (/time/.test(primary) || !primary) {
-    return { score: clockText(total), note: state.timeUp ? 'The cap ended this one, so it is not a finishing time.'
-      : !state.end ? 'Not finished yet, so this is the time so far.'
-      : primary ? undefined
-      : 'This workout says nothing about scoring, so this is the time it took.' };
-  }
-  if (/^rounds/.test(primary)) {
-    // A pass of a section that comes round again is counted as it closes. A
-    // workout with no such section has none, and there the rounds are the times
-    // the cursor came back to a line it had been on.
-    const [only] = state.cycles;
-    const passes = !only ? roundsClosed(log.marks, state.cues, state.end?.how === 'done')
-      : stay(only, log.marks)?.lap ?? 0;
-    return {
-      score: String(passes),
-      note: primary === 'rounds + reps'
-        ? `${passes} full round${passes === 1 ? '' : 's'}. If you were partway through another, add its reps, like ${passes} + 12.`
-        : undefined,
-    };
-  }
-  return { note: `This workout is scored by ${primary}, which the clock cannot see.` };
-}
-
 /** The half of the record the board can write, and what it has to leave open. */
-function measured() {
-  const begun = state.at >= 0;
-  const { score, note } = begun ? measuredScore() : {};
-  return {
-    note,
-    scoredBy: declaredScore(state.workout),
-    // Where a workout scored in rounds and reps was left, for the reps to be asked by.
-    partway: declaredScore(state.workout) === 'rounds + reps' && state.end && cycleAt(log.last.cue)
-      ? { rounds: score, at: state.cues[log.last.cue].work } : undefined,
-    fields: {
-      workout: state.workout?.directives?.id,
-      date: state.began && stamp(state.began),
-      division: state.division || undefined,
-      score,
-      times: begun ? timesOf({
-        marks: log.marks, end: state.end ?? { at: totalElapsed(), how: 'cut' }, cues: state.cues, levels: state.levels,
-      }) : [],
-      paused: Math.round(state.paused) || undefined,
-      wdl: WDL_VERSION,
-      snapshot: state.source.replace(/\n+$/, ''),
-    },
-  };
-}
+const measured = () => measuredOf({ ...state, marks: log.marks, total: totalElapsed() }, state, core);
 
 let records = movementRecords();
 
@@ -1023,6 +957,42 @@ const saver = account({
   keep: persist,
 });
 
+// --- a watch ------------------------------------------------------------------
+
+/** What a watch can keep in one piece, and what the server takes. */
+const WATCH_HOLDS = 32000;
+let watches = false;   // whoever is signed in has one connected
+let sending = false;
+const canSend = () => watches && state.at < 0 && !leading() && state.cues.some((c) => c.kind === 'step');
+
+function lookForWatch() {
+  const user = currentUser()?.id;
+  const have = (yes) => { if (user === currentUser()?.id && watches !== yes) { watches = yes; if (state.workout) paint(); } };
+  if (user) listWatches().then((all) => have(all.length > 0), () => {}); else have(false);
+}
+addEventListener('wdl-auth-change', lookForWatch);
+lookForWatch();
+
+/** This workout, as it stands before the start: the division, and the weights that were set. */
+async function sendWorkout() {
+  if (sending || !canSend()) return;
+  sending = true;
+  el('watch-send').disabled = el('pad-watch').disabled = true;
+  try {
+    // The weights are matched to their movements by name.
+    await Promise.allSettled([curated, corpus]);
+    const record = panel.dump();
+    const title = titleOf({ workout: state.workout?.directives?.id, snapshot: state.source });
+    const plan = planFor({ record, title }, { ...core, look: (name) => records(name) });
+    if (JSON.stringify(plan).length > WATCH_HOLDS) throw new Error('it is too long for a watch to keep');
+    await sendToWatch({ title, plan }, (other) => sameWorkout(plan, other, core));
+    const { all, set } = panel.tally();
+    said(`${title} is on its way to your watch${set ? ', with your weights' : all ? ', with no weights set' : ''}. Open WEX there with your phone near.`);
+  } catch (e) { said(`It could not be sent to your watch: ${e.message}`); }
+  sending = false;
+  el('watch-send').disabled = el('pad-watch').disabled = false;
+}
+
 // --- the same board on a phone ----------------------------------------------
 
 const phone = onPhone({
@@ -1041,6 +1011,7 @@ const phone = onPhone({
     division: state.division,
     weights: state.at < 0 && !leading() ? panel.tally() : undefined,
     canEdit: !!editKey,
+    canSend: canSend(),
   }),
   act: {
     toggle, back, leave,
@@ -1048,6 +1019,7 @@ const phone = onPhone({
     reset: startOver,
     result: () => panel.open(),
     weights: () => panel.open('weights-part'),
+    watch: sendWorkout,
     edit: () => el('edit').onclick(),
     division: chooseDivision,
     hideProblems: () => setProblems(),
@@ -1179,10 +1151,8 @@ function loadRun(text) {
   // Out of the address, or a reload would bring it again over what was typed.
   history.replaceState(null, '', location.pathname);
   let sent;
-  try {
-    const got = readRun(text);
-    sent = sessionOf(got, run(compile(parse(got.text).workout)));
-  } catch (e) {
+  try { sent = sessionFrom(text, core); }
+  catch (e) {
     said(`The session from the watch cannot be read: ${e.message}. It is still on the watch.`);
     return;
   }
@@ -1433,6 +1403,7 @@ el('reset').onclick = startOver;
 el('clear-notifs').onclick = () => setProblems();
 el('record-open').onclick = () => panel.open();
 el('weights-open').onclick = () => panel.open();
+el('watch-send').onclick = sendWorkout;
 // Round-trip the workout the board is showing back into the builder, in a new
 // tab. Only wired to fire when `editKey` is set (a `?w=` record); the button is
 // `hidden` otherwise. `../builder/?w=<key>` mirrors the builder's own
