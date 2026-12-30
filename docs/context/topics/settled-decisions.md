@@ -3625,6 +3625,27 @@ is queued as C1 (tasks/current.md).
 - **The lines inside are not touched.** `10 Push-Up` in a block that becomes 21-15-9 keeps its 10, and
   the tools say so, since taking counts off is a second thing nobody asked for.
 
+### DEC-078 The app in Garmin's store is a listing of its own, and WEX links to it from one setting
+*Status: built 2026-12-30, not submitted. Chris: "if it's easy enough to get it in the store, let's do that. So then we can actually have a link to it on the splash page, as well as on the in the places where there's the buttons or the interactions to connect a phone." The rest is ours. How: [watch/garmin/store/](../../../watch/garmin/store/README.md).*
+
+- **An id of its own.** Garmin says that a beta never becomes public, and an id that was used for one is refused. The
+  manifest's id is on Chris's watch and for the private beta, so the public one is in `listing.json`, and
+  `make watch:store` puts it in the package. *The cost:* the store's app and one that was copied by hand are two apps on a
+  watch, each with its own connection.
+- **Eight models first, of the 49 in the manifest:** the fēnix 7 family. Garmin's rules want only watches that work, and
+  those have the screen, the buttons and the version of Chris's. *The cost:* most watches can't get it yet.
+  A model whose files are missing stops the package, so that a watch never drops out of the listing unseen.
+- **The name is in one place,** `AppName`, for the watch's list, the title, the description and the wide picture. The
+  watch's screens say WEX by themselves, as the site does.
+- **The pictures come from the app's own code,** like the front page's, in the watch drawn for that page. Not
+  Garmin's: its rules allow no Garmin mark in them.
+- **`WATCH_APP` in `apps/shared/watch-app.js` is empty until Garmin approves,** and then no page says a word about a
+  store. The settings, browse and the board read it. *Rejected: a branch with the links that waits,* which would go
+  stale and be one more thing to merge on the day.
+- **The privacy page says what happens and not what is planned,** also that a deleted session is only hidden. Garmin's
+  agreement wants it erased when somebody asks: [the plan](../../deletion_plan.md), for Chris to decide.
+- **GitHub packs it and stops there.** Uploading, the agreement and the account are Chris's.
+
 ### DEC-077 Some of what was sent to the watch always stays there, and no workout has a star
 *Status: decided 2026-12-30. Chris: "maybe not favorites, but like it'd be good to have be able to manage the watch", with "favorited workouts that are just always there that I don't have to send every time". The rest is ours. Server: `watch_workouts.keep`, `1798900000_keep_watch_workouts.js`. Apps: *Your watch* in `apps/settings/`, and **Always keep it there** after a workout is sent.*
 

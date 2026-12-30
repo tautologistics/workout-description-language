@@ -2,7 +2,7 @@
  * `make watch:build` and `make watch:secrets`, against a pretend SDK and a pretend `gh`.
  * What Garmin's compiler makes of the app is for GitHub to say (.github/workflows/watch.yaml).
  */
-import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { generateKeyPairSync } from 'node:crypto';
 import { tmpdir } from 'node:os';
@@ -10,7 +10,9 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it, eq, ok } from './lib.ts';
 // @ts-ignore a plain .mjs with no types
-import { garminFolder } from '../../../scripts/watch-build.mjs';
+import { garminFolder, listing } from '../../../scripts/watch-build.mjs';
+// @ts-ignore plain .js with no types
+import { WATCH_APP, appFor } from '../../../apps/shared/watch-app.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 /** A stand-in for this repo, so that nobody's own WEX.prg is touched. The space is on purpose. */
@@ -28,6 +30,7 @@ const program = (path: string, body: string) => { writeFileSync(path, `#!${proce
 program(join(garmin, 'Sdks/one/bin/monkeyc'), `
 const args = process.argv.slice(2);
 require('fs').writeFileSync(${JSON.stringify(join(tmp, 'args.json'))}, JSON.stringify(args));
+if (process.env.KEEP) require('fs').copyFileSync(args[1].replace('.jungle', '.xml'), ${JSON.stringify(join(tmp, 'manifest-passed.xml'))});
 console.log("WARNING: fr965: Invalid device id found in the application manifest: 'fr965'.");
 console.error("WARNING: fenix7: Something worth reading.");
 if (process.env.FAIL) { console.error('ERROR: Undefined symbol'); process.exit(1); }
@@ -62,6 +65,23 @@ describe('make watch:build', () => {
     eq(args, ['-f', join(app, 'store.jungle'), '-e', '-r', '-o', join(app, 'bin/WEX.iq'), '-w', '-y', keyPath]);
     ok(out.includes('for 1 model.') && !existsSync(join(app, 'store.jungle')) && !existsSync(join(app, 'store.xml')), out);
   });
+  it('makes what the public listing takes, with its own id and exactly its models', () => {
+    const app = join(tmp, 'watch/garmin');
+    for (const d of ['store', 'resources/strings']) mkdirSync(join(app, d), { recursive: true });
+    for (const f of ['manifest.xml', 'store/listing.json', 'store/listing.md', 'store/icon.png', 'resources/strings/strings.xml']) copyFileSync(join(root, 'watch/garmin', f), join(app, f));
+    const { id, models } = listing(app);
+    const early = run('watch-build.mjs', ['public']);
+    ok(early.code === 1 && early.out.includes('fenix7xpronowifi') && !early.out.includes(' fenix7,'), early.out);
+    for (const m of models) mkdirSync(join(garmin, 'Devices', m), { recursive: true });
+    const { code, out } = run('watch-build.mjs', ['public'], { KEEP: '1' });
+    eq(code, 0, out);
+    const passed = readFileSync(join(tmp, 'manifest-passed.xml'), 'utf8');
+    eq([...passed.matchAll(/iq:product id="([^"]+)"/g)].map((m) => m[1]).sort(), [...models].sort());
+    ok(passed.includes(`<iq:application id="${id}"`), passed);
+    eq(readdirSync(join(app, 'bin/store')).sort(), ['WEX.iq', 'description.txt', 'icon.png', 'title.txt', 'whats-new.txt']);
+    ok(!readFileSync(join(app, 'bin/store/description.txt'), 'utf8').includes('{name}'));
+    ok(!existsSync(join(app, 'store.xml')));
+  });
   it('leaves no old file behind when it fails', () => {
     writeFileSync(made, 'yesterday');
     const { code, out } = run('watch-build.mjs', [], { FAIL: '1' });
@@ -72,6 +92,32 @@ describe('make watch:build', () => {
     ok(run('watch-build.mjs', ['fr965']).out.includes('The files for "fr965"'));
     ok(run('watch-build.mjs', [], { WDL_WATCH_KEY: join(tmp, 'nowhere.der') }).out.includes('No key to sign with'));
     ok(run('watch-build.mjs', [], { HOME: join(tmp, 'nobody') }).out.includes('No Garmin SDK here'));
+  });
+});
+
+describe('the listing in Garmin\'s store', () => {
+  const app = join(root, 'watch/garmin'), { id, version, models, parts } = listing(app);
+  const manifest = readFileSync(join(app, 'manifest.xml'), 'utf8');
+  it('is an app of its own, because a beta can never be made public', () => {
+    ok(/^[0-9a-f]{32}$/.test(id) && !manifest.includes(id));
+    ok(/^\d+\.\d+\.\d+$/.test(version));
+  });
+  it('is for watches that the app is made for', () => {
+    ok(models.length > 0 && models.every((m: string) => manifest.includes(`"${m}"`)));
+    eq(new Set(models).size, models.length);
+  });
+  it('is linked from WEX only at Garmin, and only for whoever has no watch connected', () => {
+    ok(WATCH_APP === '' || WATCH_APP.startsWith('https://apps.garmin.com/'), WATCH_APP);
+    const none = Object.assign(new Error('none is connected'), { noWatch: true });
+    eq([appFor(none, 'x'), appFor(new Error('no signal'), 'x'), appFor(none, '')], ['x', '', '']);
+  });
+  it('has its words, and pictures as large as Garmin asks and no heavier', () => {
+    ok(parts.Title.includes('WEX') && !/[{}]/.test(Object.values(parts).join('')));
+    const picture = (name: string) => { const b = readFileSync(join(app, 'store', `${name}.png`)); return [b.readUInt32BE(16), b.readUInt32BE(20), b.length]; };
+    for (const [name, wide, high, most] of [['icon', 500, 500, 300], ['wide', 1440, 720, 2000], ...[1, 2, 3, 4, 5].map((n) => [`screen-${n}`, 600, 600, 150])] as [string, number, number, number][]) {
+      const [w, h, bytes] = picture(name);
+      ok(w === wide && h === high && bytes <= most * 1000, `${name}: ${w} by ${h}, ${bytes} bytes`);
+    }
   });
 });
 

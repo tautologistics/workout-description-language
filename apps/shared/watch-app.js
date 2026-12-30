@@ -9,7 +9,7 @@
 export const WATCH_APP = '';
 
 /** The watches it is listed for, as in watch/garmin/store/listing.json. */
-export const WATCH_APP_FOR = 'It is for the fēnix 7 family.';
+export const WATCH_APP_FOR = 'The watch app is for the fēnix 7 family.';
 
 /** Where an error says that no watch is connected: the address to get the app from, or nothing. */
 export const appFor = (error, app = WATCH_APP) => (error?.noWatch && app) || '';

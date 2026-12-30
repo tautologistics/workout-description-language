@@ -37,6 +37,10 @@ Need a design pass or a decision first:
   and Chris's watch is connected to the account and got a workout sent to it on 2026-12-30 (DEC-075, stages 1 and 2 of
   [the plan](../../garmin_watch_plan.md)). Next is one real workout with it ([steps](../../../watch/garmin/README.md)).
   - *After that:* a private beta upload, so that Garmin shows what the laps say.
+  - *Garmin's store:* everything is in [watch/garmin/store/](../../../watch/garmin/store/README.md) (DEC-078). Open, and all
+    Chris's: the name, a support address, the full workout, then the upload. Once approved, `WATCH_APP` gets the address.
+- **DL1: deleting really deletes.** [The plan](../../deletion_plan.md) waits for Chris: a deleted session is only hidden,
+  and nobody can delete their account.
   - *Not for now, Chris's words:* "support multiple watches or devices". Ten watches can be connected already, and all of
     them get the same workouts.
 - **LB1: the board on the phone follows the watch, live.** Chris, 2026-12-30: "one can have both the watch, but also have
@@ -46,7 +50,7 @@ Need a design pass or a decision first:
 - **C1** — `fmt` leaves a comment where it found it.
 - **F1** — formatting levels for `fmt` and Canonicalise (would settle C1 too).
 - **TM1** — a proper token mapping.
-- **MOD1: reporting, hiding and blocking, and a privacy page,** before strangers are asked to sign in, by
+- **MOD1: reporting, hiding and blocking** (the privacy page is written, DEC-078), before strangers are asked to sign in, by
   the front page or anywhere else.
   The moderation basics in [goals.md](../goals.md), for public sessions as well as workouts (DEC-070).
   Needs a migration. With it: whether PocketBase's rate limiter tells visitors apart behind DreamHost's

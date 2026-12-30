@@ -12,6 +12,9 @@ name: Watch app
 # beside them. Until they exist the job says so and builds nothing. Setup and what is
 # stored: watch/garmin/README.md, "On GitHub".
 #
+# The same job packs what the listing in Garmin's store takes, from watch/garmin/store/. It
+# sends that nowhere: uploading it is Chris's.
+#
 # This repo is public. Garmin's files are never cached or uploaded: a fork's pull request
 # can read the caches of main, and Garmin's agreement forbids passing them on.
 #
@@ -21,7 +24,7 @@ on:
   pull_request:
     paths: &made-of
       - watch/garmin/**
-      - '!watch/garmin/README.md'
+      - '!watch/garmin/**/README.md'
       - scripts/watch-build.mjs
       - .github/workflows/watch.yaml
   push:
@@ -99,7 +102,9 @@ jobs:
       # A program by Johan Lindell, not by Garmin, that does what SDK Manager does. Built from
       # source, checked by Go against its public checksum log. It sees the account and never
       # the key, which isn't on the machine yet. What it keeps of the sign-in is deleted.
-      - name: Get the files of the model from Garmin
+      # The store's other models come after, so that one that Garmin no longer has holds up only
+      # the listing, which then says which one it is.
+      - name: Get the files of the models from Garmin
         if: steps.have.outputs.all == 'true'
         env:
           GARMIN_USERNAME: ${{ secrets.GARMIN_USERNAME }}
@@ -114,17 +119,19 @@ jobs:
           timeout 120 "$manager" login < /dev/null || {
             echo "::error::Garmin didn't let the account in. Check it at Garmin (no two-step verification), then run make watch:secrets again."; exit 1; }
           "$manager" device download --device "$DEVICE"
+          "$manager" device download --device "$(jq -r '.models | join(",")' watch/garmin/store/listing.json)" || echo "::warning::Garmin didn't give the files of every model that the listing is for."
 
       - name: Build and sign it
         if: steps.have.outputs.all == 'true'
         env:
           KEY: ${{ secrets.GARMIN_DEVELOPER_KEY }}
-        run: |
+          TARGET: watch:build
+        run: &build-and-sign |
           umask 077
           trap 'rm -f "$RUNNER_TEMP/key.der"' EXIT
           printf '%s' "$KEY" | base64 -d > "$RUNNER_TEMP/key.der" || { echo "::error::GARMIN_DEVELOPER_KEY isn't base64. Run make watch:secrets again."; exit 1; }
           unset KEY
-          WDL_WATCH_KEY="$RUNNER_TEMP/key.der" make watch:build DEVICE="$DEVICE"
+          WDL_WATCH_KEY="$RUNNER_TEMP/key.der" make "$TARGET" DEVICE="$DEVICE"
 
       # The one file, and not the folder: the rest of it is Garmin's or for debugging.
       - name: Keep the file to copy to the watch
@@ -133,5 +140,21 @@ jobs:
         with:
           name: WEX-${{ env.DEVICE }}
           path: watch/garmin/bin/WEX.prg
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Pack it for Garmin's store
+        if: steps.have.outputs.all == 'true'
+        env:
+          KEY: ${{ secrets.GARMIN_DEVELOPER_KEY }}
+          TARGET: watch:store
+        run: *build-and-sign
+
+      - name: Keep what the listing takes
+        if: steps.have.outputs.all == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: for-garmins-store
+          path: watch/garmin/bin/store/
           if-no-files-found: error
           retention-days: 30
