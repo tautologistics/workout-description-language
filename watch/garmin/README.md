@@ -71,7 +71,8 @@ your own. `make watch:plans` without a list puts the four back, and the tests fa
 ## What to look for the first time
 
 - Pressing through a workout to try it leaves no times: WEX keeps none that is faster than 3 reps a
-  second, so 21 Thrusters need at least 7 seconds. Wait about 10 seconds before each press.
+  second, so 21 Thrusters need at least 7 seconds. Wait 10 seconds before each press in Fran or
+  Cindy, and 20 in Barbara.
 - Does the button always register, sweaty? Does the first press on a dimmed screen count, or only wake it?
 - Can you read it at arm's length? Is the long buzz enough to notice?
 - Does a swipe to the right undo a press? On some watches Garmin reports it as the lower right button.

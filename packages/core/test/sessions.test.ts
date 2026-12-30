@@ -427,7 +427,7 @@ describe('sessions — a time that is not one movement’s own says so', () => {
       rounds: ['part of the 0:12', 'part of the 0:12 and the 0:17', 'partly in the 0:17'],
     });
   });
-  it('and it says why, first of all where no movement has a time of its own', () => {
+  it('and it says why, first of all where most movements have no time of their own', () => {
     const said = (times: string) => {
       const was = g.document;
       const box = () => ({ kids: [] as any[], append(x: any) { this.kids.push(x); }, prepend(x: any) { this.kids.unshift(x); } });
@@ -441,9 +441,10 @@ describe('sessions — a time that is not one movement’s own says so', () => {
     };
     eq([
       said('  together in 0:20, skipped:\n    - 21 Thrusters\n    - 21 Pull-Ups\n'),
-      said('  together in 0:20:\n    - 21 Thrusters\n    - 21 Pull-Ups\n  - 5 Burpees in 0:01, skipped\n  - 10 Lunges in 0:20\n'),
+      said('  together in 0:16:\n    - 21 Thrusters\n    - 21 Pull-Ups\n  - 9 Thrusters in 0:04\n  - rest in 0:03\n  - rest in 0:03\n'),
+      said('  together in 0:20:\n    - 21 Thrusters\n    - rest\n  - 5 Burpees in 0:20\n  - 5 Lunges in 0:01, skipped\n  - 10 Lunges in 0:20\n'),
       said('  - 10 Lunges in 0:20\n'),
-    ], [['Skipped,WEX', 'times'], ['times', 'Movements,Skipped,WEX'], ['times', '']]);
+    ], [['Skipped,WEX', 'times'], ['Movements,WEX', 'times'], ['times', 'Movements,Skipped,WEX'], ['times', '']]);
   });
   it('and nothing is left blank or marked with a sign', () => {
     const { lines, rounds } = words('  round 1 of 1:\n    - 5 Burpees in 0:01, skipped\n    - 10 Lunges in 0:20, unfinished\n');

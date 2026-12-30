@@ -2648,8 +2648,8 @@ block. Chris did not accept losing the labels.
   always the back button, so a double tap is not irreversible."*
   *Since 2026-12-29 the page says why a time is missing.* Chris tried the watch app by
   pressing through Fran in 20 seconds and took it for a fault. "Skipped" was explained, but only as
-  the board being moved "straight past", and in the last line. Where no movement has a time of its
-  own, the explanation now comes first. The rule stays (`least` in `session.js`). *Rejected: the reason
+  the board being moved "straight past", and in the last line. Where most movements have no time of
+  their own, the explanation now comes first. The rule stays (`least` in `session.js`). *Rejected: the reason
   as a comment in the `.wdlr`,* because writing a record differently is a new version of the language.
 - **The prescribed weight is offered, not filled in.** It stands in the empty field, and one
   press takes it. An absent field is not a claim (`results.md`), so a session where nobody

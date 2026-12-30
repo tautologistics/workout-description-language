@@ -172,24 +172,26 @@ export function timesHints(data) {
   const together = data.movements.some((m) => m.together && !m.skipped);
   const skipped = data.movements.some((m) => m.skipped);
   if (together) {
-    why('Movements share a time where Next was pressed sooner than the work could be done. Only their time together is '
+    why('Movements share a time where one of them was passed too quickly to have been done. Only their time together is '
       + 'known, and a round they run across has no time of its own.');
   }
-  if (skipped) why('Skipped means Next was pressed sooner than the work could be done, so it has no time of its own.');
+  if (skipped) why('Skipped means it was passed too quickly to have been done.');
   // `least` in the board's session.js.
   if (together || skipped) {
-    why('WEX counts at most 3 reps a second, so 21 reps need at least 7 seconds. To time a movement, press Next as you finish it.');
+    why('WEX counts at most 3 reps a second, so 21 reps need at least 7 seconds, and a rest or a timed movement counts from '
+      + '2 seconds. Press Next as you finish each one to time it alone.');
   }
   return box;
 }
 
 /**
- * Put what the words mean with the times in `box`: under them, or first where no
- * movement has a time of its own, because then it is what there is to know.
+ * Put what the words mean with the times in `box`: under them, or first where most
+ * movements have no time of their own, because then it is what there is to know.
  */
 export function explain(box, data) {
-  const none = data.movements.length > 0 && data.movements.every((m) => m.skipped || m.together);
-  if (none) box.prepend(timesHints(data)); else box.append(timesHints(data));
+  const work = data.movements.filter((m) => m.kind !== 'rest');
+  const untimed = work.filter((m) => m.skipped || m.together);
+  if (untimed.length > work.length / 2) box.prepend(timesHints(data)); else box.append(timesHints(data));
 }
 
 /** Everything the clock saw, for a page. */
