@@ -38,8 +38,7 @@ Need a design pass or a decision first:
   [the plan](../../garmin_watch_plan.md)). Next is one real workout with it ([steps](../../../watch/garmin/README.md)).
   - *After that:* a private beta upload, so that Garmin shows what the laps say.
   - *Garmin's store:* everything is in [watch/garmin/store/](../../../watch/garmin/store/README.md) (DEC-078). Open, and
-    Chris's: the full workout, then the upload. In that workout the countdown has to go straight into the work, with no
-    "workout complete" from the watch (DEC-068). Upload a package that was built after that fix, #68. Once approved, `WATCH_APP` gets the address.
+    Chris's: the upload, of a package that was built after #68 (DEC-068). Once approved, `WATCH_APP` gets the address.
   - *Not for now, Chris's words:* "support multiple watches or devices". Ten watches can be connected already, and all of
     them get the same workouts.
 - **DL1: erase what is only hidden.** Accounts and sessions are done (DEC-079). The second part of

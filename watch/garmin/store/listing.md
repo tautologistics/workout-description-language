@@ -41,8 +41,6 @@ YOUR DATA
 HELP
 Something doesn't work, or a workout looks wrong? Press "Contact Developer" on this page, and say which watch and which workout.
 
-{name} is an independent app. It isn't made, sponsored or endorsed by Garmin.
-
 ## What's new
 
 The first version.
