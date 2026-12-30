@@ -3597,7 +3597,7 @@ is queued as C1 (tasks/current.md).
   the tools say so, since taking counts off is a second thing nobody asked for.
 
 ### DEC-077 Some of what was sent to the watch always stays there, and no workout has a star
-*Status: decided 2026-12-30. Chris: "maybe not favorites, but like it'd be good to have be able to manage the watch", with "favorited workouts that are just always there that I don't have to send every time". The rest is ours. Server: `watch_workouts.keep`, `1798900000_keep_watch_workouts.js`.*
+*Status: decided 2026-12-30. Chris: "maybe not favorites, but like it'd be good to have be able to manage the watch", with "favorited workouts that are just always there that I don't have to send every time". The rest is ours. Server: `watch_workouts.keep`, `1798900000_keep_watch_workouts.js`. Apps: *Your watch* in `apps/settings/`, and **Always keep it there** after a workout is sent.*
 
 - **The mark is on what was sent, not on the workout.** So it has the division and the weights it was sent with, and
   nothing else in WEX changes. *Rejected: stars on workouts,* the first idea: the watch would still need to know which
@@ -3606,6 +3606,8 @@ is queued as C1 (tasks/current.md).
   and its mark, as it does without one.
 - **Twenty, beside the ten sent last.** A watch has room for about 100 KB, by what its developers say, and Garmin
   gives no number. Half the library's workouts take under 1 KB there and one takes 18. Both numbers are ours.
+- **Where the watch has no room, what was sent last makes way first,** and what always stays only for a workout that
+  was done and has gone nowhere yet. The one is fetched again; the other is for when there is no phone.
 - **Which watch isn't asked.** All of a person's watches get the same. Chris wants several "at some point", but "not
   for the moment". One more column on the same rows would say which.
 

@@ -976,8 +976,11 @@ async function sendWorkout() {
     await Promise.allSettled([curated, corpus]);
     const title = titleOf({ workout: state.workout?.directives?.id, snapshot: state.source });
     const { all, set } = panel.tally();
-    await toWatch({ record: panel.dump(), title }, { ...core, look: (name) => records(name) });
-    said(`${title} is on its way to your watch${set ? ', with your weights' : all ? ', with no weights set' : ''}. Open WEX there with your phone near.`);
+    const keep = await toWatch({ record: panel.dump(), title }, { ...core, look: (name) => records(name) });
+    said(`${title} is on its way to your watch${set ? ', with your weights' : all ? ', with no weights set' : ''}. Open WEX there with your phone near.`, keep && 'Always keep it there', async () => {
+      try { await keep(); said(`${title} stays on your watch now. Your settings have the list.`); }
+      catch (e) { said(`${title} was sent, but it could not be kept there for good: ${e.message}`); }
+    });
   } catch (e) { said(`It could not be sent to your watch: ${e.message}`); }
   sending = false;
   el('watch-send').disabled = el('pad-watch').disabled = false;

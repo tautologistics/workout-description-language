@@ -75,7 +75,7 @@ function drawWorkout(entry) {
   el('run').href = `../display/?w=${key}`;
   el('copy').href = `../builder/?w=${key}`;
   el('said').textContent = '';
-  el('as').hidden = true;
+  el('as').hidden = el('sent').hidden = true;
   drawDone(entry.key);
 }
 
@@ -88,8 +88,9 @@ let sending = false;
 async function sendToWatch(entry, division) {
   if (sending) { el('said').textContent = 'The last one is still being sent. Press again in a moment.'; return; }
   sending = true;
-  el('as').hidden = true;
-  const said = (text) => { if (view.workout === entry.key) el('said').textContent = text; };
+  el('as').hidden = el('sent').hidden = true;
+  const here = () => view.workout === entry.key;
+  const said = (text) => { if (here()) el('said').textContent = text; };
   said('Sending it to your watch…');
   try {
     await needWatch();
@@ -97,13 +98,26 @@ async function sendToWatch(entry, division) {
     const names = division === undefined ? await divisionsOf(entry.source) : [];
     if (names.length) {
       said('');
-      if (view.workout === entry.key) askWhich(entry, names);
+      if (here()) askWhich(entry, names);
     } else {
-      await send(entry, division ?? '');
+      const keep = await send(entry, division ?? '');
       said(`${entry.title} is on its way to your watch. Open WEX there with your phone near. To do it with weights of your own, set them on the board and send it from there.`);
+      if (here()) drawSent(entry, keep, said);
     }
   } catch (e) { said(`It could not be sent to your watch: ${e.message}`); }
   sending = false;
+}
+
+/** What can be done with it once it is sent: have it stay on the watch, or see all that is there. */
+function drawSent(entry, keep, said) {
+  el('sent').hidden = false;
+  el('keep').hidden = !keep;
+  el('keep').disabled = false;
+  el('keep').onclick = async () => {
+    el('keep').disabled = true;
+    try { await keep(); el('keep').hidden = true; said(`${entry.title} stays on your watch now.`); }
+    catch (e) { el('keep').disabled = false; said(`It was sent, but it could not be kept there for good: ${e.message}`); }
+  };
 }
 
 function askWhich(entry, names) {
