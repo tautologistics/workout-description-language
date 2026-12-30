@@ -295,6 +295,7 @@ async function discard(s) {
     const id = s.id || (await findSession(s.sessionId))?.id;
     if (id) await removeSession(id);
     store.drop(s.sessionId);
+    keep.drop(s.sessionId);
     if (!sessions) return;   // signed out meanwhile
     sessions = sessions.filter((x) => x !== s);
     if (opened() || asked()) toList();

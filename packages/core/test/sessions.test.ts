@@ -227,6 +227,14 @@ try {
   got['one, by its id'] = (await pb.getPublicSession(a.id)).handle === pb.currentHandle();
   got['the setting'] = [pb.canShare(), await pb.refreshAuth().then(() => [pb.canShare(), pb.sharesByDefault()]), await pb.shareByDefault(true).then(pb.sharesByDefault)];
   await pb.removeSession(a.id);
+  {
+    // Deleted on another device between looking it up and saving a correction of it.
+    const was = await pb.saveSession({ ...one, sessionId: 'crossed' });
+    const calm = g.fetch;
+    g.fetch = async (u: string, o: any) => { if (o.method === 'PATCH') { g.fetch = calm; await pb.removeSession(was.id); } return calm(u, o); };
+    const said = await pb.saveSession({ ...one, sessionId: 'crossed', source: 'notes: again' }).catch((e: any) => e.deleted);
+    got['a save that crossed with it'] = [said, JSON.parse(readFileSync(join(tmp, 'fixtures/sessions.local.json'), 'utf8')).records.find((r: any) => r.id === was.id).source];
+  }
   const stored = () => JSON.parse(readFileSync(join(tmp, 'fixtures/sessions.local.json'), 'utf8')).records;
   {
     const { source, shared, at, deleted } = stored().find((r: any) => r.id === a.id);
@@ -342,6 +350,7 @@ describe('sessions — the client', () => {
 
 describe('sessions — deleting really deletes', () => {
   it('nothing of a session is left but that it was there', () => eq(got['what is left of a deleted one'], ['-', '', true]));
+  it('nor is it filled again by a save that crossed with it', () => eq(got['a save that crossed with it'], [true, '-']));
   it('an account goes with all it has, and nobody else’s does', () => eq(got['the account'], [true, true, 0, null, 8, 'expired']));
   it('but not when somebody else is signed in by then', () => eq(got['somebody else by then'], ['expired', false]));
   it('and what waited here to be saved to it goes, not what another account has waiting', () => eq(got['what waits of a deleted account'], ['bob']));
@@ -587,6 +596,14 @@ describe('sessions — a correction and the board that still has the session', (
     keep.correct('a', 'new', undefined);
     keep.saved('a', { owner: 'ann', source: 'new' });
     eq(keep.changed('a').corrected, 'new');
+  }));
+  it('one deleted there is off the board too, and the other one stays', () => on(() => {
+    keep.save(session('a'));
+    keep.save(session('b'));
+    keep.drop('a');
+    eq([keep.latest({ id: 'a' }), keep.current().id], [{ id: 'a' }, 'b']);
+    keep.drop('b');
+    eq(keep.current(), null);
   }));
   it('and touches no other', () => on(() => {
     keep.save(session('a'));

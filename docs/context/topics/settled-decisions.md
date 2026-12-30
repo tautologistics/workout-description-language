@@ -2285,6 +2285,8 @@ future trash view, is deferred work that view needs anyway.
   this contract if it is wanted.
 - Retention / purge of old tombstones is unspecified — a separate future
   server-side task, not a client method.
+  *Since 2026-12-30* a deleted session is emptied, and an account can really be
+  deleted: [DEC-079](#dec-079-an-account-can-be-deleted-for-good-and-a-deleted-session-is-emptied).
 - D1 carries more than the brief's "just the column": it also edits the four
   list / view rules and rebuilds three unique indexes as partial. All three are
   schema / config and share one real-binary up / down verification (the M1 / M2
@@ -2299,11 +2301,14 @@ future trash view, is deferred work that view needs anyway.
 - **The handle is typed to go on.** A signed-in screen in a gym is one press away from anybody. *Rejected: a second
   sign-in with Google,* which leaves the page and comes back, and says nothing more about who is there.
 - **It looks again at who is signed in, just before.** Another tab may have signed in as somebody else.
-- **A session's row stays,** with its number, its owner, the day it was saved and the day it was deleted. A device that
+- **A session's row stays,** with its number, its owner, and when it was saved and deleted. The number says when the
+  session began, because it is made of that. A device that
   was offline may still send it, and is refused because of that row (DEC-065). The server wants a text and a time in every
   session: a dash, and the time of the deletion. *The cost:* nobody can bring a session back by hand any more.
 - **Not in it:** workouts, sets and goals that are deleted, and sessions deleted before 2026-12-30, are only hidden, unless the
   account goes. Erasing those after a while needs a job on the server, with a database step.
+- **A save that crosses the delete empties the row again** and says the session was deleted. An app that a browser still
+  has from before 2026-12-30 doesn't. The server could refuse it, by a rule and so with a database step.
 - **A restore from a backup brings a deleted account back.** Nothing keeps a list of them yet.
 
 ### DEC-030 A movement set's items are WDL cue-line fragments

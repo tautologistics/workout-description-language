@@ -1060,6 +1060,11 @@ export async function saveSession({ sessionId, at, source, others, over }, { aga
       const row = await call(`${SESSIONS}/${encodeURIComponent(rec.id)}`, {
         method: 'PATCH', body: { at, source, ...(rec.shared && { shared: others }) },
       });
+      // Deleted from another device after it was looked up: this filled the emptied row again, where nobody sees it.
+      if (row.deleted) {
+        await removeSession(row.id);
+        throw Object.assign(new Error('this session was deleted meanwhile'), { deleted: true });
+      }
       return over ? { ...row, had: true } : row;
     } catch (e) {
       // The server refuses it where who can see it was changed since it was looked up.
@@ -1150,9 +1155,9 @@ export function getPublicSession(id) {
 
 /**
  * Delete a session for good (DEC-079). The row stays, hidden, because a device that still has the
- * session waiting is told by it that it was deleted. What was in it goes: the text, what others
- * saw, and when it was. The server wants a text and a time in every row, so there is a dash
- * and the time of the deletion.
+ * session waiting is told by it that it was deleted. What was in it goes: the text and what
+ * others saw. The server wants a text and a time in every row, so there is a dash and the time
+ * of the deletion. When the session began stays all the same: its `sessionId` is made of it.
  */
 export function removeSession(id) {
   const now = deletedNow();

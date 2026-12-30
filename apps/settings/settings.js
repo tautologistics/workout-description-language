@@ -87,8 +87,11 @@ el('leave-form').addEventListener('submit', async (e) => {
     el('signed-out-why').textContent = "Your account is deleted, and everything in it. What this browser remembers, like a workout you didn't save, stays until you clear its data for this site.";
     el('signed-out-why').focus();
   } catch (err) {
-    el('leave-said').textContent = err.status || err.auth ? `It could not be deleted: ${err.message}`
-      : 'There was no answer, so it may be deleted or not. Reload this page: if you are signed out, it is.';
+    // Signed out by it, the form is off the page, and that alone would look like a deleted account.
+    const said = el(currentUser() ? 'leave-said' : 'signed-out-why');
+    said.textContent = err.status || err.auth ? `Your account could not be deleted: ${err.message}`
+      : "There was no answer, so it may be deleted or not. Reload this page: if you are still signed in, it isn't.";
+    if (!currentUser()) said.focus();
   }
   for (const b of buttons) b.disabled = false;
 });

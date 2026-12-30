@@ -278,10 +278,21 @@ test('a person deletes their own account, and all that was theirs goes with it',
   const kept = globalThis.fetch;
   Object.assign(globalThis, { location: { origin: base }, localStorage: { getItem: () => JSON.stringify({ token: bob.token, record: { id: bob.id } }), setItem() {}, removeItem() {} } });
   globalThis.fetch = (u, o) => kept(String(u).startsWith('/') ? base + u : u, o);
-  try { await (await import('../../apps/shared/pocketbase.js?leave')).removeSession(one.id); }
+  let crossed;
+  try {
+    const pb = await import('../../apps/shared/pocketbase.js?leave');
+    await pb.removeSession(one.id);
+    // And one that another device deletes between this one looking it up and saving a correction of it.
+    const was = await pb.saveSession({ sessionId: 'crossed', at: '2026-12-27T23:05:00Z', source: 'x' });
+    const plain = globalThis.fetch;
+    globalThis.fetch = async (u, o) => { if (o.method === 'PATCH') { globalThis.fetch = plain; await pb.removeSession(was.id); } return plain(u, o); };
+    const said = await pb.saveSession({ sessionId: 'crossed', at: '2026-12-27T23:05:00Z', source: 'notes: SECRET\n' }).catch((e) => e.deleted);
+    crossed = [said, was.id];
+  }
   finally { globalThis.fetch = kept; delete globalThis.location; delete globalThis.localStorage; }
   const row = await send('GET', `sessions/records/${one.id}`, su);
   assert.deepEqual([row.source, row.shared, row.at === row.deleted, row.sessionId], ['-', '', true, 'gone']);
+  assert.deepEqual([crossed[0], (await send('GET', `sessions/records/${crossed[1]}`, su)).source], [true, '-']);
   assert.equal((await send('GET', `public_sessions/records/${one.id}`)).status, 404);
   assert.equal((await send('POST', 'sessions/records?again=yes', bob.token, { owner: bob.id, sessionId: 'gone', at: '2026-12-27T23:05:00Z', source: 'x' })).data.sessionId.code, 'session_deleted');
 }));

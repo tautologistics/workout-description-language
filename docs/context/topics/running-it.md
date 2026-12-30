@@ -130,7 +130,7 @@ PocketBase migrations, and the mock never runs in production.
 nullable `deleted` timestamp. `apps/shared/pocketbase.js` ANDs `deleted = null`
 onto every record read and its `remove` / `removeSet` / `removeGoal` now
 `PATCH { deleted: <ISO now> }` instead of issuing a `DELETE` (hard delete is
-retired — no `purge*`); the mock's filter matcher understands the unquoted
+retired — no `purge*` — except for an account, DEC-079); the mock's filter matcher understands the unquoted
 `deleted = null` / `deleted != null` atom, drops a tombstoned row from every
 list, 404s it on a direct-id / natural-key fetch, and lets its freed `setId` /
 `goalId` be minted again. This is unrelated to the mock's internal
