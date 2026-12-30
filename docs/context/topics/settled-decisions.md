@@ -3651,7 +3651,7 @@ is queued as C1 (tasks/current.md).
   the tools say so, since taking counts off is a second thing nobody asked for.
 
 ### DEC-078 The app in Garmin's store is a listing of its own, and WEX links to it from one setting
-*Status: built 2026-12-30, not submitted. Chris: "if it's easy enough to get it in the store, let's do that. So then we can actually have a link to it on the splash page, as well as on the in the places where there's the buttons or the interactions to connect a phone." The rest is ours. How: [watch/garmin/store/](../../../watch/garmin/store/README.md).*
+*Status: built and submitted 2026-12-30, in review at Garmin. Chris: "if it's easy enough to get it in the store, let's do that. So then we can actually have a link to it on the splash page, as well as on the in the places where there's the buttons or the interactions to connect a phone." The rest is ours. How: [watch/garmin/store/](../../../watch/garmin/store/README.md).*
 
 - **An id of its own.** Garmin says that a beta never becomes public, and an id that was used for one is refused. The
   manifest's id is on Chris's watch and for the private beta, so the public one is in `listing.json`, and
