@@ -164,7 +164,7 @@ class Walk {
 
     // Whether two cues are in one round, as deep as this, if it is on the same pass.
     private function sharedAt(i as Number, k as Number, deep as Number) as Boolean {
-        if (i < 0 || i >= self.cues.size() || self.cycleAt(i) != self.cycleAt(k)) {
+        if (i < 0 || i >= self.cues.size()) {
             return false;
         }
         var one = (self.cues[i] as Dictionary)["rounds"] as Array;
@@ -177,11 +177,25 @@ class Walk {
                 return false;
             }
         }
-        return true;
+        return !self.loops(other, deep) || self.cycleAt(i) == self.cycleAt(k);
+    }
+
+    // Whether a round, or one around it, comes again until a clock ends it. Its number is then
+    // the pass, and not in the list.
+    private function loops(rounds as Array, deep as Number) as Boolean {
+        for (var d = 0; d <= deep; d++) {
+            if ((rounds[d] as Array)[2] == 0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private function sameRound(was as Mark, here as Mark, deep as Number) as Boolean {
-        return was.lap == here.lap && self.sharedAt(was.cue, here.cue, deep);
+        if (!self.sharedAt(was.cue, here.cue, deep)) {
+            return false;
+        }
+        return was.lap == here.lap || !self.loops((self.cues[here.cue] as Dictionary)["rounds"] as Array, deep);
     }
 
     // What is left of a cue that a clock ends, or -1 for one that a press ends.
