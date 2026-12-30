@@ -199,15 +199,32 @@ export function phone({ view, act }) {
   const ems = (list) => list.reduce((n, s) => n + Math.max(wide(s.value + (s.of ? `/${s.of}` : '')), wide(s.room), s.label.length * 0.25) + 0.35, 0);
 
   /**
+   * On a short screen with large type, or with the problems open, too little is left for the
+   * movement, and then the clock and the buttons give some of theirs. A button that moved
+   * between two steps would be missed, so this is settled for the screen and not for the step:
+   * as if what comes next took two lines, and once until the screen changes. Only a step
+   * that would have next to nothing left is let in after that.
+   */
+  let screen = '';
+  function makeRoom() {
+    const type = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const is = [innerWidth, innerHeight, type, el('problems').hidden].join();
+    if (is === screen && (body.classList.contains('tight') || box.clientHeight >= 4 * type)) return;
+    screen = is;
+    body.classList.remove('tight');
+    body.classList.add('two-lines');
+    const little = box.clientHeight < 6 * type;
+    body.classList.remove('two-lines');
+    body.classList.toggle('tight', little);
+  }
+
+  /**
    * The movement as large as its space allows, with every word whole. The count stands over
    * the name, or beside it where that makes the name a good deal larger: on a short screen.
    */
   function fit() {
     if (!box.offsetParent) return;
-    // Too little is left for it on a short screen with large type, or with the problems open:
-    // then the clock and the buttons give some of theirs.
-    body.classList.remove('tight');
-    body.classList.toggle('tight', box.clientHeight < 6 * parseFloat(getComputedStyle(document.documentElement).fontSize));
+    makeRoom();
     const most = el('glance-count').hidden ? 84 : 66;
     const largestIn = (beside) => {
       box.classList.toggle('beside', beside);

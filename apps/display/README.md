@@ -134,7 +134,7 @@ left for an AMRAP. A clock that moves you on before that one takes its place: th
 the start, a hold, a rest, the minute of an EMOM. The others are small, in a row: the round, the time
 in it, the time on this movement, and the workout's own clock where it isn't the large one. What is left
 of a cap stands over the large one, whichever that is. Where the movement would have too little room, as
-on a small phone with large type, the clock and the buttons give up some of theirs (`fit` in `phone.js`).
+on a small phone with large type, the clock and the buttons give up some of theirs (`makeRoom` in `phone.js`).
 
 **Two rows of bars are between them** (`bars`): the rounds on top, the movements of this one below,
 white for done and yellow for now.
