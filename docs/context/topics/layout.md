@@ -14,7 +14,7 @@ packages/core/src/grammar/vendor/  ohm-js 17.5.0, checked in. Imported by path, 
 packages/core/node.ts  the Node host: reads the data files and hands them to src/.
 packages/core/node/    the parts that genuinely need a filesystem.
 packages/core/bin/     the `wdl` CLI.
-apps/home/             the front page. deploy-web.mjs copies its index.html to `/`; img/ comes from scripts/home-shots.mjs.
+apps/home/             the front page. deploy-web.mjs copies its index.html to `/`; img/ comes from scripts/home-shots.mjs, the watch's screens through home-watch.mjs.
 apps/browse/           find a workout: the public library, no account needed. `/` sends people who have used the apps here.
 apps/builder/          write a workout: palette, outline, text, live goal feedback.
 apps/display/          the board: a workout as written, with a marker for where you are,

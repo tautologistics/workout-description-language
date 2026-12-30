@@ -82,6 +82,29 @@ textarea{display:block;width:100%;height:16.5rem;margin:.9rem 0;padding:1.1rem 1
 .cap{margin-top:.6rem;font-size:.875rem;color:var(--dim)}
 .night .cap{color:var(--faint)}
 
+/* on a watch. The case is img/watch.svg, 400 by 470, and its screen 260 across. */
+.flip{margin-top:clamp(4rem,8vw,6.5rem);grid-template-columns:minmax(0,1fr)}
+.tag{margin-bottom:.9rem;font-size:.9375rem;font-weight:600}
+.night .tag{color:var(--go)}
+.watches{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.watches figure{margin:0}
+.watch{aspect-ratio:400/470;background:url(img/watch.svg) center/100% 100% no-repeat;display:grid;place-items:center}
+.watch img{width:65%;border-radius:50%}
+.watches figcaption{margin-top:.75rem;text-align:center;font-size:.9375rem;color:var(--faint)}
+.more .facts{margin-top:0}
+.note{margin-top:1.75rem;padding:1rem 1.15rem;border:1px solid #2b2f38;border-radius:.75rem;font-size:.9375rem}
+.note b{color:var(--chalk)}
+/* A phone has room for one that can be read. */
+@media(max-width:39.99rem){
+ .watches{display:block;width:100%;max-width:23rem;margin:0 auto}
+ .watches figure+figure,.watches figcaption{display:none}
+}
+@media(min-width:66rem){
+ .flip{grid-template:auto 1fr/minmax(0,1fr) minmax(0,1.5fr);row-gap:1.75rem}
+ .flip>*{align-self:start}
+ .flip .watches{grid-area:1/2/3/3;align-self:center}
+}
+
 /* change it, and what it hits */
 .two{display:grid;gap:3.5rem clamp(2rem,5vw,5rem)}
 .two .phone{width:min(19rem,82vw);margin:1.75rem auto 0;background:var(--page);border-color:light-dark(#d5d7dd,#2b2f38);box-shadow:0 0 0 1px light-dark(#b9bdc8,#474d5b)}

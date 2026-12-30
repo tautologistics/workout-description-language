@@ -3,11 +3,13 @@
  * Takes the front page's pictures again, from the real apps: apps/home/img/.
  *
  *   make serve                        # in another terminal
- *   npm install --prefix /tmp/shots playwright && npx --prefix /tmp/shots playwright install chromium
+ *   npm install --prefix /tmp/shots playwright @fontsource/roboto-condensed && npx --prefix /tmp/shots playwright install chromium
  *   PLAYWRIGHT=/tmp/shots/node_modules/playwright node scripts/home-shots.mjs [http://localhost:8081]
  *
- * Run it when the board, the builder or the sessions page looks different. CHROMIUM is the
- * path of another Chromium to use. Playwright isn't a dependency of the repo (it has none).
+ * Run it when the board, the builder, the sessions page or the watch's screen looks different. With
+ * ONLY=watch it takes the watch's two alone, and needs no server. CHROMIUM is the
+ * path of another Chromium to use, and FONTS of the folder with Roboto Condensed's files, for the watch.
+ * Neither package is a dependency of the repo (it has none).
  *
  * Nothing in a picture is anybody's: the workouts are apps/home/examples.js, and the
  * sessions are made up below and handed to the page in place of the server's answer. The
@@ -16,7 +18,9 @@
  */
 import { writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { join } from 'node:path';
 import { example } from '../apps/home/examples.js';
+import { watchScreen } from './home-watch.mjs';
 
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT ?? 'playwright');
 const base = process.argv[2] ?? 'http://localhost:8081';
@@ -121,6 +125,17 @@ async function sessions(scheme) {
   await keep(await page.locator('#over-time').screenshot(), `sessions-${scheme}`, 900);
 }
 
+/** The watch's screen, by the app's own drawing code. The watch around it is apps/home/img/watch.svg. */
+async function watches() {
+  const fonts = process.env.FONTS ?? join(process.env.PLAYWRIGHT ?? 'node_modules/playwright', '../@fontsource/roboto-condensed/files');
+  const page = await browser.newPage();
+  const time = { source: example('time'), presses: [112, 41, 28, 24, 118], wait: 19, heart: 158 };
+  const amrap = { source: example('amrap'), presses: [27, 29, 31, 28, 31, 33, 30], wait: 14, heart: 167 };
+  await keep(await watchScreen(page, { ...time, fonts }), 'watch-time', 780);
+  await keep(await watchScreen(page, { ...amrap, fonts }), 'watch-amrap', 780);
+  await page.close();
+}
+
 /** What a chat or a feed shows for a link to the site: the first screen, without the header. */
 async function card() {
   const page = await open('/apps/home/', { width: 1200, height: 800 });
@@ -128,6 +143,9 @@ async function card() {
   await keep(await page.screenshot({ clip: { x: 0, y: 0, width: 1200, height: 630 } }), 'card', 1200, 'jpeg');
 }
 
-await Promise.all([boards(), builder('light'), builder('dark'), sessions('light'), sessions('dark')]);
-await card(); // after `run`, which is on it
+await watches();
+if (process.env.ONLY !== 'watch') {
+  await Promise.all([boards(), builder('light'), builder('dark'), sessions('light'), sessions('dark')]);
+  await card(); // after `run`, which is on it
+}
 await browser.close();
