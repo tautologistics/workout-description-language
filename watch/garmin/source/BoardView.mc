@@ -143,6 +143,9 @@ class BoardView extends WatchUi.View {
         var whole = walk.sectionLeft(now) >= 0 ? "left" : "total";
         var round = walk.roundsHere();
         var named = round.size() > 0 ? (round[2] as String).toLower() + " " + round[0] : "";
+        // An interval can have rounds in it, and then it isn't the one that the bars show.
+        var interval = walk.interval();
+        var its = interval.size() > 0 ? (interval[0] as String).toLower() + " " + interval[1] : named;
         if (self.board.page == LEAD) {
             big = down(self.board.leadAt - now);
             what = "starts in";
@@ -155,17 +158,17 @@ class BoardView extends WatchUi.View {
             small = ["round", whole] as Array<String>;
         } else if (walk.untilRound(now) >= 0) {
             big = down(walk.untilRound(now));
-            what = named + " starts in";
+            what = its + " starts in";
             color = Graphics.COLOR_YELLOW;
             small = [whole] as Array<String>;
         } else if (walk.cueLeft(now) >= 0) {
             big = down(walk.cueLeft(now));
-            what = "left";
+            what = cue["rest"] == true ? "rest left" : "movement left";
             color = Graphics.COLOR_GREEN;
             small = ["round", whole] as Array<String>;
         } else if (walk.roundLeft(now) >= 0) {
             big = down(walk.roundLeft(now));
-            what = "left in " + named;
+            what = "left in " + its;
             color = Graphics.COLOR_GREEN;
             small = ["movement", whole] as Array<String>;
         } else if (walk.sectionLeft(now) >= 0) {

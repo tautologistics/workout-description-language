@@ -194,6 +194,9 @@ describe('watch: the walk', () => {
     // In an AMRAP its own rounds count, and not the ones in it.
     const inside = watch('AMRAP 20min:\n  - 400m Run\n  - 3 rounds:\n    - 5 Pull-Up\n    - 10 Push-Up').start().done(90, 20).wait(5);
     eq([...at(inside), inside.walk.onRound(inside.now())], [[1, 0, 'Round'], [2, 7], 115000]);
+    // The same where only the workout's cap ends it.
+    const open = watch('for time, cap 25min:\n  - 400m Run\n  - AMRAP:\n    - 200m Row\n    - 3 rounds:\n      - 5 Pull-Up\n      - 10 Push-Up').start().done(90, 60, 20, 20).wait(5);
+    eq([...at(open), open.walk.onRound(open.now())], [[1, 0, 'Round'], [3, 7], 105000]);
     // Sets of one movement, with a rest after each.
     eq(at(watch('5 sets:\n  - 5 Back Squat\n  rest 2min').start().done(20).wait(121)), [[2, 5, 'Set'], []]);
     // The inner of rounds in rounds, and a movement before them is part of none.
@@ -201,6 +204,17 @@ describe('watch: the walk', () => {
     eq(at(nest), [[], []]);
     eq(at(nest.done(90)), [[1, 3, 'Round'], [0, 5]]);
     eq(at(nest.done(60, 30)), [[1, 2, 'Round'], [1, 2]]);
+  });
+  it('says which interval its clock is about, where that has rounds in it', () => {
+    const at = (w: any) => [w.walk.interval(), w.walk.roundsHere()[0]];
+    const w = watch('every 5min x 3:\n  - 2 rounds:\n    - 10 Burpee\n    - 5 Pull-Up').start().done(20, 20).wait(2);
+    eq([...at(w), w.walk.roundLeft(w.now())], [['Round', 1], 2, 258000]);
+    w.press().done(20);
+    eq([...at(w), w.walk.untilRound(w.now()) > 0], [['Round', 2], 1, true]);
+    const inner = watch('every 5min x 3:\n  - AMRAP 3min:\n    - 10 Burpee\n    - 5 Pull-Up').start().done(20, 20).wait(2);
+    eq(at(inner), [['Round', 1], 2]);
+    eq(at(watch('EMOM 3min:\n  - 5 Burpee\n  - 5 Pull-Up').start().done(9)), [['Round', 1], 1]);
+    eq(watch(FRAN).start().walk.interval(), []);
   });
   it('counts a round that has an AMRAP in it from its own start', () => {
     const w = watch('3 rounds:\n  - 400m Run\n  - AMRAP 1min:\n    - 5 Burpee\n    - 5 Air Squat\n  - 400m Row').start();

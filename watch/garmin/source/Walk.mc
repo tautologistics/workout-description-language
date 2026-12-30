@@ -167,19 +167,19 @@ class Walk {
             if (self.sharedAt(cue - 1, cue, deep) || self.sharedAt(cue + 1, cue, deep)) {
                 return deep;
             }
-            if (self.timed(cue)) {
+            if (self.circles(cue)) {
                 return -1;
             }
         }
         return -1;
     }
 
-    // The deepest round to look at. Where a section goes round until its time is up, that is
+    // The deepest round to look at. Where a section goes round until something ends it, that is
     // its own, and not the rounds in it: it is the one that counts there.
     private function innermost(cue as Number) as Number {
         var list = (self.cues[cue] as Dictionary)["rounds"] as Array;
         var deep = list.size() - 1;
-        if (self.timed(cue)) {
+        if (self.circles(cue)) {
             while (deep > 0 && (list[deep] as Array)[2] != 0) {
                 deep--;
             }
@@ -187,9 +187,8 @@ class Walk {
         return deep;
     }
 
-    private function timed(cue as Number) as Boolean {
-        var c = self.cycleAt(cue);
-        return c >= 0 && (self.cycles[c] as Dictionary)["window"] != null;
+    private function circles(cue as Number) as Boolean {
+        return self.cycleAt(cue) >= 0;
     }
 
     // Which round this is, of how many, and what it is called: that round, or the innermost of
@@ -332,6 +331,30 @@ class Walk {
             return 0;
         }
         return ends - self.total(now);
+    }
+
+    // The round that is on a cadence, as [word, round], or nothing where there is none. It is
+    // the one that `untilRound` and `roundLeft` are about, and can have rounds of its own in it.
+    function interval() as Array {
+        if (!self.begun() || self.ended) {
+            return [];
+        }
+        var here = self.last();
+        var cue = self.cues[here.cue] as Dictionary;
+        var every = cue["every"] as Dictionary?;
+        if (every == null) {
+            return [];
+        }
+        var round = self.roundOf(here, every);
+        var list = cue["rounds"] as Array;
+        var word = (list[0] as Array)[0];
+        for (var i = 0; i < list.size(); i++) {
+            var r = list[i] as Array;
+            if ((every["loops"] as Boolean) ? r[2] == 0 : (r[2] != 0 && r[1] == round)) {
+                word = r[0];
+            }
+        }
+        return [word, round];
     }
 
     // What is left of the section that repeats, where it has a clock, or -1.
