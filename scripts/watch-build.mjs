@@ -32,7 +32,7 @@ function stop(why) {
   process.exit(1);
 }
 
-function build(device) {
+function build(device, folder, name) {
   const garmin = garminFolder();
   const current = join(garmin, 'current-sdk.cfg');
   if (!existsSync(current)) stop(`No Garmin SDK here (${current} is missing).\nOpen Garmin's SDK Manager and get the newest SDK: watch/garmin/README.md, "Put it on your watch".`);
@@ -43,12 +43,12 @@ function build(device) {
   const forOne = device !== 'none';
   if (forOne && !existsSync(join(garmin, 'Devices', device))) stop(`The files for "${device}" aren't on this computer.\nOpen SDK Manager, then Devices, and get that model. If you did, check the spelling: watch/garmin/manifest.xml has the names.`);
 
-  const made = join(root, 'watch/garmin/bin/WEX.prg');
+  const made = join(root, 'watch', folder, 'bin', name);
   mkdirSync(dirname(made), { recursive: true });
   // So that a build that fails doesn't leave the last one to be copied by mistake.
   rmSync(made, { force: true });
 
-  const args = ['-f', join(root, 'watch/garmin/monkey.jungle'), ...(forOne ? ['-d', device] : []), '-o', made, '-w', '-y', key];
+  const args = ['-f', join(root, 'watch', folder, 'monkey.jungle'), ...(forOne ? ['-d', device] : []), '-o', made, '-w', '-y', key];
   const { status, error, stdout, stderr } = spawnSync(monkeyc, args, { encoding: 'utf8', maxBuffer: 1 << 26 });
   if (error) stop(`Garmin's compiler didn't start: ${error.message}`);
   // One for each model in the manifest whose files aren't here. They would hide a real one.
@@ -64,4 +64,4 @@ function build(device) {
     : 'It compiles. This one is for no watch in particular: don\'t copy it to one.');
 }
 
-if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) build(process.argv[2] || 'fenix7');
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) build(process.argv[2] || 'fenix7', process.argv[3] || 'garmin', process.argv[4] || 'WEX.prg');

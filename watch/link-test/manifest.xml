@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<!-- An ID of its own, so it sits beside the WEX app and touches nothing of it. -->
+<iq:manifest xmlns:iq="http://www.garmin.com/xml/connectiq" version="3">
+    <iq:application id="1d3db98355794107abfce6a9072fea22" type="watch-app" name="@Strings.AppName" entry="LinkTestApp" launcherIcon="@Drawables.LauncherIcon" minApiLevel="3.2.0">
+        <iq:products>
+            <iq:product id="fenix7"/>
+        </iq:products>
+        <iq:permissions>
+            <iq:uses-permission id="Communications"/>
+        </iq:permissions>
+        <iq:languages>
+            <iq:language>eng</iq:language>
+        </iq:languages>
+        <iq:barrels/>
+    </iq:application>
+</iq:manifest>

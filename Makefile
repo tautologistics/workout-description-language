@@ -42,7 +42,7 @@ WDL_BACKUP_DIR ?= db-backups
 
 .DEFAULT_GOAL := help
 
-.PHONY: help install test test\:deploy build serve registry goldens versions aliases corpora watch\:plans watch\:build watch\:secrets \
+.PHONY: help install test test\:deploy build serve registry goldens versions aliases corpora watch\:plans watch\:build watch\:link-test watch\:secrets \
         curation\:sheet curation\:check curation\:apply movements\:load movements\:dump \
         movements\:load\:dry workouts\:load workouts\:dump vocab\:load goals\:load deploy deploy\:dry deploy\:db deploy\:unit backups\:pull backups\:check clean
 
@@ -97,6 +97,9 @@ watch\:plans: ## Put workouts into the Garmin app  (FILES="a.wdl b.wdl", or the 
 
 watch\:build: ## Build the Garmin app into watch/garmin/bin/WEX.prg  (DEVICE=fr965 for another model than fenix7)
 	@node scripts/watch-build.mjs $(DEVICE)
+
+watch\:link-test: ## Build the app that times the way from the watch to the server, into watch/link-test/bin/LINKTEST.prg
+	@node scripts/watch-build.mjs "$(DEVICE)" link-test LINKTEST.prg
 
 watch\:secrets: ## Give GitHub the key that signs the Garmin app, so that it can build it too
 	@node scripts/watch-secrets.mjs

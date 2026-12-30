@@ -68,6 +68,7 @@ jobs:
           umask 077
           openssl genrsa 4096 | openssl pkcs8 -topk8 -nocrypt -outform DER -out "$RUNNER_TEMP/throwaway.der"
           WDL_WATCH_KEY="$RUNNER_TEMP/throwaway.der" make watch:build DEVICE=none
+          WDL_WATCH_KEY="$RUNNER_TEMP/throwaway.der" make watch:link-test DEVICE=none
 
   watch:
     name: Build it for the watch
