@@ -173,7 +173,7 @@ Reading WDL on the watch. Editing. Weights and the reps of an unfinished round (
 - **Cost:** the only fee found is for selling apps.
 - **Simulator covers:** layout on each model, the button logic, unit tests, web requests, a recorded activity file.
 - **Only a watch covers:** touch and sweat, the screen dimming, the buzz, the real download limit, sending through a phone, auto-pause, what Connect and Strava show. Developers report that the simulator and the watch disagree on download limits and touch.
-- **Cloud sessions** can't reach Garmin's site from their shell, so building there needs the network setting changed and a Garmin sign-in stored as a secret. Building on Chris's computer is simpler.
+- **Cloud sessions** can't reach Garmin's site from their shell, so building there needs the network setting changed and a Garmin sign-in stored as a secret. Building on Chris's computer is simpler. *Since 2026-12-30 GitHub compiles it on every pull request without a sign-in, and `make watch:build` builds it on Chris's computer ([DEC-076](context/topics/settled-decisions.md#dec-076-github-compiles-the-watch-app-without-a-login-and-builds-it-for-the-watch-with-one)).*
 
 ## What Chris decides
 

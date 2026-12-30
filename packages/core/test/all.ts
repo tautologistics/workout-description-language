@@ -24,6 +24,7 @@ import './run.test.ts';
 import './board-stats.test.ts';
 import './session.test.ts';
 import './watch.test.ts';
+import './watch-build.test.ts';
 import './glance.test.ts';
 import './weights.test.ts';
 import './edit.test.ts';

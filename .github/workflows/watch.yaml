@@ -1,0 +1,137 @@
+name: Watch app
+
+# Builds the Garmin app, watch/garmin/, when something it is made of changes.
+#
+# "Does it compile" runs on every such pull request, a fork's too. Garmin's SDK is a
+# download without a login, so there is no secret in that job: it compiles for no watch
+# in particular, with a key made for the run and thrown away with it.
+#
+# "Build it for the watch" makes the file to copy, signed with Chris's key. That needs the
+# files of the model, and Garmin gives those out behind a login only. Both are secrets of
+# the environment "watch", which nothing but main can use, so what isn't merged never runs
+# beside them. Until they exist the job says so and builds nothing. Setup and what is
+# stored: watch/garmin/README.md, "On GitHub".
+#
+# This repo is public. Garmin's files are never cached or uploaded: a fork's pull request
+# can read the caches of main, and Garmin's agreement forbids passing them on.
+#
+# Not a required check: it doesn't run on most pull requests, and would hold those up.
+
+on:
+  pull_request:
+    paths: &made-of
+      - watch/garmin/**
+      - '!watch/garmin/README.md'
+      - scripts/watch-build.mjs
+      - .github/workflows/watch.yaml
+  push:
+    branches: [main]
+    paths: *made-of
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: watch-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The newest one when this was written, and the one Chris builds with. To move on, take the
+  # Linux file of the new one from https://developer.garmin.com/downloads/connect-iq/sdks/sdks.json
+  SDK: connectiq-sdk-lin-9.3.1-2026-12-07-7ab200325
+  SDK_SHA256: 3547bb543c276a1bdf9a5c28638ebec83cb473cd92174994c2e08297882488f4
+
+jobs:
+  compiles:
+    name: Does it compile
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+
+      # Where SDK Manager would put it, so that make finds it as it does on a Mac.
+      - name: Get Garmin's SDK
+        run: &get-sdk |
+          curl -fsSL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/sdk.zip" "https://developer.garmin.com/downloads/connect-iq/sdks/$SDK.zip"
+          echo "$SDK_SHA256  $RUNNER_TEMP/sdk.zip" | sha256sum -c -
+          garmin="$HOME/.Garmin/ConnectIQ"
+          mkdir -p "$garmin/Sdks"
+          unzip -q "$RUNNER_TEMP/sdk.zip" -d "$garmin/Sdks/$SDK"
+          echo "$garmin/Sdks/$SDK" > "$garmin/current-sdk.cfg"
+
+      - name: Compile it, with a key made for this run
+        run: |
+          umask 077
+          openssl genrsa 4096 | openssl pkcs8 -topk8 -nocrypt -outform DER -out "$RUNNER_TEMP/throwaway.der"
+          WDL_WATCH_KEY="$RUNNER_TEMP/throwaway.der" make watch:build DEVICE=none
+
+  watch:
+    name: Build it for the watch
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: watch
+    env:
+      DEVICE: fenix7
+    steps:
+      - name: See whether there is a key and an account
+        id: have
+        env:
+          READY: ${{ secrets.GARMIN_DEVELOPER_KEY != '' && secrets.GARMIN_USERNAME != '' && secrets.GARMIN_PASSWORD != '' && vars.GARMIN_AGREEMENT != '' }}
+        run: |
+          echo "all=$READY" >> "$GITHUB_OUTPUT"
+          if [ "$READY" != true ]; then echo "::notice::Not built for a watch: the key or the Garmin account isn't stored yet. Run make watch:secrets (watch/garmin/README.md, On GitHub)."; fi
+
+      - name: Checkout source
+        if: steps.have.outputs.all == 'true'
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+
+      - name: Get Garmin's SDK
+        if: steps.have.outputs.all == 'true'
+        run: *get-sdk
+
+      # A program by Johan Lindell, not by Garmin, that does what SDK Manager does. Built from
+      # source, checked by Go against its public checksum log. It sees the account and never
+      # the key, which isn't on the machine yet. What it keeps of the sign-in is deleted.
+      - name: Get the files of the model from Garmin
+        if: steps.have.outputs.all == 'true'
+        env:
+          GARMIN_USERNAME: ${{ secrets.GARMIN_USERNAME }}
+          GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
+          AGREEMENT: ${{ vars.GARMIN_AGREEMENT }}
+        run: |
+          trap 'rm -f "$HOME/.Garmin/ConnectIQ/token.json"' EXIT
+          (unset GARMIN_USERNAME GARMIN_PASSWORD; GOBIN="$RUNNER_TEMP/bin" go install github.com/lindell/connect-iq-sdk-manager-cli@v0.8.4)
+          manager="$RUNNER_TEMP/bin/connect-iq-sdk-manager-cli"
+          "$manager" agreement accept --agreement-hash "$AGREEMENT" || {
+            echo "::error::Garmin has a new developer agreement, or couldn't be reached. Open SDK Manager, read and accept it there, then run make watch:secrets again."; exit 1; }
+          timeout 120 "$manager" login < /dev/null || {
+            echo "::error::Garmin didn't let the account in. Check it at Garmin (no two-step verification), then run make watch:secrets again."; exit 1; }
+          "$manager" device download --device "$DEVICE"
+
+      - name: Build and sign it
+        if: steps.have.outputs.all == 'true'
+        env:
+          KEY: ${{ secrets.GARMIN_DEVELOPER_KEY }}
+        run: |
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/key.der"' EXIT
+          printf '%s' "$KEY" | base64 -d > "$RUNNER_TEMP/key.der" || { echo "::error::GARMIN_DEVELOPER_KEY isn't base64. Run make watch:secrets again."; exit 1; }
+          unset KEY
+          WDL_WATCH_KEY="$RUNNER_TEMP/key.der" make watch:build DEVICE="$DEVICE"
+
+      # The one file, and not the folder: the rest of it is Garmin's or for debugging.
+      - name: Keep the file to copy to the watch
+        if: steps.have.outputs.all == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: WEX-${{ env.DEVICE }}
+          path: watch/garmin/bin/WEX.prg
+          if-no-files-found: error
+          retention-days: 30
