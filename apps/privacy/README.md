@@ -11,6 +11,7 @@ anything for a page like this ([the listing](../../watch/garmin/store/README.md)
 
 | What it says | Where that is |
 |---|---|
+| Your picture comes from Google | `drawIdentity` in `../builder/builder.js` |
 | Kept in the browser | `../display/keep.js`, `../shared/session-store.js`, `../shared/edit-history.js`, `../shared/pocketbase.js` |
 | From Google; the last five sign-ins | PocketBase: `apis/record_auth_with_oauth2.go`, `authAlert` in `apis/record_helpers.go` |
 | What a watch sends | `said` in `../../watch/garmin/source/Walk.mc`, `watches` and `watch_runs` in `1798800000_create_watches.js` |

@@ -93,7 +93,9 @@ function build(device) {
     if (shown && models !== shown.models.length) stop('store/listing.json has a model that manifest.xml doesn\'t.');
     if (!models) stop('The files for none of its models are on this computer.\nOpen SDK Manager, then Devices, and get yours.');
     writeFileSync(passing[0], manifest);
-    writeFileSync(passing[1], 'project.manifest = store.xml\n');
+    // The compiler gives resources-fenix7, with the watch's name and the smaller icon, to the model "fenix7" alone.
+    const family = shown?.models.filter((id) => /^fenix7./.test(id)) ?? [];
+    writeFileSync(passing[1], ['project.manifest = store.xml', ...family.map((id) => `${id}.resourcePath = $(${id}.resourcePath);resources-fenix7`), ''].join('\n'));
   }
   const args = ['-f', passing[1] ?? join(app, 'monkey.jungle'), ...(forOne ? ['-d', device] : []), ...(forStore ? ['-e', '-r'] : []), '-o', made, '-w', '-y', key];
   const { status, error, stdout, stderr } = spawnSync(monkeyc, args, { encoding: 'utf8', maxBuffer: 1 << 26 });

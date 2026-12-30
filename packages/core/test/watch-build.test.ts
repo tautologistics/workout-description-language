@@ -30,7 +30,7 @@ const program = (path: string, body: string) => { writeFileSync(path, `#!${proce
 program(join(garmin, 'Sdks/one/bin/monkeyc'), `
 const args = process.argv.slice(2);
 require('fs').writeFileSync(${JSON.stringify(join(tmp, 'args.json'))}, JSON.stringify(args));
-if (process.env.KEEP) require('fs').copyFileSync(args[1].replace('.jungle', '.xml'), ${JSON.stringify(join(tmp, 'manifest-passed.xml'))});
+if (process.env.KEEP) for (const end of ['xml', 'jungle']) require('fs').copyFileSync(args[1].replace('jungle', end), ${JSON.stringify(join(tmp, 'passed.'))} + end);
 console.log("WARNING: fr965: Invalid device id found in the application manifest: 'fr965'.");
 console.error("WARNING: fenix7: Something worth reading.");
 if (process.env.FAIL) { console.error('ERROR: Undefined symbol'); process.exit(1); }
@@ -75,9 +75,11 @@ describe('make watch:build', () => {
     for (const m of models) mkdirSync(join(garmin, 'Devices', m), { recursive: true });
     const { code, out } = run('watch-build.mjs', ['public'], { KEEP: '1' });
     eq(code, 0, out);
-    const passed = readFileSync(join(tmp, 'manifest-passed.xml'), 'utf8');
+    const passed = readFileSync(join(tmp, 'passed.xml'), 'utf8');
     eq([...passed.matchAll(/iq:product id="([^"]+)"/g)].map((m) => m[1]).sort(), [...models].sort());
     ok(passed.includes(`<iq:application id="${id}"`), passed);
+    const jungle = readFileSync(join(tmp, 'passed.jungle'), 'utf8');
+    ok(jungle.includes('\nfenix7x.resourcePath = $(fenix7x.resourcePath);resources-fenix7\n') && !jungle.includes('\nfenix7.'), jungle);
     eq(readdirSync(join(app, 'bin/store')).sort(), ['WEX.iq', 'description.txt', 'icon.png', 'title.txt', 'whats-new.txt']);
     ok(!readFileSync(join(app, 'bin/store/description.txt'), 'utf8').includes('{name}'));
     ok(!existsSync(join(app, 'store.xml')));

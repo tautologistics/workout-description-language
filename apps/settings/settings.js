@@ -158,7 +158,8 @@ async function drawWatches() {
   if (owner) try { [all, sent] = await Promise.all([listWatches(), listSent()]); } catch { return; }
   if (owner !== currentUser()?.id) return;
   el('watches').hidden = !all.length && !sent.length;
-  el('no-watch').hidden = !WATCH_APP || !owner || !el('watches').hidden;
+  // Not to somebody who came here from the app on the watch.
+  el('no-watch').hidden = !WATCH_APP || !owner || !!pairing.code || !el('watches').hidden;
   el('watch-list').replaceChildren(...all.map(watchRow));
   const kept = sent.filter((w) => w.keep).sort((a, b) => a.title.localeCompare(b.title));
   const others = sent.filter((w) => !w.keep);

@@ -37,7 +37,7 @@ points to Europe's rules too, with the "ability for a user to erase their presen
 
 | Deleted | At once | Later |
 |---|---|---|
-| A session | What is in it: the times, weights, notes, and what others saw. Its number, its owner and the day it was deleted stay. | Those go with the account. |
+| A session | What is in it: the times, weights, notes, and what others saw. Its number, its owner, and the days it was saved and deleted stay. | Those go with the account. |
 | A workout, movement set or goal | Gone from every page, as now | Erased after 30 days, in case it was a mistake |
 | A watch, or what was sent to it | Erased, as now | |
 | An account | The account and everything in it: workouts, sets, goals, sessions and watches, public ones too | |
@@ -69,7 +69,8 @@ encrypted backup. What helps:
 1. **The first version is small and needs no database step.**
    - *Delete my account* in the settings, which asks twice and says what goes. The server allows it already
      (`users.deleteRule`), and everything an account owns goes with it.
-   - Deleting a session empties it in the same request that hides it.
+   - Deleting a session empties it in the same request that hides it. The server wants a text and a start time in every
+     session, so the text becomes a dash and the start time that of the deletion. When it was saved can't be changed.
 
    *Tried on a PocketBase 0.40.1 with this repository's migrations and hooks:* after deleting an account its workouts,
    hidden ones too, its sessions, watch, sent workouts and waiting ones were gone, and the watch's token was refused.
