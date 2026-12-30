@@ -76,7 +76,7 @@ Pull-Up
 A step read as a header would take the lines after it along, so this is only for a line that is sure to be one:
 
 1. **The whole line is a header by its words** (`bareHeader` in the grammar): any kind of block (§5) with its modifiers, `for time`, or what gyms call a part of a class: the fixed sections (§5.1), `warm up`, `cool down`, `buy-in`, `buy-out`, `cash-in`, `cash-out`, `metcon`, `WOD`, `workout`, `finisher`, `part A`. No movement in the registry goes by any of them. A date (`12-30-2026`) and a scheme of two (`8-12`) are not schemes here.
-2. **There is work under it.** The last line of a block (`any order`) and one with a `score:` right under it are not headers. Nor, with nothing indented, is one with a `rest` right under it: the scheme in `Back Squat`, `5-5-5-5-5`, `rest 2min` is said of the squat.
+2. **There is work under it.** The last line of a block (`any order`) and one with a `score:` right under it are not headers. Nor, with nothing indented, is a count between a movement and a rest: in `Back Squat`, `5-5-5-5-5`, `rest 2min` both are said of the squat.
 3. **It has no `- `,** unless its lines are indented under it. A dash says step, and `wdl fmt` writes one on every step, so text that was formatted never comes to read differently.
 4. **It doesn't end a paragraph.** Where a blank line follows, a header that stands right under work (`10 Burpee`, `3 rounds`) is said of that work, and stays a step (the name of a part never is). So does a count (`5-5-5-5-5`, `3 sets`) under a name with no amount, like `Back Squat`, unless the work after the blank line has amounts of its own.
 

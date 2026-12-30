@@ -149,7 +149,12 @@ describe('a header without its colon — what stays a step', () => {
     eq(steps('10 Burpee\nFor time\nscore: time'), ['step', 'step']);
     eq(steps('3 rounds:\n  10 Burpee\n  for time\n400m Run'), ['repeat', 'step']);
   });
-  it('a scheme with only a rest under it', () => {
+  it('a count between a movement and a rest, and no other header over one', () => {
+    eq(steps('Back Squat\n5-5-5-5-5\n2 min rest\nBench Press\n3-3-3-3-3\n2 min rest'), ['step', 'step', 'step', 'step', 'step', 'step']);
+    eq(steps('AMRAP 20\nRest as needed\n5 Pull-Up'), ['amrap']);
+    eq(steps('3 rounds for time\nRest 1 min\n400m Run'), ['repeat']);
+    eq(steps('Strength\nRest 2 min\n5x5 Back Squat'), ['section']);
+    eq(steps('Fran\n\n21-15-9\nRest as needed\nThruster'), ['step', 'ladder']);
     eq(steps('Back Squat\n5-5-5-5-5\nRest 2 min\n\nFor time\n10 Burpee'), ['step', 'step', 'rest', 'sequence']);
     eq(steps('10 Burpee\n3 rounds\nRest 2 min\n\nAMRAP 5\n10 Burpee'), ['step', 'step', 'rest', 'amrap']);
   });
@@ -196,6 +201,7 @@ describe('a header without its colon — edits', () => {
     eq(edit.add(['AMRAP 12'], null, '- 10 Burpee').lines, ['AMRAP 12:', '  - 10 Burpee']);
     eq(edit.add(['Strength', '5x5 Back Squat', '', 'Metcon'], null, '- 10 Burpee').lines,
       ['Strength:', '5x5 Back Squat', '', 'Metcon:', '  - 10 Burpee']);
+    eq(parse(edit.add(['5x5 Back Squat', 'Metcon'], null, '10 Burpee').lines.join('\n')).workout.body.map((n: any) => n.type ?? n.node), ['step', 'section']);
   });
   it('a step with a header\'s words stays one', () => {
     const board = ['Back Squat', '5-5-5-5-5', '', 'For time', '30 Snatch'];

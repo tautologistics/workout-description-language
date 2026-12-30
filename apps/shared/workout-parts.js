@@ -297,8 +297,9 @@ function bareAt(code, i) {
   const work = below.replace(/^-\s+/, '');
   const amount = /^\d/.test(work) && !BARE.test(work);
   if (depth(code[next]) > depth(code[i])) return known || (/^(?!rest\b|(?:choice|variants)$)[a-z][a-z -]*$/i.test(said) && (amount || /:$/.test(work) || BARE.test(work)));
-  if (!known || said !== words || /^(?:work\s*\d|min|build)/i.test(words) || /^rest\b/i.test(below)) return false;
+  if (!known || said !== words || /^(?:work\s*\d|min|build)/i.test(words)) return false;
   const above = code[i - 1]?.trim();
+  if (COUNT_BARE.test(words) && /^(?:-\s+)?rest\b|\srest$/i.test(below) && above && !/^[#@]|:$|^(?:score|rest)\b/i.test(above) && !BARE.test(above)) return false;
   if (PART_BARE.test(words) || next === i + 1 || !above || /^[#@]|:$|^(?:score|rest)\b/i.test(above) || BARE.test(above)) return true;
   return !/\d/.test(above) && (!COUNT_BARE.test(words) || amount);
 }

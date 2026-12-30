@@ -74,8 +74,8 @@ function isLabel(text: string): boolean {
  * With its lines **straight under it**, four things more, because nothing but the
  * words says it is a header:
  *
- * - It has work under it, and a rest isn't any: `5-5-5-5-5` over `Rest 2 min` is said
- *   of the lift above.
+ * - It isn't a count between a movement and a rest: in `Back Squat`, `5-5-5-5-5`,
+ *   `Rest 2 min` both are said of the squat.
  * - It has no `- `. A dash says step, and it is what `fmt` writes, so no workout that
  *   was ever formatted can come to read differently.
  * - It isn't `Build to a heavy single in 15min`, which says all there is to do, and
@@ -92,18 +92,21 @@ export function opensBare({ text, above, below }: Place): boolean {
     const work = undashed(below.text);
     return !!header || (!DASHED.test(text) && isLabel(text) && (isHeader(work) || hasAmount(stepOf(work))));
   }
-  if (!header || DASHED.test(text) || INDENTED.has(header.type) || REST.test(below.text)) return false;
+  if (!header || DASHED.test(text) || INDENTED.has(header.type)) return false;
+  const count = COUNTS.has(header.type) && !header.score;
+  if (count && above && !above.gap && stepOf(above.text) && /^(?:-\s+)?rest\b|\srest$/i.test(below.text)) return false;
   if (header.type === 'section' || !below.gap || !above || above.gap) return true;
   const before = stepOf(above.text);
   if (hasAmount(before)) return false;
-  return !before || !COUNTS.has(header.type) || !!header.score || hasAmount(stepOf(below.text));
+  return !before || !count || hasAmount(stepOf(below.text));
 }
 
 /**
  * The lines with it written on each header without its colon what it is now read as,
  * because an edit is about to change the lines around it: a colon where it is a header,
  * a dash where it is a step. The last line of the workout can only be waiting for its
- * work, unless it closes a paragraph (`10 Burpee`, `For time`).
+ * work, unless it closes a paragraph (`10 Burpee`, `For time`). The name of a part
+ * never does.
  */
 export function marked(lines: string[]): string[] {
   const out = [...lines];
@@ -116,7 +119,8 @@ export function marked(lines: string[]): string[] {
       const header = opens ? undefined : bareHeader(text);
       if (!opens && !header) continue;
       const above = lines[line - 2]?.trim();
-      const waits = line === last && !INDENTED.has(header?.type ?? '') && !(above && stepOf(above));
+      const waits = line === last && !INDENTED.has(header?.type ?? '') 
+        && (header?.type === 'section' || !(above && stepOf(above)));
       out[line - 1] = out[line - 1].replace(text, () => (opens || waits ? `${text}:` : `- ${text}`));
     }
   };
