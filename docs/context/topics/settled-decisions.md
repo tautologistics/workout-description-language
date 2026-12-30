@@ -3498,7 +3498,9 @@ is queued as C1 (tasks/current.md).
   calls Cardio only "Workout". With it Chris's watch gave "an alert and a buzz saying that workout complete" when the
   countdown was over, and then the workout went on. The words are nowhere in our code, and Chris had
   used the app with Cardio and reported nothing like it. So we take it that the watch runs something of its own HIIT
-  activity along with the recording. That is inferred: Garmin documents nothing about it. *The cost:* Strava says "Workout" again. The kind can be changed by hand in both afterwards.
+  activity along with the recording. That is inferred: Garmin documents nothing about it.
+  If it is still there with Cardio, the next to suspect came in the same change (#64): the name of 40 letters in place
+  of 15, and the fields for the whole activity in `nameAll`. *The cost:* Strava says "Workout" again. The kind can be changed by hand in both afterwards.
   The title goes along as the name, but Strava takes no name from Garmin.
 - **Not covered:** choosing a division, weights on the watch, and getting back into a session after the
   app was closed. It is stopped there and kept.
