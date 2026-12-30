@@ -148,16 +148,8 @@ class Walk {
         if (!self.begun() || self.ended) {
             return -1;
         }
-        var here = self.last();
-        var deep = self.roundAt(here.cue);
-        if (deep < 0) {
-            return -1;
-        }
-        var i = self.marks.size() - 1;
-        while (i > 0 && self.sameRound(self.marks[i - 1] as Mark, here, deep)) {
-            i--;
-        }
-        return self.total(now) - (self.marks[i] as Mark).at;
+        var deep = self.roundAt(self.last().cue);
+        return deep < 0 ? -1 : self.total(now) - self.roundFrom(self.marks.size() - 1, deep);
     }
 
     // How deep that round is among those that a cue is in, or -1.
@@ -252,6 +244,40 @@ class Walk {
             return -1;
         }
         return (self.cycles[c] as Dictionary)["window"] as Number;
+    }
+
+    // When the round that this mark is in began.
+    private function roundFrom(i as Number, deep as Number) as Number {
+        var here = self.marks[i] as Mark;
+        while (i > 0 && self.sameRound(self.marks[i - 1] as Mark, here, deep)) {
+            i--;
+        }
+        return (self.marks[i] as Mark).at;
+    }
+
+    // `2 of 3` for the round that a mark is in, the innermost, or nothing.
+    function roundWas(i as Number) as String {
+        var mark = self.marks[i] as Mark;
+        var list = (self.cues[mark.cue] as Dictionary)["rounds"] as Array;
+        if (list.size() == 0) {
+            return "";
+        }
+        var deep = self.roundAt((self.marks[i] as Mark).cue);
+        var r = list[deep < 0 ? list.size() - 1 : deep] as Array;
+        return r[2] == 0 ? "" + (mark.lap + 1) : "" + r[1] + " of " + r[2];
+    }
+
+    // Milliseconds that round took, where it ended with this mark, or -1.
+    function roundTook(i as Number) as Number {
+        var deep = self.roundAt((self.marks[i] as Mark).cue);
+        if (deep < 0) {
+            return -1;
+        }
+        if (i + 1 < self.marks.size()) {
+            var then = self.marks[i + 1] as Mark;
+            return self.sameRound(then, self.marks[i] as Mark, deep) ? -1 : then.at - self.roundFrom(i, deep);
+        }
+        return self.ended && self.endHow == HOW_DONE ? self.endAt - self.roundFrom(i, deep) : -1;
     }
 
     // Whether two cues are in one round, as deep as this, if it is on the same pass.
@@ -425,6 +451,15 @@ class Walk {
             }
         }
         return 0;
+    }
+
+    // Whether that section is the whole workout.
+    function allRounds() as Boolean {
+        if (self.cycles.size() != 1) {
+            return false;
+        }
+        var cycle = self.cycles[0] as Dictionary;
+        return cycle["from"] == 0 && cycle["to"] == self.cues.size();
     }
 
     function inSection() as Boolean {

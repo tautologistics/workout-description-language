@@ -53,6 +53,15 @@ describe('make watch:build', () => {
     ok(!JSON.parse(readFileSync(join(tmp, 'args.json'), 'utf8')).includes('-d'));
     ok(out.includes("don't copy it"), out);
   });
+  it('packs it for the store, for the models that are here', () => {
+    const app = join(tmp, 'watch/garmin');
+    writeFileSync(join(app, 'manifest.xml'), '<iq:products>\n  <iq:product id="fenix7"/>\n  <iq:product id="fr965"/>\n</iq:products>\n');
+    const { code, out } = run('watch-build.mjs', ['store']);
+    eq(code, 0, out);
+    const args = JSON.parse(readFileSync(join(tmp, 'args.json'), 'utf8'));
+    eq(args, ['-f', join(app, 'store.jungle'), '-e', '-r', '-o', join(app, 'bin/WEX.iq'), '-w', '-y', keyPath]);
+    ok(out.includes('for 1 model.') && !existsSync(join(app, 'store.jungle')) && !existsSync(join(app, 'store.xml')), out);
+  });
   it('leaves no old file behind when it fails', () => {
     writeFileSync(made, 'yesterday');
     const { code, out } = run('watch-build.mjs', [], { FAIL: '1' });

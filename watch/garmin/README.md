@@ -131,9 +131,37 @@ of an unfinished round are yours to add there. Once you have changed or deleted 
 weights and press **Save to your account**. The last five that your phone was shown stay on the watch and
 can be sent again. One that has gone nowhere yet always stays.
 
-The Garmin activity is saved as Cardio, with a lap for each movement: how much, of what, and with what
-weight. Garmin shows those three only for an app from its store, a private beta included. A press taken
-back leaves its lap there. The times on WEX don't have it.
+**The Garmin activity** is saved as HIIT, on a watch from before that as Cardio. A press taken back leaves its lap
+there, and the times on WEX don't have it. What it holds, and where that shows:
+
+| | Garmin Connect | Strava |
+|---|---|---|
+| Kind | HIIT | HIIT. Cardio comes in as Workout. |
+| Name: the workout's, up to 40 letters | On the website and in the app, once *Display Preferences* on the website has *Activity Name* at "Location & Device Activity Name". For activities from then on. | No. Strava gives a name of its own, like "Morning HIIT". |
+| Time, heart rate, calories, a lap for each movement | Yes | Yes. The laps have no names. |
+| Workout, Result, Division, and the workout in one line | Only with the private beta | No |
+| On each lap: amount, movement, weight, round, and the round's time on its last lap | Only with the private beta | No |
+
+Everything is in the activity's file either way, and Garmin's website can export that. What Connect shows is from
+Garmin's documentation and its forums, and Strava's part from activities of ours. Only the names and the fields of a
+beta haven't been seen yet.
+
+## The private beta
+
+Garmin shows an app's own fields only when the app came from its store. A beta there is seen and installed by one
+account, the one that uploaded it, and isn't reviewed. It has to be the account your watch is on.
+
+1. `make watch:package` makes `watch/garmin/bin/WEX.iq`, for the models whose files are on this computer.
+2. Open the [developer dashboard](https://apps.garmin.com/developer/dashboard), sign in with the account of your watch,
+   and accept the developer agreement if it asks.
+3. Upload `WEX.iq`, and tick **Beta App** on that first page. It can't be made public later: a public WEX needs an
+   `id` of its own in `manifest.xml`.
+4. Fill in what it asks for, like a title and a description, and send it. It can stay at "pending". That does no harm.
+5. Open the app's page from the dashboard, and copy its address to the phone. It has to start with
+   `https://apps.garmin.com/`, or the phone doesn't open the Connect IQ app. Install it there.
+6. If the watch now has WEX twice, or an old one, delete `WEX.prg` from `GARMIN/APPS`. Connect it to WEX again if it asks.
+
+After that a new version is steps 1 and 3, as an update of the same app, and it comes to the watch by itself.
 
 ## Other workouts
 
@@ -156,6 +184,7 @@ your own. `make watch:plans` without a list puts the four back, and the tests fa
 - Does a swipe to the right undo a press? On some watches Garmin reports it as the lower right button.
 - Does the notice show on the phone, and does it open the right browser?
 - Does a session show on WEX with nothing else to press? Does a workout sent while the list is open arrive by itself?
+- Does the whole name of a workout with a long title show in Garmin Connect? Garmin advises 15 letters, and WEX sends up to 40.
 - What do Garmin Connect and Strava make of the laps? Garmin's website [may show no laps at
   all](https://forums.garmin.com/apps-software/mobile-apps-web/f/garmin-connect-web/432521/garmin-connect-web-bug-custom-fit-field-on-a-lap-results-in-no-laps-data)
   where a lap has words in it. The phone app does show them, by the same report.
@@ -169,7 +198,7 @@ your own. `make watch:plans` without a list puts the four back, and the tests fa
 | `source/BoardView.mc`, `source/Buttons.mc` | What it shows, and what is pressed |
 | `source/Link.mc` | The way to your account: connecting, what was sent, what was done |
 | `source/Runs.mc` | The sessions kept, and the link for a watch that isn't connected |
-| `resources/fit/` | What the laps of the Garmin activity say |
+| `resources/fit/` | The names of what the Garmin activity and its laps say |
 | `source/Plans.mc`, `resources/plans/` | The workouts, made by `make watch:plans` |
 
 The watch reads no WDL and works out no times. WEX prepares the list of movements, and WEX turns the

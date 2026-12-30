@@ -1,4 +1,4 @@
-<!-- What each lap of the Garmin activity says, written by Board.mc. Garmin Connect shows these
+<!-- What the Garmin activity and each of its laps say, written by Board.mc. Garmin Connect shows these
      only for an app that came from its store, a private beta included. The units are part of
      the text, so there is a space where Garmin wants one. -->
 <resources>
@@ -6,11 +6,21 @@
         <string id="LapAmount">Amount</string>
         <string id="LapMovement">Movement</string>
         <string id="LapWeight">Weight</string>
+        <string id="LapRound">Round</string>
+        <string id="AllWorkout">Workout</string>
+        <string id="AllResult">Result</string>
+        <string id="AllDivision">Division</string>
+        <string id="AllWhat">What it was</string>
         <string id="LapUnit">&#160;</string>
     </strings>
     <fitContributions>
         <fitField id="0" displayInChart="false" displayInActivityLaps="true" displayInActivitySummary="false" sortOrder="0" dataLabel="@Strings.LapAmount" unitLabel="@Strings.LapUnit"/>
         <fitField id="1" displayInChart="false" displayInActivityLaps="true" displayInActivitySummary="false" sortOrder="1" dataLabel="@Strings.LapMovement" unitLabel="@Strings.LapUnit"/>
         <fitField id="2" displayInChart="false" displayInActivityLaps="true" displayInActivitySummary="false" sortOrder="2" dataLabel="@Strings.LapWeight" unitLabel="@Strings.LapUnit"/>
+        <fitField id="3" displayInChart="false" displayInActivityLaps="true" displayInActivitySummary="false" sortOrder="3" dataLabel="@Strings.LapRound" unitLabel="@Strings.LapUnit"/>
+        <fitField id="4" displayInChart="false" displayInActivityLaps="false" displayInActivitySummary="true" sortOrder="4" dataLabel="@Strings.AllWorkout" unitLabel="@Strings.LapUnit"/>
+        <fitField id="5" displayInChart="false" displayInActivityLaps="false" displayInActivitySummary="true" sortOrder="5" dataLabel="@Strings.AllResult" unitLabel="@Strings.LapUnit"/>
+        <fitField id="6" displayInChart="false" displayInActivityLaps="false" displayInActivitySummary="true" sortOrder="6" dataLabel="@Strings.AllDivision" unitLabel="@Strings.LapUnit"/>
+        <fitField id="7" displayInChart="false" displayInActivityLaps="false" displayInActivitySummary="true" sortOrder="7" dataLabel="@Strings.AllWhat" unitLabel="@Strings.LapUnit"/>
     </fitContributions>
 </resources>
