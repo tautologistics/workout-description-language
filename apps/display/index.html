@@ -121,6 +121,8 @@
   <button id="record-open" hidden>Result</button>
   <!-- And before one has: what is on the bar, while it is being loaded. -->
   <button id="weights-open" hidden>Weights</button>
+  <!-- With a watch connected to the account (settings), the workout and its weights go there. -->
+  <button id="watch-send" hidden>Send to watch</button>
   <span class="spacer"></span>
   <!-- Only shown by a workout that offers a division. Choosing one is a
        *reader's* action: it changes which weights the bar above calls out, and
@@ -146,6 +148,7 @@
   <div id="pad-ready">
     <div id="pad-division" class="choice" role="group" aria-label="Division"></div>
     <button id="pad-weights" type="button"><span>Weights</span> <span id="pad-weights-n"></span></button>
+    <button id="pad-watch" type="button" hidden>Send to watch</button>
     <div class="act-ready">
       <button id="pad-start" class="big" type="button">Start</button>
       <span class="lead-pick"><label for="pad-countdown">Countdown</label><select id="pad-countdown"></select></span>

@@ -93,6 +93,7 @@ body[data-phase=ready] .board { overflow: visible; }
 #pad { display: block; }
 #pad-ready { display: grid; gap: .65rem; padding: .75rem 1rem 1rem; border-top: 1px solid var(--rule); background: var(--deep); }
 #pad-weights { display: flex; justify-content: space-between; align-items: center; min-height: 3.25rem; padding: 0 1.1rem; border-radius: .8rem; font-weight: 600; }
+#pad-watch { min-height: 3.25rem; border-radius: .8rem; font-weight: 600; }
 #pad-weights-n { color: var(--dim); font-weight: 400; }
 .act-ready { display: flex; gap: .65rem; }
 #pad-start { flex: 1; }

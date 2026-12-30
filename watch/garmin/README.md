@@ -1,10 +1,13 @@
 # WEX on a Garmin watch
 
 A proof of concept: the board, stripped down to one screen, with the upper right button for Next.
-The finished session opens on WEX, on your phone, ready for weights and Save.
+Connect it to your WEX account once. Then workouts go to it from the board, with your weights, and what
+you do on it goes to your sessions by itself.
 
 **Tried once.** It compiled for the fēnix 7 (SDK 9.3.1) and ran on a Fenix 7 Solar on 2026-12-29, and its
 session opened on WEX. No full workout has been done with it yet. No other watch has been tried.
+What came after that has not been compiled: connecting, sent workouts, the pause button and what the
+laps say.
 
 ## Put it on your watch
 
@@ -42,24 +45,36 @@ mkdir -p watch/garmin/bin
 
 | Button | Choosing | In a workout | Afterwards |
 |---|---|---|---|
-| Upper right (START) | Begin, after 10 seconds | Next. Skips the countdown, starts a hold, ends a pause. | Save, and send |
+| Upper right (START) | Begin, after 10 seconds | Next. Skips the countdown, starts a hold, ends a pause. | Save |
 | Lower right (BACK) | Leave the app | Undo the last press | Undo the finish |
-| Up, down | Another workout | The movement, or the clocks | |
-| Up, held | | Pause, End this part, Stop here, Discard | Discard |
+| Lower left (DOWN) | Another workout | Pause. Paused, Stop here or Discard. | Discard |
+| Middle left (UP) | Another workout | The movement, or the clocks. Held, End this part as well. | |
 
 Touch does nothing. A short buzz says a press was taken, and a long one that a clock moved you on.
 
-**Afterwards** the phone shows a notice from Garmin Connect. Tap it and the board opens with your
-times. Add the weights and press **Save to your account**. The last five sessions stay on the watch,
-at the end of the list, and can be sent again. The same one never becomes two: if it is in your
-account already, WEX shows what you saved.
+**Connect it once.** Press Up on the first workout: *Connect to WEX* is the last one on the list. Your
+phone shows a notice from Garmin Connect. Tap it, sign in to WEX if you have to, check that the number is
+the one on the watch, and press **Connect**. The settings page of WEX has a list of your watches, each
+with **Disconnect**.
 
-The Garmin activity is saved as Cardio, with a lap for each movement. A press taken back leaves its
-lap there. The times on WEX don't have it.
+**Send a workout** from the board on WEX, on a phone or a computer: choose the division, set the weights,
+then press **Send to watch**, beside Weights. It is at the top of the watch's list the next time WEX is
+open there with the phone near, and stays, so a gym with no signal is fine. The ten sent last are kept.
+
+**Afterwards** press START to save. The watch leaves the session with your account, now or the next time
+it is open with the phone near, and it is on your sessions page with your weights, for you alone. The reps
+of an unfinished round are yours to add there. Once you have changed or deleted a session, the watch doesn't change it back.
+
+**Not connected,** the phone shows a notice instead. Tap it and the board opens with your times. Add the
+weights and press **Save to your account**. The last five of those stay on the watch and can be sent again.
+
+The Garmin activity is saved as Cardio, with a lap for each movement: how much, of what, and with what
+weight. Garmin shows those three only for an app from its store, a private beta included. A press taken
+back leaves its lap there. The times on WEX don't have it.
 
 ## Other workouts
 
-Four are built in: Fran, Cindy, Barbara and Tabata. For others, give all the ones you want, then build again:
+Four are built in: Fran, Cindy, Barbara and Tabata. To have others built in, give all the ones you want, then build again:
 
 ```bash
 make watch:plans FILES="examples/workouts/crossfit/helen.wdl my-own.wdl"
@@ -77,7 +92,10 @@ your own. `make watch:plans` without a list puts the four back, and the tests fa
 - Can you read it at arm's length? Is the long buzz enough to notice?
 - Does a swipe to the right undo a press? On some watches Garmin reports it as the lower right button.
 - Does the notice show on the phone, and does it open the right browser?
-- What do Garmin Connect and Strava make of the laps?
+- After connecting: does a sent workout arrive, and does its session show on WEX, with nothing else to press?
+- What do Garmin Connect and Strava make of the laps? Garmin's website [may show no laps at
+  all](https://forums.garmin.com/apps-software/mobile-apps-web/f/garmin-connect-web/432521/garmin-connect-web-bug-custom-fit-field-on-a-lap-results-in-no-laps-data)
+  where a lap has words in it. The phone app does show them, by the same report.
 
 ## How it is made
 
@@ -86,12 +104,16 @@ your own. `make watch:plans` without a list puts the four back, and the tests fa
 | `source/Walk.mc` | The cursor, by the rules of the board. No screen, no Garmin calls. |
 | `source/Board.mc` | The clock, the buzz, the Garmin activity |
 | `source/BoardView.mc`, `source/Buttons.mc` | What it shows, and what is pressed |
-| `source/Runs.mc` | The sessions kept, and the link to WEX |
+| `source/Link.mc` | The way to your account: connecting, what was sent, what was done |
+| `source/Runs.mc` | The sessions kept, and the link for a watch that isn't connected |
+| `resources/fit/` | What the laps of the Garmin activity say |
 | `source/Plans.mc`, `resources/plans/` | The workouts, made by `make watch:plans` |
 
 The watch reads no WDL and works out no times. WEX prepares the list of movements, and WEX turns the
 presses into times: both are in `apps/display/watch.js`. Why is in
-[DEC-068](../../docs/context/topics/settled-decisions.md#dec-068-the-watch-walks-a-list-wex-prepared-and-hands-back-presses-in-a-link).
+[DEC-068](../../docs/context/topics/settled-decisions.md#dec-068-the-watch-walks-a-list-wex-prepared-and-hands-back-presses-in-a-link),
+and how it is connected in
+[DEC-075](../../docs/context/topics/settled-decisions.md#dec-075-a-watch-is-connected-to-an-account-by-a-tap-on-the-phone-and-has-a-token-of-its-own).
 
 **What is checked,** in `packages/core/test/watch.test.ts`: `Walk.mc` itself, run as JavaScript on every
 workout in the repository, goes where the rules in `session.js` say and waits where they say. Its

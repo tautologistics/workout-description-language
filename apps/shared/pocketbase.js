@@ -1207,3 +1207,38 @@ const createVocabTerm = (route) => (fields) =>
 
 export const createEquipmentTerm = createVocabTerm(EQUIPMENT);
 export const createPatternTerm = createVocabTerm(PATTERNS);
+
+// --- a watch -------------------------------------------------------------------
+//
+// A watch is connected to an account by its owner, on a page the watch opened (DEC-075).
+// What it does by itself goes through routes of its own, in pb_hooks/wdl_watch.pb.js.
+
+const WATCHES = '/collections/watches/records';
+const SENT = '/collections/watch_workouts/records';
+const RUNS = '/collections/watch_runs/records';
+
+/** Every row of one's own, or none where the server hasn't got the collection yet. */
+const listOwn = (path, sort) => call(`${path}?${new URLSearchParams({ sort, perPage: '200' })}`)
+  .then((data) => data.items ?? [], (e) => { if (e.status === 404) return []; throw e; });
+
+/** The watch that waits to be connected with this code: `{ check, name }`. */
+export const waitingWatch = (code) => call(`/watch/pair/${encodeURIComponent(code)}`);
+/** What the server says of one it refuses is about the watch, and not about the sign-in. */
+export const connectWatch = (code) => call(`/watch/pair/${encodeURIComponent(code)}`, { method: 'POST', explain: false });
+
+/** The watches of whoever is signed in: `{ id, name, created, seen }`. */
+export const listWatches = () => listOwn(WATCHES, '-created');
+export const removeWatch = (id) => call(`${WATCHES}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+
+/** Send a workout to every watch of one's own, in place of the one sent before under this title. */
+export async function sendToWatch({ title, plan }) {
+  const row = await call(SENT, { method: 'POST', body: { owner: currentUser()?.id, title, plan: JSON.stringify(plan) } });
+  // It is there, whatever becomes of the older ones.
+  await listOwn(SENT, '-created').then((all) => Promise.all(all.filter((w) => w.title === row.title && w.id !== row.id)
+    .map((w) => call(`${SENT}/${encodeURIComponent(w.id)}`, { method: 'DELETE' })))).catch(() => {});
+  return row;
+}
+
+/** What was done on a watch and isn't a session yet: `{ id, began, run }`. */
+export const listRuns = () => listOwn(RUNS, 'created');
+export const removeRun = (id) => call(`${RUNS}/${encodeURIComponent(id)}`, { method: 'DELETE' });

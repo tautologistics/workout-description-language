@@ -1,0 +1,16 @@
+<!-- What each lap of the Garmin activity says, written by Board.mc. Garmin Connect shows these
+     only for an app that came from its store, a private beta included. The units are part of
+     the text, so there is a space where Garmin wants one. -->
+<resources>
+    <strings>
+        <string id="LapAmount">Amount</string>
+        <string id="LapMovement">Movement</string>
+        <string id="LapWeight">Weight</string>
+        <string id="LapUnit">&#160;</string>
+    </strings>
+    <fitContributions>
+        <fitField id="0" displayInChart="false" displayInActivityLaps="true" displayInActivitySummary="false" sortOrder="0" dataLabel="@Strings.LapAmount" unitLabel="@Strings.LapUnit"/>
+        <fitField id="1" displayInChart="false" displayInActivityLaps="true" displayInActivitySummary="false" sortOrder="1" dataLabel="@Strings.LapMovement" unitLabel="@Strings.LapUnit"/>
+        <fitField id="2" displayInChart="false" displayInActivityLaps="true" displayInActivitySummary="false" sortOrder="2" dataLabel="@Strings.LapWeight" unitLabel="@Strings.LapUnit"/>
+    </fitContributions>
+</resources>

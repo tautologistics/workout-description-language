@@ -12,15 +12,24 @@ import { monkeyc } from './monkeyc.ts';
 import { parse } from '../src/parse.ts';
 import { compile } from '../src/timeline.ts';
 import { run } from '../src/run.ts';
-import { formatResult, parseResult } from '../src/result.ts';
+import * as records from '../src/result.ts';
+import { resolve } from '../src/variants.ts';
+import { formatTarget } from '../src/units.ts';
+import { WDL_VERSION } from '../src/version.ts';
+import { compose, fields, movementKey, movementRecords } from '../src/weights.ts';
 // @ts-ignore plain .js and .mjs with no types
 import { levels } from '../../../apps/display/stats.js';
 // @ts-ignore
 import { timesOf } from '../../../apps/display/session.js';
 // @ts-ignore
-import { planOf, readRun, sessionOf } from '../../../apps/display/watch.js';
+import { planFor, planOf, readRun, sessionFrom, sessionOf } from '../../../apps/display/watch.js';
+// @ts-ignore
+import { collectRuns } from '../../../apps/shared/watch-runs.js';
 // @ts-ignore
 import { USUAL, plansFrom } from '../../../scripts/watch-plans.mjs';
+
+const { formatResult, parseResult } = records;
+const core = { parse, compile, run, resolve, ...records, WDL_VERSION, compose, fields, formatTarget, movementKey, look: movementRecords() };
 
 const root = new URL('../../../', import.meta.url);
 const { Walk } = monkeyc(new URL('watch/garmin/source/Walk.mc', root), ['Walk']);
@@ -29,10 +38,10 @@ const layOut = (text: string) => run(compile(parse(text).workout));
 const BY = ['start', 'press', 'clock', 'cut', 'go'];
 
 /** The watch with a workout on it, and a clock that goes when told to. */
-function watch(text: string) {
+function watch(text: string, made?: any) {
   const laid = layOut(text);
   // As text and back, the way it gets there.
-  const plan = JSON.parse(JSON.stringify(planOf({ text, title: 'x', laid })));
+  const plan = JSON.parse(JSON.stringify(made ?? planOf({ text, title: 'x', laid })));
   const walk = new Walk(plan);
   let now = 5000;
   const settle = () => { let n = 0; while (walk.tick(now)) if (n++ > 5000) throw new Error('it never settles'); };
@@ -220,5 +229,105 @@ describe('watch: what comes back', () => {
     let why = '';
     try { sessionOf(readRun(said()), layOut('- 10 Burpee')); } catch (e) { why = (e as Error).message; }
     eq(why, 'it does not fit its workout');
+  });
+});
+
+/** A record before its session began, as the board has it once weights are set. */
+const begun = (text: string, { loads = {}, division = '' }: { loads?: Record<string, string>; division?: string } = {}) => formatResult({
+  ...parseResult('result: x'), workout: undefined, division: division || undefined, wdl: WDL_VERSION, snapshot: text.trimEnd(),
+  loads: Object.entries(loads).map(([movement, value]) => ({ movement, value, line: 0 })),
+});
+const labels = (plan: any) => plan.cues.map((c: any) => c.label);
+
+describe('watch: a workout that is sent', () => {
+  const SENT = { loads: { Thruster: '85lb' } };
+  it('shows the weights that were set, and hands them back', () => {
+    const plan = planFor({ record: begun(FRAN, SENT), title: 'Fran' }, core);
+    eq(labels(plan).slice(0, 3), ['21 Thrusters @ 85lb', '21 Pull-Ups', '15 Thrusters @ 85lb']);
+    eq(plan.cues[0].lap, ['21', 'Thrusters', '85lb']);
+    const w = watch(FRAN, plan).start(true).done(50, 45, 40, 30, 25, 20);
+    const s = sessionFrom(w.walk.said(w.plan.text, 1767000000), core);
+    const r = parseResult(s.record);
+    eq([s.id, s.source, r.loads.map((l) => `${l.movement} @ ${l.value}`), r.score, r.times.length, r.snapshot], ['watch-1767000000', FRAN.trimEnd(), ['Thruster @ 85lb'], '3:30', 6, FRAN.trimEnd()]);
+  });
+  it('has the weight of each round, where it changes', () => {
+    const plan = planFor({ record: begun(FRAN, { loads: { Thruster: '95lb, 85lb' } }), title: 'Fran' }, core);
+    eq(labels(plan).filter((l: string) => /Thr/.test(l)), ['21 Thrusters @ 95lb', '15 Thrusters @ 85lb', '9 Thrusters @ 85lb']);
+  });
+  it('takes a band, which the grammar has no weight for', () => {
+    eq(labels(planFor({ record: begun('- 10 Pull-Up', { loads: { 'Pull-Up': 'green band' } }), title: 'x' }, core)), ['10 Pull-Ups @ green band']);
+  });
+  it('keeps the height as written, where only the weight was set', () => {
+    eq(labels(planFor({ record: begun('- 20 Wall Balls @ 9kg to 10ft', { loads: { 'Wall Ball': '6kg' } }), title: 'x' }, core)), ['20 Wall Balls @ 6kg to 10ft']);
+  });
+  it('takes the place of both divisions, and keeps who does it and how the reps change', () => {
+    const one = (text: string) => labels(planFor({ record: begun(text, { loads: { Thruster: '60lb' } }), title: 'x' }, core))[0];
+    eq([one('- 30 Thruster (women 65lb / men 95lb)'), one('team of 2:\n  - 30 Thruster @ 95lb each'), one('AMRAP 7min:\n  - 3 Thruster @ 95lb, +3 each round'), one('5 rounds:\n  - 3 Thruster @ 95lb, +10lb each round')],
+      ['30 Thrusters @ 60lb', '30 Thrusters @ 60lb each', '3 Thrusters @ 60lb, +3 each round', '3 Thrusters @ 60lb']);
+  });
+  it('keeps the division, there and back', () => {
+    const text = 'for time:\n  - 50 Wall Balls (women 6kg / men 9kg)\n  - 1km Run';
+    const plan = planFor({ record: begun(text, { division: 'women' }), title: 'x' }, core);
+    eq(labels(plan)[0], '50 Wall Balls @ 6kg');
+    const w = watch(text, plan).start(true).done(120, 300);
+    const s = sessionFrom(w.walk.said(w.plan.text, 1767000000), core);
+    eq([s.division, parseResult(s.record).division], ['women', 'women']);
+  });
+  it('goes the same way as the workout with its own weights', () => {
+    const text = '3 rounds:\n  - 30s Farmer\u2019s Carry @ 50lb\n  - 30s Plank';
+    const plan = planFor({ record: begun(text, { loads: { 'Farmer\u2019s Carry': '40lb, 50lb, 60lb' } }), title: 'x' }, core);
+    eq(plan.cues.map((c: any) => c.waits), planOf({ text, title: 'x', laid: layOut(text) }).cues.map((c: any) => c.waits));
+  });
+  it('is written down as the board would have, for a workout built into the watch too', () => {
+    const w = watch(CINDY).start().done(...Array(10).fill(100)).wait(1000);
+    const r = parseResult(sessionFrom(w.walk.said(w.plan.text, 1767000000), core).record);
+    eq([r.score, r.loads.length, r.times.length > 0, r.errors.length, r.wdl], ['3', 0, true, 0, WDL_VERSION]);
+  });
+  it('says so where there is no workout in it', () => {
+    let why = '';
+    const w = watch(FRAN).start().done(50);
+    const text = Buffer.from('result: x\nscore: 5').toString('base64url');
+    try { sessionFrom(w.walk.said(text, 1), core); } catch (e) { why = (e as Error).message; }
+    eq(why, 'its workout is missing');
+  });
+  it('fits a lap field in bytes, whole letters only', () => {
+    const { cues } = planOf({ text: '', title: 'x', laid: layOut('- 10 Übung mit einem sehr langen Namen, der ä und ö und ü hat') });
+    ok(Buffer.byteLength(cues[0].lap[1]) <= 47 && !cues[0].lap[1].includes('\ufffd'), cues[0].lap[1]);
+  });
+});
+
+describe('watch: what it left with the server', () => {
+  const said = (began: number) => watch(FRAN).start(true).done(50, 45, 40, 30, 25, 20).walk.said(watch(FRAN).plan.text, began);
+  /** Runs `collectRuns`, where saving the session `watch-<began>` fails as `fails` has it. */
+  async function collect(runs: any[], fails: Record<string, any> = {}) {
+    const [saved, removed]: any[][] = [[], []];
+    const unread = await collectRuns({
+      list: async () => runs,
+      remove: async (id: string) => { removed.push(id); },
+      read: (run: string) => sessionFrom(run, core),
+      save: async (session: any, how: any) => {
+        if (fails[session.sessionId]) throw Object.assign(new Error('no'), fails[session.sessionId]);
+        saved.push([session.sessionId, session.at, session.over, how]);
+      },
+    });
+    return { saved, removed, unread };
+  }
+  const row = (began: number, run = said(began)) => ({ id: `r${began}`, began: String(began), run });
+  it('becomes a session, and is then gone from there', async () => {
+    const { saved, removed, unread } = await collect([row(1767000000)]);
+    eq([saved, removed, unread], [[['watch-1767000000', '2025-12-29T09:20:00.000Z', [], { again: true }]], ['r1767000000'], []]);
+  });
+  it('gives way to the one in the account, and to one that was deleted there', async () => {
+    const { removed } = await collect([row(1), row(2)], { 'watch-1': { there: {} }, 'watch-2': { deleted: true } });
+    eq(removed, ['r1', 'r2']);
+  });
+  it('waits where it could not be saved, and the next one is still tried', async () => {
+    const { saved, removed, unread } = await collect([row(1), row(2)], { 'watch-1': { status: 500 } });
+    eq([saved.length, removed, unread], [1, ['r2'], []]);
+  });
+  it('is kept and told of where it cannot be read', async () => {
+    const { saved, removed, unread } = await collect([row(1767000000, '9.abc.1767000000.d1.0.0.0.s0'), row(2)]);
+    eq([saved.length, removed, unread.map((u: any) => [u.id, u.began.getTime(), u.why])],
+      [1, ['r2'], [['r1767000000', 1767000000000, 'it comes from another version of the watch app']]]);
   });
 });

@@ -73,6 +73,7 @@ export function phone({ view, act }) {
       choice('weights-division');
       const { all, set } = v.weights;
       el('pad-weights').hidden = !all;
+      el('pad-watch').hidden = !v.canSend;
       put('pad-weights-n', set ? `${set} of ${all} set` : `${all} to set, now or after`);
       body.classList.remove('resting');
       return;
@@ -270,6 +271,7 @@ export function phone({ view, act }) {
 
   on('pad-start', () => { if (matchMedia('(pointer: coarse)').matches) goFull(); act.toggle(); });
   on('pad-weights', act.weights);
+  on('pad-watch', act.watch);
   on('pad-next', () => {
     if (v.phase === 'done') act.result();
     else if (!v.running && !leading) act.toggle();
