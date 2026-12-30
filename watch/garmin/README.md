@@ -156,12 +156,13 @@ account, the one that uploaded it, and isn't reviewed. It has to be the account 
    and accept the developer agreement if it asks.
 3. Upload `WEX.iq`, and tick **Beta App** on that first page. It can't be made public later: a public WEX needs an
    `id` of its own in `manifest.xml`.
-4. Fill in what it asks for, like a title and a description, and send it. It can stay at "pending". That does no harm.
+4. Fill in what it asks for, like a title, a description and a version (`0.1`, say), and send it. It can stay at "pending". That does no harm.
 5. Open the app's page from the dashboard, and copy its address to the phone. It has to start with
    `https://apps.garmin.com/`, or the phone doesn't open the Connect IQ app. Install it there.
 6. If the watch now has WEX twice, or an old one, delete `WEX.prg` from `GARMIN/APPS`. Connect it to WEX again if it asks.
 
-After that a new version is steps 1 and 3, as an update of the same app, and it comes to the watch by itself.
+After that a new version is steps 1 and 3, as an update of the same app, with a version number that wasn't used before.
+It comes to the watch by itself.
 
 ## Other workouts
 
