@@ -42,7 +42,7 @@ WDL_BACKUP_DIR ?= db-backups
 
 .DEFAULT_GOAL := help
 
-.PHONY: help install test test\:deploy build serve registry goldens versions aliases corpora watch\:plans \
+.PHONY: help install test test\:deploy build serve registry goldens versions aliases corpora watch\:plans watch\:build watch\:secrets \
         curation\:sheet curation\:check curation\:apply movements\:load movements\:dump \
         movements\:load\:dry workouts\:load workouts\:dump vocab\:load goals\:load deploy deploy\:dry deploy\:db deploy\:unit backups\:pull backups\:check clean
 
@@ -94,6 +94,12 @@ curation\:apply: ## Land a curated CSV into registry/movements.json  (CSV=path)
 
 watch\:plans: ## Put workouts into the Garmin app  (FILES="a.wdl b.wdl", or the usual four)
 	node scripts/watch-plans.mjs $(FILES)
+
+watch\:build: ## Build the Garmin app into watch/garmin/bin/WEX.prg  (DEVICE=fr965 for another model than fenix7)
+	@node scripts/watch-build.mjs $(DEVICE)
+
+watch\:secrets: ## Give GitHub the key that signs the Garmin app, so that it can build it too
+	@node scripts/watch-secrets.mjs
 
 corpora: ## Check SOURCES.json/.md still count the corpora right
 	node scripts/describe-corpora.mjs

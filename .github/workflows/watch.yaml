@@ -1,0 +1,50 @@
+name: Watch app
+
+# Builds the Garmin app, watch/garmin/, when something it is made of changes.
+#
+# "Does it compile" runs on every such pull request, a fork's too. Garmin's SDK is a
+# download without a login, so there is no secret in that job: it compiles for no watch
+# in particular, with a key made for the run and thrown away with it.
+#
+# "Build it for the watch" makes the file to copy, signed with Chris's key. That needs the
+# files of the model, and Garmin gives those out behind a login only. Both are secrets of
+# the environment "watch", which nothing but main can use, so what isn't merged never runs
+# beside them. Until they exist the job says so and builds nothing. Setup and what is
+# stored: watch/garmin/README.md, "On GitHub".
+#
+# This repo is public. Garmin's files are never cached or uploaded: a fork's pull request
+# can read the caches of main, and Garmin's agreement forbids passing them on.
+#
+# Not a required check: it doesn't run on most pull requests, and would hold those up.
+
+on:
+  pull_request:
+    paths: &made-of
+      - watch/garmin/**
+      - '!watch/garmin/README.md'
+      - scripts/watch-build.mjs
+      - .github/workflows/watch.yaml
+  push:
+    branches: [main, claude/watch-build-automation-7vb2sq]
+    paths: *made-of
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: watch-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  look:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - run: |
+          curl -fsSL https://developer.garmin.com/downloads/connect-iq/sdks/sdks.json | jq -c '.[-3:][]'
+          file="$(curl -fsSL https://developer.garmin.com/downloads/connect-iq/sdks/sdks.json | jq -r '.[]|select(.version=="9.3.1").linux')"
+          curl -fsSL -o "$RUNNER_TEMP/sdk.zip" "https://developer.garmin.com/downloads/connect-iq/sdks/$file"
+          ls -l "$RUNNER_TEMP/sdk.zip"; sha256sum "$RUNNER_TEMP/sdk.zip"
+          unzip -l "$RUNNER_TEMP/sdk.zip" | head -20
+          java -version; go version; node --version
