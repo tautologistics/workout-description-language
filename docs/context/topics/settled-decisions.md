@@ -2285,10 +2285,31 @@ future trash view, is deferred work that view needs anyway.
   this contract if it is wanted.
 - Retention / purge of old tombstones is unspecified — a separate future
   server-side task, not a client method.
+  *Since 2026-12-30* a deleted session is emptied, and an account can really be
+  deleted: [DEC-079](#dec-079-an-account-can-be-deleted-for-good-and-a-deleted-session-is-emptied).
 - D1 carries more than the brief's "just the column": it also edits the four
   list / view rules and rebuilds three unique indexes as partial. All three are
   schema / config and share one real-binary up / down verification (the M1 / M2
   / G1 method).
+
+### DEC-079 An account can be deleted for good, and a deleted session is emptied
+*Status: built 2026-12-30. Chris: "Build it", to a plan that came up with the watch app's listing: Garmin's agreement wants what came through the app gone when somebody asks. How: `deleteAccount` and `removeSession` in `apps/shared/pocketbase.js`, `#leave` in `apps/settings/`. Narrows [DEC-029](#dec-029-soft-delete-is-a-nullable-deleted-timestamp-hidden-by-server-rules-hard-delete-is-retired) for sessions and accounts.*
+
+- **The server allowed it already.** `users.deleteRule` is the account itself, and every relation to an account cascades.
+  `pb_rules.test.mjs` asks PocketBase for the list of those relations, so a new collection that leaves something behind
+  fails there.
+- **The handle is typed to go on.** A signed-in screen in a gym is one press away from anybody. *Rejected: a second
+  sign-in with Google,* which leaves the page and comes back, and says nothing more about who is there.
+- **It looks again at who is signed in, just before.** Another tab may have signed in as somebody else.
+- **A session's row stays,** with its number, its owner, and when it was saved and deleted. The number says when the
+  session began, because it is made of that. A device that
+  was offline may still send it, and is refused because of that row (DEC-065). The server wants a text and a time in every
+  session: a dash, and the time of the deletion. *The cost:* nobody can bring a session back by hand any more.
+- **Not in it:** workouts, sets and goals that are deleted, and sessions deleted before 2026-12-30, are only hidden, unless the
+  account goes. Erasing those after a while needs a job on the server, with a database step.
+- **A save that crosses the delete empties the row again** and says the session was deleted. An app that a browser still
+  has from before 2026-12-30 doesn't. The server could refuse it, by a rule and so with a database step.
+- **A restore from a backup brings a deleted account back.** Nothing keeps a list of them yet.
 
 ### DEC-030 A movement set's items are WDL cue-line fragments
 *Status: active. Settled 2026-11-29 by Chris, closing the movement-sets "per-movement
@@ -3642,8 +3663,8 @@ is queued as C1 (tasks/current.md).
 - **`WATCH_APP` in `apps/shared/watch-app.js` is empty until Garmin approves,** and then no page says a word about a
   store. The settings, browse and the board read it. *Rejected: a branch with the links that waits,* which would go
   stale and be one more thing to merge on the day.
-- **The privacy page says what happens and not what is planned,** also that a deleted session is only hidden. Garmin's
-  agreement wants it erased when somebody asks: [the plan](../../deletion_plan.md), for Chris to decide.
+- **The privacy page says what happens and not what is planned,** also that a deleted workout is only hidden. What
+  Garmin's agreement asks for came of it: DEC-079, and [a second part](../../deletion_plan.md) for Chris to decide.
 - **GitHub packs it and stops there.** Uploading, the agreement and the account are Chris's.
 
 ### DEC-077 Some of what was sent to the watch always stays there, and no workout has a star

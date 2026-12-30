@@ -96,6 +96,13 @@ const got: Record<string, unknown> = {};
     got['deleted meanwhile'] = [await s.flush(), s.waiting()];
   }
 
+  {
+    const both = box();
+    both.setItem('wdl.sessions.waiting', JSON.stringify([{ owner: 'ann', ...one }, { owner: 'bob', ...one }]));
+    sessionStore({ user: () => 'ann', storage: () => both, send: async () => {} }).dropAll();
+    got['what waits of a deleted account'] = JSON.parse(both.getItem('wdl.sessions.waiting')!).map((e: any) => e.owner);
+  }
+
   const refused = sessionStore({ user: () => 'ann', storage: () => box(true), send: async () => { throw new Error('offline'); } });
   got['storage refused'] = await refused.save(one).catch((e: any) => e.kept);
 }
@@ -220,11 +227,43 @@ try {
   got['one, by its id'] = (await pb.getPublicSession(a.id)).handle === pb.currentHandle();
   got['the setting'] = [pb.canShare(), await pb.refreshAuth().then(() => [pb.canShare(), pb.sharesByDefault()]), await pb.shareByDefault(true).then(pb.sharesByDefault)];
   await pb.removeSession(a.id);
+  {
+    // Deleted on another device between looking it up and saving a correction of it.
+    const was = await pb.saveSession({ ...one, sessionId: 'crossed' });
+    const calm = g.fetch;
+    g.fetch = async (u: string, o: any) => { if (o.method === 'PATCH') { g.fetch = calm; await pb.removeSession(was.id); } return calm(u, o); };
+    const said = await pb.saveSession({ ...one, sessionId: 'crossed', source: 'notes: again' }).catch((e: any) => e.deleted);
+    got['a save that crossed with it'] = [said, JSON.parse(readFileSync(join(tmp, 'fixtures/sessions.local.json'), 'utf8')).records.find((r: any) => r.id === was.id).source];
+  }
+  const stored = () => JSON.parse(readFileSync(join(tmp, 'fixtures/sessions.local.json'), 'utf8')).records;
+  {
+    const { source, shared, at, deleted } = stored().find((r: any) => r.id === a.id);
+    got['what is left of a deleted one'] = [source, shared, at !== one.at && at === deleted];
+  }
   got['deleted, for others'] = [await sees(), await pb.getPublicSession(a.id).catch((e: any) => e.status)];
   got['deleted'] = (await pb.listSessions()).map((r: any) => r.sessionId);
   got['sent again after it was deleted'] = [await pb.saveSession({ ...one, others: 'o' }, { again: true }).catch((e: any) => e.deleted), await sees()];
   for (let i = 0; i < 205; i++) await pb.saveSession({ ...one, sessionId: `many-${i}` });
   got['more than a page'] = (await pb.listSessions()).length;
+  {
+    // Another tab signed in as somebody else between the press and the delete: nobody's account goes.
+    const calm = g.fetch;
+    const mine = g.localStorage.getItem('wdl.pb-auth');
+    const asked: string[] = [];
+    g.fetch = async (u: string, o: any) => {
+      asked.push(o.method);
+      return String(u).includes('auth-refresh') ? new Response(JSON.stringify({ token: 't2', record: { id: 'somebody', handle: 'else' } }), { status: 200 }) : calm(u, o);
+    };
+    got['somebody else by then'] = [await pb.deleteAccount().catch((e: any) => e.auth), asked.includes('DELETE')];
+    g.fetch = calm;
+    g.localStorage.setItem('wdl.pb-auth', mine);
+    // @ts-ignore as above
+    const again: any = await import('../../../apps/shared/pocketbase.js?sessions-leave');
+    const id = again.currentUser().id;
+    const theirs = () => stored().filter((r: any) => r.owner === id).length;
+    const before = theirs();
+    got['the account'] = [before > 200, await again.deleteAccount() === id, theirs(), again.currentUser(), stored().length, await again.deleteAccount().catch((e: any) => e.auth)];
+  }
   pb.signOut();
   got['signed out'] = await pb.saveSession(one).catch((e: any) => e.auth);
 
@@ -307,6 +346,14 @@ describe('sessions — the client', () => {
   it('signed out, it says so', () => eq(got['signed out'], 'signed-out'));
   it('a sign-in that ran out is asked about once', () => eq(got['run out, refreshAuth'], [null, null, 1]));
   it('and a save with it says to sign in again', () => eq(got['run out, saveSession'], ['expired', null, 3]));
+});
+
+describe('sessions — deleting really deletes', () => {
+  it('nothing of a session is left but that it was there', () => eq(got['what is left of a deleted one'], ['-', '', true]));
+  it('nor is it filled again by a save that crossed with it', () => eq(got['a save that crossed with it'], [true, '-']));
+  it('an account goes with all it has, and nobody else’s does', () => eq(got['the account'], [true, true, 0, null, 8, 'expired']));
+  it('but not when somebody else is signed in by then', () => eq(got['somebody else by then'], ['expired', false]));
+  it('and what waited here to be saved to it goes, not what another account has waiting', () => eq(got['what waits of a deleted account'], ['bob']));
 });
 
 // --- what the page makes of them ---------------------------------------------------
@@ -549,6 +596,14 @@ describe('sessions — a correction and the board that still has the session', (
     keep.correct('a', 'new', undefined);
     keep.saved('a', { owner: 'ann', source: 'new' });
     eq(keep.changed('a').corrected, 'new');
+  }));
+  it('one deleted there is off the board too, and the other one stays', () => on(() => {
+    keep.save(session('a'));
+    keep.save(session('b'));
+    keep.drop('a');
+    eq([keep.latest({ id: 'a' }), keep.current().id], [{ id: 'a' }, 'b']);
+    keep.drop('b');
+    eq(keep.current(), null);
   }));
   it('and touches no other', () => on(() => {
     keep.save(session('a'));

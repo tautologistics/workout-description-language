@@ -87,6 +87,8 @@ export function sessionStore({ send, user, storage }) {
       }
       return out;
     },
+    /** Take all of this account's off this device, unsent: the account is gone. */
+    dropAll() { write(read().filter((e) => e.owner !== user())); },
     /** Take one off this device, unsent. */
     drop(sessionId) { write(read().filter((e) => !(e.owner === user() && e.sessionId === sessionId))); },
   };

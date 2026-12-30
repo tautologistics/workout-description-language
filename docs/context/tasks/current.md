@@ -41,8 +41,8 @@ Need a design pass or a decision first:
     Chris's: the name, a support address, the full workout, then the upload. Once approved, `WATCH_APP` gets the address.
   - *Not for now, Chris's words:* "support multiple watches or devices". Ten watches can be connected already, and all of
     them get the same workouts.
-- **DL1: deleting really deletes.** [The plan](../../deletion_plan.md) waits for Chris: a deleted session is only hidden,
-  and nobody can delete their account.
+- **DL1: erase what is only hidden.** Accounts and sessions are done (DEC-079). The second part of
+  [the plan](../../deletion_plan.md) waits for Chris: a nightly job for deleted workouts, sets and goals, with a database step.
 - **LB1: the board on the phone follows the watch, live.** Chris, 2026-12-30: "one can have both the watch, but also have
   the phone showing the same thing", with little delay and no frequent polling. "Plan it before Strava", so it comes ahead
   of writing sessions to Strava. [The plan](../../live_board_plan.md) is written, and nothing is built. Its first stage is

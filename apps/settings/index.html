@@ -33,7 +33,7 @@
   </section>
 
   <div id="signed-out" class="notice" hidden>
-    <p id="signed-out-why">Sign in to see your settings.</p>
+    <p id="signed-out-why" tabindex="-1">Sign in to see your settings.</p>
     <button type="button" id="sign-in">Sign in with Google</button>
     <p id="sign-in-said" role="status"></p>
   </div>
@@ -87,6 +87,22 @@
     </section>
 
     <button type="button" id="sign-out">Sign out</button>
+
+    <section id="leave">
+      <button type="button" id="leave-ask" aria-expanded="false" aria-controls="leave-form">Delete my account…</button>
+      <form id="leave-form" hidden>
+        <h2 id="leave-title" tabindex="-1">Delete your account</h2>
+        <p>Your workouts, sessions, movement sets, goals and watch are erased from WEX at once, public ones too. This can't be undone.</p>
+        <p>What stays: your public workouts where other people copied or did them, and what your watch saved at Garmin. Backups keep the rest for some time longer.</p>
+        <label for="leave-word">To go on, type <span id="leave-what"></span></label>
+        <input id="leave-word" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="leave-said">
+        <div class="actions">
+          <button id="leave-go" class="danger">Delete everything</button>
+          <button type="button" id="leave-not">Keep my account</button>
+        </div>
+        <p id="leave-said" class="said" role="status"></p>
+      </form>
+    </section>
   </div>
   <p class="privacy"><a href="../privacy/">What WEX keeps about you</a></p>
 </main>

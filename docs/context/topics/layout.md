@@ -59,7 +59,7 @@ docs/                  product_vision_and_roadmap.md, prior art, design notes.
                        browse_page_plan.md and browse_page_mockup.html: the browse page, stage by stage.
                        text_colors_mockup.html: the three color schemes of DEC-073, with a page to try them on.
                        garmin_watch_plan.md: the watch app, stage by stage (GW1).
-                       deletion_plan.md: what deleting should do, for Chris to approve (DL1).
+                       deletion_plan.md: what deleting does and should do, in two parts, the first built (DL1).
                        live_board_plan.md: the board on the phone follows the watch, stage by stage (LB1).
                        syntax_versioning_plan.md: version numbers for the syntax (SV1, built).
 deploy/                hosting the public instance: the PocketBase process unit (user

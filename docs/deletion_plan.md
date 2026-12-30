@@ -1,10 +1,10 @@
 # When somebody deletes something: a plan
 
-*Written 2026-12-30, for Chris to approve. Nothing of it is built.* It came up with
-[the watch app's listing](../watch/garmin/store/README.md). Garmin's agreement asks for it, and
-[the privacy page](../apps/privacy/index.html) says what happens until then.
+*Written 2026-12-30. Chris the same day: "Build it", about the first version, which is built (DEC-079). The second part
+waits for Chris.* It came up with [the watch app's listing](../watch/garmin/store/README.md). Garmin's agreement asks for
+it, and [the privacy page](../apps/privacy/index.html) says what happens now.
 
-## What happens today
+## What happened before the first version
 
 | Deleted | What the person sees | What the server still has |
 |---|---|---|
@@ -37,7 +37,7 @@ points to Europe's rules too, with the "ability for a user to erase their presen
 
 | Deleted | At once | Later |
 |---|---|---|
-| A session | What is in it: the times, weights, notes, and what others saw. Its number, its owner, and the days it was saved and deleted stay. | Those go with the account. |
+| A session | What is in it: the times, weights, notes, and what others saw. Its number, which says when it began, its owner, and when it was saved and deleted stay. | Those go with the account. |
 | A workout, movement set or goal | Gone from every page, as now | Erased after 30 days, in case it was a mistake |
 | A watch, or what was sent to it | Erased, as now | |
 | An account | The account and everything in it: workouts, sets, goals, sessions and watches, public ones too | |
@@ -66,7 +66,7 @@ encrypted backup. What helps:
 
 ## In what order
 
-1. **The first version is small and needs no database step.**
+1. **The first version is small and needs no database step.** *Built 2026-12-30.*
    - *Delete my account* in the settings, which asks twice and says what goes. The server allows it already
      (`users.deleteRule`), and everything an account owns goes with it.
    - Deleting a session empties it in the same request that hides it. The server wants a text and a start time in every
@@ -81,13 +81,13 @@ encrypted backup. What helps:
    With it comes the list of deleted accounts for a restore.
 3. **The privacy page changes with each,** in the same pull request.
 
-Until then, Chris erases by hand when somebody writes: in PocketBase's admin page, delete the person's row in `users`.
+Until the second part, Chris erases by hand what somebody wants gone and is only hidden, in PocketBase's admin page.
 
 **Before the app goes to Garmin:** the first version covers what the clause asks for sessions from then on, the job for
 those deleted before. Doing it by hand on request meets the words too, as long as somebody reads the mail.
 
 ## What Chris decides
 
-1. Whether to build the first version, and whether before or after the app is sent to Garmin.
+1. Whether to build the second part.
 2. 30 days for the rest: longer, shorter, or at once.
 3. Whether the encrypted backups stay at a year.

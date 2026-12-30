@@ -15,6 +15,15 @@ main { max-width: 44rem; }
   color: var(--ink);
   font: inherit;   /* 16px or more, or iOS zooms the page on focus */
 }
+#settings > #leave { margin: 2.25rem 0 0; }
+#leave h2 { margin: 0 0 .4rem; font-size: 1.2rem; }
+#leave label { margin-top: 1.25rem; font-size: 1rem; }
+#leave-what { overflow-wrap: anywhere; }
+#leave-what::before { content: '“'; } #leave-what::after { content: '”'; }
+#leave .actions { max-width: 32rem; }
+#leave .danger { border-color: var(--danger); color: var(--danger); font-weight: 600; }
+:root { --danger: #b3261e; }
+@media (prefers-color-scheme: dark) { :root { --danger: #ff9b91; } }
 #handle-form { display: flex; flex-wrap: wrap; gap: 0 .6rem; }
 #handle-form > :is(label, p) { flex: 1 0 100%; }
 #handle-form input { flex: 1 1 12rem; }

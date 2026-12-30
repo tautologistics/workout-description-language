@@ -232,6 +232,71 @@ test('a session is its owner\'s alone until it is shared, and then only what was
   assert.deepEqual(await seen(), []);
 }));
 
+test('a person deletes their own account, and all that was theirs goes with it', real, () => pocketbase(async ({ send, su, person }) => {
+  const ann = await person('ann-lee', false);
+  const bob = await person('bob', false);
+  const boss = await person('boss', true);
+  const add = async (name, who, body) => { const row = await send('POST', `${name}/records`, who.token, body); assert.equal(row.status, 200, `${name}: ${JSON.stringify(row)}`); return row; };
+  const owns = {};
+  for (const [handle, who] of [['ann-lee', ann], ['bob', bob]]) {
+    const at = '2026-12-27T23:05:00Z', deleted = '2026-12-28T00:00:00Z';
+    for (const [i, over] of [{ visibility: 'public' }, { visibility: 'private' }, { visibility: 'public', deleted }].entries()) {
+      await add('workouts', who, { owner: who.id, title: 'T', source: '# T\n', wdlId: `${handle}:t${i}`, ...over });
+      await add('movement_sets', who, { owner: who.id, name: 'S', setId: `${handle}:s${i}`, movements: ['a'], ...over });
+    }
+    await add('goals', who, { user: who.id, scope: 'user', title: 'G', goalId: `${handle}:g`, source: 'x' });
+    for (const over of [{}, { shared: 'result: x\n' }, { deleted }]) await add('sessions', who, { owner: who.id, sessionId: `s${Math.random()}`, at, source: 'result: x\n', ...over });
+    const watch = await fetch(`${base}/api/watch/pair`, { method: 'POST' }).then((r) => r.json());
+    assert.equal((await fetch(`${base}/api/watch/pair/${watch.code}`, { method: 'POST', headers: { authorization: who.token } })).status, 200);
+    assert.equal((await fetch(`${base}/api/watch/runs`, { method: 'POST', headers: { 'content-type': 'application/json', 'X-Watch-Token': watch.token }, body: JSON.stringify({ run: '1.IyBGcmFu.1767000000.d95000.0.1.0.s0p50000' }) })).status, 200);
+    await add('watch_workouts', who, { owner: who.id, title: 'Fran', plan: '{}' });
+    owns[handle] = watch.token;
+  }
+  // Every collection that points at an account, so that a new one can't be left out here unseen.
+  const collections = (await fetch(`${base}/api/collections?perPage=200`, { headers: { authorization: su } }).then((r) => r.json())).items;
+  const users = collections.find((c) => c.name === 'users');
+  const fields = collections.flatMap((c) => c.fields.filter((f) => f.type === 'relation' && f.collectionId === users.id).map((f) => ({ name: c.name, field: f.name, goes: f.cascadeDelete })));
+  assert.deepEqual(fields.map((f) => f.name).sort(), ['equipment', 'goals', 'movement_sets', 'movements', 'patterns', 'sessions', 'watch_runs', 'watch_workouts', 'watches', 'workouts']);
+  assert.ok(fields.every((f) => f.goes), JSON.stringify(fields));
+  const count = async (who) => Object.fromEntries(await Promise.all(fields.map(async ({ name, field }) => [name, (await send('GET', `${name}/records?filter=${encodeURIComponent(`${field}="${who.id}"`)}`, su)).totalItems])));
+  // Movements and the words for equipment and patterns are everybody's: no app writes a name on one.
+  const ALL = { workouts: 3, movement_sets: 3, goals: 1, movements: 0, equipment: 0, patterns: 0, sessions: 3, watches: 1, watch_workouts: 1, watch_runs: 1 };
+  assert.deepEqual(await count(ann), ALL);
+
+  for (const [who, token] of Object.entries({ 'another user': bob.token, 'an admin': boss.token, 'a guest': null, 'a watch': owns['ann-lee'] })) {
+    assert.ok([401, 403, 404].includes((await send('DELETE', `users/records/${ann.id}`, token)).status), who);
+  }
+  assert.deepEqual(await count(ann), ALL);
+  assert.equal((await send('DELETE', `users/records/${ann.id}`, ann.token)).status, 204);
+  assert.deepEqual(await count(ann), Object.fromEntries(Object.keys(ALL).map((name) => [name, 0])));
+  assert.deepEqual(await count(bob), ALL);
+  assert.equal((await send('POST', 'users/auth-refresh', ann.token)).status, 401);
+  assert.equal((await fetch(`${base}/api/watch/workouts`, { headers: { 'X-Watch-Token': owns['ann-lee'] } })).status, 401);
+
+  // A session deleted the way the apps do it: nothing of it is left but that it was there, and it is not brought back.
+  const one = await add('sessions', bob, { owner: bob.id, sessionId: 'gone', at: '2026-12-27T23:05:00Z', source: 'notes: SECRET\n', shared: 'result: x\n' });
+  const kept = globalThis.fetch;
+  Object.assign(globalThis, { location: { origin: base }, localStorage: { getItem: () => JSON.stringify({ token: bob.token, record: { id: bob.id } }), setItem() {}, removeItem() {} } });
+  globalThis.fetch = (u, o) => kept(String(u).startsWith('/') ? base + u : u, o);
+  let crossed;
+  try {
+    const pb = await import('../../apps/shared/pocketbase.js?leave');
+    await pb.removeSession(one.id);
+    // And one that another device deletes between this one looking it up and saving a correction of it.
+    const was = await pb.saveSession({ sessionId: 'crossed', at: '2026-12-27T23:05:00Z', source: 'x' });
+    const plain = globalThis.fetch;
+    globalThis.fetch = async (u, o) => { if (o.method === 'PATCH') { globalThis.fetch = plain; await pb.removeSession(was.id); } return plain(u, o); };
+    const said = await pb.saveSession({ sessionId: 'crossed', at: '2026-12-27T23:05:00Z', source: 'notes: SECRET\n' }).catch((e) => e.deleted);
+    crossed = [said, was.id];
+  }
+  finally { globalThis.fetch = kept; delete globalThis.location; delete globalThis.localStorage; }
+  const row = await send('GET', `sessions/records/${one.id}`, su);
+  assert.deepEqual([row.source, row.shared, row.at === row.deleted, row.sessionId], ['-', '', true, 'gone']);
+  assert.deepEqual([crossed[0], (await send('GET', `sessions/records/${crossed[1]}`, su)).source], [true, '-']);
+  assert.equal((await send('GET', `public_sessions/records/${one.id}`)).status, 404);
+  assert.equal((await send('POST', 'sessions/records?again=yes', bob.token, { owner: bob.id, sessionId: 'gone', at: '2026-12-27T23:05:00Z', source: 'x' })).data.sessionId.code, 'session_deleted');
+}));
+
 test('a watch gets what was sent to it and adds what was done, for the person who connected it and nobody else', real, () => pocketbase(async ({ send, su, person, sql }) => {
   const ann = await person('ann-lee', false);
   const bob = await person('bob', false);

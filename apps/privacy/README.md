@@ -16,7 +16,7 @@ anything for a page like this ([the listing](../../watch/garmin/store/README.md)
 | From Google; the last five sign-ins | PocketBase: `apis/record_auth_with_oauth2.go`, `authAlert` in `apis/record_helpers.go` |
 | What a watch sends | `said` in `../../watch/garmin/source/Walk.mc`, `watches` and `watch_runs` in `1798800000_create_watches.js` |
 | What a public session shows | `forOthers` in `../../packages/core/src/result.ts` (DEC-065) |
-| Deleted is hidden | DEC-029; the plan to change that is [docs/deletion_plan.md](../../docs/deletion_plan.md) |
+| Erased, and hidden | `deleteAccount` and `removeSession` in `../shared/pocketbase.js` (DEC-079); hidden only: DEC-029, and [what is still to do](../../docs/deletion_plan.md) |
 | Removing a watch and what was sent to it erases it | `removeWatch`, `removeSent` in `../shared/pocketbase.js` |
 | Ten sent, 100 waiting | `../../deploy/pocketbase/pb_hooks/lib/watch.js` |
 | Backups | `../../deploy/README.md` §9: 30 days, then 365 and 90 |

@@ -5,9 +5,10 @@
  * chosen (DEC-077).
  */
 import {
-  beginGoogleSignIn, canShare, connectWatch, currentUser, keepOnWatch, listSent, listWatches, refreshAuth, removeSent, removeWatch, shareByDefault,
+  beginGoogleSignIn, canShare, connectWatch, currentUser, deleteAccount, keepOnWatch, listSent, listWatches, refreshAuth, removeSent, removeWatch, shareByDefault,
   sharesByDefault, signOut, updateHandle, waitingWatch,
 } from '../shared/pocketbase.js';
+import { sessionStore } from '../shared/session-store.js';
 import { OTHERS_SEE, publicPage } from '../shared/share.js';
 import { WATCH_APP, WATCH_APP_FOR } from '../shared/watch-app.js';
 
@@ -17,7 +18,7 @@ function draw() {
   const user = currentUser();
   el('signed-out').hidden = !!user;
   el('settings').hidden = !user;
-  if (!user) return;
+  if (!user) { askToLeave(false); return; }
   el('who').textContent = `Signed in as ${[user.name, user.email].filter(Boolean).join(', ') || 'yourself'}. Only you can see this page.`;
   if (document.activeElement !== el('handle')) el('handle').value = user.handle ?? '';
   // Not until the server has the setting to keep.
@@ -25,6 +26,7 @@ function draw() {
   el('share').value = sharesByDefault() ? 'yes' : '';
   el('share-about').textContent = `You can change it for each session. ${OTHERS_SEE} Sessions you have saved already stay as they are, and one that the board saves without a connection is yours alone until you change that. A workout from your watch follows the choice here when it gets to your sessions.`;
   el('page').href = publicPage(user.handle ?? '');
+  el('leave-what').textContent = leaveWord();
 }
 
 el('handle-form').addEventListener('submit', async (e) => {
@@ -57,6 +59,43 @@ el('sign-in').addEventListener('click', async () => {
   catch (e) { el('sign-in-said').textContent = `Sign-in could not start: ${e.message}`; }
 });
 el('sign-out').addEventListener('click', signOut);
+
+// --- deleting the account (DEC-079) ----------------------------------------------
+
+/** What has to be typed: the handle, so that it is this account and no other. A new one has none for a moment. */
+const leaveWord = () => currentUser()?.handle || 'delete';
+
+function askToLeave(on) {
+  el('leave-form').hidden = !on;
+  el('leave-ask').hidden = on;
+  el('leave-ask').setAttribute('aria-expanded', String(on));
+  el('leave-word').value = el('leave-said').textContent = '';
+}
+el('leave-ask').addEventListener('click', () => { askToLeave(true); el('leave-title').focus(); });
+el('leave-not').addEventListener('click', () => { askToLeave(false); el('leave-ask').focus(); });
+el('leave-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (el('leave-word').value.trim().replace(/^@/, '').toLowerCase() !== leaveWord()) {
+    el('leave-said').textContent = `That isn't ${leaveWord()}. Nothing was deleted.`;
+    return;
+  }
+  const buttons = [el('leave-go'), el('leave-not')];
+  for (const b of buttons) b.disabled = true;
+  el('leave-said').textContent = 'Deleting…';
+  try {
+    const id = await deleteAccount();
+    sessionStore({ user: () => id, storage: () => localStorage }).dropAll();
+    el('signed-out-why').textContent = "Your account is deleted, and everything in it. What this browser remembers, like a workout you didn't save, stays until you clear its data for this site.";
+    el('signed-out-why').focus();
+  } catch (err) {
+    // Signed out by it, the form is off the page, and that alone would look like a deleted account.
+    const said = el(currentUser() ? 'leave-said' : 'signed-out-why');
+    said.textContent = err.status || err.auth ? `Your account could not be deleted: ${err.message}`
+      : "There was no answer, so it may be deleted or not. Reload this page: if you are still signed in, it isn't.";
+    if (!currentUser()) said.focus();
+  }
+  for (const b of buttons) b.disabled = false;
+});
 // --- a watch -------------------------------------------------------------------
 
 /** The watch that opened this page and waits to be connected. */

@@ -362,6 +362,12 @@ natural key; `workouts.wdlId` is already non-unique. `equipment` / `patterns`
 deferred. D1–D6 implement it.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-029-soft-delete-is-a-nullable-deleted-timestamp-hidden-by-server-rules-hard-delete-is-retired)
 
+## DEC-079 — An account can be deleted for good, and a deleted session is emptied
+Status: built 2026-12-30 on Chris's yes. The first of two steps, without a database step.
+*Delete my account* in the settings erases the account and all it owns. A session that is deleted keeps its row, so that a
+device that still has it waiting is refused, and nothing of what was in it. Workouts, sets and goals are still only hidden.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-079-an-account-can-be-deleted-for-good-and-a-deleted-session-is-emptied)
+
 ## DEC-065 — A session is private until its owner shares it, and others get a copy written for them
 Status: built 2026-12-29 on Chris's ask.
 The `sessions` rows stay their owner's alone. `sessions.shared` holds what others may see, without the
