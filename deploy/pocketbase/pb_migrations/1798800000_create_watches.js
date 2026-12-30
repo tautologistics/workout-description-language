@@ -8,8 +8,11 @@
 //                   given one when somebody signed in presses Connect. The token is kept
 //                   as a hash, and `hidden` keeps that, the code and the check number out
 //                   of every answer and every filter. Deleting the row disconnects it.
-//   watch_workouts  what was sent to the watch: a title, and the list of movements that
-//                   `planOf` in apps/display/watch.js made of a workout.
+//                   `name` is the model, as the watch gives it.
+//   watch_workouts  what a person sent to their watch: a title, and the list of movements
+//                   that `planOf` in apps/display/watch.js made of a workout. The size is
+//                   what a watch can keep in one piece. Only the newest are kept
+//                   (wdl_watch.pb.js).
 //   watch_runs      a workout done on the watch, as the presses it was made of, until an
 //                   app of WEX reads it, saves the session and deletes the row. Only the
 //                   server adds one.
@@ -37,6 +40,7 @@ migrate(
         { name: "tokenHash", type: "text", required: true, max: 64, hidden: true },
         { name: "code", type: "text", required: false, max: 40, hidden: true },
         { name: "check", type: "text", required: false, max: 4, hidden: true },
+        { name: "name", type: "text", required: false, max: 40 },
         { name: "seen", type: "date", required: false },
         created,
       ],
@@ -58,7 +62,7 @@ migrate(
       fields: [
         owner(true),
         { name: "title", type: "text", required: true, max: 200 },
-        { name: "plan", type: "text", required: true, max: 100000 },
+        { name: "plan", type: "text", required: true, max: 32000 },
         created,
       ],
       indexes: ["CREATE INDEX idx_watch_workouts_owner ON watch_workouts (owner, created)"],

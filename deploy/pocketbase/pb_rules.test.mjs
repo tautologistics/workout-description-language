@@ -253,7 +253,7 @@ test('a watch gets what was sent to it and adds what was done, for the person wh
   const RUN = (began, moves = 'p50000') => `1.IyBGcmFu.${began}.d95000.0.1.0.s0${moves}`;
 
   // Waiting: the watch is told so, and can do nothing.
-  const one = await ask('POST', 'pair');
+  const one = await ask('POST', 'pair', { body: { name: 'Fenix <7>' } });
   assert.deepEqual([one.status, one.token.length, one.code.length, /^\d{4}$/.test(one.check)], [200, 40, 24, true]);
   assert.deepEqual(await ask('GET', 'workouts', { watch: one.token }), { status: 200, connected: false });
   assert.equal(await status('GET', 'workouts/abc', { watch: one.token }), 401);
@@ -261,13 +261,13 @@ test('a watch gets what was sent to it and adds what was done, for the person wh
 
   // Only somebody signed in sees the check number or connects it, and a code works once.
   for (const token of [undefined, 'nonsense', one.token]) for (const method of ['GET', 'POST']) assert.equal(await status(method, `pair/${one.code}`, { token }), 401);
-  assert.deepEqual(await ask('GET', `pair/${one.code}`, { token: ann.token }), { status: 200, check: one.check });
+  assert.deepEqual(await ask('GET', `pair/${one.code}`, { token: ann.token }), { status: 200, check: one.check, name: 'Fenix 7' });
   assert.equal(await status('POST', 'pair/nonsense', { token: ann.token }), 404);
   assert.equal(await status('POST', `pair/${one.code}`, { token: ann.token }), 200);
   for (const who of [ann, bob]) for (const method of ['GET', 'POST']) assert.equal(await status(method, `pair/${one.code}`, { token: who.token }), 404);
   assert.deepEqual(await ask('GET', 'workouts', { watch: one.token }), { status: 200, connected: true, workouts: [] });
 
-  // What is sent comes in the order it was sent, ten at most, and a plan opens for its owner's watch alone.
+  // What is sent comes newest first, ten are kept, and a plan opens for its owner's watch alone.
   const two = await pair(bob);
   const plan = { v: 1, title: 'Fran', cues: [{ label: '21 Thrusters' }] };
   const give = (who, title, over) => send('POST', 'watch_workouts/records', who.token, { owner: who.id, title, plan: JSON.stringify(plan), ...over });
@@ -277,8 +277,11 @@ test('a watch gets what was sent to it and adds what was done, for the person wh
   assert.deepEqual((await ask('GET', 'workouts', { watch: two.token })).workouts, []);
   assert.equal(await status('GET', `workouts/${fran.id}`, { watch: two.token }), 404);
   assert.equal(await status('GET', `workouts/${(await give(ann, 'Broken', { plan: '{' })).id}`, { watch: one.token }), 404);
+  const bobs = await give(bob, 'Old');
   for (let i = 0; i < 12; i++) await give(ann, `W${i}`);
   assert.deepEqual((await ask('GET', 'workouts', { watch: one.token })).workouts.map((w) => w.title), [11, 10, 9, 8, 7, 6, 5, 4, 3, 2].map((i) => `W${i}`));
+  assert.deepEqual([(await all('watch_workouts')).length, (await ask('GET', 'workouts', { watch: two.token })).workouts], [11, [{ id: bobs.id, title: 'Old' }]]);
+  assert.equal((await give(ann, 'Too big', { plan: `"${'x'.repeat(32000)}"` })).status, 400);
 
   // A run sent twice is one row, and what isn't a run is refused.
   for (let i = 0; i < 2; i++) assert.deepEqual(await ask('POST', 'runs', { watch: one.token, body: { run: RUN(1767000000) } }), { status: 200, kept: true });
@@ -292,9 +295,9 @@ test('a watch gets what was sent to it and adds what was done, for the person wh
   // Nobody else reaches any of it by PocketBase's own routes, a watch's token opens none of them,
   // and what is hidden stays so for the owner too.
   const [watch] = await all('watches', ann.token);
-  assert.deepEqual(Object.keys(watch).sort(), ['collectionId', 'collectionName', 'created', 'id', 'owner', 'seen']);
-  assert.ok(watch.seen);
-  const rows = { watches: watch.id, watch_workouts: fran.id, watch_runs: (await all('watch_runs', ann.token))[0].id };
+  assert.deepEqual(Object.keys(watch).sort(), ['collectionId', 'collectionName', 'created', 'id', 'name', 'owner', 'seen']);
+  assert.ok(watch.seen && watch.name === 'Fenix 7');
+  const rows = { watches: watch.id, watch_workouts: (await all('watch_workouts', ann.token))[0].id, watch_runs: (await all('watch_runs', ann.token))[0].id };
   for (const [who, token] of Object.entries({ bob: bob.token, 'an admin': boss.token, 'a guest': null, 'a watch': one.token })) {
     for (const [name, id] of Object.entries(rows)) {
       assert.ok((await all(name, token)).every((r) => r.owner === bob.id && who === 'bob'), `${who} lists ${name}`);

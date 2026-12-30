@@ -3,7 +3,7 @@
 const MINUTES = 10;       // how long a watch waits to be connected
 const WAITING = 300;      // how many may wait at once, from everybody together
 const WATCHES = 10;       // how many one person may connect
-const SHOWN = 10;         // how many sent workouts a watch is told of
+const SENT = 10;          // how many workouts sent to a watch are kept
 const RUNS = 100;         // how many done workouts wait for WEX to be opened
 const RUN_MAX = 100000;   // `run` in the migration
 
@@ -13,7 +13,7 @@ const TOKEN = 40;
 const stamp = (ms) => new Date(ms).toISOString().replace("T", " ");
 const tooOld = () => stamp(Date.now() - MINUTES * 60000);
 
-function startPairing(app) {
+function startPairing(app, name) {
   const token = $security.randomString(TOKEN);
   const code = $security.randomString(24);
   const check = $security.randomStringWithAlphabet(4, "0123456789");
@@ -24,6 +24,7 @@ function startPairing(app) {
     watch.set("tokenHash", $security.sha256(token));
     watch.set("code", code);
     watch.set("check", check);
+    watch.set("name", typeof name === "string" ? name.replace(/[^\w .+-]/g, "").slice(0, 40) : "");
     tx.save(watch);
   });
   return { token, code, check };
@@ -62,6 +63,12 @@ function ownerOf(watch) {
   return owner;
 }
 
+const newest = (app, owner, limit, skip) => app.findRecordsByFilter("watch_workouts", "owner = {:owner}", "-created,-id", limit, skip, { owner });
+
+function keepNewest(app, owner) {
+  app.runInTransaction((tx) => { for (const old of newest(tx, owner, 100, SENT)) tx.delete(old); });
+}
+
 function sentTo(app, watch) {
   const owner = ownerOf(watch);
   // For the list of watches in the settings. Once a minute is enough to say.
@@ -69,7 +76,7 @@ function sentTo(app, watch) {
     watch.set("seen", stamp(Date.now()));
     app.save(watch);
   }
-  return app.findRecordsByFilter("watch_workouts", "owner = {:owner}", "-created,-id", SHOWN, 0, { owner })
+  return newest(app, owner, SENT, 0)
     .map((w) => ({ id: w.id, title: w.getString("title") }));
 }
 
@@ -95,4 +102,4 @@ function keepRun(app, watch, run) {
   });
 }
 
-module.exports = { startPairing, waitingFor, connect, watchOf, sentTo, planFor, keepRun };
+module.exports = { startPairing, waitingFor, connect, watchOf, sentTo, planFor, keepNewest, keepRun };

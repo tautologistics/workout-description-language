@@ -25,7 +25,7 @@ Two things make it awkward:
 | Heart rate, laps, a Garmin activity | Yes, a lap for each movement | Doc |
 | Garmin's own strength sets (exercise, reps, weight) | **No.** Apps can't write them, so it is saved as Cardio. | Doc: the recording API has laps and custom fields, no sets. Forum and a published review of Everpace agree. |
 | Memory | No problem: 768 KB for an app on a Fenix 7 and an 8 47mm | Doc |
-| Size of a download | No problem. The largest prepared workout is 11.4 KB written plainly and 3.0 KB packed. | Measured. Garmin publishes no limit; developers report 32 to 44 KB on a Fenix 7 Pro and Epix Pro. |
+| Size of a download | No problem. The largest prepared workout is 15.1 KB written plainly (measured again 2026-12-29), and the server takes 32 KB. | Measured. Garmin publishes no limit; developers report 32 to 44 KB on a Fenix 7 Pro and Epix Pro. |
 
 **Not checked:** the memory and button pages of the Fenix 5, 6, E and 9, and Chris's model, which isn't known yet. The Venu and vívoactive lines have fewer buttons, so Next would need a tap or another button there.
 
@@ -59,7 +59,7 @@ Garmin's sign-in opens a web view on the phone, and Google refuses to run in one
 2. WEX, already signed in, shows the same number and **Connect**.
 3. The watch has a token of its own from then on.
 
-The token can fetch the workouts sent to that watch and add runs, and nothing else. It is stored hashed, and it can be revoked. A code lasts ten minutes and works once.
+The token can fetch the workouts its person sent (every watch of theirs gets the same ones) and add runs, and nothing else. It is stored hashed, and it can be revoked. A code lasts ten minutes and works once.
 
 ### Buttons
 

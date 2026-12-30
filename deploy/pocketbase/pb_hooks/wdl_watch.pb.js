@@ -20,13 +20,14 @@
 // The watch. No token yet, and nobody to ask, so what waits is limited in number.
 routerAdd("POST", "/api/watch/pair", (e) => {
   const { startPairing } = require(`${__hooks}/lib/watch.js`);
-  return e.json(200, startPairing(e.app));
+  return e.json(200, startPairing(e.app, e.requestInfo().body["name"]));
 }, $apis.bodyLimit(1000));
 
-// The phone, signed in: the number to compare.
+// The phone, signed in: the number to compare, and which watch it says it is.
 routerAdd("GET", "/api/watch/pair/{code}", (e) => {
   const { waitingFor } = require(`${__hooks}/lib/watch.js`);
-  return e.json(200, { check: waitingFor(e.app, e.request.pathValue("code")).getString("check") });
+  const watch = waitingFor(e.app, e.request.pathValue("code"));
+  return e.json(200, { check: watch.getString("check"), name: watch.getString("name") });
 }, $apis.requireAuth("users"));
 
 // The phone, signed in: Connect.
@@ -36,7 +37,7 @@ routerAdd("POST", "/api/watch/pair/{code}", (e) => {
   return e.json(200, { connected: true });
 }, $apis.requireAuth("users"), $apis.bodyLimit(1000));
 
-// The watch: what was sent to it, newest first. Until somebody pressed Connect this says
+// The watch: what its person sent, newest first. Until somebody pressed Connect this says
 // so, and the watch asks again. 401 is that it isn't connected any more.
 routerAdd("GET", "/api/watch/workouts", (e) => {
   const { watchOf, sentTo } = require(`${__hooks}/lib/watch.js`);
@@ -56,3 +57,11 @@ routerAdd("POST", "/api/watch/runs", (e) => {
   keepRun(e.app, watchOf(e), e.requestInfo().body["run"]);
   return e.json(200, { kept: true });
 }, $apis.bodyLimit(110000));
+
+// The apps add to `watch_workouts` by PocketBase's own route. A watch is told of the newest
+// ten, so the rest go as one is added.
+onRecordCreateRequest((e) => {
+  e.next();
+  const { keepNewest } = require(`${__hooks}/lib/watch.js`);
+  keepNewest(e.app, e.record.getString("owner"));
+}, "watch_workouts");
