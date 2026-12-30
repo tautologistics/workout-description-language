@@ -33,7 +33,8 @@ All of it is Chris's: the account, the agreement and the upload.
    Choose the `.iq` file. **Leave Beta App unticked.**
 4. Fill in the form from the files. Title, description and what's new are text files.
    - **Version:** the one in `listing.json`.
-   - **Category:** the one nearest to fitness or workouts.
+   - **Category:** Strength Training. Under Health & Fitness, only the subcategory Other would fit.
+   - **User data:** yes, it collects some, and the privacy policy says what.
    - **Icon:** `icon.png`. **Hero image:** `wide.png`. **Screens:** `screen-1.png` to `screen-5.png`, in that order.
    - **Privacy policy:** `https://wex.androidempathy.com/apps/privacy/`. Open it first: it has to be there.
    - **Contact:** the same address as on that page.

@@ -586,7 +586,7 @@ sent, with its weights, and not on the workout in WEX.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-077-some-of-what-was-sent-to-the-watch-always-stays-there-and-no-workout-has-a-star)
 
 ## DEC-078 — The app in Garmin's store is a listing of its own, and WEX links to it from one setting
-Status: built 2026-12-30 on Chris's ask to have it in the store; not submitted, and the links are off.
+Status: built 2026-12-30 on Chris's ask to have it in the store; submitted the same day, and the links are off until Garmin approves.
 The listing's words, pictures, watches and id are in the repo, and one command packs them. It starts with the fēnix 7
 family. No page names a store until `WATCH_APP` has an address.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-078-the-app-in-garmins-store-is-a-listing-of-its-own-and-wex-links-to-it-from-one-setting)

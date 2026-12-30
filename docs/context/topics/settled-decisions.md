@@ -3499,9 +3499,9 @@ is queued as C1 (tasks/current.md).
   countdown was over, and then the workout went on. The words are nowhere in our code, and Chris had
   used the app with Cardio and reported nothing like it. So we take it that the watch runs something of its own HIIT
   activity along with the recording. That is inferred: Garmin documents nothing about it.
-  If it is still there with Cardio, the next to suspect came in the same change (#64): the name of 40 letters in place
-  of 15, and the fields for the whole activity in `nameAll`. *The cost:* Strava says "Workout" again. The kind can be changed by hand in both afterwards.
-  The title goes along as the name, but Strava takes no name from Garmin.
+  Back to Cardio (#68), Chris said the same day: "It's gone", and the longer name and the new fields had stayed.
+  *The cost:* Strava says "Workout" again. The kind can be changed by hand in both afterwards. The title
+  goes along as the name, but Strava takes no name from Garmin.
 - **Not covered:** choosing a division, weights on the watch, and getting back into a session after the
   app was closed. It is stopped there and kept.
 
@@ -3651,7 +3651,7 @@ is queued as C1 (tasks/current.md).
   the tools say so, since taking counts off is a second thing nobody asked for.
 
 ### DEC-078 The app in Garmin's store is a listing of its own, and WEX links to it from one setting
-*Status: built 2026-12-30, not submitted. Chris: "if it's easy enough to get it in the store, let's do that. So then we can actually have a link to it on the splash page, as well as on the in the places where there's the buttons or the interactions to connect a phone." The rest is ours. How: [watch/garmin/store/](../../../watch/garmin/store/README.md).*
+*Status: built and submitted 2026-12-30, in review at Garmin. Chris: "if it's easy enough to get it in the store, let's do that. So then we can actually have a link to it on the splash page, as well as on the in the places where there's the buttons or the interactions to connect a phone." The rest is ours. How: [watch/garmin/store/](../../../watch/garmin/store/README.md).*
 
 - **An id of its own.** Garmin says that a beta never becomes public, and an id that was used for one is refused. The
   manifest's id is on Chris's watch and for the private beta, so the public one is in `listing.json`, and
@@ -3664,6 +3664,9 @@ is queued as C1 (tasks/current.md).
   watch's screens say WEX by themselves, as the site does.
 - **The pictures come from the app's own code,** like the front page's, in the watch drawn for that page. Not
   Garmin's: its rules allow no Garmin mark in them.
+- **The description doesn't say that Garmin has no part in the app.** It did, and Chris: it "does not need to be in the
+  description". Garmin's agreement doesn't ask for it. What it does ask for, that the data goes to WEX and not to
+  Garmin, is on the privacy page and stays.
 - **`WATCH_APP` in `apps/shared/watch-app.js` is empty until Garmin approves,** and then no page says a word about a
   store. The settings, browse and the board read it. *Rejected: a branch with the links that waits,* which would go
   stale and be one more thing to merge on the day.
