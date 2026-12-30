@@ -3500,7 +3500,8 @@ is queued as C1 (tasks/current.md).
   used the app with Cardio and reported nothing like it. So we take it that the watch runs something of its own HIIT
   activity along with the recording. That is inferred: Garmin documents nothing about it.
   Back to Cardio (#68), Chris said the same day: "It's gone", and the longer name and the new fields had stayed.
-  *The cost:* Strava says "Workout" again. The kind can be changed by hand in both afterwards. The title goes along as the name, but Strava takes no name from Garmin.
+  *The cost:* Strava says "Workout" again. The kind can be changed by hand in both afterwards. The title
+  goes along as the name, but Strava takes no name from Garmin.
 - **Not covered:** choosing a division, weights on the watch, and getting back into a session after the
   app was closed. It is stopped there and kept.
 
