@@ -11,13 +11,14 @@ import { execFileSync, spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 
 const binary = process.env.WDL_TEST_POCKETBASE;
 const HERE = import.meta.dirname;
 const base = 'http://127.0.0.1:18097';
 const ORG = 'org0crossfit001';
 
-/** A PocketBase of its own for one test: `send`, the superuser's token, and `person`, who makes an account. */
+/** A PocketBase of its own for one test: `send`, the superuser's token, `person`, who makes an account, and `sql`. */
 async function pocketbase(ask) {
   const dir = mkdtempSync(join(tmpdir(), 'wdl-rules-'));
   const dirs = ['--dir', join(dir, 'pb_data'), '--migrationsDir', join(HERE, 'pb_migrations'), '--hooksDir', join(HERE, 'pb_hooks')];
@@ -43,7 +44,9 @@ async function pocketbase(ask) {
       const rec = await send('POST', 'users/records', su, { email: `${handle}@example.com`, password, passwordConfirm: password, handle, admin });
       return { id: rec.id, token: (await send('POST', `users/impersonate/${rec.id}`, su, {})).token };
     };
-    await ask({ send, su, person });
+    /** Change the data itself, for what no request can: a row's age. */
+    const sql = (text) => { const db = new DatabaseSync(join(dir, 'pb_data/data.db')); try { db.exec(`PRAGMA busy_timeout = 5000; ${text}`); } finally { db.close(); } };
+    await ask({ send, su, person, sql });
   } finally {
     const gone = new Promise((done) => server.once('exit', done));
     server.kill();
@@ -227,4 +230,124 @@ test('a session is its owner\'s alone until it is shared, and then only what was
   // And the account takes its sessions with it.
   await send('DELETE', `users/records/${ann.id}`, su);
   assert.deepEqual(await seen(), []);
+}));
+
+test('a watch gets what was sent to it and adds what was done, for the person who connected it and nobody else', real, () => pocketbase(async ({ send, su, person, sql }) => {
+  const ann = await person('ann-lee', false);
+  const bob = await person('bob', false);
+  const boss = await person('boss', true);
+  const ask = async (method, path, { token, watch, body } = {}) => {
+    const res = await fetch(`${base}/api/watch/${path}`, {
+      method, body: body && JSON.stringify(body),
+      headers: { 'content-type': 'application/json', ...(token && { authorization: token }), ...(watch && { 'X-Watch-Token': watch }) },
+    });
+    return { status: res.status, ...(await res.json()) };
+  };
+  const status = async (...args) => (await ask(...args)).status;
+  const all = async (name, token = su) => (await send('GET', `${name}/records?perPage=200`, token)).items ?? [];
+  const pair = async (who) => {
+    const made = await ask('POST', 'pair');
+    if (who) assert.equal(await status('POST', `pair/${made.code}`, { token: who.token }), 200);
+    return made;
+  };
+  const RUN = (began, moves = 'p50000') => `1.IyBGcmFu.${began}.d95000.0.1.0.s0${moves}`;
+
+  // Waiting: the watch is told so, and can do nothing.
+  const one = await ask('POST', 'pair', { body: { name: 'Fenix <7>' } });
+  assert.deepEqual([one.status, one.token.length, one.code.length, /^\d{4}$/.test(one.check)], [200, 40, 24, true]);
+  assert.deepEqual(await ask('GET', 'workouts', { watch: one.token }), { status: 200, connected: false });
+  assert.equal(await status('GET', 'workouts/abc', { watch: one.token }), 401);
+  assert.equal(await status('POST', 'runs', { watch: one.token, body: { run: RUN(1) } }), 401);
+
+  // Only somebody signed in sees the check number or connects it, and a code works once.
+  for (const token of [undefined, 'nonsense', one.token]) for (const method of ['GET', 'POST']) assert.equal(await status(method, `pair/${one.code}`, { token }), 401);
+  assert.deepEqual(await ask('GET', `pair/${one.code}`, { token: ann.token }), { status: 200, check: one.check, name: 'Fenix 7' });
+  assert.equal(await status('POST', 'pair/nonsense', { token: ann.token }), 404);
+  assert.equal(await status('POST', `pair/${one.code}`, { token: ann.token }), 200);
+  for (const who of [ann, bob]) for (const method of ['GET', 'POST']) assert.equal(await status(method, `pair/${one.code}`, { token: who.token }), 404);
+  assert.deepEqual(await ask('GET', 'workouts', { watch: one.token }), { status: 200, connected: true, workouts: [] });
+
+  // What is sent comes newest first, ten are kept, and a plan opens for its owner's watch alone.
+  const two = await pair(bob);
+  const plan = { v: 1, title: 'Fran', cues: [{ label: '21 Thrusters' }] };
+  const give = (who, title, over) => send('POST', 'watch_workouts/records', who.token, { owner: who.id, title, plan: JSON.stringify(plan), ...over });
+  const fran = await give(ann, 'Fran');
+  assert.deepEqual((await ask('GET', 'workouts', { watch: one.token })).workouts, [{ id: fran.id, title: 'Fran' }]);
+  assert.deepEqual(await ask('GET', `workouts/${fran.id}`, { watch: one.token }), { status: 200, ...plan });
+  assert.deepEqual((await ask('GET', 'workouts', { watch: two.token })).workouts, []);
+  assert.equal(await status('GET', `workouts/${fran.id}`, { watch: two.token }), 404);
+  assert.equal(await status('GET', `workouts/${(await give(ann, 'Broken', { plan: '{' })).id}`, { watch: one.token }), 404);
+  const bobs = await give(bob, 'Old');
+  for (let i = 0; i < 12; i++) await give(ann, `W${i}`);
+  assert.deepEqual((await ask('GET', 'workouts', { watch: one.token })).workouts.map((w) => w.title), [11, 10, 9, 8, 7, 6, 5, 4, 3, 2].map((i) => `W${i}`));
+  assert.deepEqual([(await all('watch_workouts')).length, (await ask('GET', 'workouts', { watch: two.token })).workouts], [11, [{ id: bobs.id, title: 'Old' }]]);
+  assert.equal((await give(ann, 'Too big', { plan: `"${'x'.repeat(32000)}"` })).status, 400);
+
+  // A run sent twice is one row, and what isn't a run is refused.
+  for (let i = 0; i < 2; i++) assert.deepEqual(await ask('POST', 'runs', { watch: one.token, body: { run: RUN(1767000000) } }), { status: 200, kept: true });
+  assert.equal(await status('POST', 'runs', { watch: two.token, body: { run: RUN(1767000000) } }), 200);
+  assert.deepEqual((await all('watch_runs', ann.token)).map((r) => [r.owner, r.began, r.run]), [[ann.id, '1767000000', RUN(1767000000)]]);
+  for (const run of [undefined, '', 5, ['x'], { a: 1 }, 'x', '1.a.b.d1', `${RUN(5)}<script>`, `1.${'a'.repeat(100000)}.5.d1.0.0.0.s0`]) {
+    assert.equal(await status('POST', 'runs', { watch: one.token, body: { run } }), 400, String(run).slice(0, 40));
+  }
+  assert.ok(await status('POST', 'runs', { watch: one.token, body: { run: `1.${'a'.repeat(200000)}.5.d1.0.0.0.s0` } }) >= 400);
+
+  // Nobody else reaches any of it by PocketBase's own routes, a watch's token opens none of them,
+  // and what is hidden stays so for the owner too.
+  const [watch] = await all('watches', ann.token);
+  assert.deepEqual(Object.keys(watch).sort(), ['collectionId', 'collectionName', 'created', 'id', 'name', 'owner', 'seen']);
+  assert.ok(watch.seen && watch.name === 'Fenix 7');
+  const rows = { watches: watch.id, watch_workouts: (await all('watch_workouts', ann.token))[0].id, watch_runs: (await all('watch_runs', ann.token))[0].id };
+  for (const [who, token] of Object.entries({ bob: bob.token, 'an admin': boss.token, 'a guest': null, 'a watch': one.token })) {
+    for (const [name, id] of Object.entries(rows)) {
+      assert.ok((await all(name, token)).every((r) => r.owner === bob.id && who === 'bob'), `${who} lists ${name}`);
+      for (const [method, body] of [['GET'], ['PATCH', { title: 'x', owner: bob.id }], ['DELETE']]) {
+        assert.ok([401, 403, 404].includes((await send(method, `${name}/records/${id}`, token, body)).status), `${who}: ${method} ${name}`);
+      }
+    }
+    assert.ok((await send('POST', 'watch_workouts/records', token, { owner: ann.id, title: 'x', plan: '{}' })).status >= 400, who);
+  }
+  for (const [name, id] of Object.entries(rows)) {
+    assert.equal((await send('PATCH', `${name}/records/${id}`, ann.token, { title: 'x', owner: bob.id })).status, 403, name);
+  }
+  for (const [name, body] of [['watches', { owner: ann.id, tokenHash: 'x' }], ['watch_runs', { owner: ann.id, began: '5', run: RUN(5) }]]) {
+    assert.equal((await send('POST', `${name}/records`, ann.token, body)).status, 403, name);
+  }
+  for (const probe of ['tokenHash != ""', 'code != ""', 'check != ""']) {
+    assert.equal((await send('GET', `watches/records?filter=${encodeURIComponent(probe)}`, ann.token)).status, 400, probe);
+  }
+
+  // Disconnected: its token opens nothing, and the runs stay to be saved.
+  assert.equal((await send('DELETE', `watches/records/${watch.id}`, ann.token)).status, 204);
+  assert.equal(await status('GET', 'workouts', { watch: one.token }), 401);
+  assert.equal(await status('POST', 'runs', { watch: one.token, body: { run: RUN(7) } }), 401);
+  assert.equal((await all('watch_runs', ann.token)).length, 1);
+  assert.equal(await status('GET', 'workouts', { watch: two.token }), 200);
+  for (const bad of [undefined, 'x', '%'.repeat(40), one.code.padEnd(40, 'x')]) assert.equal(await status('GET', 'workouts', { watch: bad }), 401);
+
+  // Ten watches a person, and the account takes all of it with it.
+  for (let i = 0; i < 9; i++) await pair(bob);
+  const extra = await pair();
+  assert.equal(await status('POST', `pair/${extra.code}`, { token: bob.token }), 400);
+  assert.equal(await status('POST', `pair/${extra.code}`, { token: ann.token }), 200);
+  await send('DELETE', `users/records/${bob.id}`, su);
+  assert.ok((await all('watches')).every((w) => w.owner === ann.id));
+  assert.equal(await status('GET', 'workouts', { watch: two.token }), 401);
+
+  // Ten minutes to connect one. After that its code and its token are nothing, and it no
+  // longer counts among those that may wait. One that is connected doesn't grow old.
+  const late = await pair();
+  const kept = await pair(ann);
+  sql("UPDATE watches SET created = '2026-01-01 00:00:00.000Z'");
+  assert.equal(await status('GET', `pair/${late.code}`, { token: ann.token }), 404);
+  assert.equal(await status('POST', `pair/${late.code}`, { token: ann.token }), 404);
+  assert.equal(await status('GET', 'workouts', { watch: late.token }), 401);
+  assert.equal((await ask('GET', 'workouts', { watch: kept.token })).connected, true);
+  const made = [];
+  for (let i = 0; i < 301; i++) made.push(await status('POST', 'pair'));
+  assert.deepEqual([made.indexOf(429), made.filter((x) => x === 200).length], [300, 300]);
+  assert.equal((await ask('GET', 'workouts', { watch: kept.token })).connected, true);
+  sql("UPDATE watches SET created = '2026-01-01 00:00:00.000Z'");
+  assert.equal(await status('POST', 'pair'), 200);
+  assert.equal((await all('watches')).filter((w) => w.owner === '').length, 1);
 }));

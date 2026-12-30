@@ -3588,6 +3588,28 @@ is queued as C1 (tasks/current.md).
 - **The lines inside are not touched.** `10 Push-Up` in a block that becomes 21-15-9 keeps its 10, and
   the tools say so, since taking counts off is a second thing nobody asked for.
 
+### DEC-075 A watch is connected to an account by a tap on the phone, and has a token of its own
+*Status: decided 2026-12-29. Chris: "what's the best seamless way to tie this all together to minimize friction and also properly capture everything", then "build it" to connecting the watch once. The server's side: `pb_hooks/wdl_watch.pb.js`, `1798800000_create_watches.js`. Plan: [../../garmin_watch_plan.md](../../garmin_watch_plan.md).*
+
+- **No code to type and no sign-in on the watch.** Google refuses to sign anybody in inside the page that
+  Garmin opens for it. The watch can open WEX in the phone's own browser, though, which worked on Chris's
+  watch on 2026-12-29, and there the person is signed in already. *Rejected: a six-digit code typed on
+  WEX,* the first plan: more work for the person, and few enough codes to guess.
+- **The check number is for a link from somebody else.** Whoever got you to press Connect on *their* watch
+  would see what you send to yours and could add sessions to your account. So the page shows a number and
+  the watch shows the same one.
+- **The token is the watch's, not the person's.** It opens three routes: what the person sent, one of
+  those, and adding a run. PocketBase's own routes don't know it. It is stored as a hash, and disconnecting deletes it.
+- **A run waits until WEX is opened.** The server can't read WDL, so it keeps the presses, and the next page
+  of WEX that opens makes the session of them, private, by the code the board uses. *Rejected: a parser on
+  the server,* a second one to keep in step.
+- **What is sent carries its weights,** as the start of the session's own record in the `text` of the plan.
+  The watch doesn't read that, and hands it back with the presses, so a run needs nothing kept beside it.
+- **Limits:** ten watches, the ten workouts sent last (32 KB each) and 100 waiting runs a person, and 300 watches waiting to be connected at once. *The
+  cost:* somebody who keeps those 300 filled stops others from connecting. Anybody already connected goes on.
+- **The server looks at a run only roughly,** so that a newer watch isn't turned away. The page that reads
+  the runs has to show one it can't read, with a way to delete it.
+
 ### DEC-073 A workout's text is colored by what each part is, the same everywhere
 *Status: active. Chris, 2026-12-29: in place of the color strip at the left of a line, "the text itself is colored, because then it could be applied to both the graphical or GUI editor, the text editor, as well as the workout details view", and "The important thing is picking an appropriate set of colors". Chris picked the second of three schemes in [text_colors_mockup.html](../../text_colors_mockup.html). The rest is ours.*
 

@@ -371,3 +371,10 @@ Binary and data discarded.
   session's record can't be changed without saying what others now see. The apps were run against that
   server with the migration and without it. `down 1` / `up` is clean: down makes every session private
   and loses none.
+
+- `1798800000_create_watches.js` — `watches`, `watch_workouts` and `watch_runs`, for a Garmin watch connected
+  to an account (DEC-075). Goes with `../pb_hooks/wdl_watch.pb.js`, whose routes are all that a watch's token
+  opens. Checked on a throwaway v0.40.1 instance by `../pb_rules.test.mjs`, as the owner, another user, an
+  admin, a guest and a watch: a code works once and for ten minutes, a token opens its owner's rows alone and
+  none of PocketBase's own routes, a run sent twice is one row, and a disconnected watch is refused at once.
+  `down 1` / `up` is clean: down disconnects every watch and loses the runs that WEX hasn't saved yet.
