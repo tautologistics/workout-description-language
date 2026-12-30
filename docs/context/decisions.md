@@ -574,7 +574,7 @@ besides.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-064-a-block-goes-around-lines-away-or-into-another-type-and-its-lines-stay)
 
 ## DEC-077 — Some of what was sent to the watch always stays there, and no workout has a star
-Status: decided 2026-12-30 on Chris's words; the server's side is built, the apps' side comes after it.
+Status: built 2026-12-30 on Chris's words.
 A workout sent to the watch can be marked to stay, up to 20, beside the ten sent last. It is a mark on what was
 sent, with its weights, and not on the workout in WEX.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-077-some-of-what-was-sent-to-the-watch-always-stays-there-and-no-workout-has-a-star)

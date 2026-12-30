@@ -25,6 +25,9 @@ const LOOKS = 20;
 const TOKEN = "token";
 const CONNECTED = "connected";
 const SENT_LIST = "sent";
+// Those that are to stay and had no room, with every other one gone. They aren't fetched by
+// themselves again until the list is another one, or the others would go each time.
+const NO_ROOM = "noroom";
 
 // The way to the person's account on WEX, through the phone.
 //
@@ -57,6 +60,7 @@ class Link {
     // The one somebody chose before it was here, and the one that is on its way.
     private var wanted as String = "";
     private var fetching as String = "";
+    private var fetchingKept as Boolean = false;
     private var posting as Number = 0;
     // A run to leave with the account though the phone was shown it: somebody asked for that.
     private var asked as Number = 0;
@@ -224,7 +228,7 @@ class Link {
         }
         if (self.connected()) {
             if (!self.wanted.equals("")) {
-                self.fetch(self.wanted);
+                self.fetch(self.wanted, false);
                 return;
             }
             var all = runs();
@@ -242,15 +246,25 @@ class Link {
             return;
         }
         if (self.connected()) {
-            var list = sentList();
-            for (var i = 0; i < list.size(); i++) {
-                var id = (list[i] as Array)[0] as String;
-                if (sentPlan(id) == null && !self.failed.hasKey(id)) {
-                    self.fetch(id);
-                    return;
-                }
+            // Those that are to stay come first, while there is room.
+            if (!self.fetchOne(true)) {
+                self.fetchOne(false);
             }
         }
+    }
+
+    // True where there was one to fetch.
+    private function fetchOne(kept as Boolean) as Boolean {
+        var list = sentList();
+        for (var i = 0; i < list.size(); i++) {
+            var one = list[i] as Array;
+            var id = one[0] as String;
+            if (isKept(one) == kept && sentPlan(id) == null && !self.failed.hasKey(id) && !(kept && isOn(one, noRoom()))) {
+                self.fetch(id, kept);
+                return true;
+            }
+        }
+        return false;
     }
 
     function onRun(status as Number, data as Dictionary or String or Null) as Void {
@@ -298,51 +312,57 @@ class Link {
         self.state = LINK_DONE;
         var more = self.take(got["workouts"] as Array);
         if (asked) {
-            self.look = more ? LOOK_NOT : LOOK_NOTHING;
+            self.look = more == null ? LOOK_NOTHING : LOOK_NOT;
         } else {
             self.look = LOOK_NOT;
         }
         if (first) {
             self.board.buzz(600);
-        } else if (more) {
-            self.board.arrived();
+        } else if (more != null) {
+            self.board.arrived(more);
         }
         self.go();
         WatchUi.requestUpdate();
     }
 
-    // The list is the one on WEX. What is no longer on it leaves the watch. True where there
-    // is one that wasn't here.
-    private function take(sent as Array) as Boolean {
+    // The list is the one on WEX. What is no longer on it leaves the watch. Gives back the
+    // first that wasn't here.
+    private function take(sent as Array) as String? {
         var before = sentList();
         var now = [] as Array;
         for (var i = 0; i < sent.size(); i++) {
             var one = sent[i] as Dictionary;
-            now.add([one["id"], one["title"]]);
+            now.add([one["id"], one["title"], one["keep"] == true]);
         }
-        var stayed = 0;
+        var more = null as String?;
+        var other = false;
+        for (var i = now.size() - 1; i >= 0; i--) {
+            if (!isOn(now[i] as Array, before)) {
+                more = (now[i] as Array)[0] as String;
+                other = true;
+            }
+        }
         for (var i = 0; i < before.size(); i++) {
-            var id = (before[i] as Array)[0] as String;
-            var stays = false;
-            for (var j = 0; j < now.size(); j++) {
-                if (id.equals((now[j] as Array)[0] as String)) {
-                    stays = true;
-                }
-            }
-            if (stays) {
-                stayed = stayed + 1;
-            } else {
-                Application.Storage.deleteValue("p" + id);
+            if (!isOn(before[i] as Array, now)) {
+                Application.Storage.deleteValue("p" + (before[i] as Array)[0]);
+                other = true;
             }
         }
-        // What went made room. Without any, the list is what it was, less the workouts themselves.
-        store(SENT_LIST, now as Application.Storage.ValueType);
+        if (other) {
+            Application.Storage.deleteValue(NO_ROOM);
+        }
+        // What went made room, and more makes way for the list. Without any it stays as it was,
+        // and nothing new is said to be there, or every look would say so.
+        if (!storeFirst(SENT_LIST, now as Application.Storage.ValueType, false)) {
+            more = null;
+        }
         self.board.listChanged();
-        return now.size() > stayed;
+        return more;
     }
 
-    private function fetch(id as String) as Void {
+    private function fetch(id as String, kept as Boolean) as Void {
         self.fetching = id;
+        self.fetchingKept = kept;
         self.request(Communications.HTTP_REQUEST_METHOD_GET, "workouts/" + id, null, method(:onPlan));
     }
 
@@ -354,9 +374,15 @@ class Link {
             self.wanted = "";
         }
         if (status == 200 && data instanceof Dictionary) {
-            if (!store("p" + id, data as Application.Storage.ValueType)) {
+            var plan = data as Application.Storage.ValueType;
+            if (self.fetchingKept ? !storeFirst("p" + id, plan, false) : !store("p" + id, plan)) {
                 // The watch is full. It is fetched again when it is chosen.
                 self.failed[id] = true;
+                if (self.fetchingKept) {
+                    var big = noRoom();
+                    big.add([id]);
+                    store(NO_ROOM, big as Application.Storage.ValueType);
+                }
             }
             if (asked) {
                 self.board.got(data as Dictionary);
@@ -411,13 +437,37 @@ function near() as Boolean {
     return System.getDeviceSettings().phoneConnected;
 }
 
-// What was sent, newest first: [id, title].
+// What was sent, newest first, and then what always stays: [id, title, whether it does].
 function sentList() as Array {
     var there = Application.Storage.getValue(SENT_LIST);
     if (there == null) {
         return [];
     }
     return there as Array;
+}
+
+// Of the list, those that had no room: [id].
+function noRoom() as Array {
+    var there = Application.Storage.getValue(NO_ROOM);
+    if (there == null) {
+        return [];
+    }
+    return there as Array;
+}
+
+// Whether this one, by its id, is on the list.
+function isOn(one as Array, list as Array) as Boolean {
+    for (var i = 0; i < list.size(); i++) {
+        if ((one[0] as String).equals((list[i] as Array)[0] as String)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// A list from before there were any has no third part.
+function isKept(one as Array) as Boolean {
+    return one.size() > 2 && one[2] == true;
 }
 
 function sentPlan(id as String) as Dictionary? {

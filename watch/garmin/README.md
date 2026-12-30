@@ -75,9 +75,33 @@ what is after `agreement-hash=` in `sdkmanager-config.ini`, in SDK Manager's fol
 | Button | Choosing | In a workout | Afterwards |
 |---|---|---|---|
 | Upper right (START) | Begin, after 10 seconds | Next. Skips the countdown, starts a hold, ends a pause. | Save |
-| Lower right (BACK) | Leave the app | Undo the last press | Undo the finish |
-| Lower left (DOWN) | Another workout | Pause. Paused, Stop here or Discard. | Discard |
+| Lower right (BACK) | Leave the app | Undo the last press. With none to undo, the list below. | Undo the finish |
+| Lower left (DOWN) | Another workout | Pause, and the way out. | Discard |
 | Middle left (UP) | Another workout | The movement, or the clocks. Held, End this part as well. | |
+
+**To stop before the end,** press the lower left button. The clock stops at once, and a list asks what now:
+
+- **Resume** is first, so the upper right button goes on with the workout.
+- **End this part** goes on to what follows, in a workout with parts that go round.
+- **Stop here** ends it and keeps what is done.
+- **Discard** keeps nothing, and asks once more.
+
+BACK closes the list and leaves the workout paused.
+In the 10 seconds before the start the same button goes back to the list of workouts.
+
+**The signs at the edge** say what a button does now. At the upper right one a green check mark checks off the movement,
+and a play sign starts something: the workout, a hold, or the clock after a pause. At the lower left one an orange
+pause sign shows while the clock runs.
+
+**The big number** is the total, in white. Where a clock runs down it is what is left of that, in green: an AMRAP, a
+hold, a rest or the minute of an EMOM. The words under it say which. The two small ones at the bottom are this round,
+with its number, and this movement. Where the big one is one of those already, the total takes its place, or what is
+left of an AMRAP. Your heart rate is at the top. The time of day is on the clocks, middle left.
+
+**The bars** are the rounds, and under them the movements of this round: gray is done, green is now, dark is ahead. In
+an AMRAP the upper one is the time left. More than 20 are one bar that fills up. Of rounds inside rounds they show the
+inner one, but an AMRAP's own passes where the rounds are in an AMRAP, and a workout with no rounds has one row for
+all of it.
 
 Touch does nothing. A short buzz says a press was taken, and a long one that a clock moved you on.
 
@@ -93,6 +117,11 @@ It is at the top of the watch's list when WEX is open there with the phone near,
 signal is fine. The list looks for new ones by itself, every 15 seconds for the first 5 minutes, and buzzes when
 one comes. To look at once, press Up on the first workout, then START on *Look for new workouts*. The ten sent
 last are kept.
+
+**Always on the watch.** Press **Always keep it there** once a workout is sent, or **Keep** beside it under *Your
+watch* in the settings of WEX. Twenty can stay for good, with the weights they were sent with. They come after the
+ten sent last, by title, and need no phone once they are there. *Your watch* also takes one off. Sent again with
+other weights, a workout takes its old place.
 
 **Afterwards** press START to save. The watch leaves the session with your account, now or the next time
 it is open with the phone near, and it is on your sessions page with your weights. Who can see it is what you chose in the settings for new sessions. The reps

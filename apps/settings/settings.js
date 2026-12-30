@@ -1,10 +1,11 @@
 /**
  * The settings page: what an account can choose about itself (DEC-065). The handle
  * used to be changed from the builder's account menu, and that now leads here.
- * It is also where a watch is connected and disconnected (DEC-075).
+ * It is also where a watch is connected and disconnected (DEC-075), and what stays on it is
+ * chosen (DEC-077).
  */
 import {
-  beginGoogleSignIn, canShare, connectWatch, currentUser, listWatches, refreshAuth, removeWatch, shareByDefault,
+  beginGoogleSignIn, canShare, connectWatch, currentUser, keepOnWatch, listSent, listWatches, refreshAuth, removeSent, removeWatch, shareByDefault,
   sharesByDefault, signOut, updateHandle, waitingWatch,
 } from '../shared/pocketbase.js';
 import { OTHERS_SEE, publicPage } from '../shared/share.js';
@@ -101,30 +102,70 @@ el('pair-no').addEventListener('click', () => { pairing.code = ''; forget(); dra
 
 const day = (date) => new Date(date.replace(' ', 'T')).toLocaleDateString([], { dateStyle: 'medium' });
 
+/** One row of a list in this section: what it says, and its buttons, `[label, what it is about, what it does]`. */
+function row(name, detail, buttons) {
+  const item = document.createElement('li');
+  const says = document.createElement('span');
+  says.textContent = name;
+  if (detail) says.append(Object.assign(document.createElement('small'), { textContent: detail }));
+  item.append(says, ...buttons.map(([label, about, act]) => {
+    const button = Object.assign(document.createElement('button'), { type: 'button', textContent: label });
+    button.setAttribute('aria-label', `${label}: ${about}`);
+    button.onclick = async () => {
+      button.disabled = true;
+      try { el('watch-said').textContent = await act() ?? ''; }
+      catch (e) { el('watch-said').textContent = `That didn't work: ${e.message}`; }
+      await drawWatches();
+      button.disabled = false;
+    };
+    return button;
+  }));
+  return item;
+}
+
+const watchRow = (watch) => row(`${nameOf(watch)}, connected ${day(watch.created)}${watch.seen ? `, last here ${day(watch.seen)}` : ''}`, '', [
+  ['Disconnect', nameOf(watch), async () => {
+    if (confirm(`Disconnect ${nameOf(watch)}? It gets no more workouts, and what you do on it is not saved here by itself. Your sessions stay.`)) await removeWatch(watch.id);
+  }],
+]);
+
+/** The first movements of what was sent, with the weights it has there. */
+function movementsOf(sent) {
+  let plan;
+  try { plan = JSON.parse(sent.plan); } catch { return ''; }
+  const all = [...new Set((plan.cues ?? []).filter((c) => !c.rest).map((c) => c.label))];
+  return `${all.slice(0, 3).join(', ')}${all.length > 3 ? ' and more' : ''}`;
+}
+
+/** `newer` is how many that aren't kept were sent after it: with ten, the server lets it go as soon as it isn't kept. */
+const sentRow = (sent, newer) => row(sent.title, movementsOf(sent), [
+  [sent.keep ? "Don't keep" : 'Keep', sent.title, async () => {
+    const goes = sent.keep && newer >= 10;
+    if (goes && !confirm(`Take ${sent.title} off your watch? Ten newer ones were sent since, so it goes now, with the weights it was sent with.`)) return '';
+    await keepOnWatch(sent.id, !sent.keep);
+    if (!sent.keep) return `${sent.title} stays on your watch now.`;
+    return goes ? `${sent.title} is off your watch.` : `${sent.title} isn't kept any more. It goes once ten newer ones are sent.`;
+  }],
+  ['Remove', sent.title, async () => { await removeSent(sent.id); return `${sent.title} is off your watch.`; }],
+]);
+
+let drawnWatches = false;
+
 async function drawWatches() {
   const owner = currentUser()?.id;
-  let all = [];
-  if (owner) try { all = await listWatches(); } catch { return; }
+  let [all, sent] = [[], []];
+  if (owner) try { [all, sent] = await Promise.all([listWatches(), listSent()]); } catch { return; }
   if (owner !== currentUser()?.id) return;
-  el('watches').hidden = !all.length;
-  el('watch-list').replaceChildren(...all.map((watch) => {
-    const item = document.createElement('li');
-    const name = document.createElement('span');
-    name.textContent = `${nameOf(watch)}, connected ${day(watch.created)}${watch.seen ? `, last here ${day(watch.seen)}` : ''}`;
-    const off = document.createElement('button');
-    off.type = 'button';
-    off.textContent = 'Disconnect';
-    off.setAttribute('aria-label', `Disconnect ${name.textContent}`);
-    off.onclick = async () => {
-      if (!confirm(`Disconnect ${nameOf(watch)}? It gets no more workouts, and what you do on it is not saved here by itself. Your sessions stay.`)) return;
-      off.disabled = true;
-      try { await removeWatch(watch.id); el('watch-said').textContent = ''; }
-      catch (e) { el('watch-said').textContent = `It could not be disconnected: ${e.message}`; }
-      drawWatches();
-    };
-    item.append(name, off);
-    return item;
-  }));
+  el('watches').hidden = !all.length && !sent.length;
+  el('watch-list').replaceChildren(...all.map(watchRow));
+  const kept = sent.filter((w) => w.keep).sort((a, b) => a.title.localeCompare(b.title));
+  const others = sent.filter((w) => !w.keep);
+  el('kept-list').replaceChildren(...kept.map((w) => sentRow(w, others.filter((o) => o.created > w.created).length)));
+  el('kept-none').hidden = kept.length > 0;
+  el('sent-list').replaceChildren(...others.map((w) => sentRow(w, 0)));
+  // A link to this part comes before there is one to go to.
+  if (!drawnWatches && owner && location.hash === '#watches') el('watches').scrollIntoView();
+  drawnWatches ||= !!owner;
 }
 
 function drawAll() { draw(); drawWatches(); }

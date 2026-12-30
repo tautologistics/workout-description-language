@@ -160,6 +160,71 @@ describe('watch: the walk', () => {
     eq(w.marks(), '0 start 0, 1 clock 30, 1 go 60');
     eq(w.walk.roundLeft(w.now()), 60000);
   });
+  it('counts the time of the round, and of no round that is one movement', () => {
+    const at = (w: any) => w.walk.onRound(w.now());
+    const fran = watch(FRAN).start();
+    eq(at(fran), 0);
+    eq(at(fran.done(50).wait(5)), 55000);
+    eq(at(fran.done(40).wait(3)), 3000);
+    eq(at(fran.back()), 98000);
+    const cindy = watch(CINDY).start().done(10, 10, 10);
+    eq(at(cindy.wait(4)), 4000);
+    eq(at(cindy.done(10).wait(1)), 15000);
+    eq(at(watch('- 100 Burpee').start().wait(9)), -1);
+    eq(at(watch('AMRAP 7min:\n  - 5 Burpee').start().done(9).wait(9)), -1);
+  });
+  it('counts the innermost of rounds in rounds', () => {
+    const w = watch('3 rounds:\n  - 400m Run\n  - 2 rounds:\n    - 10 Kettlebell Swing\n    - 5 Burpee').start();
+    const at = () => w.walk.onRound(w.now());
+    w.wait(90);
+    eq(at(), 90000);
+    w.press().wait(30).press().wait(20);
+    eq(at(), 50000);
+    w.press().wait(7);
+    eq(at(), 7000);
+  });
+  it('says which round and which movement of it this is, for the bars', () => {
+    const at = (w: any) => [w.walk.roundsHere(), w.walk.stepsHere()];
+    const fran = watch(FRAN);
+    eq(at(fran), [[1, 3, 'Round'], [0, 2]]);
+    eq(at(fran.start().done(50, 45, 40)), [[2, 3, 'Round'], [1, 2]]);
+    eq(at(watch(CINDY).start().done(10, 10, 10, 10)), [[2, 0, 'Round'], [1, 3]]);
+    eq(at(watch('- 100 Burpee').start()), [[], []]);
+    eq(at(watch('for time:\n  - 50 Burpee\n  - 50 Pull-Up').start().done(90)), [[], [1, 2]]);
+    // In an AMRAP its own rounds count, and not the ones in it.
+    const inside = watch('AMRAP 20min:\n  - 400m Run\n  - 3 rounds:\n    - 5 Pull-Up\n    - 10 Push-Up').start().done(90, 20).wait(5);
+    eq([...at(inside), inside.walk.onRound(inside.now())], [[1, 0, 'Round'], [2, 7], 115000]);
+    // The same where only the workout's cap ends it.
+    const open = watch('for time, cap 25min:\n  - 400m Run\n  - AMRAP:\n    - 200m Row\n    - 3 rounds:\n      - 5 Pull-Up\n      - 10 Push-Up').start().done(90, 60, 20, 20).wait(5);
+    eq([...at(open), open.walk.onRound(open.now())], [[1, 0, 'Round'], [3, 7], 105000]);
+    // Sets of one movement, with a rest after each.
+    eq(at(watch('5 sets:\n  - 5 Back Squat\n  rest 2min').start().done(20).wait(121)), [[2, 5, 'Set'], []]);
+    // The inner of rounds in rounds, and a movement before them is part of none.
+    const nest = watch('for time:\n  - 400m Run\n  - 3 rounds:\n    - 200m Row\n    - 2 rounds:\n      - 10 Kettlebell Swing\n      - 5 Burpee').start();
+    eq(at(nest), [[], []]);
+    eq(at(nest.done(90)), [[1, 3, 'Round'], [0, 5]]);
+    eq(at(nest.done(60, 30)), [[1, 2, 'Round'], [1, 2]]);
+  });
+  it('says which interval its clock is about, where that has rounds in it', () => {
+    const at = (w: any) => [w.walk.interval(), w.walk.roundsHere()[0]];
+    const w = watch('every 5min x 3:\n  - 2 rounds:\n    - 10 Burpee\n    - 5 Pull-Up').start().done(20, 20).wait(2);
+    eq([...at(w), w.walk.roundLeft(w.now())], [['Round', 1], 2, 258000]);
+    w.press().done(20);
+    eq([...at(w), w.walk.untilRound(w.now()) > 0], [['Round', 2], 1, true]);
+    const inner = watch('every 5min x 3:\n  - AMRAP 3min:\n    - 10 Burpee\n    - 5 Pull-Up').start().done(20, 20).wait(2);
+    eq(at(inner), [['Round', 1], 2]);
+    eq(at(watch('EMOM 3min:\n  - 5 Burpee\n  - 5 Pull-Up').start().done(9)), [['Round', 1], 1]);
+    eq(watch(FRAN).start().walk.interval(), []);
+  });
+  it('counts a round that has an AMRAP in it from its own start', () => {
+    const w = watch('3 rounds:\n  - 400m Run\n  - AMRAP 1min:\n    - 5 Burpee\n    - 5 Air Squat\n  - 400m Row').start();
+    const at = () => w.walk.onRound(w.now());
+    eq((w.wait(90), at()), 90000);
+    w.press().done(10, 10).wait(5);
+    eq(at(), 5000);
+    w.wait(40);
+    eq([w.walk.last().cue, at()], [3, 155000]);
+  });
 
   it('makes the marks that the board\'s own rules make, on every workout here', () => {
     const files: URL[] = [];

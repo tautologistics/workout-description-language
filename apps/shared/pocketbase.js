@@ -1242,12 +1242,19 @@ export async function needWatch() {
 }
 export const removeWatch = (id) => call(`${WATCHES}/${encodeURIComponent(id)}`, { method: 'DELETE' });
 
-/** Send a workout to every watch of one's own, in place of an older one that is the `same`, by its plan. */
+/** What was sent and is still there, newest first: `{ id, title, plan, keep, created }`. The ten newest stay, and those to `keep`. */
+export const listSent = () => listOwn(SENT, '-created');
+export const removeSent = (id) => call(`${SENT}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+/** Whether it always stays on the watch, or goes once ten newer ones were sent (DEC-077). */
+export const keepOnWatch = (id, keep) => call(`${SENT}/${encodeURIComponent(id)}`, { method: 'PATCH', body: { keep } });
+
+/** Send a workout to every watch of one's own, in the place of older ones that are the `same`, by their plan. */
 export async function sendToWatch({ title, plan }, same) {
-  const row = await call(SENT, { method: 'POST', body: { owner: currentUser()?.id, title, plan: JSON.stringify(plan) } });
+  const older = await listSent().then((all) => all.filter((w) => same(JSON.parse(w.plan)))).catch(() => []);
+  const keep = older.some((w) => w.keep) || undefined;
+  const row = await call(SENT, { method: 'POST', body: { owner: currentUser()?.id, title, plan: JSON.stringify(plan), keep } });
   // It is there, whatever becomes of the older ones.
-  await listOwn(SENT, '-created').then((all) => Promise.all(all.filter((w) => w.id !== row.id && same(JSON.parse(w.plan)))
-    .map((w) => call(`${SENT}/${encodeURIComponent(w.id)}`, { method: 'DELETE' })))).catch(() => {});
+  await Promise.all(older.map((w) => removeSent(w.id))).catch(() => {});
   return row;
 }
 

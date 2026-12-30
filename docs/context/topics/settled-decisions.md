@@ -3457,6 +3457,15 @@ is queued as C1 (tasks/current.md).
   was enough (the fourth). A new one goes public by the
   same press as any other (DEC-065), and one the account had already stays as it is there.
 - **Touch is refused,** and the upper right button is read in `onKey`: `onSelect` hears a tap too.
+- **One press of the lower left button pauses and shows every way out.** *Until 2026-12-30 the first press
+  only paused and a second one asked,* and nothing on the running screen said so. Chris: "no way to bail out
+  of a workout and have to finish it". *The cost:* a plain pause has a list over it, with Resume picked.
+  *Rejected: Garmin's own `Confirmation` before Discard.* On a Fenix 7 the lower right button closes the whole app
+  there (Garmin's bug CIQQA-4730, acknowledged), so a second list asks.
+- **The big number is the total, or what is left where a clock runs down,** and the small ones are the round and the
+  movement. *Until 2026-12-30 it was the total twice* where nothing ran down, which Chris reported. *Rejected: the
+  movement's time big,* which was built first and which Chris turned around on seeing it drawn: the focus of a workout
+  for time is the time spent. Two rows of bars say which round and which movement, in place of a line of words.
 - **Not covered:** choosing a division, weights on the watch, and getting back into a session after the
   app was closed. It is stopped there and kept.
 
@@ -3606,7 +3615,7 @@ is queued as C1 (tasks/current.md).
   the tools say so, since taking counts off is a second thing nobody asked for.
 
 ### DEC-077 Some of what was sent to the watch always stays there, and no workout has a star
-*Status: decided 2026-12-30. Chris: "maybe not favorites, but like it'd be good to have be able to manage the watch", with "favorited workouts that are just always there that I don't have to send every time". The rest is ours. Server: `watch_workouts.keep`, `1798900000_keep_watch_workouts.js`.*
+*Status: decided 2026-12-30. Chris: "maybe not favorites, but like it'd be good to have be able to manage the watch", with "favorited workouts that are just always there that I don't have to send every time". The rest is ours. Server: `watch_workouts.keep`, `1798900000_keep_watch_workouts.js`. Apps: *Your watch* in `apps/settings/`, and **Always keep it there** after a workout is sent.*
 
 - **The mark is on what was sent, not on the workout.** So it has the division and the weights it was sent with, and
   nothing else in WEX changes. *Rejected: stars on workouts,* the first idea: the watch would still need to know which
@@ -3615,6 +3624,10 @@ is queued as C1 (tasks/current.md).
   and its mark, as it does without one.
 - **Twenty, beside the ten sent last.** A watch has room for about 100 KB, by what its developers say, and Garmin
   gives no number. Half the library's workouts take under 1 KB there and one takes 18. Both numbers are ours.
+- **Where the watch has no room, what was sent last makes way first,** and what always stays only for a workout that
+  was done and has gone nowhere yet. The one is fetched again; the other is for when there is no phone.
+  They make way one at a time. A kept one that fits with none of the others there isn't fetched by itself again
+  until the list changes, or the others would go each time. The watch says *not here yet* where only the name came.
 - **Which watch isn't asked.** All of a person's watches get the same. Chris wants several "at some point", but "not
   for the moment". One more column on the same rows would say which.
 

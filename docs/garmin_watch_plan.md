@@ -66,9 +66,9 @@ The token can fetch the workouts its person sent (every watch of theirs gets the
 | Button | During a workout |
 |---|---|
 | Upper right | Next. Before the start, Start. During the countdown, skip it. On a timed movement that waits, start its clock. Paused, resume. |
-| Lower right | Back, which undoes a press. It never leaves the app mid-workout. |
-| Lower left | Pause. Paused, Stop here or Discard. *Chosen 2026-12-29, when Chris asked for a quicker pause.* |
-| Middle left | The movement, or times and heart rate. Held: the menu, with End this part as well. |
+| Lower right | Back, which undoes a press. It never leaves the app mid-workout. With nothing to undo, the same list as lower left, and the clock goes on. |
+| Lower left | Pause, and at once a list: Resume, End this part, Stop here, Discard, which asks once more. During the countdown, back to the workouts. *Since 2026-12-30. The first press only paused, and Chris found "no way to bail out of a workout".* |
+| Middle left | The movement, or the clocks with the time of day. Held: the menu, with End this part as well. |
 | Touch | Ignored, so sweat and sleeves can't press Next |
 
 - **This is the reverse of Garmin's own workouts,** where the lower right button moves on and the upper right one pauses. It is what Chris asked for, and it matches the board.
@@ -77,13 +77,20 @@ The token can fetch the workouts its person sent (every watch of theirs gets the
 ### The screen
 
 ```
-        round 2 of 3
-           4:12
-      15 Thrusters
-         @ 95lb
+          <3 142
+           1:39        v
+           total
+      ==== ====   ====      rounds
+      ======= -------       movements of this one
+     15 Thrusters @ 95lb
      next: 15 Pull-Ups
-          ♥ 156
+ ||   round 2  movement
+        0:24    0:24
 ```
+
+The big number is the total, or in green what is left where a clock runs down: an AMRAP, a hold, a rest, the minute of an EMOM. The small ones are the round and the movement, or the total where the big one says that already (in an AMRAP, what is left of it). *Chris, 2026-12-30, after a first drawing that had the movement's time big: "if it's rounds for time, I think the main focus is still how much time you've spent. Should be the big number. And for AMRAP, it's the time remaining", "that times at the bottom should be the current round and current movement", and at the top "a little heart symbol and the heart rate".* The bars are Chris's too, "a double set of bars", from the board on a phone; what they do with more than 20, and with rounds inside rounds, is ours. The big number was larger in the first drawings, and Chris had it made smaller, "to give a little bit more space between the heart rate and the label below it".
+
+The two bars at the left are the sign for a pause, beside its button. At the upper right one is a green check mark, asked for by Chris the same day ("to show that that's the thing that checks off the movement or the next step"), and a play sign where the press starts a hold, the workout or the clock.
 
 Labels run to 50 characters at most, and in 95% of files to 34 or fewer, so two lines hold nearly all of them. It buzzes when a timed step or a rest ends, because nobody watches the screen then.
 
@@ -149,6 +156,7 @@ Each stage is one pull request or two, and each ends in something Chris can use 
 - **Connect:** the page the watch opens, and the connected watches in the settings, each with Disconnect.
 - **Send to watch** on the board, with its division and the weights put down there, and on a workout's page in browse, as written. Shown to whoever is signed in.
 - **The watch** fetches what was sent when the app opens and while its list is on the screen, and keeps it, so a gym with no signal is fine. A finished run is written to storage first and sent then, or the next time the app is open with the phone near.
+- **What always stays:** up to 20 workouts that were sent, marked in the settings or right after sending (DEC-077).
 - **WEX** makes sessions of the runs that wait when the sessions page opens, public or private as new sessions are in the settings. Where the account has the session already, that one stays.
 - If a run's text no longer lays out as it did when it was sent, it is kept and said, rather than put times on the wrong movements.
 - **The Garmin activity** is named after the workout, and each lap has its movement, reps and weight as fields of the app's own. Garmin shows those only for an app that came from its store, a private *beta app* included (Doc, Forum). By two forum posts the phone app shows words in a lap; by one of them the website then shows [no laps at all](https://forums.garmin.com/apps-software/mobile-apps-web/f/garmin-connect-web/432521/garmin-connect-web-bug-custom-fit-field-on-a-lap-results-in-no-laps-data). Untested here.

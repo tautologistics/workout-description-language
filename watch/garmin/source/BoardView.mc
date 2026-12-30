@@ -7,6 +7,9 @@ import Toybox.Time;
 import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
 
+// More bars than this in a row are too fine to count at a glance.
+const MOST = 20;
+
 // One screen at a time, drawn from fractions of the glass, since every model has its own
 // size. The movement gets the largest type that holds it.
 class BoardView extends WatchUi.View {
@@ -49,7 +52,16 @@ class BoardView extends WatchUi.View {
     private function pick(dc as Graphics.Dc) as Void {
         var one = self.board.picked();
         var kind = one[0] as Number;
-        self.line(dc, 0.14, kind == IS_SENT ? "WEX, sent to you" : "WEX", Graphics.COLOR_LT_GRAY);
+        var where = "WEX";
+        if (kind == IS_SENT) {
+            if (sentPlan(one[2] as String) == null) {
+                // On the list, and fetched the next time the phone is near.
+                where = "WEX, not here yet";
+            } else {
+                where = one[3] == true ? "WEX, always here" : "WEX, sent to you";
+            }
+        }
+        self.line(dc, 0.14, where, Graphics.COLOR_LT_GRAY);
         if (kind == IS_RUN) {
             var run = one[2] as Array;
             var day = Gregorian.info(new Time.Moment(run[2] as Number), Time.FORMAT_MEDIUM);
@@ -121,62 +133,257 @@ class BoardView extends WatchUi.View {
         if (cue == null) {
             return;
         }
-        var total = walk.total(now);
+        // The number that matters now, and what it is: the total, or in green what is left where
+        // a clock runs down. The two small ones are the clocks that it isn't.
+        var big = up(walk.total(now));
+        var what = "total";
         var color = Graphics.COLOR_WHITE;
-        // The one number that matters now, and what it is.
-        var big = up(total);
-        var what = "";
+        var small = ["round", "movement"] as Array<String>;
+        // What the big number leaves out where it is about less than the whole.
+        var whole = walk.sectionLeft(now) >= 0 ? "left" : "total";
+        var round = walk.roundsHere();
+        var named = round.size() > 0 ? (round[2] as String).toLower() + " " + round[0] : "";
+        // An interval can have rounds in it, and then it isn't the one that the bars show.
+        var interval = walk.interval();
+        var its = interval.size() > 0 ? (interval[0] as String).toLower() + " " + interval[1] : named;
         if (self.board.page == LEAD) {
             big = down(self.board.leadAt - now);
             what = "starts in";
             color = Graphics.COLOR_GREEN;
-        } else if (!walk.running) {
-            what = "paused, START to go on";
-            color = Graphics.COLOR_YELLOW;
+            small = [] as Array<String>;
         } else if (walk.holding()) {
             big = down(walk.cueLeft(now));
             what = "START when you are there";
             color = Graphics.COLOR_YELLOW;
+            small = ["round", whole] as Array<String>;
         } else if (walk.untilRound(now) >= 0) {
             big = down(walk.untilRound(now));
-            what = "until it starts";
+            what = its + " starts in";
             color = Graphics.COLOR_YELLOW;
+            small = [whole] as Array<String>;
         } else if (walk.cueLeft(now) >= 0) {
             big = down(walk.cueLeft(now));
-            what = "left";
+            what = cue["rest"] == true ? "rest left" : "movement left";
             color = Graphics.COLOR_GREEN;
+            small = ["round", whole] as Array<String>;
         } else if (walk.roundLeft(now) >= 0) {
             big = down(walk.roundLeft(now));
-            what = "left in this round";
+            what = "left in " + its;
+            color = Graphics.COLOR_GREEN;
+            small = ["movement", whole] as Array<String>;
         } else if (walk.sectionLeft(now) >= 0) {
             big = down(walk.sectionLeft(now));
             what = "left";
+            color = Graphics.COLOR_GREEN;
+        } else if (walk.cues.size() == 1) {
+            // Its time is the total.
+            small = [] as Array<String>;
         }
-        self.line(dc, 0.09, self.where(walk), Graphics.COLOR_LT_GRAY);
-        self.number(dc, 0.25, big, color);
-        self.line(dc, 0.38, what, color);
-        self.words(dc, 0.58, 0.30, cue["label"] as String, Graphics.COLOR_WHITE);
-        var next = walk.next();
-        if (self.board.page == WORK && !walk.running) {
-            self.line(dc, 0.79, "DOWN to stop", Graphics.COLOR_LT_GRAY);
-            self.line(dc, 0.90, up(total) + self.heart(), Graphics.COLOR_LT_GRAY);
+        var stands = self.board.page == WORK && !walk.running;
+        if (stands) {
+            what = "paused, START to go on";
+            color = Graphics.COLOR_YELLOW;
+        }
+        self.pulse(dc);
+        // From here down each takes the room it needs, by the sizes that the watch gives its
+        // letters, and the movement gets what is left of it.
+        var tall = dc.getFontHeight(Graphics.FONT_XTINY);
+        var y = self.figures(dc, 0.218, big, color) + self.h * 0.02;
+        self.line(dc, ((y + tall * 0.5) / self.h).toFloat(), what, color);
+        y += tall + self.h * 0.008;
+        // Where in the workout this is: the rounds, or the time where nobody knows how many
+        // there will be, and under it the movements of this round.
+        var steps = walk.stepsHere();
+        if (round.size() > 0 && round[1] != 0 && walk.sectionLeft(now) < 0) {
+            y = self.bars(dc, y, (round[0] as Number) - 1, round[1] as Number);
+        } else if (walk.sectionLeft(now) >= 0) {
+            y = self.left(dc, y, walk.sectionLeft(now), walk.sectionLong());
+        }
+        if (steps.size() > 0) {
+            y = self.bars(dc, y, steps[0] as Number, steps[1] as Number);
+        }
+        var end = self.h * 0.725 - tall * 0.5;
+        // Letters don't fill the height of their line, so it may be a little more than there is.
+        self.words(dc, ((y + end) / 2 / self.h).toFloat(), ((end - y) / self.h + 0.02).toFloat(), cue["label"] as String, Graphics.COLOR_WHITE);
+        self.line(dc, 0.725, stands ? "DOWN to stop" : self.coming(dc, walk), Graphics.COLOR_LT_GRAY);
+        self.marks(dc, walk);
+        if (self.board.page == LEAD) {
+            self.line(dc, 0.82, "DOWN to stop", Graphics.COLOR_LT_GRAY);
             return;
         }
-        self.line(dc, 0.79, next == null ? "last one" : "next: " + (next["label"] as String), Graphics.COLOR_LT_GRAY);
-        self.line(dc, 0.90, up(total) + self.heart(), Graphics.COLOR_LT_GRAY);
+        var names = [] as Array<String>;
+        var times = [] as Array<String>;
+        for (var i = 0; i < small.size(); i++) {
+            var name = small[i];
+            var text = up(walk.total(now));
+            if (name.equals("round")) {
+                if (walk.onRound(now) < 0) {
+                    continue;
+                }
+                text = up(walk.onRound(now));
+                name = named;
+            } else if (name.equals("movement")) {
+                text = up(walk.onCue(now));
+                // A round of one movement has the movement's time, and is what it is called then.
+                if (round.size() > 0 && walk.onRound(now) < 0) {
+                    name = named;
+                }
+            } else if (name.equals("left")) {
+                text = down(walk.sectionLeft(now));
+            }
+            names.add(name);
+            times.add(text);
+        }
+        if (names.size() == 1) {
+            self.time(dc, 0.5, names[0], times[0]);
+        } else if (names.size() == 2) {
+            // Side by side, as far apart as the wider of each needs.
+            var one = self.timeWide(dc, names[0], times[0]);
+            var two = self.timeWide(dc, names[1], times[1]);
+            var from = 0.5 - (one + two + 0.05) / 2;
+            self.time(dc, (from + one / 2).toFloat(), names[0], times[0]);
+            self.time(dc, (from + one + 0.05 + two / 2).toFloat(), names[1], times[1]);
+        }
+    }
+
+    // How wide one of the small clocks is, as a part of the glass.
+    private function timeWide(dc as Graphics.Dc, name as String, text as String) as Float {
+        var over = dc.getTextWidthInPixels(name, Graphics.FONT_XTINY);
+        var under = dc.getTextWidthInPixels(text, self.timeFont(text));
+        return (over > under ? over : under) / self.w.toFloat();
+    }
+
+    // Two of an hour and more don't fit side by side in the larger type.
+    private function timeFont(text as String) as Graphics.FontDefinition {
+        return text.length() > 5 ? Graphics.FONT_XTINY : Graphics.FONT_TINY;
+    }
+
+    // The big number, and where the next thing can begin: the line that the figures stand on.
+    private function figures(dc as Graphics.Dc, y as Float, text as String, color as Graphics.ColorType) as Float {
+        self.number(dc, y, text, color);
+        var font = Graphics.FONT_NUMBER_MILD;
+        return (self.h * y - dc.getFontHeight(font) * 0.5 + Graphics.getFontAscent(font)).toFloat();
+    }
+
+    // The heart rate at the top, with a small heart before it.
+    private function pulse(dc as Graphics.Dc) as Void {
+        var info = Activity.getActivityInfo();
+        var text = info == null || info.currentHeartRate == null ? "--" : "" + info.currentHeartRate;
+        var r = self.w * 0.015;
+        var gap = r;
+        var wide = dc.getTextWidthInPixels(text, Graphics.FONT_XTINY);
+        var x = self.w / 2 - (r * 4 + gap + wide) / 2 + r * 2;
+        var y = self.h * 0.06;
+        dc.setColor(Graphics.COLOR_RED, Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(x - r * 0.95, y - r * 0.6, r);
+        dc.fillCircle(x + r * 0.95, y - r * 0.6, r);
+        dc.fillPolygon([[x - r * 1.8, y], [x + r * 1.8, y], [x, y + r * 2]]);
+        self.put(dc, (x + r * 2 + gap + wide / 2) / self.w, 0.063, Graphics.FONT_XTINY, text, Graphics.COLOR_WHITE);
+    }
+
+    // One bar for each, as `on` of `all`: what is done, the one it is on, and what is ahead.
+    // More than can be told apart are one bar that fills up.
+    // Gives back where the next thing can begin.
+    private function bars(dc as Graphics.Dc, top as Float, on as Number, all as Number) as Float {
+        var wide = self.w * 0.72;
+        var x = (self.w - wide) / 2;
+        var under = top + self.h * 0.03;
+        var high = (self.h * 0.018).toNumber();
+        if (all > MOST) {
+            dc.setColor(Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
+            dc.fillRectangle(x, top, wide, high);
+            dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+            dc.fillRectangle(x, top, wide * on / all, high);
+            dc.setColor(Graphics.COLOR_GREEN, Graphics.COLOR_TRANSPARENT);
+            dc.fillRectangle(x + wide * on / all, top, wide / all < 4 ? 4 : wide / all, high);
+            return under;
+        }
+        var gap = all > 12 ? 2 : 4;
+        var each = (wide - gap * (all - 1)) / all;
+        for (var i = 0; i < all; i++) {
+            var color = i < on ? Graphics.COLOR_LT_GRAY : Graphics.COLOR_DK_GRAY;
+            dc.setColor(i == on ? Graphics.COLOR_GREEN : color, Graphics.COLOR_TRANSPARENT);
+            dc.fillRectangle(x + i * (each + gap), top, each, high);
+        }
+        return under;
+    }
+
+    // The time of an AMRAP, which gets shorter.
+    private function left(dc as Graphics.Dc, top as Float, ms as Number, of as Number) as Float {
+        var wide = self.w * 0.72;
+        var x = (self.w - wide) / 2;
+        var high = (self.h * 0.018).toNumber();
+        dc.setColor(Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.fillRectangle(x, top, wide, high);
+        dc.setColor(Graphics.COLOR_GREEN, Graphics.COLOR_TRANSPARENT);
+        dc.fillRectangle(x, top, wide * ms / of, high);
+        return top + self.h * 0.03;
+    }
+
+    // What comes next, clear of the sign beside it: without its weight where that is too
+    // long, and then cut.
+    private function coming(dc as Graphics.Dc, walk as Walk) as String {
+        var next = walk.next();
+        if (next == null) {
+            return "last one";
+        }
+        var text = "next: " + (next["label"] as String);
+        var lap = next["lap"] as Array?;
+        var room = self.w * 0.7;
+        if (lap != null && dc.getTextWidthInPixels(text, Graphics.FONT_XTINY) > room) {
+            text = "next: " + lap[0] + " " + lap[1];
+        }
+        return self.cut(dc, text, room);
+    }
+
+    // One of the small clocks at the bottom, with its name over it.
+    private function time(dc as Graphics.Dc, x as Float, name as String, text as String) as Void {
+        self.put(dc, x, 0.803, Graphics.FONT_XTINY, name, Graphics.COLOR_LT_GRAY);
+        self.put(dc, x, 0.88, self.timeFont(text), text, Graphics.COLOR_WHITE);
+    }
+
+    // What the two buttons do now, each at its button, the way Garmin's own screens mark
+    // them. At two o'clock a check mark, since the press checks the movement off, or a play
+    // sign where it starts something: the workout, a hold, or the clock after a pause. At
+    // eight o'clock a pause, while there is a clock to stop.
+    private function marks(dc as Graphics.Dc, walk as Walk) as Void {
+        var going = self.board.page == WORK && walk.running;
+        var side = self.w * 0.029;
+        var right = self.w * 0.887;
+        var top = self.h * 0.265;
+        dc.setColor(Graphics.COLOR_GREEN, Graphics.COLOR_TRANSPARENT);
+        if (going && !walk.holding()) {
+            dc.setPenWidth((self.w * 0.016).toNumber());
+            dc.drawLine(right - side, top, right - side * 0.3, top + side * 0.75);
+            dc.drawLine(right - side * 0.3, top + side * 0.75, right + side, top - side * 0.85);
+            dc.setPenWidth(1);
+        } else {
+            dc.fillPolygon([[right - side * 0.7, top - side], [right + side, top], [right - side * 0.7, top + side]]);
+        }
+        if (!going) {
+            return;
+        }
+        var bar = (self.w * 0.014).toNumber();
+        var x = (self.w * 0.082).toNumber();
+        var y = (self.h * 0.735).toNumber();
+        var high = (self.h * 0.05).toNumber();
+        dc.setColor(Graphics.COLOR_YELLOW, Graphics.COLOR_TRANSPARENT);
+        dc.fillRectangle(x, y - high / 2, bar, high);
+        dc.fillRectangle(x + 2 * bar, y - high / 2, bar, high);
     }
 
     private function clocks(dc as Graphics.Dc) as Void {
         var now = System.getTimer();
         var walk = self.board.walk as Walk;
         var time = System.getClockTime();
-        self.line(dc, 0.12, self.where(walk), Graphics.COLOR_LT_GRAY);
+        self.line(dc, 0.12, self.where(dc, walk, self.room(0.12)), Graphics.COLOR_LT_GRAY);
         self.line(dc, 0.24, "total", Graphics.COLOR_LT_GRAY);
         self.number(dc, 0.36, up(walk.total(now)), Graphics.COLOR_WHITE);
         self.line(dc, 0.50, "this movement", Graphics.COLOR_LT_GRAY);
         self.number(dc, 0.62, up(walk.onCue(now)), Graphics.COLOR_WHITE);
         self.line(dc, 0.77, time.hour.format("%02d") + ":" + time.min.format("%02d"), Graphics.COLOR_LT_GRAY);
         self.line(dc, 0.88, self.heart(), Graphics.COLOR_LT_GRAY);
+        self.marks(dc, walk);
     }
 
     private function done(dc as Graphics.Dc) as Void {
@@ -225,25 +432,31 @@ class BoardView extends WatchUi.View {
 
     // --- what they are made of -----------------------------------------------
 
-    // `Round 2 of 3`, and the innermost beside it where rounds are inside rounds.
-    private function where(walk as Walk) as String {
+    // `Round 2 of 3`, and the innermost beside it where rounds are inside rounds, shorter
+    // where both don't fit.
+    private function where(dc as Graphics.Dc, walk as Walk, room as Float) as String {
         var all = walk.rounds();
         if (all.size() == 0) {
             return self.board.title;
         }
-        var text = self.round(all[0] as Array);
-        if (all.size() > 1) {
-            text = text + ", " + self.round(all[all.size() - 1] as Array).toLower();
+        var outer = all[0] as Array;
+        if (all.size() == 1) {
+            return (outer[0] as String) + " " + self.count(outer, " of ");
+        }
+        var inner = all[all.size() - 1] as Array;
+        var name = (inner[0] as String).toLower();
+        var text = (outer[0] as String) + " " + self.count(outer, " of ") + ", " + name + " " + self.count(inner, " of ");
+        if (dc.getTextWidthInPixels(text, Graphics.FONT_XTINY) > room) {
+            text = (outer[0] as String) + " " + self.count(outer, "/") + ", " + name + " " + self.count(inner, "/");
+        }
+        if (dc.getTextWidthInPixels(text, Graphics.FONT_XTINY) > room) {
+            text = self.count(outer, "/") + ", " + name + " " + self.count(inner, "/");
         }
         return text;
     }
 
-    private function round(r as Array) as String {
-        var text = (r[0] as String) + " " + r[1];
-        if (r[2] != 0) {
-            text = text + " of " + r[2];
-        }
-        return text;
+    private function count(r as Array, between as String) as String {
+        return r[2] == 0 ? "" + r[1] : "" + r[1] + between + r[2];
     }
 
     private function heart() as String {
@@ -255,20 +468,25 @@ class BoardView extends WatchUi.View {
     }
 
     private function number(dc as Graphics.Dc, y as Float, text as String, color as Graphics.ColorType) as Void {
-        // An hour and more is too wide for the larger figures.
-        var font = text.length() > 5 ? Graphics.FONT_NUMBER_MILD : Graphics.FONT_NUMBER_MEDIUM;
-        self.at(dc, y, font, text, color);
+        // An hour and more goes a little to the left, clear of the sign at two o'clock.
+        self.put(dc, text.length() > 5 ? 0.475 : 0.5, y, Graphics.FONT_NUMBER_MILD, text, color);
     }
 
     // One small line, cut to what a round glass leaves at that height.
     private function line(dc as Graphics.Dc, y as Float, text as String, color as Graphics.ColorType) as Void {
-        var off = y - 0.5;
-        var room = 2 * Math.sqrt(0.25 - off * off) * self.w * 0.94;
-        var font = Graphics.FONT_XTINY;
-        while (text.length() > 4 && dc.getTextWidthInPixels(text, font) > room) {
+        self.at(dc, y, Graphics.FONT_XTINY, self.cut(dc, text, self.room(y)), color);
+    }
+
+    private function cut(dc as Graphics.Dc, text as String, room as Float) as String {
+        while (text.length() > 4 && dc.getTextWidthInPixels(text, Graphics.FONT_XTINY) > room) {
             text = (text.substring(0, text.length() - 4) as String) + "...";
         }
-        self.at(dc, y, font, text, color);
+        return text;
+    }
+
+    private function room(y as Float) as Float {
+        var off = y - 0.5;
+        return (2 * Math.sqrt(0.25 - off * off) * self.w * 0.94).toFloat();
     }
 
     // Words in the largest type that fits, on as many lines as that takes.
@@ -287,8 +505,12 @@ class BoardView extends WatchUi.View {
     }
 
     private function at(dc as Graphics.Dc, y as Float, font as Graphics.FontDefinition, text as String, color as Graphics.ColorType) as Void {
+        self.put(dc, 0.5, y, font, text, color);
+    }
+
+    private function put(dc as Graphics.Dc, x as Float, y as Float, font as Graphics.FontDefinition, text as String, color as Graphics.ColorType) as Void {
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        dc.drawText(self.w / 2, (self.h * y).toNumber(), font, text,
+        dc.drawText((self.w * x).toNumber(), (self.h * y).toNumber(), font, text,
             Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
     }
 }

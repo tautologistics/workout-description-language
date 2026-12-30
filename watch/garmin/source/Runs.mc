@@ -40,13 +40,10 @@ function runText(run as Array) as String {
     return run[3] as String;
 }
 
-// False where the watch has no room for it. What can be fetched again makes way first.
+// False where the watch has no room for it, whatever makes way.
 function keepRun(run as Array, text as String) as Boolean {
-    if (!store("r" + run[2], text)) {
-        dropPlans();
-        if (!store("r" + run[2], text)) {
-            return false;
-        }
+    if (!storeFirst("r" + run[2], text, true)) {
+        return false;
     }
     var all = [run] as Array;
     var before = runs();
@@ -62,18 +59,31 @@ function keepRun(run as Array, text as String) as Boolean {
             all.add(old);
         }
     }
-    if (store(RUNS, all as Application.Storage.ValueType)) {
-        return true;
-    }
-    dropPlans();
-    return store(RUNS, all as Application.Storage.ValueType);
+    return storeFirst(RUNS, all as Application.Storage.ValueType, true);
 }
 
-function dropPlans() as Void {
-    var list = sentList();
-    for (var i = 0; i < list.size(); i++) {
-        Application.Storage.deleteValue("p" + (list[i] as Array)[0]);
+// Before the workouts that can be fetched again. They make way one at a time: first those sent
+// last, and then, where it matters more than `all` of them, those that are to stay for when
+// there is no phone.
+function storeFirst(key as String, value as Application.Storage.ValueType, all as Boolean) as Boolean {
+    if (store(key, value)) {
+        return true;
     }
+    return makeWay(key, value, false) || (all && makeWay(key, value, true));
+}
+
+function makeWay(key as String, value as Application.Storage.ValueType, kept as Boolean) as Boolean {
+    var list = sentList();
+    for (var i = list.size() - 1; i >= 0; i--) {
+        var one = list[i] as Array;
+        if (isKept(one) == kept) {
+            Application.Storage.deleteValue("p" + one[0]);
+            if (store(key, value)) {
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 function store(key as String, value as Application.Storage.ValueType) as Boolean {
