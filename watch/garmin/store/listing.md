@@ -9,9 +9,9 @@ Garmin shows the first three paragraphs of the description or so, and the rest a
 
 Write today's workout on the {name} website, send it to your watch, and run it: each movement with its reps and weight, the rounds, and the clock. Press one button when a movement is done, and {name} keeps the time of each.
 
-Free, with no ads and no subscription. Writing and sending your own workouts takes a free account at wex.androidempathy.com. To try it first, start one of the four built in, Fran, Cindy, Barbara or a Tabata, with no account and no phone.
+Free, with no ads and no subscription. Write as much as you like at wex.androidempathy.com without an account. Sending it to your watch takes a free one. To try it first, start one of the four built in, Fran, Cindy, Barbara or a Tabata, with no account and no phone.
 
-For WODs and functional fitness: For Time, AMRAP, EMOM, Tabata, sets with rests, and workouts with several parts. With the account, every split is on the website afterwards, beside the last time you did it.
+For WODs and functional fitness: For Time, AMRAP, EMOM, Tabata, sets with rests, and workouts with several parts. With the account, every split is on the website afterwards. Do the workout again, and the two sit side by side: each movement, each round, and the weight you used.
 
 IN A WORKOUT
 - The movement in large letters, and the one after it.
@@ -22,8 +22,8 @@ IN A WORKOUT
 - Buttons only, so sweat on the screen changes nothing. One takes back a press, one pauses.
 
 AFTERWARDS
-- A Cardio activity in Garmin Connect, named after the workout, with a lap for each movement.
-- With an account: your times, rounds and weights on the website, beside the last time you did it.
+- A Cardio activity in Garmin Connect, with a lap for each movement.
+- With an account: your times, rounds and weights on the website.
 - No signal at the gym? The watch keeps the result and sends it later.
 
 WHAT YOU NEED
