@@ -132,13 +132,13 @@ of an unfinished round are yours to add there. Once you have changed or deleted 
 weights and press **Save to your account**. The last five that your phone was shown stay on the watch and
 can be sent again. One that has gone nowhere yet always stays.
 
-**The Garmin activity** is saved as HIIT, on a watch from before that as Cardio. A press taken back leaves its lap
-there, and the times on WEX don't have it. What it holds, and where that shows:
+**The Garmin activity** is saved as Cardio. A press taken back leaves its lap there, and
+the times on WEX don't have it. What it holds, and where that shows:
 
 | | Garmin Connect | Strava |
 |---|---|---|
-| Kind | HIIT | HIIT. Cardio comes in as Workout. |
-| Name: the workout's, up to 40 letters | On the website and in the app, once *Display Preferences* on the website has *Activity Name* at "Location & Device Activity Name". For activities from then on. | No. Strava gives a name of its own, like "Morning HIIT". |
+| Kind | Cardio. You can change it to HIIT there afterwards. | Workout. You can change it there too. |
+| Name: the workout's, up to 40 letters | On the website and in the app, once *Display Preferences* on the website has *Activity Name* at "Location & Device Activity Name". For activities from then on. | No. Strava gives a name of its own, like "Morning Workout". |
 | Time, heart rate, calories, a lap for each movement | Yes | Yes. The laps have no names. |
 | Workout, Result, Division, and the workout in one line | Only with the private beta | No |
 | On each lap: amount, movement, weight, round, and the round's time on its last lap | Only with the private beta | No |

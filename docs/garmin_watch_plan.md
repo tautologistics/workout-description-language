@@ -96,7 +96,7 @@ Labels run to 50 characters at most, and in 95% of files to 34 or fewer, so two 
 
 ### A Garmin activity, and Strava
 
-- Saved as HIIT since 2026-12-30, when Chris asked for "as much metadata" as possible. Strava showed the Cardio ones as "Workout", and has HIIT as a kind of its own. Which field shows where is in [the README](../watch/garmin/README.md). Only one recording can run on the watch at a time, so this takes the place of starting Garmin's own activity.
+- Saved as Cardio, which Strava shows as "Workout". HIIT, for a few hours on 2026-12-30, seems to have made the watch say "workout complete" at the start. Which field shows where is in [the README](../watch/garmin/README.md). Only one recording can run on the watch at a time, so this takes the place of starting Garmin's own activity.
 - If Garmin Connect is linked to Strava, it is uploaded there like any other activity. Only the user's own link controls that, not the app. Strava takes the kind, the time, the heart rate and the laps, and neither the name nor an app's own fields.
 - A `.wdlr` has no place for heart rate, so it stays in the Garmin activity.
 - **Known bug, acknowledged by Garmin:** Fenix 8 firmware has applied auto-pause to app recordings, in one disc golf app's reports. WEX times come from the app's own clock and wouldn't be affected. The Garmin activity could come out short.
