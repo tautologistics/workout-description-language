@@ -88,6 +88,8 @@ class Link {
             self.go();
             return;
         }
+        // Pressed again meanwhile, and one is enough.
+        self.pairing = false;
         if (status != 200 || !(data instanceof Dictionary)) {
             self.state = LINK_FAILED;
             WatchUi.requestUpdate();
@@ -173,7 +175,16 @@ class Link {
             }
             WatchUi.requestUpdate();
         }
-        if (Application.Storage.getValue(TOKEN) == null || !near()) {
+        if (!near()) {
+            // Out of reach since it was asked for, so nobody waits for it on the screen.
+            if (!self.wanted.equals("")) {
+                self.wanted = "";
+                self.board.missed();
+            }
+            self.board.waits();
+            return;
+        }
+        if (Application.Storage.getValue(TOKEN) == null) {
             return;
         }
         if (self.connected()) {

@@ -18,7 +18,8 @@ const KEPT = 5;
 
 // Newest first: [title, seconds taken, when it began, whether the phone was shown it].
 // What `readRun` takes of each is kept beside them, since a value has a limit to its size.
-// The first version of the app had it in the list, in place of the last one.
+// The first version of the app had it in the list, in place of the last one, and nobody
+// knows whether the phone was shown those.
 function runs() as Array {
     var there = Application.Storage.getValue(RUNS);
     if (there == null) {
@@ -28,7 +29,7 @@ function runs() as Array {
 }
 
 function wasShown(run as Array) as Boolean {
-    return run[3] != false;
+    return run[3] == true;
 }
 
 function runText(run as Array) as String {
@@ -89,9 +90,11 @@ function markRun(began as Number, shown as Boolean) as Void {
     var all = runs();
     for (var i = 0; i < all.size(); i++) {
         var run = all[i] as Array;
-        // One of the first version keeps its text where the mark would go.
-        if (run[2] == began && Application.Storage.getValue("r" + began) != null) {
-            run[3] = shown;
+        if (run[2] == began) {
+            // One of the first version has its text where the mark goes, so that moves first.
+            if (store("r" + began, runText(run))) {
+                run[3] = shown;
+            }
         }
     }
     store(RUNS, all as Application.Storage.ValueType);

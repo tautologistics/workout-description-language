@@ -391,6 +391,13 @@ class Board {
         WatchUi.requestUpdate();
     }
 
+    // The phone went out of reach before the run could go. It goes the next time.
+    function waits() as Void {
+        if (self.page == SENT && self.sent == SENT_GOING) {
+            self.sent = SENT_KEPT;
+        }
+    }
+
     // The account answered about a run, or the phone couldn't ask it.
     function answered() as Void {
         if (self.page != SENT) {
