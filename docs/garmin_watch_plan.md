@@ -140,7 +140,7 @@ Each stage is one pull request or two, and each ends in something Chris can use 
 
 ### 1. The server
 
-*Written 2026-12-29:* the three collections and the watch's routes (DEC-075). A pull request of its own, applied with the Deploy workflow's "database" box before the next stage is merged.
+*Written 2026-12-29:* the three collections and the watch's routes (DEC-075). Applied on the live site on 2026-12-30, before the next stage was merged.
 
 ### 2. Connected
 
