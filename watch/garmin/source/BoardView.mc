@@ -148,6 +148,11 @@ class BoardView extends WatchUi.View {
             big = down(walk.sectionLeft(now));
             what = "left";
         }
+        // One movement and no clock: its time is the total, so that isn't said twice.
+        var only = walk.cues.size() == 1 && what.equals("this movement");
+        if (only) {
+            what = "total";
+        }
         var stands = self.board.page == WORK && !walk.running;
         if (stands) {
             what = "paused, START to go on";
@@ -170,7 +175,7 @@ class BoardView extends WatchUi.View {
         // a clock for the whole of it, like the total, so it has the same place.
         if (round >= 0 && walk.sectionLeft(now) >= 0) {
             self.time(dc, 0.64, "left", down(walk.sectionLeft(now)));
-        } else {
+        } else if (!only) {
             self.time(dc, round >= 0 ? 0.64 : 0.5, "total", up(walk.total(now)));
         }
         if (!stands) {

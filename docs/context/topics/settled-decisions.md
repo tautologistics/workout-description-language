@@ -3444,8 +3444,10 @@ is queued as C1 (tasks/current.md).
 - **One press of the lower left button pauses and shows every way out.** *Until 2026-12-30 the first press
   only paused and a second one asked,* and nothing on the running screen said so. Chris: "no way to bail out
   of a workout and have to finish it". *The cost:* a plain pause has a list over it, with Resume picked.
-- **The big number is about the movement, never the whole workout,** since Chris saw the total twice. The one
-  exception is an AMRAP of a single movement, with its time left. `onRound` in `Walk.mc` has the round's.
+  *Rejected: Garmin's own `Confirmation` before Discard.* On a Fenix 7 the lower right button closes the whole app
+  there (Garmin's bug CIQQA-4730, acknowledged), so a second list asks.
+- **The big number is about the movement, never the whole workout,** since Chris saw the total twice. The
+  exceptions have only one movement: an AMRAP shows its time left, and anything else the total, once. `onRound` in `Walk.mc` has the round's.
 - **Not covered:** choosing a division, weights on the watch, and getting back into a session after the
   app was closed. It is stopped there and kept.
 

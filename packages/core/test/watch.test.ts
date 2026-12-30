@@ -183,6 +183,15 @@ describe('watch: the walk', () => {
     w.press().wait(7);
     eq(at(), 7000);
   });
+  it('counts a round that has an AMRAP in it from its own start', () => {
+    const w = watch('3 rounds:\n  - 400m Run\n  - AMRAP 1min:\n    - 5 Burpee\n    - 5 Air Squat\n  - 400m Row').start();
+    const at = () => w.walk.onRound(w.now());
+    eq((w.wait(90), at()), 90000);
+    w.press().done(10, 10).wait(5);
+    eq(at(), 5000);
+    w.wait(40);
+    eq([w.walk.last().cue, at()], [3, 155000]);
+  });
 
   it('makes the marks that the board\'s own rules make, on every workout here', () => {
     const files: URL[] = [];

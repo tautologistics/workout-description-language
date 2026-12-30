@@ -46,8 +46,9 @@ class Buttons extends WatchUi.BehaviorDelegate {
             if (page == SENT || page == PAIR || page == GETTING) {
                 self.board.home();
             } else if (!self.board.back() && page == WORK) {
-                // Back at the very beginning, so it is out that somebody wants.
-                self.halt();
+                // Back at the very beginning, so it is out that somebody wants. The clock goes on,
+                // because this may have been a swipe.
+                self.ask();
             }
             return true;
         }
@@ -138,10 +139,19 @@ class Choices extends WatchUi.Menu2InputDelegate {
 
     function onSelect(item as WatchUi.MenuItem) as Void {
         var id = item.getId() as String;
+        if (id.equals("discard")) {
+            // It can't be had back, so it is asked once more. By a list, because in Garmin's own
+            // `Confirmation` the lower right button closes the whole app on a Fenix 7.
+            var menu = new WatchUi.Menu2({ :title => "Discard it?" });
+            menu.addItem(new WatchUi.MenuItem("Keep it", null, "keep", {}));
+            menu.addItem(new WatchUi.MenuItem("Discard", "Keep nothing", "gone", {}));
+            WatchUi.switchToView(menu, new Choices(self.board), WatchUi.SLIDE_IMMEDIATE);
+            return;
+        }
         WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
         // The clock may have gone on behind the menu, and have ended the workout.
-        if (id.equals("discard")) {
-            WatchUi.pushView(new WatchUi.Confirmation("Discard this workout?"), new Discarding(self.board), WatchUi.SLIDE_IMMEDIATE);
+        if (id.equals("gone")) {
+            self.board.discard();
         } else if (self.board.page != WORK) {
             return;
         } else if (id.equals("pause")) {
@@ -156,22 +166,5 @@ class Choices extends WatchUi.Menu2InputDelegate {
         } else if (id.equals("stop")) {
             self.board.stopHere();
         }
-    }
-}
-
-// It can't be had back, so it is asked once more.
-class Discarding extends WatchUi.ConfirmationDelegate {
-    private var board as Board;
-
-    function initialize(board_ as Board) {
-        ConfirmationDelegate.initialize();
-        self.board = board_;
-    }
-
-    function onResponse(response as WatchUi.Confirm) as Boolean {
-        if (response == WatchUi.CONFIRM_YES) {
-            self.board.discard();
-        }
-        return true;
     }
 }
