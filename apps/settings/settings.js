@@ -21,7 +21,7 @@ function draw() {
   // Not until the server has the setting to keep.
   el('sharing').hidden = !canShare();
   el('share').value = sharesByDefault() ? 'yes' : '';
-  el('share-about').textContent = `You can change it for each session. ${OTHERS_SEE} Sessions you have saved already stay as they are, and one saved without a connection is yours alone until you change that.`;
+  el('share-about').textContent = `You can change it for each session. ${OTHERS_SEE} Sessions you have saved already stay as they are, and one that the board saves without a connection is yours alone until you change that. A workout from your watch follows the choice here when it gets to your sessions.`;
   el('page').href = publicPage(user.handle ?? '');
 }
 
