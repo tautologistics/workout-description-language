@@ -54,9 +54,10 @@ function build(device) {
   // One for each model in the manifest whose files aren't here. They would hide a real one.
   const isOther = (line) => /^WARNING\b.*invalid device id/i.test(line);
   const lines = `${stdout}${stderr}`.split('\n').filter((line) => line.trim());
-  for (const line of lines) if (!isOther(line)) console.log(line);
+  const say = status === 0 ? console.log : console.error;
+  for (const line of lines) if (!isOther(line)) say(line);
   const others = lines.filter(isOther).length;
-  if (others) console.log(`(${others} other models in the manifest have no files here. That does no harm.)`);
+  if (others) say(`(${others} other models in the manifest have no files here. That does no harm.)`);
   if (status !== 0 || !existsSync(made)) stop('Not built. The lines above say why.');
   console.log(forOne
     ? `Built ${relative(process.cwd(), made)} for ${device}. Copy it to GARMIN/APPS on the watch.`
