@@ -162,13 +162,34 @@ class Walk {
 
     // How deep that round is among those that a cue is in, or -1.
     private function roundAt(cue as Number) as Number {
-        var list = (self.cues[cue] as Dictionary)["rounds"] as Array;
-        for (var deep = list.size() - 1; deep >= 0; deep--) {
+        var from = self.innermost(cue);
+        for (var deep = from; deep >= 0; deep--) {
             if (self.sharedAt(cue - 1, cue, deep) || self.sharedAt(cue + 1, cue, deep)) {
                 return deep;
             }
+            if (self.timed(cue)) {
+                return -1;
+            }
         }
         return -1;
+    }
+
+    // The deepest round to look at. Where a section goes round until its time is up, that is
+    // its own, and not the rounds in it: it is the one that counts there.
+    private function innermost(cue as Number) as Number {
+        var list = (self.cues[cue] as Dictionary)["rounds"] as Array;
+        var deep = list.size() - 1;
+        if (self.timed(cue)) {
+            while (deep > 0 && (list[deep] as Array)[2] != 0) {
+                deep--;
+            }
+        }
+        return deep;
+    }
+
+    private function timed(cue as Number) as Boolean {
+        var c = self.cycleAt(cue);
+        return c >= 0 && (self.cycles[c] as Dictionary)["window"] != null;
     }
 
     // Which round this is, of how many, and what it is called: that round, or the innermost of
@@ -180,7 +201,7 @@ class Walk {
             return [];
         }
         var deep = self.roundAt(cue);
-        var r = list[deep < 0 ? list.size() - 1 : deep] as Array;
+        var r = list[deep < 0 ? self.innermost(cue) : deep] as Array;
         if (r[2] == 0) {
             return [self.lap + 1, 0, r[0]];
         }

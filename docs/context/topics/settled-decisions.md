@@ -3450,6 +3450,8 @@ is queued as C1 (tasks/current.md).
   movement. *Until 2026-12-30 it was the total twice* where nothing ran down, which Chris reported. *Rejected: the
   movement's time big,* which was built first and which Chris turned around on seeing it drawn: the focus of a workout
   for time is the time spent. Two rows of bars say which round and which movement, in place of a line of words.
+- **Not covered:** choosing a division, weights on the watch, and getting back into a session after the
+  app was closed. It is stopped there and kept.
 
 ### DEC-055 Every edit in the builder is a step, and the draft stays on the device
 *Status: built 2026-12-28, part 1 of [the editor redesign](../../editor_redesign_plan.md), which Chris chose whole the same day.*

@@ -79,6 +79,7 @@ The token can fetch the workouts its person sent (every watch of theirs gets the
 ```
           <3 142
            1:39        v
+           total
       ==== ====   ====      rounds
       ======= -------       movements of this one
      15 Thrusters @ 95lb
@@ -87,7 +88,7 @@ The token can fetch the workouts its person sent (every watch of theirs gets the
         0:24    0:24
 ```
 
-The big number is the total, or in green what is left where a clock runs down: an AMRAP, a hold, a rest, the minute of an EMOM. The small ones are the round and the movement, or the total where the big one says that already. *Chris, 2026-12-30, after a first drawing that had the movement's time big: "if it's rounds for time, I think the main focus is still how much time you've spent. Should be the big number. And for AMRAP, it's the time remaining", "that times at the bottom should be the current round and current movement", and at the top "a little heart symbol and the heart rate".* The bars are Chris's too, "a double set of bars", from the board on a phone; what they do with more than 20, and with rounds inside rounds, is ours. No word says what the big number is, since the color does, and words under the figures had no room.
+The big number is the total, or in green what is left where a clock runs down: an AMRAP, a hold, a rest, the minute of an EMOM. The small ones are the round and the movement, or the total where the big one says that already. *Chris, 2026-12-30, after a first drawing that had the movement's time big: "if it's rounds for time, I think the main focus is still how much time you've spent. Should be the big number. And for AMRAP, it's the time remaining", "that times at the bottom should be the current round and current movement", and at the top "a little heart symbol and the heart rate".* The bars are Chris's too, "a double set of bars", from the board on a phone; what they do with more than 20, and with rounds inside rounds, is ours. The big number was larger in the first drawings, and Chris had it made smaller, "to give a little bit more space between the heart rate and the label below it".
 
 The two bars at the left are the sign for a pause, beside its button. At the upper right one is a green check mark, asked for by Chris the same day ("to show that that's the thing that checks off the movement or the next step"), and a play sign where the press starts a hold, the workout or the clock.
 

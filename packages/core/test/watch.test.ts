@@ -191,6 +191,9 @@ describe('watch: the walk', () => {
     eq(at(watch(CINDY).start().done(10, 10, 10, 10)), [[2, 0, 'Round'], [1, 3]]);
     eq(at(watch('- 100 Burpee').start()), [[], []]);
     eq(at(watch('for time:\n  - 50 Burpee\n  - 50 Pull-Up').start().done(90)), [[], [1, 2]]);
+    // In an AMRAP its own rounds count, and not the ones in it.
+    const inside = watch('AMRAP 20min:\n  - 400m Run\n  - 3 rounds:\n    - 5 Pull-Up\n    - 10 Push-Up').start().done(90, 20).wait(5);
+    eq([...at(inside), inside.walk.onRound(inside.now())], [[1, 0, 'Round'], [2, 7], 115000]);
     // Sets of one movement, with a rest after each.
     eq(at(watch('5 sets:\n  - 5 Back Squat\n  rest 2min').start().done(20).wait(121)), [[2, 5, 'Set'], []]);
     // The inner of rounds in rounds, and a movement before them is part of none.
