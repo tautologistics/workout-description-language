@@ -572,6 +572,12 @@ What a block can be made into comes from the grammar's kinds, and the change kee
 besides.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-064-a-block-goes-around-lines-away-or-into-another-type-and-its-lines-stay)
 
+## DEC-076 — GitHub compiles the watch app without a login, and builds it for the watch with one
+Status: built 2026-12-30 on Chris's ask; the signed build waits for the key and a Garmin account.
+Pull requests are compiled with no secret in reach. Only `main` can use the key, and Garmin's files are
+never cached or uploaded, because the repo is public and the agreement forbids passing them on.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-076-github-compiles-the-watch-app-without-a-login-and-builds-it-for-the-watch-with-one)
+
 ## DEC-075 — A watch is connected to an account by a tap on the phone, and has a token of its own
 Status: decided 2026-12-29 on Chris's yes; the server's side is written, the apps' side comes next.
 The watch opens WEX on the phone, and whoever is signed in there compares a number and presses Connect. The

@@ -27,16 +27,45 @@ If your model isn't offered, add a line for it in `manifest.xml`.
 **On a Mac,** Finder doesn't show the watch. Quit Garmin Express, then copy with
 [OpenMTP](https://openmtp.ganeshrvel.com).
 
-**Without VS Code,** from the root of the repository, once there is a key:
+**Without VS Code,** once there is a key and the device files are here:
 
 ```bash
-CIQ="$HOME/Library/Application Support/Garmin/ConnectIQ"   # on a Mac
-mkdir -p watch/garmin/bin
-"$(cat "$CIQ/current-sdk.cfg")/bin/monkeyc" -f watch/garmin/monkey.jungle -d fenix7 \
-  -o watch/garmin/bin/WEX.prg -w -y path/to/developer_key.der
+make watch:build                # for the fēnix 7, or DEVICE=fr965 for another
 ```
 
-`Invalid device id` is a warning about a model whose device files aren't on this computer. It does no harm.
+It makes `watch/garmin/bin/WEX.prg`, with the SDK that is current in SDK Manager. It looks for the key in
+`wex-key/developer_key.der`, in SDK Manager's own folder (on a Mac, `~/Library/Application
+Support/Garmin/ConnectIQ`). For one kept elsewhere, put `WDL_WATCH_KEY=` and its whole path in `.env`.
+
+## On GitHub
+
+[The workflow](../../.github/workflows/watch.yaml) runs when the app changes.
+
+- **Every pull request:** does it compile? That needs no login and no secret. It compiles for no watch in
+  particular, so a fault that only one model has gets through.
+- **After a merge:** the file for the fēnix 7, signed with your key, under **Artifacts** on the run's page for
+  30 days. Anybody signed in to GitHub can download it. It needs the setup below, and until then the run says so.
+
+**Setup, once,** on the computer with the key, with GitHub's [`gh`](https://cli.github.com) signed in:
+
+```bash
+make watch:secrets
+```
+
+It stores the key where only a build of `main` can use it, and prints none of it. Then it asks for a Garmin
+account, because Garmin gives the files of a model to nobody who isn't signed in. Make one for this only,
+with no watch and no two-step verification, or press Enter to leave that for later.
+
+**Without `gh`:** on GitHub, Settings → Environments → New environment, named `watch`. Under *Deployment
+branches and tags* choose *Selected branches and tags* and add `main`. **Do that before adding a secret.** Then
+add the secret `GARMIN_DEVELOPER_KEY`. On a Mac this copies its value without showing it:
+
+```bash
+base64 -i "$HOME/Library/Application Support/Garmin/ConnectIQ/wex-key/developer_key.der" | tr -d '\n' | pbcopy
+```
+
+For the account, add the secrets `GARMIN_USERNAME` and `GARMIN_PASSWORD`, and the variable `GARMIN_AGREEMENT`:
+what is after `agreement-hash=` in `sdkmanager-config.ini`, in SDK Manager's folder.
 
 ## Use it
 

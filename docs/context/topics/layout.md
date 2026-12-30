@@ -27,7 +27,7 @@ apps/settings/         your handle, and who can see your new sessions.
 apps/shared/           ES modules both apps import by relative path (no bundler): body-map.js
                        (the SVG figure), pocketbase.js (hand-rolled ~8-call fetch client for
                        Google sign-in + the workouts collection — item 20).
-watch/garmin/          the board on a Garmin watch, in Monkey C. Built with Garmin's tools, by hand;
+watch/garmin/          the board on a Garmin watch, in Monkey C. Built by `make watch:build` or watch.yaml;
                        never published with the site. Its README has the steps.
 registry/              movements, muscles, workouts; not-movements.json lists source entries the build drops. Rebuilt by scripts/build-canonical.ts,
                        which is the whole pipeline. movements.json is the curated layer and the

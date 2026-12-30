@@ -25,7 +25,7 @@ on:
       - scripts/watch-build.mjs
       - .github/workflows/watch.yaml
   push:
-    branches: [main, claude/watch-build-automation-7vb2sq]
+    branches: [main]
     paths: *made-of
   workflow_dispatch:
 
@@ -69,21 +69,69 @@ jobs:
           openssl genrsa 4096 | openssl pkcs8 -topk8 -nocrypt -outform DER -out "$RUNNER_TEMP/throwaway.der"
           WDL_WATCH_KEY="$RUNNER_TEMP/throwaway.der" make watch:build DEVICE=none
 
-  probe:
+  watch:
+    name: Build it for the watch
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
+    environment: watch
+    env:
+      DEVICE: fenix7
     steps:
-      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+      - name: See whether there is a key and an account
+        id: have
+        env:
+          READY: ${{ secrets.GARMIN_DEVELOPER_KEY != '' && secrets.GARMIN_USERNAME != '' && secrets.GARMIN_PASSWORD != '' && vars.GARMIN_AGREEMENT != '' }}
+        run: |
+          echo "all=$READY" >> "$GITHUB_OUTPUT"
+          if [ "$READY" != true ]; then echo "::notice::Not built for a watch: the key or the Garmin account isn't stored yet. Run make watch:secrets (watch/garmin/README.md, On GitHub)."; fi
+
+      - name: Checkout source
+        if: steps.have.outputs.all == 'true'
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
         with:
-          fetch-depth: 0
           persist-credentials: false
-      - run: *get-sdk
-      - run: |
-          openssl genrsa 4096 | openssl pkcs8 -topk8 -nocrypt -outform DER -out "$RUNNER_TEMP/t.der"
-          export WDL_WATCH_KEY="$RUNNER_TEMP/t.der"
-          try() { echo "=== $1"; make watch:build DEVICE=none 2>&1 | grep -v '^-\|^   ' ; echo "exit ${PIPESTATUS[0]}"; ls -l watch/garmin/bin; git checkout -q -- watch; }
-          printf '\nfunction probeA() as Void { nothingLikeThis(3); }\n' >> watch/garmin/source/Walk.mc; try undefined-symbol
-          printf '\nfunction probeB( as Void {\n' >> watch/garmin/source/Walk.mc; try syntax
-          sed -i 's/launcher_icon.png/nope.png/' watch/garmin/resources/drawables/drawables.xml; try missing-resource
-          git fetch -q origin claude/project-thread-besdsw
-          git checkout -q FETCH_HEAD -- watch; git reset -q; echo "=== PR 55 $(git rev-parse --short FETCH_HEAD)"; make watch:build DEVICE=none || true
+
+      - name: Get Garmin's SDK
+        if: steps.have.outputs.all == 'true'
+        run: *get-sdk
+
+      # A program by Johan Lindell, not by Garmin, that does what SDK Manager does. Built from
+      # source, checked by Go against its public checksum log. It sees the account and never
+      # the key, which isn't on the machine yet. What it keeps of the sign-in is deleted.
+      - name: Get the files of the model from Garmin
+        if: steps.have.outputs.all == 'true'
+        env:
+          GARMIN_USERNAME: ${{ secrets.GARMIN_USERNAME }}
+          GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
+          AGREEMENT: ${{ vars.GARMIN_AGREEMENT }}
+        run: |
+          trap 'rm -f "$HOME/.Garmin/ConnectIQ/token.json"' EXIT
+          (unset GARMIN_USERNAME GARMIN_PASSWORD; GOBIN="$RUNNER_TEMP/bin" go install github.com/lindell/connect-iq-sdk-manager-cli@v0.8.4)
+          manager="$RUNNER_TEMP/bin/connect-iq-sdk-manager-cli"
+          "$manager" agreement accept --agreement-hash "$AGREEMENT" || {
+            echo "::error::Garmin has a new developer agreement, or couldn't be reached. Open SDK Manager, read and accept it there, then run make watch:secrets again."; exit 1; }
+          timeout 120 "$manager" login < /dev/null || {
+            echo "::error::Garmin didn't let the account in. Check it at Garmin (no two-step verification), then run make watch:secrets again."; exit 1; }
+          "$manager" device download --device "$DEVICE"
+
+      - name: Build and sign it
+        if: steps.have.outputs.all == 'true'
+        env:
+          KEY: ${{ secrets.GARMIN_DEVELOPER_KEY }}
+        run: |
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/key.der"' EXIT
+          printf '%s' "$KEY" | base64 -d > "$RUNNER_TEMP/key.der" || { echo "::error::GARMIN_DEVELOPER_KEY isn't base64. Run make watch:secrets again."; exit 1; }
+          unset KEY
+          WDL_WATCH_KEY="$RUNNER_TEMP/key.der" make watch:build DEVICE="$DEVICE"
+
+      # The one file, and not the folder: the rest of it is Garmin's or for debugging.
+      - name: Keep the file to copy to the watch
+        if: steps.have.outputs.all == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: WEX-${{ env.DEVICE }}
+          path: watch/garmin/bin/WEX.prg
+          if-no-files-found: error
+          retention-days: 30

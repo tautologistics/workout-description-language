@@ -18,6 +18,8 @@ make goldens     # regenerate the golden files, then show what moved
 make versions    # date every form in the vocabulary and write spec/versions.md; see "Changing the language"
 make aliases     # node scripts/check-aliases.mjs — names two records answer to, and who wins
 make watch:plans # node scripts/watch-plans.mjs — the workouts built into watch/garmin/ (FILES="a.wdl b.wdl", or the usual four)
+make watch:build # node scripts/watch-build.mjs — the Garmin app into watch/garmin/bin/WEX.prg, with the SDK and key on this computer (DEVICE=fr965 for another model; DEVICE=none only checks that it compiles)
+make watch:secrets # node scripts/watch-secrets.mjs — give GitHub the key that signs it, and a Garmin account (DEC-076). Chris runs it
 make corpora     # node scripts/describe-corpora.mjs — are SOURCES.json/.md still right
 make curation:sheet          # export-movement-curation.mjs curation-sheet.csv — the modifier hand-pass sheet
 make curation:check CSV=x.csv  # import-movement-curation.mjs x.csv — dry-run report, nothing written

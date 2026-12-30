@@ -3588,6 +3588,28 @@ is queued as C1 (tasks/current.md).
 - **The lines inside are not touched.** `10 Push-Up` in a block that becomes 21-15-9 keeps its 10, and
   the tools say so, since taking counts off is a second thing nobody asked for.
 
+### DEC-076 GitHub compiles the watch app without a login, and builds it for the watch with one
+*Status: built 2026-12-30. Chris: "This is something that should actually be automated, and I'd actually like to add a GitHub action for building the app", with the key as a base64 secret. The signed half has not run: it waits for the key and a Garmin account. How: `.github/workflows/watch.yaml`, [the README](../../../watch/garmin/README.md).*
+
+- **Two jobs, because Garmin gates one thing and not the other.** The SDK is a download without a login. The
+  files of each model are behind one. Without them `monkeyc` still compiles, for no device (`DEVICE=none`), and
+  that was tried: it stops at an unknown name, a syntax error and a missing picture. So a pull request is
+  checked with no secret, a fork's too. *What it can't see:* anything about one model, like its memory.
+- **The key is in the environment `watch`, which only `main` can use,** and not among the repository's
+  secrets, which any branch could read by changing the workflow. A workflow that names an environment makes
+  it, open to all, so `make watch:secrets` closes it and looks before it stores anything.
+- **A Garmin account made for this only,** as two more secrets there. Chris's own would open health data and
+  fails with two-step verification. `connect-iq-sdk-manager-cli`, by one person and not by Garmin, signs in and downloads. It is
+  pinned, built from source, and has finished before the key is on the machine. Its source was read.
+- **Garmin's agreement is accepted by Chris, never by the workflow:** GitHub accepts only the text whose hash
+  SDK Manager wrote down on Chris's computer, so a new one stops the build.
+- **Garmin's files are never cached or uploaded.** A fork's pull request can read `main`'s caches, and the agreement
+  says not to redistribute them or host them on a server. *The cost:* 215 MB downloaded for each job.
+- *Rejected:* a public image with the device files in it, which the agreement forbids and whose files get old;
+  keeping the files ourselves in a private place, for the same reason; a runner on Chris's Mac, which GitHub says to
+  almost never do for a public repository; a saved sign-in in place of a password, which runs out after a time
+  Garmin doesn't say.
+
 ### DEC-075 A watch is connected to an account by a tap on the phone, and has a token of its own
 *Status: decided 2026-12-29. Chris: "what's the best seamless way to tie this all together to minimize friction and also properly capture everything", then "build it" to connecting the watch once. The server's side: `pb_hooks/wdl_watch.pb.js`, `1798800000_create_watches.js`. Plan: [../../garmin_watch_plan.md](../../garmin_watch_plan.md).*
 
