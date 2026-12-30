@@ -3334,6 +3334,22 @@ is queued as C1 (tasks/current.md).
   and the wake lock touches nothing that takes a press. Not to be seen from here: whether Android
   dims the screen and spends the first touch on waking it.
 - **No video to keep the screen on.** Chris: it "could interfere with the music I listen to over headphones".
+- **Since 2026-12-30 one clock is the large number, over two rows of bars.** Chris: "a double set of
+  bars could be used to represent the round that one is on, as well as the movement within a round one
+  is on", for the phone and the watch alike. For rounds for time "the main focus is still how much time
+  you've spent. Should be the big number. And for AMRAP, it's the time remaining", with "the current
+  round and current movement" as the small times. Shown a picture of it: "That looks great. I love it."
+  - *Until then the movement was the largest thing there, over a row of three equal clocks and one row of
+    bars, which was the movements or the sets and never both.*
+  - The rules are a table in `apps/display/README.md`, "On a phone", and the watch follows the same ones.
+    Ours: a hold, a rest and an EMOM's minute take the large place while they run; past 20 bars it is one
+    that fills; the inner rounds win. The watch has green and gray where the phone keeps its yellow and
+    white, and puts the round's number elsewhere.
+  - The count stands beside the name and not over it where that makes the name larger, on a short screen.
+  - A tap on the clocks and bars is Next too: they took half the height that used to take one.
+  - The time on a movement in an EMOM begins with the minute, as it does in the record.
+  - *Not done: the same on larger screens.* The workout as written is the display there, and the bar over
+    it says where you are in numbers.
 - **Start over is under More** and never beside Back.
 - **Nothing is under 15px, and nothing to press is under 44px.** Type is in `rem`, so it follows
   the size set on the phone.

@@ -72,32 +72,58 @@ export function coming({ cues, cycles, levels, at, lap }) {
  */
 export const byItself = (cue, early = false) => cue.seconds !== undefined || early;
 
-/** More marks than this in a row are too fine to count at a glance. */
+/** More bars than this in a row are too fine to count at a glance, so they become one that fills up. */
 const MOST = 20;
 
 /**
- * One mark for each step of the round, as `done`, `now` or `ahead`.
+ * The two rows of bars: which round you are on, and under it which movement of that round.
  *
- * Of the outermost round with no more than `MOST` steps in it, since that says the
- * most and can still be counted. `5 sets: 5 Back Squat, rest` has one movement in
- * each, so there every set is a mark. A workout with no rounds is marked whole; a
- * step outside the rounds of one that has them, a buy-in, is part of nothing.
+ *   round   `{ at, of }`, from 0; or `'left'`, for a section that repeats until a clock stops
+ *           it: that has no number of rounds, and what takes their place is the time left
+ *   step    `{ at, of }`, from 0
+ *
+ * A row that has nothing to say is left out: the rounds of a workout without any, and the
+ * movements of a round that is one movement, with a rest after it or not.
+ *
+ * With rounds inside rounds it is the inner ones, since those are what is being counted. Seen
+ * from outside them, a block with rounds of its own is one bar. That goes for the whole
+ * workout too, so a run before an AMRAP is the first of its parts.
  */
-export function marks({ cues, levels, at }) {
-  const all = levels.map((_, i) => i);
+export function bars({ cues, levels, at }) {
   const here = levels[at] ?? [];
-  const say = (list, on) => (list.length > 1 && list.length <= MOST
-    ? list.map((x, i) => (i < on ? 'done' : i === on ? 'now' : 'ahead')) : undefined);
-  if (!here.length) return (!levels.some((l) => l.length) && say(all, at)) || [];
-
-  for (const [depth, level] of here.entries()) {
-    const block = all.filter((i) => levels[i][depth]?.block === level.block);
-    const rounds = [...new Set(block.map((i) => levels[i][depth].key))];
-    const steps = (key) => block.filter((i) => levels[i][depth].key === key);
-    const single = rounds.every((key) => steps(key).filter((i) => cues[i].kind !== 'rest').length < 2);
-    const found = single ? say(rounds, rounds.indexOf(level.key))
-      : say(steps(level.key), steps(level.key).indexOf(at));
-    if (found) return found;
+  const depth = here.length;
+  const level = here[depth - 1];
+  const inside = levels.map((_, i) => i).filter((i) => !level || levels[i][depth - 1]?.key === level.key);
+  const steps = [];
+  for (const i of inside) {
+    const key = levels[i][depth]?.block ?? i;
+    if (steps[steps.length - 1]?.key !== key) steps.push({ key, works: false });
+    const step = steps[steps.length - 1];
+    step.works ||= cues[i].kind !== 'rest';
+    step.on ||= i === at;
   }
-  return [];
+  return {
+    round: level?.loops ? 'left' : level && { at: level.round - 1, of: level.of },
+    step: steps.filter((s) => s.works).length > 1 ? { at: steps.findIndex((s) => s.on), of: steps.length } : undefined,
+  };
+}
+
+/** A row as its bars, `done`, `now` or `ahead`; nothing when there are too many to count. */
+export const row = ({ at, of }) => (of > MOST ? undefined
+  : Array.from({ length: of }, (_, i) => (i < at ? 'done' : i === at ? 'now' : 'ahead')));
+
+/**
+ * Which of the board's numbers is the large one, by its id in `slots`.
+ *
+ * The workout's own clock: the time so far for work done for time, what is left for an AMRAP.
+ * Except where a clock moves you on before that one does, and then it is that clock: the
+ * countdown before the start, a hold, a rest, the minute of an EMOM. `early` is a round of an
+ * EMOM that has not begun.
+ */
+export function largest({ phase, cue, rounds }, early = false) {
+  if (phase === 'lead') return 'step';
+  if (phase !== 'work' || !cue) return 'total';
+  if (early) return 'lap';
+  if (cue.seconds !== undefined) return 'step';
+  return rounds.some((l) => l.every) ? 'lap' : 'total';
 }

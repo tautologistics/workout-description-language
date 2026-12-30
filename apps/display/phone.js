@@ -11,12 +11,15 @@
  * too, behind **Workout**, and by default shows the marked line alone at the size
  * of the screen, because a phone at arm's length has no room for both.
  */
-import { byItself, coming, marks, parts, roundOf, said } from './glance.js';
+import { bars, byItself, coming, largest, parts, roundOf, row, said } from './glance.js';
+import { fmt } from './stats.js';
 import { fingers, RESTING, tapped } from './press.js';
 
 const LOOK = 'wdl.look';
+/** The small numbers from left to right, as `phone.css` has them. */
+const ORDER = ['round', 'inner', 'step', 'lap', 'move', 'total'];
 const el = (id) => document.getElementById(id);
-const put = (id, text) => { const e = el(id); if (e.textContent !== text) e.textContent = text; };
+const put = (id, text, part) => { const e = part ? el(id).querySelector(part) : el(id); if (e.textContent !== text) e.textContent = text; };
 
 export const query = matchMedia(el('phone-css').media);
 
@@ -33,6 +36,7 @@ export function phone({ view, act }) {
   let v;             // the view as last drawn
   let drawn = '';    // what the glance last held, so that a tick only moves the count
   let leading = false; // the board counts down to the start
+  let moves = false; // the round has more than one movement, so each has a time worth showing
   let line;          // the line of the workout last brought into sight
   let waiting = false; // the step on now is ended by a press, and by nothing else
   let turned = -Infinity; // when the screen last became another one, in ms
@@ -91,11 +95,10 @@ export function phone({ view, act }) {
     // way to do it is in sight. Where a clock will end it, it is under More.
     el('pad-leave').hidden = !(work && v.running && v.cycle && v.cycle.window === undefined);
 
-    el('marks').replaceChildren(...(work ? marks(v) : []).map((is) => {
-      const i = document.createElement('i');
-      i.className = is;
-      return i;
-    }));
+    const { round, step } = work ? bars(v) : {};
+    drawRow(el('bars-round'), round);
+    drawRow(el('bars-step'), step);
+    moves = !!step;
 
     const next = work ? coming(v) : undefined;
     el('then').hidden = !work;
@@ -108,46 +111,71 @@ export function phone({ view, act }) {
     line = look === 'list' ? row?.dataset.line : undefined;
   }
 
-  /** The clock moved. `list` is what `slots` says, and the bar above already shows it. */
-  function tick(list) {
+  /** A row of bars. Too many of them are one that fills, and an AMRAP's is one that empties. */
+  function drawRow(box, at) {
+    const list = at && at !== 'left' ? row(at) ?? ['fill'] : at ? ['left'] : [];
+    box.hidden = !list.length;
+    box.replaceChildren(...list.map((is) => {
+      const i = document.createElement('i');
+      i.className = is;
+      if (is === 'fill') { i.style.setProperty('--at', at.at / at.of); i.style.setProperty('--one', 1 / at.of); }
+      return i;
+    }));
+  }
+
+  /**
+   * The clock moved. `list` is what `slots` says, and the bar above already shows it.
+   * `step` is the seconds on this step, and `left` the share of an AMRAP's clock to come.
+   */
+  function tick(list, { step, left }) {
     if (!query.matches || !v || !['lead', 'work', 'done'].includes(v.phase)) return;
     const { cue } = v;
     const work = v.phase === 'work' || leading;
     const slot = (id) => list.find((s) => s.id === id);
-    const timed = leading || (cue?.seconds !== undefined && work);
+    const timed = cue?.seconds !== undefined && work;
     const early = work && slot('lap')?.early;
-    const glancing = look === 'glance' && work;
-    // The number that is large in the middle is not also small on top.
-    body.classList.toggle('big-step', glancing && timed && !early);
-    body.classList.toggle('big-lap', !!(glancing && early));
     body.classList.toggle('resting', leading || (work && !!(cue.kind === 'rest' || early)));
-    const shown = list.filter((s) => !(glancing && ((timed && !early && s.id === 'step') || (early && s.id === 'lap'))));
+
+    // One number is large and the others stand in a row under the bars. What is large there
+    // is not also small, and where the workout's own clock gave up its place it is in the row.
+    const big = largest(v, early);
+    body.dataset.big = big;
+    const move = work && moves && !early && !slot('step');
+    el('stat-move').hidden = !move;
+    if (move) put('stat-move', fmt(step), '.n');
+    if (leading) put('stat-step', 'Starts in', '.name');
+    else if (v.holding) put('stat-step', 'Ready when you are', '.name');
+    else if (early) put('stat-lap', `${v.rounds.findLast((l) => l.every).word} ${roundOf(v.rounds)} starts in`, '.name');
+    const small = [...list.filter((s) => s.id !== big), ...(move ? [{ id: 'move', label: 'Movement', value: fmt(step), room: '00:00' }] : [])]
+      .sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
+    body.dataset.last = small.length > 1 ? small[small.length - 1].id : '';
     // Over what `drawStats` put there, which counts a row without the step in it.
-    for (const id of ['bar', 'stats']) el(id).style.setProperty('--ems', ems(shown).toFixed(2));
+    for (const id of ['bar', 'stats']) el(id).style.setProperty('--ems', ems(small).toFixed(2));
+    el('bar').style.setProperty('--big-ems', ems([{ value: slot(big).value, label: '', room: '' }]).toFixed(2));
+    const strip = el('bars-round').querySelector('.left');
+    if (strip) {
+      strip.hidden = left === undefined;
+      const share = ((left ?? 0) * 100).toFixed(1);
+      if (strip.dataset.share !== share) { strip.dataset.share = share; strip.style.setProperty('--left', `${share}%`); }
+    }
 
     const p = cue && work ? parts(cue, roundOf(v.rounds)) : undefined;
     const last = p && !coming(v);
-    const count = early ? slot('lap').value : timed ? slot('step').value : p?.amount ?? '';
-    const words = !p ? [v.timeUp ? 'Time' : 'Done', '', v.timeUp ? 'cap reached' : ''] : [
-      early || leading ? `${p.amount}${p.unit} ${p.name}`.trim() : p.name,
-      leading ? 'Starts in' : v.holding ? 'Ready when you are' : early ? `${v.rounds.findLast((l) => l.every).word} ${roundOf(v.rounds)} starts in` : '',
-      p.load,
-    ];
-    const now = JSON.stringify([words, count.length, timed || early, p?.unit, look]);
+    // Its own time is running down above, in the largest type there is.
+    const count = p && !timed ? p.amount : '';
+    const [name, load] = !p ? [v.timeUp ? 'Time' : 'Done', v.timeUp ? 'cap reached' : '']
+      : [timed && (leading || early) ? `${p.amount} ${p.name}` : p.name, p.load];
+    const now = JSON.stringify([name, load, count, p?.unit, look]);
     if (now !== drawn) {
       drawn = now;
-      const [name, what, load] = words;
-      put('glance-name', name);
-      put('glance-what', what);
+      put('glance-name', name.replaceAll('-', '-\u2060')); // `Push-Ups` stays on one line
       put('glance-load', load);
-      el('glance-what').hidden = !what;
       el('glance-load').hidden = !load;
       el('glance-count').hidden = !count;
-      el('glance-count').className = slot('step')?.tone === 'over' && timed ? 'over' : '';
       el('glance-count').replaceChildren(count);
-      if (!timed && !early && p?.unit) el('glance-count').append(Object.assign(document.createElement('small'), { textContent: p.unit }));
+      if (count && p.unit) el('glance-count').append(Object.assign(document.createElement('small'), { textContent: p.unit }));
       fit();
-    } else if (count && (timed || early)) put('glance-count', count);
+    }
 
     const b = el('pad-next');
     const clocked = leading || (!!p && !v.holding && byItself(cue, early));
@@ -160,22 +188,32 @@ export function phone({ view, act }) {
     b.classList.toggle('by-itself', leading || (clocked && v.running));
   }
 
-  /** How wide the numbers are together, as in `drawStats`, with the gaps between them. */
+  /** How wide the numbers are together, as in `drawStats`, with the gaps between them. A word over one can be wider than it. */
   const wide = (text) => [...text].reduce((n, c) => n + (/\d/.test(c) ? 0.62 : 0.34), 0);
-  const ems = (list) => list.reduce((n, s) => n + Math.max(wide(s.value + (s.of ? `/${s.of}` : '')), wide(s.room)) + 0.35, 0);
+  const ems = (list) => list.reduce((n, s) => n + Math.max(wide(s.value + (s.of ? `/${s.of}` : '')), wide(s.room), s.label.length * 0.25) + 0.35, 0);
 
-  /** The movement as large as its space allows, with every word whole. */
+  /**
+   * The movement as large as its space allows, with every word whole. The count stands over
+   * the name, or beside it where that makes the name a good deal larger: on a short screen.
+   */
   function fit() {
     if (!box.offsetParent) return;
-    let [low, high] = [18, 66];
-    while (high - low > 1) {
-      const size = (low + high) / 2;
-      box.style.fontSize = `${size}px`;
-      const fits = box.scrollHeight <= box.clientHeight
-        && [...box.children].every((c) => c.scrollWidth <= c.clientWidth + 1);
-      if (fits) low = size; else high = size;
-    }
-    box.style.fontSize = `${low}px`;
+    const most = el('glance-count').hidden ? 84 : 66;
+    const largestIn = (beside) => {
+      box.classList.toggle('beside', beside);
+      let [low, high] = [18, most];
+      while (high - low > 1) {
+        const size = (low + high) / 2;
+        box.style.fontSize = `${size}px`;
+        const fits = box.scrollHeight <= box.clientHeight
+          && [...box.children].every((c) => c.scrollWidth <= c.clientWidth + 1);
+        if (fits) low = size; else high = size;
+      }
+      return low;
+    };
+    const [beside, over] = [largestIn(true), largestIn(false)];
+    box.classList.toggle('beside', beside > over * 1.2);
+    box.style.fontSize = `${beside > over * 1.2 ? beside : over}px`;
   }
   new ResizeObserver(fit).observe(box);
 
@@ -190,11 +228,11 @@ export function phone({ view, act }) {
   // --- a tap on the steps --------------------------------------------------------
 
   // Mid-workout nobody aims, so the steps are as good as Next: the movement you are
-  // on, the one after it, and the list. Only while the board is waiting for a press.
+  // on, the one after it, the list, and the clocks and bars above them. Only while the board is waiting for a press.
   // A clock that is running down is not cut short by a brush of the hand, and a
   // paused workout stays paused. It goes by a finger or a mouse and nothing else, so
   // the steps are still text to a screen reader and Next is the button.
-  const steps = [document.querySelector('main'), el('then')];
+  const steps = [el('bar'), document.querySelector('main'), el('then')];
   const button = el('pad-next');
   const during = () => query.matches && ['lead', 'work', 'done'].includes(v?.phase) && !body.classList.contains('recording');
   const onSteps = (target) => during() && v.phase === 'work'

@@ -1252,7 +1252,8 @@ timed a round at all.
   goes. One exception: a time passing the hour takes more room, once.
 - **On a narrow or square screen the stats are a row on top**, and on a phone the type is sized
   to fit the numbers there are. Four numbers past the hour fit at 390px. *Since DEC-057 a phone's
-  row is one line above the movement, and the step's clock is the large number itself.*
+  row is one line above the movement, and the step's clock is the large number itself. Since 2026-12-30
+  one clock is large there and the row is under two rows of bars (`apps/display/README.md`, "On a phone").*
 - **The other layout considered** was a full-width strip of stats under the movement. It allows
   bigger numbers, and takes its height from the workout.
 - **Seen in a real browser** at 1920×992, 1440×800, 1366×650, 1024×700, 844×390 and 390 wide,
