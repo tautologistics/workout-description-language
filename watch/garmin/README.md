@@ -86,8 +86,12 @@ what is after `agreement-hash=` in `sdkmanager-config.ini`, in SDK Manager's fol
 - **Stop here** ends it and keeps what is done.
 - **Discard** keeps nothing, and asks once more.
 
-BACK closes the list and leaves the workout paused. A small pause sign marks the button while the clock runs.
+BACK closes the list and leaves the workout paused.
 In the 10 seconds before the start the same button goes back to the list of workouts.
+
+**The signs at the edge** say what a button does now. At the upper right one a green check mark checks off the movement,
+and a play sign starts something: the workout, a hold, or the clock after a pause. At the lower left one an orange
+pause sign shows while the clock runs.
 
 **The big number** is your time on this movement. Where a clock runs down, a hold, a rest or the minute of an
 EMOM, it is what is left of that. Under it are the time of the round and the total. An AMRAP has what is left

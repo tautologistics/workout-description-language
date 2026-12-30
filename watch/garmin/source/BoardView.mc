@@ -174,6 +174,7 @@ class BoardView extends WatchUi.View {
         self.line(dc, 0.71, stands ? "DOWN to stop" : self.coming(dc, walk), Graphics.COLOR_LT_GRAY);
         if (self.board.page == LEAD) {
             self.line(dc, 0.82, "DOWN to stop", Graphics.COLOR_LT_GRAY);
+            self.marks(dc, walk);
             return;
         }
         var round = walk.onRound(now);
@@ -187,9 +188,7 @@ class BoardView extends WatchUi.View {
         } else if (!only) {
             self.time(dc, round >= 0 ? 0.64 : 0.5, "total", up(walk.total(now)));
         }
-        if (!stands) {
-            self.stopMark(dc);
-        }
+        self.marks(dc, walk);
     }
 
     // What comes next, clear of the sign beside it: without its weight where that is too
@@ -215,9 +214,27 @@ class BoardView extends WatchUi.View {
         self.put(dc, x, 0.87, text.length() > 5 ? Graphics.FONT_XTINY : Graphics.FONT_TINY, text, Graphics.COLOR_WHITE);
     }
 
-    // The sign for a pause at the button that does it, at eight o'clock, the way Garmin's
-    // own screens mark a button.
-    private function stopMark(dc as Graphics.Dc) as Void {
+    // What the two buttons do now, each at its button, the way Garmin's own screens mark
+    // them. At two o'clock a check mark, since the press checks the movement off, or a play
+    // sign where it starts something: the workout, a hold, or the clock after a pause. At
+    // eight o'clock a pause, while there is a clock to stop.
+    private function marks(dc as Graphics.Dc, walk as Walk) as Void {
+        var going = self.board.page == WORK && walk.running;
+        var side = self.w * 0.029;
+        var right = self.w * 0.887;
+        var top = self.h * 0.265;
+        dc.setColor(Graphics.COLOR_GREEN, Graphics.COLOR_TRANSPARENT);
+        if (going && !walk.holding()) {
+            dc.setPenWidth((self.w * 0.016).toNumber());
+            dc.drawLine(right - side, top, right - side * 0.3, top + side * 0.75);
+            dc.drawLine(right - side * 0.3, top + side * 0.75, right + side, top - side * 0.85);
+            dc.setPenWidth(1);
+        } else {
+            dc.fillPolygon([[right - side * 0.7, top - side], [right + side, top], [right - side * 0.7, top + side]]);
+        }
+        if (!going) {
+            return;
+        }
         var bar = (self.w * 0.014).toNumber();
         var x = (self.w * 0.082).toNumber();
         var y = (self.h * 0.735).toNumber();
@@ -238,6 +255,7 @@ class BoardView extends WatchUi.View {
         self.number(dc, 0.62, up(walk.onCue(now)), Graphics.COLOR_WHITE);
         self.line(dc, 0.77, time.hour.format("%02d") + ":" + time.min.format("%02d"), Graphics.COLOR_LT_GRAY);
         self.line(dc, 0.88, self.heart(), Graphics.COLOR_LT_GRAY);
+        self.marks(dc, walk);
     }
 
     private function done(dc as Graphics.Dc) as Void {
