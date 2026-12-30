@@ -286,7 +286,7 @@ async function share(s) {
 }
 
 async function discard(s) {
-  if (!confirm(`Delete ${named(s)}? Its times and weights go with it.`)) return;
+  if (!confirm(`Delete ${named(s)}? Its times, weights and notes are erased, and can't be brought back.`)) return;
   const say = (text) => { el(el('list').hidden ? 'said' : 'count').textContent = text; };
   try {
     // Its first save may have arrived with the answer lost, so one without an id is looked for.

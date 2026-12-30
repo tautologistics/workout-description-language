@@ -2290,6 +2290,22 @@ future trash view, is deferred work that view needs anyway.
   schema / config and share one real-binary up / down verification (the M1 / M2
   / G1 method).
 
+### DEC-079 An account can be deleted for good, and a deleted session is emptied
+*Status: built 2026-12-30. Chris: "Build it", to a plan that came up with the watch app's listing: Garmin's agreement wants what came through the app gone when somebody asks. How: `deleteAccount` and `removeSession` in `apps/shared/pocketbase.js`, `#leave` in `apps/settings/`. Narrows [DEC-029](#dec-029-soft-delete-is-a-nullable-deleted-timestamp-hidden-by-server-rules-hard-delete-is-retired) for sessions and accounts.*
+
+- **The server allowed it already.** `users.deleteRule` is the account itself, and every relation to an account cascades.
+  `pb_rules.test.mjs` asks PocketBase for the list of those relations, so a new collection that leaves something behind
+  fails there.
+- **The handle is typed to go on.** A signed-in screen in a gym is one press away from anybody. *Rejected: a second
+  sign-in with Google,* which leaves the page and comes back, and says nothing more about who is there.
+- **It looks again at who is signed in, just before.** Another tab may have signed in as somebody else.
+- **A session's row stays,** with its number, its owner, the day it was saved and the day it was deleted. A device that
+  was offline may still send it, and is refused because of that row (DEC-065). The server wants a text and a time in every
+  session: a dash, and the time of the deletion. *The cost:* nobody can bring a session back by hand any more.
+- **Not in it:** workouts, sets and goals that are deleted, and sessions deleted before 2026-12-30, are only hidden, unless the
+  account goes. Erasing those after a while needs a job on the server, with a database step.
+- **A restore from a backup brings a deleted account back.** Nothing keeps a list of them yet.
+
 ### DEC-030 A movement set's items are WDL cue-line fragments
 *Status: active. Settled 2026-11-29 by Chris, closing the movement-sets "per-movement
 count / weight / modifiers" question raised 2026-09-10 (see

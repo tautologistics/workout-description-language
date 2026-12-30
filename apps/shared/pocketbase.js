@@ -16,6 +16,7 @@
  *   POST   /api/collections/users/auth-refresh       — revalidate a stored token
  *   GET    /api/collections/users/records            — handle-free lookup (best-effort; see `handleTaken`)
  *   PATCH  /api/collections/users/records/:id        — set the signed-in user's own `handle`
+ *   DELETE /api/collections/users/records/:id        — delete the signed-in user's own account, and all it owns (DEC-079)
  *   GET    /api/collections/workouts/records         — list (filter by owner)
  *   GET    /api/collections/workouts/records/:id     — one record
  *   POST   /api/collections/workouts/records         — create
@@ -24,7 +25,7 @@
  *   POST   /api/collections/movements/records        — create a global movement (admin)
  *   PATCH  /api/collections/movements/records/:id    — update a global movement (admin)
  *   GET    /api/collections/sessions/records         — your own sessions, and one by `sessionId`
- *   POST   /api/collections/sessions/records         — save one; PATCH to change, share or soft-delete it
+ *   POST   /api/collections/sessions/records         — save one; PATCH to change, share, or empty and hide it
  *   GET    /api/collections/public_sessions/records  — the shared ones, anyone's, as others may see them (open)
  *   GET    /api/collections/{equipment,patterns}/records      — list a vocabulary (open)
  *   POST   /api/collections/{equipment,patterns}/records      — create a global term (admin, V9)
@@ -314,6 +315,21 @@ export function signOut() {
   writeAuth(null);
 }
 
+/**
+ * Delete the signed-in account and everything it owns, at once and for good (DEC-079): every
+ * collection's `owner` cascades. Gives back the id it had, for what this device kept under it.
+ */
+export async function deleteAccount() {
+  const id = currentUser()?.id;
+  // An old token is a guest to the server, which then says the account isn't there. And another tab
+  // may have signed in as somebody else.
+  await refreshAuth();
+  if (!id || currentUser()?.id !== id) throw Object.assign(new Error('your sign-in has run out or changed. Sign in again, then delete it.'), { auth: 'expired' });
+  await call(`${USERS}/records/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  writeAuth(null);
+  return id;
+}
+
 // --- handle (DEC-021, L1) ----------------------------------------------------
 //
 // `users.handle` is the `@id` namespace prefix for every account's workouts.
@@ -343,7 +359,8 @@ export function signOut() {
 // lists with superuser auth (rules bypassed) still gets live-only rows. The
 // `remove*` methods (`remove`, `removeSet`, `removeGoal`, `removeMovement`)
 // `PATCH` a timestamp rather than issuing a `DELETE` — hard delete is retired
-// (no `purge*`).
+// (no `purge*`). `removeSession` empties the row as well, and `deleteAccount` is
+// the one real `DELETE` of all of it (DEC-079).
 
 /** The ISO timestamp a soft-delete stamps onto `deleted`. */
 const deletedNow = () => new Date().toISOString();
@@ -1131,9 +1148,15 @@ export function getPublicSession(id) {
   return call(`${PUBLIC_SESSIONS}/${encodeURIComponent(id)}`, { auth: false });
 }
 
-/** Soft-delete a session: `PATCH` a `deleted` timestamp (DEC-029). */
+/**
+ * Delete a session for good (DEC-079). The row stays, hidden, because a device that still has the
+ * session waiting is told by it that it was deleted. What was in it goes: the text, what others
+ * saw, and when it was. The server wants a text and a time in every row, so there is a dash
+ * and the time of the deletion.
+ */
 export function removeSession(id) {
-  return call(`${SESSIONS}/${encodeURIComponent(id)}`, { method: 'PATCH', body: { deleted: deletedNow() } });
+  const now = deletedNow();
+  return call(`${SESSIONS}/${encodeURIComponent(id)}`, { method: 'PATCH', body: { deleted: now, at: now, source: '-', shared: '' } });
 }
 
 // --- movements (curated layer, DEC-020) --------------------------------------
