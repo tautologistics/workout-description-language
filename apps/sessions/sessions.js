@@ -286,7 +286,7 @@ async function share(s) {
 }
 
 async function discard(s) {
-  if (!confirm(`Delete ${named(s)}? Its times and weights go with it.`)) return;
+  if (!confirm(`Delete ${named(s)}? Its times, weights and notes are erased, and can't be brought back.`)) return;
   const say = (text) => { el(el('list').hidden ? 'said' : 'count').textContent = text; };
   try {
     // Its first save may have arrived with the answer lost, so one without an id is looked for.
@@ -295,6 +295,7 @@ async function discard(s) {
     const id = s.id || (await findSession(s.sessionId))?.id;
     if (id) await removeSession(id);
     store.drop(s.sessionId);
+    keep.drop(s.sessionId);
     if (!sessions) return;   // signed out meanwhile
     sessions = sessions.filter((x) => x !== s);
     if (opened() || asked()) toList();

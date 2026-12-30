@@ -40,6 +40,8 @@ export const keep = {
     write(LAST, session);
     if (read(NOW)?.id === session.id) try { localStorage.removeItem(NOW); } catch { /* refused */ }
   },
+  /** The session `id` was deleted on the sessions page, and the board forgets it too. */
+  drop(id) { for (const key of [NOW, LAST]) if (read(key)?.id === id) try { localStorage.removeItem(key); } catch { /* refused */ } },
   /** The session in progress, or just finished, on this workout or on any. */
   current(source) {
     const s = read(NOW);

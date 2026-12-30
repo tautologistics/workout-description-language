@@ -20,6 +20,7 @@
  *   POST   /api/collections/users/auth-refresh       — same fixture user + a fresh fake token
  *   GET    /api/collections/users/records            — list/filter (open here, unlike the real `id = @request.auth.id` rule — see below)
  *   PATCH  /api/collections/users/records/:id        — set `handle` (and a couple of other fields); enforces `handle` uniqueness
+ *   DELETE /api/collections/users/records/:id        — the signed-in user's own: everything it owns goes, and the next sign-in is a new account
  *   GET    /api/collections/workouts/records         — list  { page, perPage, totalItems, totalPages, items }
  *   GET    /api/collections/workouts/records/:id     — one record (404 shape on miss)
  *   POST   /api/collections/workouts/records         — create (persists to fixtures/workouts.local.json)
@@ -535,6 +536,21 @@ export function createMockApi(root) {
           users[idx].updated = pbNow();
           persistUsers();
           return json(res, 200, users[idx]);
+        }
+        if (method === 'DELETE') {
+          if (!req.headers.authorization || id !== fixtureUser.id) return json(res, 404, err(404, "The requested resource wasn't found."));
+          // The cascade. Sets and goals come from committed files here too, so those stay.
+          const theirs = (r) => r.owner === id || r.user === id;
+          workouts = workouts.filter((r) => !theirs(r));
+          for (let i = sessions.length; i--;) if (theirs(sessions[i])) sessions.splice(i, 1);
+          for (const name of Object.keys(watch)) watch[name] = watch[name].filter((r) => !theirs(r));
+          setsOverlay = setsOverlay.filter((r) => !theirs(r));
+          goalsOverlay = goalsOverlay.filter((r) => !theirs(r));
+          Object.assign(fixtureUser, { handle: '', shareSessions: false });
+          for (const keep of [persistUsers, persist, persistSessions, persistSets, persistGoals]) keep();
+          res.writeHead(204);
+          res.end();
+          return true;
         }
       }
 
