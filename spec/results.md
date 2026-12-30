@@ -191,7 +191,7 @@ over the end of a round, and then neither of those rounds has a time.
 | After the time | Means |
 |---|---|
 | `, unfinished` | the clock or the athlete stopped the session, or its section, partway through this |
-| `, skipped` | the board was moved straight past it, so its second or two is not how long it took |
+| `, skipped` | the board was moved past it sooner than it could be done, so that is not how long it took |
 
 **When the board joins them.** A stay shorter than one second is the marker being caught
 up (two seconds, for a rest or a timed step), and so is one too short for the work: under

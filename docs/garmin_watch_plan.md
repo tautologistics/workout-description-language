@@ -120,7 +120,7 @@ Each stage is one pull request or two, and each ends in something Chris can use 
 
 ### 0. Proof of concept
 
-*Written 2026-12-29, not compiled and not tried on a watch.* Fran, Cindy, Barbara and Tabata built in, by `make watch:plans`, which takes any `.wdl` file.
+*Written 2026-12-29, compiled and run once on a Fenix 7 Solar the same day.* Fran, Cindy, Barbara and Tabata built in, by `make watch:plans`, which takes any `.wdl` file.
 
 - `watch/garmin/`. Not under `apps/`, because `deploy-web.mjs` publishes that folder. The signing key never enters the repo. It is public.
 - **It hands the session to WEX already,** which this plan had left for stage 1. The watch asks the phone to open the board with the presses in the address (`openWebPage`, Doc), and the board shows the session with its Save button. No pairing, no migration and no new route: the person signed in on the phone is the one who saves. The price is a tap on the phone, and that the phone is near.

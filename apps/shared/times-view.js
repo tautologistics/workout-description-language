@@ -169,12 +169,29 @@ export function timesList(movements, all, skip = 0) {
 export function timesHints(data) {
   const box = document.createDocumentFragment();
   const why = (text) => box.append(node('p', text, 'hint'));
-  if (data.movements.some((m) => m.together && !m.skipped)) {
-    why('Movements timed together were moved past at once, so only their time together is known, and a round they '
-      + 'run across has no time of its own. On the board, press Next as you finish each one to time it alone.');
+  const together = data.movements.some((m) => m.together && !m.skipped);
+  const skipped = data.movements.some((m) => m.skipped);
+  if (together) {
+    why('Movements share a time where one of them was passed too quickly to have been done. Only their time together is '
+      + 'known, and a round they run across has no time of its own.');
   }
-  if (data.movements.some((m) => m.skipped)) why('Skipped means the board was moved straight past it.');
+  if (skipped) why('Skipped means it was passed too quickly to have been done.');
+  // `least` in the board's session.js.
+  if (together || skipped) {
+    why('WEX counts at most 3 reps a second, so 21 reps need at least 7 seconds, and a rest or a timed movement counts from '
+      + '2 seconds. Press Next as you finish each one to time it alone.');
+  }
   return box;
+}
+
+/**
+ * Put what the words mean with the times in `box`: under them, or first where most
+ * movements have no time of their own, because then it is what there is to know.
+ */
+export function explain(box, data) {
+  const work = data.movements.filter((m) => m.kind !== 'rest');
+  const untimed = work.filter((m) => m.skipped || m.together);
+  if (untimed.length > work.length / 2) box.prepend(timesHints(data)); else box.append(timesHints(data));
 }
 
 /** Everything the clock saw, for a page. */
@@ -187,6 +204,6 @@ export function timesView(data) {
     if (cols) { flush(); box.append(table(s.rounds, cols)); } else loose.push(...(s.loose ? [s.loose] : s.rounds.flatMap((r) => r.movements)));
   }
   flush();
-  box.append(timesHints(data));
+  explain(box, data);
   return box;
 }

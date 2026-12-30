@@ -107,7 +107,7 @@ export interface ResultTime {
   work: ResultWork[];
   /** The clock or the athlete stopped the session while this was being done. */
   unfinished?: true;
-  /** The board was moved straight past this, so the time says nothing about the work. */
+  /** The board was moved past this sooner than it could be done, so the time says nothing about the work. */
   skipped?: true;
 }
 
