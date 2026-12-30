@@ -72,6 +72,12 @@ Need a design pass or a decision first:
   what it shows where nobody timed a movement (`together`, skipped); what "ahead" means in an AMRAP or
   an EMOM, where the clock is fixed; and whether an edited workout, another division or other weights
   still compares.
+- **ST1: writing sessions to Strava directly.** Chris, 2026-12-30, "some new work that needs to be kind of explored
+  and thought out first", for after the present watch work.
+  *What is known (not Chris's words):* Strava gets the watch's activity through Garmin, with its kind, time, heart rate
+  and laps, and neither the workout's name nor what was done in a lap. Writing there would name it and describe it.
+  To settle first: a new activity or a change of the one that Garmin sent, so that there aren't two; a connection of
+  each person's own account; and what Strava's terms and its application for developers ask.
 - **GC1: gyms and clubs, and a workout that starts for everyone at once.** Chris, 2026-12-29, "just
   track as future work": a "gym or club unit or entity where workouts can be published and advertised
   for a given start time and date", whose admin "can start the workout, and it's synchronized on

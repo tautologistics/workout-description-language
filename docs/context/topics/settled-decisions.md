@@ -3636,8 +3636,12 @@ is queued as C1 (tasks/current.md).
 - **The token is the watch's, not the person's.** It opens three routes: what the person sent, one of
   those, and adding a run. PocketBase's own routes don't know it. It is stored as a hash, and disconnecting deletes it.
 - **A run waits until the sessions page is opened.** The server can't read WDL, so it keeps the presses, and that
-  page makes the session of them when it opens, private, by the code the board uses. *Rejected: a parser on
+  page makes the session of them when it opens, by the code the board uses. *Rejected: a parser on
   the server,* a second one to keep in step.
+- **Who can see it is what the owner chose for new sessions,** as on the board. *Until 2026-12-30 it was always
+  private,* and Chris, who had chosen public, "had to manually make it public". The choice is asked of the server
+  right then. Only a new session becomes public: one that the account had already stays as it is. Where that fails
+  the session is private and the page says so, and it isn't tried again later (DEC-065).
 - **What is sent carries its weights,** as the start of the session's own record in the `text` of the plan.
   The watch doesn't read that, and hands it back with the presses, so a run needs nothing kept beside it.
 - **Send to watch shows for whoever is signed in,** and the press says how to connect where no watch is. *Until

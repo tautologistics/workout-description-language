@@ -316,19 +316,23 @@ describe('watch: a workout that is sent', () => {
 
 describe('watch: what it left with the server', () => {
   const said = (began: number) => watch(FRAN).start(true).done(50, 45, 40, 30, 25, 20).walk.said(watch(FRAN).plan.text, began);
-  /** Runs `collectRuns`, where saving the session `watch-<began>` fails as `fails` has it. */
-  async function collect(runs: any[], fails: Record<string, any> = {}) {
-    const [saved, removed]: any[][] = [[], []];
-    const unread = await collectRuns({
+  /** Runs `collectRuns`, where saving the session `watch-<began>` fails as `fails` has it, or gives back a row the account `had`. */
+  async function collect(runs: any[], fails: Record<string, any> = {}, { shares = async () => false, share = async () => {} }: { shares?: () => Promise<boolean>; share?: () => Promise<void> } = {}) {
+    const [saved, removed, shared]: any[][] = [[], [], []];
+    const { unread, closed } = await collectRuns({
       list: async () => runs,
       remove: async (id: string) => { removed.push(id); },
       read: (run: string) => sessionFrom(run, core),
       save: async (session: any, how: any) => {
+        if (fails[session.sessionId]?.had) return { id: session.sessionId, had: true };
         if (fails[session.sessionId]) throw Object.assign(new Error('no'), fails[session.sessionId]);
         saved.push([session.sessionId, session.at, session.over, how]);
+        return { id: session.sessionId };
       },
+      shares,
+      share: async (id: string) => { shared.push(id); await share(); },
     });
-    return { saved, removed, unread };
+    return { saved, removed, unread, shared, closed: closed.map((d: Date) => d.getTime() / 1000) };
   }
   const row = (began: number, run = said(began)) => ({ id: `r${began}`, began: String(began), run });
   it('becomes a session, and is then gone from there', async () => {
@@ -338,6 +342,20 @@ describe('watch: what it left with the server', () => {
   it('gives way to the one in the account, and to one that was deleted there', async () => {
     const { removed } = await collect([row(1), row(2)], { 'watch-1': { there: {} }, 'watch-2': { deleted: true } });
     eq(removed, ['r1', 'r2']);
+  });
+  it('is public where new sessions are, and stays as it is where the account had it', async () => {
+    const fails = { 'watch-2': { had: true }, 'watch-3': { deleted: true }, 'watch-4': { there: {} }, 'watch-5': { status: 500 } };
+    const { shared, closed, removed } = await collect([row(1), row(2), row(3), row(4), row(5)], fails, { shares: async () => true });
+    eq([shared, closed, removed], [['watch-1'], [], ['r1', 'r2', 'r3', 'r4']]);
+    eq((await collect([row(1)])).shared, []);
+  });
+  it('is saved and told of where it could not be made public', async () => {
+    const no = async () => { throw new Error('no'); };
+    const { saved, closed, removed } = await collect([row(1)], {}, { shares: async () => true, share: no });
+    eq([saved.length, closed, removed], [1, [1], ['r1']]);
+    // What new sessions start as isn't known then.
+    const { shared, closed: untold } = await collect([row(1)], {}, { shares: no });
+    eq([shared, untold], [[], [1]]);
   });
   it('waits where it could not be saved, and the next one is still tried', async () => {
     const { saved, removed, unread } = await collect([row(1), row(2)], { 'watch-1': { status: 500 } });

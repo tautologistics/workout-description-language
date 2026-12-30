@@ -95,7 +95,7 @@ one comes. To look at once, press Up on the first workout, then START on *Look f
 last are kept.
 
 **Afterwards** press START to save. The watch leaves the session with your account, now or the next time
-it is open with the phone near, and it is on your sessions page with your weights, for you alone. The reps
+it is open with the phone near, and it is on your sessions page with your weights. Who can see it is what you chose in the settings for new sessions. The reps
 of an unfinished round are yours to add there. Once you have changed or deleted a session, the watch doesn't change it back.
 
 **Not connected,** the phone shows a notice instead. Tap it and the board opens with your times. Add the

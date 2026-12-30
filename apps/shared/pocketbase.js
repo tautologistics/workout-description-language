@@ -478,6 +478,11 @@ export async function updateHandle(h) {
 export const canShare = () => typeof currentUser()?.shareSessions === 'boolean';
 export const sharesByDefault = () => currentUser()?.shareSessions === true;
 
+/** The same, as the server has it now: it may have been changed on another device. */
+export async function sharesByDefaultNow() {
+  return (await call(`${USER_RECORDS}/${encodeURIComponent(currentUser()?.id)}`)).shareSessions === true;
+}
+
 /** Whether new sessions start out shared, from now on. */
 export async function shareByDefault(on) {
   const rec = await call(`${USER_RECORDS}/${encodeURIComponent(currentUser().id)}`, { method: 'PATCH', body: { shareSessions: on } });

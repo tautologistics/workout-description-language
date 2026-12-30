@@ -11,7 +11,7 @@ import { resolve } from '../../build/web/core/variants.js';
 import { movementRecords, weightRows } from '../../build/web/core/weights.js';
 import {
   beginGoogleSignIn, canShare, currentHandle, currentUser, findSession, listRuns, listSessions, refreshAuth, removeRun, removeSession,
-  shareSession,
+  sharesByDefaultNow, shareSession,
 } from '../shared/pocketbase.js';
 import { copyLink } from '../shared/copy-link.js';
 import { sessionStore } from '../shared/session-store.js';
@@ -433,15 +433,22 @@ addEventListener('beforeunload', (e) => { if (changed()) e.preventDefault(); });
 
 /** What was done on a watch goes into the account. Without it the page still has the rest. */
 async function collect(owner) {
-  let unread = [];
-  try { unread = await collectRuns({ list: listRuns, remove: removeRun, read: (run) => sessionFrom(run, core), save: sendSession }); }
-  catch (e) { console.warn('could not look for workouts from a watch —', e.message); }
-  if (currentUser()?.id === owner) drawUnread(unread);
+  let got = {};
+  try {
+    got = await collectRuns({
+      list: listRuns, remove: removeRun, read: (run) => sessionFrom(run, core), save: sendSession,
+      shares: sharesByDefaultNow, share: (id) => shareSession(id, textForOthers),
+    });
+  } catch (e) { console.warn('could not look for workouts from a watch —', e.message); }
+  if (currentUser()?.id === owner) drawUnread(got.unread, got.closed);
 }
 
-function drawUnread(unread) {
-  el('unread').replaceChildren(...unread.map(({ id, began, why }) => {
-    const day = began.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+/** What went wrong with the ones from the watch: `closed` were saved and may not have become public. */
+function drawUnread(unread = [], closed = []) {
+  const dayOf = (began) => began.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+  el('unread').replaceChildren(...closed.map((began) => make('p', 'notice',
+    `The workout from your watch of ${dayOf(began)} is saved, but making it public may not have worked. Its entry below says who can see it.`)), ...unread.map(({ id, began, why }) => {
+    const day = dayOf(began);
     const item = make('div', 'notice');
     const del = make('button', '', 'Delete it');
     del.type = 'button';
@@ -509,7 +516,7 @@ addEventListener('wdl-auth-change', () => {
   if (whose === currentUser()?.id) return;
   whose = currentUser()?.id;
   sessions = null;
-  drawUnread([]);
+  drawUnread();
   draw();
   if (whose) load();
 });
