@@ -3,9 +3,8 @@
 A proof of concept: the board, stripped down to one screen, with the upper right button for Next.
 The finished session opens on WEX, on your phone, ready for weights and Save.
 
-**Not compiled yet.** It was written without Garmin's compiler. The syntax was read by a separate
-parser, and the walk through a workout was run against the board's code (see *What is checked*). So
-the first build may stop on something small, like a type. Send back what it says.
+**Tried once.** It compiled for the fēnix 7 (SDK 9.3.1) and ran on a Fenix 7 Solar on 2026-12-29, and its
+session opened on WEX. No full workout has been done with it yet. No other watch has been tried.
 
 ## Put it on your watch
 
@@ -24,6 +23,20 @@ Then, each time:
 5. Unplug it. WEX is in the list behind the upper right button.
 
 If your model isn't offered, add a line for it in `manifest.xml`.
+
+**On a Mac,** Finder doesn't show the watch. Quit Garmin Express, then copy with
+[OpenMTP](https://openmtp.ganeshrvel.com).
+
+**Without VS Code,** from the root of the repository, once there is a key:
+
+```bash
+CIQ="$HOME/Library/Application Support/Garmin/ConnectIQ"   # on a Mac
+mkdir -p watch/garmin/bin
+"$(cat "$CIQ/current-sdk.cfg")/bin/monkeyc" -f watch/garmin/monkey.jungle -d fenix7 \
+  -o watch/garmin/bin/WEX.prg -w -y path/to/developer_key.der
+```
+
+`Invalid device id` is a warning about a model whose device files aren't on this computer. It does no harm.
 
 ## Use it
 
@@ -57,6 +70,8 @@ your own. `make watch:plans` without a list puts the four back, and the tests fa
 
 ## What to look for the first time
 
+- Pressing through a workout to try it leaves no times: WEX keeps none that is faster than 3 reps a
+  second, so 21 Thrusters need at least 7 seconds. Wait about 10 seconds before each press.
 - Does the button always register, sweaty? Does the first press on a dimmed screen count, or only wake it?
 - Can you read it at arm's length? Is the long buzz enough to notice?
 - Does a swipe to the right undo a press? On some watches Garmin reports it as the lower right button.
@@ -81,5 +96,5 @@ presses into times: both are in `apps/display/watch.js`. Why is in
 workout in the repository, goes where the rules in `session.js` say and waits where they say. Its
 clocks are checked on a few workouts. **What is not:** `board.js`, which has the same clocks again. The
 two were compared once, by a script, and agreed, so a change there has to be made here by hand. Nor
-are the screen, the buttons, the recording and the link through Garmin Connect. Only a build and a
+are the screen, the buttons, the recording and the link through Garmin Connect. Only a
 watch can show those.

@@ -169,12 +169,27 @@ export function timesList(movements, all, skip = 0) {
 export function timesHints(data) {
   const box = document.createDocumentFragment();
   const why = (text) => box.append(node('p', text, 'hint'));
-  if (data.movements.some((m) => m.together && !m.skipped)) {
-    why('Movements timed together were moved past at once, so only their time together is known, and a round they '
-      + 'run across has no time of its own. On the board, press Next as you finish each one to time it alone.');
+  const together = data.movements.some((m) => m.together && !m.skipped);
+  const skipped = data.movements.some((m) => m.skipped);
+  if (together) {
+    why('Movements share a time where Next was pressed sooner than the work could be done. Only their time together is '
+      + 'known, and a round they run across has no time of its own.');
   }
-  if (data.movements.some((m) => m.skipped)) why('Skipped means the board was moved straight past it.');
+  if (skipped) why('Skipped means Next was pressed sooner than the work could be done, so it has no time of its own.');
+  // `least` in the board's session.js.
+  if (together || skipped) {
+    why('WEX counts at most 3 reps a second, so 21 reps need at least 7 seconds. To time a movement, press Next as you finish it.');
+  }
   return box;
+}
+
+/**
+ * Put what the words mean with the times in `box`: under them, or first where no
+ * movement has a time of its own, because then it is what there is to know.
+ */
+export function explain(box, data) {
+  const none = data.movements.length > 0 && data.movements.every((m) => m.skipped || m.together);
+  if (none) box.prepend(timesHints(data)); else box.append(timesHints(data));
 }
 
 /** Everything the clock saw, for a page. */
@@ -187,6 +202,6 @@ export function timesView(data) {
     if (cols) { flush(); box.append(table(s.rounds, cols)); } else loose.push(...(s.loose ? [s.loose] : s.rounds.flatMap((r) => r.movements)));
   }
   flush();
-  box.append(timesHints(data));
+  explain(box, data);
   return box;
 }

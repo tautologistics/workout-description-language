@@ -537,7 +537,7 @@ for the title, text and ID. `make workouts:load` still overwrites such an edit u
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-048-an-admin-may-save-over-an-organizations-workout-and-the-builder-asks-which-every-time)
 
 ## DEC-068 — The watch walks a list WEX prepared, and hands back presses in a link
-Status: written 2026-12-29 as a proof of concept, not compiled and not tried on a watch.
+Status: written 2026-12-29 as a proof of concept, compiled and run once on a Fenix 7 Solar the same day, with no full workout done yet.
 The Garmin app in `watch/garmin/` reads no WDL and works out no times. It gets a prepared list, and has
 the phone open the board with the presses in the address, where the session is saved as any other. A test
 runs the watch's own cursor against the rules in `session.js`.

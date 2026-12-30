@@ -34,7 +34,7 @@ No order has been set by Chris. Dispatchable as they stand:
 Need a design pass or a decision first:
 
 - **GW1: a Garmin watch app.** The proof of concept is written ([DEC-068](../topics/settled-decisions.md#dec-068-the-watch-walks-a-list-wex-prepared-and-hands-back-presses-in-a-link)),
-  not compiled. Chris builds it and does one workout with it ([steps](../../../watch/garmin/README.md)).
+  and ran once on Chris's watch on 2026-12-29. Next is one real workout with it ([steps](../../../watch/garmin/README.md)).
   Then stage 1 of [the plan](../../garmin_watch_plan.md), or not.
 - **C1** — `fmt` leaves a comment where it found it.
 - **F1** — formatting levels for `fmt` and Canonicalise (would settle C1 too).
