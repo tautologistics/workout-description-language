@@ -3335,6 +3335,149 @@
   "text": "b1ee41629e17",
   "meaning": "aa306056010f"
  },
+ "no colon :: AMRAP": {
+  "since": "0.3",
+  "text": "bfbe513b62a3",
+  "meaning": "12be6b4c7e9e"
+ },
+ "no colon :: EMOM with its minutes": {
+  "since": "0.3",
+  "text": "66af77c87ebd",
+  "meaning": "9f45dbccf1cf"
+ },
+ "no colon :: every": {
+  "since": "0.3",
+  "text": "f53df9ced178",
+  "meaning": "46735ea705ba"
+ },
+ "no colon :: rounds": {
+  "since": "0.3",
+  "text": "2b786ce70461",
+  "meaning": "c18bc4a00d57"
+ },
+ "no colon :: rounds for time, with a cap": {
+  "since": "0.3",
+  "text": "c13bcb9fd832",
+  "meaning": "5758a94f952e"
+ },
+ "no colon :: RFT": {
+  "since": "0.3",
+  "text": "f7258ae648a0",
+  "meaning": "ffa07a4f7249"
+ },
+ "no colon :: a scheme inside for time": {
+  "since": "0.3",
+  "text": "87f338172156",
+  "meaning": "e4940d9194bf"
+ },
+ "no colon :: names of parts": {
+  "since": "0.3",
+  "text": "395dea7ff6fa",
+  "meaning": "3ae3ce43d7fd"
+ },
+ "no colon :: a part with a letter": {
+  "since": "0.3",
+  "text": "d420e1b62c7c",
+  "meaning": "a88bed23bb88"
+ },
+ "no colon :: two blocks one after the other": {
+  "since": "0.3",
+  "text": "b4d07b07a1da",
+  "meaning": "07dd8cee641a"
+ },
+ "no colon :: indented": {
+  "since": "0.3",
+  "text": "87f338172156",
+  "meaning": "e4940d9194bf"
+ },
+ "no colon :: indented, with dashes": {
+  "since": "0.3",
+  "text": "4e0a473f5020",
+  "meaning": "e44782f0c8bd"
+ },
+ "no colon :: indented, a name of your own": {
+  "since": "0.3",
+  "text": "14302636c622",
+  "meaning": "c8caaddf5166"
+ },
+ "no colon :: indented, a minute": {
+  "since": "0.3",
+  "text": "b56abd42b198",
+  "meaning": "c8d4d1138457"
+ },
+ "no colon :: indented, a build": {
+  "since": "0.3",
+  "text": "b6ac037427f3",
+  "meaning": "a812ae95938a"
+ },
+ "no colon :: a title over it": {
+  "since": "0.3",
+  "text": "2020768ff689",
+  "meaning": "0e83a7eb9aaa"
+ },
+ "no colon :: a dash says step": {
+  "since": "0.1",
+  "text": "7ab6479f3f91",
+  "meaning": "e135cd32cdae"
+ },
+ "no colon :: nothing under it": {
+  "since": "0.2",
+  "text": "6804eb2d65b5",
+  "meaning": "62dfba6f1646"
+ },
+ "no colon :: a scheme said of the movement over it": {
+  "since": "0.3",
+  "text": "b3ed9396c6bc",
+  "meaning": "2d22ced83218"
+ },
+ "no colon :: rounds said of the work over them": {
+  "since": "0.1",
+  "text": "f2d4d2ef71aa",
+  "meaning": "d53bbab0a162"
+ },
+ "no colon :: a build says all there is to do": {
+  "since": "0.3",
+  "text": "ff6c4723aff7",
+  "meaning": "f15183bc87cd"
+ },
+ "no colon :: a clock inside another, flat": {
+  "since": "0.3",
+  "text": "bdbaebca1e8b",
+  "meaning": "e16242d774a2"
+ },
+ "no colon :: a date": {
+  "since": "0.3",
+  "text": "7c1d815582fe",
+  "meaning": "c05842a86e9e"
+ },
+ "no colon :: a rep range": {
+  "since": "0.2",
+  "text": "7c251f4b6f8d",
+  "meaning": "59fc6cf96083"
+ },
+ "no colon :: a name of your own, flat": {
+  "since": "0.1",
+  "text": "ccdd2f330722",
+  "meaning": "0f232cea7da6"
+ },
+ "no colon :: a modifier it cannot read": {
+  "since": null,
+  "text": "292fee121e95",
+  "meaning": "46b27183ed51"
+ },
+ "no colon :: a note under a movement": {
+  "since": null,
+  "changed": [
+   "0.2"
+  ],
+  "text": "d394b4e3919c",
+  "meaning": "dcd8bf375ec1"
+ },
+ "no colon :: a score under it": {
+  "since": "0.2",
+  "text": "2c89f3ade7cd",
+  "meaning": "c27d31a8d6e2"
+ },
  "goals :: a title over the rules": {
   "since": "0.1",
   "text": "e3b0c44298fc",

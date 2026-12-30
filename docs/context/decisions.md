@@ -362,6 +362,13 @@ natural key; `workouts.wdlId` is already non-unique. `equipment` / `patterns`
 deferred. D1–D6 implement it.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-029-soft-delete-is-a-nullable-deleted-timestamp-hidden-by-server-rules-hard-delete-is-retired)
 
+## DEC-080 — A block header may leave its colon out where its words can be nothing else
+Status: built 2026-12-30 on Chris's ask, WDL 0.3.
+`AMRAP 12`, `21-15-9` or `Strength` with work under it reads exactly as with the colon, and `fmt` writes it.
+A dash still says step, so no formatted text can come to read differently. What could be work stays a step,
+and the checker says so.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-080-a-block-header-may-leave-its-colon-out-where-its-words-can-be-nothing-else)
+
 ## DEC-079 — An account can be deleted for good, and a deleted session is emptied
 Status: built 2026-12-30 on Chris's yes. The first of two steps, without a database step.
 *Delete my account* in the settings erases the account and all it owns. A session that is deleted keeps its row, so that a

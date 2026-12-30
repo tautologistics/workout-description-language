@@ -76,6 +76,12 @@ export interface WdlParser {
   tryField(text: string, o?: Origin): Attempt<VariantField>;
   /** Is this text a name with an amount after it? Asked by `validate`, not by `parse`. */
   tryAmountLast(text: string): Attempt<AmountLast>;
+  /**
+   * A block header that needs no colon to be known as one: `AMRAP 12`, `Strength`.
+   * Not one with a part nobody can read (`AMRAP 12, 5 Pull-Up`). What else it takes
+   * for such a line to open a block is in `../headers.ts`.
+   */
+  tryBareHeader(text: string, o?: Origin): Attempt<Block>;
 }
 
 export function makeParser(grammarSource: string): WdlParser {
@@ -125,8 +131,16 @@ export function makeParser(grammarSource: string): WdlParser {
   const tryAmountLast = at<AmountLast>('amountLast',
     (n) => (n as { amountLast(): AmountLast }).amountLast());
 
+  const tryBareHeader = (text: string, o?: Origin): Attempt<Block> => {
+    const m = grammar.match(text, 'bareHeader');
+    if (m.failed()) return { ok: false, message: m.shortMessage ?? 'no match' };
+    const got = tryHeader(text, o);
+    return got.ok && got.value.unknown?.length ? { ok: false, message: 'a modifier is not read' } : got;
+  };
+
   return {
     grammar,
+    tryBareHeader,
     tryStep,
     tryHeader,
     tryRest,

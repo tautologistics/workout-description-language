@@ -144,6 +144,7 @@ describe('workout parts — what is what', () => {
   });
   it('a long line of nothing sensible, in no time', () => {
     const start = Date.now();
+    for (const tail of [' for time', ' @ a for time', ', wearing a for time', ', cap 1', ' , for time']) readParts(`5 rounds${tail.repeat(300)} x\n10 Burpee`);
     for (const bit of ['5 sets ', '1m ', '1', '5 x ', '(', '@ 1 ', 'or ', ', ', '{', '1-', 'a: ']) readParts(`- ${bit.repeat(3000)}`);
     ok(Date.now() - start < 3000, `${Date.now() - start} ms`);
   });

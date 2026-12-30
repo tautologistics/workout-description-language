@@ -19,7 +19,7 @@
  * side effect of clicking something else.
  */
 
-import { readLines } from '../../build/web/core/lines.js';
+import { readTree } from '../../build/web/core/headers.js';
 import {
   add as addLines, move as moveLines, moveTo as moveToLine, remove as removeLines,
   duplicate as duplicateLines, group as groupLines, ungroup as ungroupLines, removeAll, logicalText, replaceLogical, logicalEnd,
@@ -656,7 +656,7 @@ function renderOutline() {
   if (picked != null && !lines[picked - 1]?.trim()) picked = null;
 
   const isCommentLine = (i) => /^\s*\/\//.test(lines[i - 1] ?? '');
-  // `readLines` folds an own-line comment into the next real line and has no
+  // `readTree` folds an own-line comment into the next real line and has no
   // node for it, so its row is made here, above the thing it is about.
   const shown = new Set();
   const commentRow = (k) => {
@@ -683,7 +683,7 @@ function renderOutline() {
       }
       item.append(...above.map(commentRow), makeRow(n.line, { grip: !stays }));
 
-      const holds = n.text.endsWith(':');
+      const holds = !!n.opens;
       if (holds || n.children.length) {
         item.classList.add('block');
         const kids = document.createElement('div');
@@ -707,7 +707,7 @@ function renderOutline() {
   const all = document.createElement('div');
   all.className = 'kids';
   all.dataset.end = '';
-  walk(readLines(text()), all, false);
+  walk(readTree(text()), all, false);
   // Comments with nothing after them have nothing to stand above.
   for (let k = 1; k <= lines.length; k++) if (isCommentLine(k) && !shown.has(k)) all.append(commentRow(k));
   outline.replaceChildren(all);
@@ -2015,7 +2015,7 @@ function blockOf(line) {
     }
     return undefined;
   };
-  return find(readLines(text()), null) ?? null;
+  return find(readTree(text()), null) ?? null;
 }
 
 function openAdd(where = placeOf(picked)) {

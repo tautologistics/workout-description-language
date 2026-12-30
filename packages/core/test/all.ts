@@ -10,6 +10,7 @@ import './portable.test.ts';
 import './units.test.ts';
 import './fold.test.ts';
 import './lines.test.ts';
+import './headers.test.ts';
 import './semantics.test.ts';
 import './per-round-units.test.ts';
 import './rep-runs.test.ts';

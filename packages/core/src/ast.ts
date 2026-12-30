@@ -175,6 +175,11 @@ export interface Step {
    */
   unknown?: string[];
   /**
+   * The line, where its words are a block header's (`5-5-5-5-5`, `- AMRAP 12`) and it
+   * was read as a step all the same (`src/headers.ts`). `validate` says so.
+   */
+  headerWords?: string;
+  /**
    * Lines indented under this step, which the language has no reading for
    * (`- Bike` then an indented `note: "easy"`). Held verbatim, one entry per
    * source line, each indented two spaces per level *relative to the step*, own-line
@@ -275,6 +280,8 @@ export interface Block {
    * silent. `format` writes the indentation, which settles it on the next pass.
    */
   adopted?: boolean;
+  /** Written without the colon that ends a header (`src/headers.ts`). `format` writes it. */
+  bare?: boolean;
   children: Node[];
   comments: string[];
   line: number;

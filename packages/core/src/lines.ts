@@ -7,7 +7,9 @@
  * of block without naming any of them — and keeping it to a character is what
  * lets phase 2 stay an ordinary context-free grammar, and what makes a
  * hand-written port to another language a weekend rather than a project. A list
- * of block keywords here would cost exactly that property.
+ * of block keywords here would cost exactly that property. A header written without
+ * its colon (`AMRAP 12`) does take knowing the words, so whoever knows them says so
+ * through `opens`: see `headers.ts`.
  */
 
 export interface Line {
@@ -16,6 +18,8 @@ export interface Line {
   line: number;          // 1-based source line
   comments: string[];    // comments attached to this line (own-line above, or trailing)
   children: Line[];
+  /** Whether it opens a container: it ends in `:`, or `ReadOptions.opens` said so. */
+  opens?: boolean;
   /**
    * True when this line was attached somewhere its own indentation would not
    * have put it. Phase 2 needs it twice: to report a *container* that moved — a
@@ -66,8 +70,23 @@ function joinContinuations(raw: string[]): (string | null)[] {
  */
 const opensContainer = (text: string) => text.endsWith(':');
 
-/** `wraps` is false for text that is not WDL, where a `{` somebody typed holds nothing together. */
-export function readLines(source: string, { wraps = true } = {}): Line[] {
+/** A line and the ones next to it, for `ReadOptions.opens`. None is a blank or a comment. */
+export interface Place {
+  text: string;
+  /** The line before it, and whether a blank line stands between. */
+  above?: { text: string; gap: boolean };
+  /** The line after it. `deeper` is whether it is indented under this one. */
+  below?: { text: string; gap: boolean; deeper: boolean };
+}
+
+export interface ReadOptions {
+  /** False for text that is not WDL, where a `{` somebody typed holds nothing together. */
+  wraps?: boolean;
+  /** Asked of a line with no colon: does it open a container all the same? */
+  opens?: (at: Place) => boolean;
+}
+
+export function readLines(source: string, { wraps = true, opens }: ReadOptions = {}): Line[] {
   const roots: Line[] = [];
   const stack: Line[] = [];
   /**
@@ -87,6 +106,26 @@ export function readLines(source: string, { wraps = true } = {}): Line[] {
     const { text } = splitComment(raw);
     return text.trim() ? text : null;
   });
+  const indentAt = (i: number) => content[i]!.length - content[i]!.trimStart().length;
+
+  /** Which physical lines open a container. */
+  const opening = new Set<number>();
+  let prev = -1;
+  const nests = content.flatMap((t, i) => (t === null ? [] : [i]));
+  nests.forEach((i, n) => {
+    const text = content[i]!.trim();
+    const gap = (a: number, b: number) => raw.slice(a + 1, b).some((l) => !l.trim());
+    const next = nests[n + 1];
+    if (opensContainer(text) || opens?.({
+      text,
+      ...(prev >= 0 ? { above: { text: content[prev]!.trim(), gap: gap(prev, i) } } : {}),
+      // A line further out is not under this one.
+      ...(next !== undefined && indentAt(next) >= indentAt(i)
+        ? { below: { text: content[next]!.trim(), gap: gap(i, next), deeper: indentAt(next) > indentAt(i) } } : {}),
+    })) opening.add(i);
+    prev = i;
+  });
+
   /**
    * The indent of the next line that nests, per line — `Infinity` at the end.
    * The one thing the rules below need that a single pass cannot see: whether a
@@ -95,7 +134,7 @@ export function readLines(source: string, { wraps = true } = {}): Line[] {
   const nextIndent = content.map(() => Infinity);
   for (let i = content.length - 2; i >= 0; i--) {
     const t = content[i + 1];
-    nextIndent[i] = t === null ? nextIndent[i + 1] : t.length - t.trimStart().length;
+    nextIndent[i] = t === null ? nextIndent[i + 1] : indentAt(i + 1);
   }
 
   /**
@@ -126,9 +165,9 @@ export function readLines(source: string, { wraps = true } = {}): Line[] {
    * half-indented file nothing returns to the outer level.
    */
   const adopts = (open: Line, node: Line, nodeIndentsBody: boolean) =>
-    opensContainer(open.text)
+    open.opens
     && (open.children.length === 0
-        || (adopting.has(open) && (nodeIndentsBody || !opensContainer(node.text))));
+        || (adopting.has(open) && (nodeIndentsBody || !node.opens)));
 
   physical.forEach((rawLine, i) => {
     if (rawLine === null) return;
@@ -149,10 +188,11 @@ export function readLines(source: string, { wraps = true } = {}): Line[] {
       line: i + 1,
       comments: [...pending, ...(comment !== undefined ? [comment] : [])],
       children: [],
+      ...(opening.has(i) ? { opens: true } : {}),
     };
     pending = [];
 
-    const indentsBody = opensContainer(contentText) && nextIndent[i] > indent;
+    const indentsBody = !!node.opens && nextIndent[i] > indent;
     while (stack.length) {
       const open = stack[stack.length - 1];
       if (open.indent < indent) break;                    // indentation makes this a child

@@ -12,7 +12,7 @@
 // caller's question, and for the two kinds marked by punctuation rather than by a
 // keyword it is keyed on the markers phase 1 already sees — a leading `- ` opens a
 // step, a trailing `:` opens a block — so neither marker appears in the rules
-// below. That the colon is what tells `21-15-9` (a rep scheme) from `8-12` (a
+// below. (A block's header may leave the colon out: `bareHeader`.) That the colon is what tells `21-15-9` (a rep scheme) from `8-12` (a
 // rep range) is therefore stated as *which start rule the caller picks*, and the
 // two shapes never have to be told apart inside one derivation. The line kinds
 // that carry a keyword — `rest`, `score:`, `@`, `#` — do state it, so their rules
@@ -20,7 +20,8 @@
 //
 // Start rules, one per kind: `step`, `blockHeader`, `restLine`, `scoreLine`,
 // `scoreQualifierLine`, `directiveLine`, `titleLine`, `variantLine`, `fieldLine` —
-// and `amountLast`, which is not a kind of line but a question about one: see it.
+// and `amountLast` and `bareHeader`, which are not kinds of line but questions about
+// one: see them.
 //
 // This grammar is normative: where it and spec.md disagree, this file is
 // right and the prose is a bug. It carries no semantic actions on purpose —
@@ -763,6 +764,29 @@ WDL {
   // including one nobody taught the grammar.
   headerName = ~forTime headerNameChar+
   headerNameChar = ~"," ~"@" ~(space+ forTime) any
+
+  // ---------- a header without its colon ----------
+  //
+  // `AMRAP 12`, `5 rounds for time`, `21-15-9`, `Strength` — how it is written on a
+  // whiteboard. This says which lines are *sure* to be headers by their words alone:
+  // the whole line is a kind, `for time` or a part's name, and no movement in the
+  // registry is called any of them. Whether such a line opens a block also depends on
+  // the lines around it, which is `src/headers.ts`; what it then means is
+  // `blockHeader`, so nothing here says it a second time.
+  //
+  // A name of your own (`Barbell movements`) looks like a movement and is not here.
+  // The names below are: they are what gyms call the parts of a class.
+  bareHeader = bareKind headerExtra* headerModifier*
+  bareKind = blockKind | bareName | forTime
+  bareName = partName headEnd
+  partName = sectionWord | caseInsensitive<"warm up"> | caseInsensitive<"cool down">
+           | caseInsensitive<"buy-in"> | caseInsensitive<"buy in">
+           | caseInsensitive<"buy-out"> | caseInsensitive<"buy out">
+           | caseInsensitive<"cash-in"> | caseInsensitive<"cash in">
+           | caseInsensitive<"cash-out"> | caseInsensitive<"cash out">
+           | caseInsensitive<"metcon"> | caseInsensitive<"wod"> | caseInsensitive<"workout"> | caseInsensitive<"finisher">
+           | partLetter
+  partLetter = caseInsensitive<"part"> " " letter
 
   // ---------- what may qualify a header, after a comma ----------
 

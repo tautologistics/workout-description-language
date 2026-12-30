@@ -19034,7 +19034,7 @@
   "fixpoint": true
  },
  "preamble :: version directive": {
-  "canonical": "@wdl 0.2\n\nfor time:\n  - 21 Thrusters @ 95lb",
+  "canonical": "@wdl 0.3\n\nfor time:\n  - 21 Thrusters @ 95lb",
   "errors": [],
   "ast": {
    "body": [
@@ -23551,6 +23551,1258 @@
    ],
    "directives": {},
    "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "no colon :: AMRAP": {
+  "canonical": "AMRAP 12min:\n  - 5 Pull-Ups\n  - 10 Push-Ups",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "bare": true,
+     "children": [
+      {
+       "movement": "Pull-Up",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 5
+       }
+      },
+      {
+       "movement": "Push-Up",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 10
+       }
+      }
+     ],
+     "duration": {
+      "kind": "duration",
+      "seconds": 720
+     },
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "rounds + reps",
+      "raw": "rounds + reps"
+     },
+     "type": "amrap"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "no colon :: EMOM with its minutes": {
+  "canonical": "EMOM 16min:\n  min 1: 12cal Row\n  min 2: 10 Burpees",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "bare": true,
+     "children": [
+      {
+       "children": [
+        {
+         "movement": "Row",
+         "node": "step",
+         "quantity": {
+          "kind": "calories",
+          "value": 12
+         }
+        }
+       ],
+       "count": 1,
+       "node": "block",
+       "type": "cycleEntry"
+      },
+      {
+       "children": [
+        {
+         "movement": "Burpee",
+         "node": "step",
+         "quantity": {
+          "kind": "reps",
+          "value": 10
+         }
+        }
+       ],
+       "count": 2,
+       "node": "block",
+       "type": "cycleEntry"
+      }
+     ],
+     "duration": {
+      "kind": "duration",
+      "seconds": 960
+     },
+     "every": {
+      "kind": "duration",
+      "seconds": 60
+     },
+     "node": "block",
+     "type": "clock"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "no colon :: every": {
+  "canonical": "every 2min x 5:\n  - 3 Power Cleans @ 185lb",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "bare": true,
+     "children": [
+      {
+       "movement": "Power Clean",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 3
+       },
+       "targets": [
+        {
+         "kind": "load",
+         "load": {
+          "kind": "absolute",
+          "unit": "lb",
+          "value": 185
+         }
+        }
+       ]
+      }
+     ],
+     "count": 5,
+     "every": {
+      "kind": "duration",
+      "seconds": 120
+     },
+     "node": "block",
+     "type": "clock"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "no colon :: rounds": {
+  "canonical": "5 rounds:\n  - 10 Burpees\n  - 400m Run",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "bare": true,
+     "children": [
+      {
+       "movement": "Burpee",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 10
+       }
+      },
+      {
+       "movement": "Run",
+       "node": "step",
+       "quantity": {
+        "kind": "distance",
+        "unit": "m",
+        "value": 400
+       }
+      }
+     ],
+     "count": 5,
+     "flags": [
+      "rounds"
+     ],
+     "node": "block",
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "no colon :: rounds for time, with a cap": {
+  "canonical": "3 rounds for time, cap 20min:\n  - 10 Burpees\n  - 400m Run",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "bare": true,
+     "cap": {
+      "kind": "duration",
+      "seconds": 1200
+     },
+     "children": [
+      {
+       "movement": "Burpee",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 10
+       }
+      },
+      {
+       "movement": "Run",
+       "node": "step",
+       "quantity": {
+        "kind": "distance",
+        "unit": "m",
+        "value": 400
+       }
+      }
+     ],
+     "count": 3,
+     "flags": [
+      "rounds"
+     ],
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "time",
+      "raw": "time"
+     },
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "no colon :: RFT": {
+  "canonical": "4 rounds for time:\n  - 400m Run\n  - 15 Wall Balls",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "bare": true,
+     "children": [
+      {
+       "movement": "Run",
+       "node": "step",
+       "quantity": {
+        "kind": "distance",
+        "unit": "m",
+        "value": 400
+       }
+      },
+      {
+       "movement": "Wall Ball",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 15
+       }
+      }
+     ],
+     "count": 4,
+     "flags": [
+      "rounds"
+     ],
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "time",
+      "raw": "time"
+     },
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "no colon :: a scheme inside for time": {
+  "canonical": "for time:\n  21-15-9:\n    - Thrusters @ 95lb\n    - Pull-Ups",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "bare": true,
+     "children": [
+      {
+       "adopted": true,
+       "bare": true,
+       "children": [
+        {
+         "movement": "Thruster",
+         "node": "step",
+         "quantity": {
+          "kind": "open"
+         },
+         "targets": [
+          {
+           "kind": "load",
+           "load": {
+            "kind": "absolute",
+            "unit": "lb",
+            "value": 95
+           }
+          }
+         ]
+        },
+        {
+         "movement": "Pull-Up",
+         "node": "step",
+         "quantity": {
+          "kind": "open"
+         }
+        }
+       ],
+       "node": "block",
+       "scheme": [
+        21,
+        15,
+        9
+       ],
+       "type": "ladder"
+      }
+     ],
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "time",
+      "raw": "time"
+     },
+     "type": "sequence"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "no colon :: names of parts": {
+  "canonical": "Warm up:\n  - 500m Row\nstrength:\n  - 5 Back Squats x5\nMetcon:\n  AMRAP 12min:\n    - 10 Burpees\nCash-out:\n  - 1mi Run",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "bare": true,
+     "children": [
+      {
+       "movement": "Row",
+       "node": "step",
+       "quantity": {
+        "kind": "distance",
+        "unit": "m",
+        "value": 500
+       }
+      }
+     ],
+     "name": "Warm up",
+     "node": "block",
+     "type": "section"
+    },
+    {
+     "bare": true,
+     "children": [
+      {
+       "movement": "Back Squat",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 5
+       },
+       "sets": 5
+      }
+     ],
+     "name": "strength",
+     "node": "block",
+     "type": "section"
+    },
+    {
+     "bare": true,
+     "children": [
+      {
+       "adopted": true,
+       "bare": true,
+       "children": [
+        {
+         "movement": "Burpee",
+         "node": "step",
+         "quantity": {
+          "kind": "reps",
+          "value": 10
+         }
+        }
+       ],
+       "duration": {
+        "kind": "duration",
+        "seconds": 720
+       },
+       "node": "block",
+       "score": {
+        "implied": true,
+        "primary": "rounds + reps",
+        "raw": "rounds + reps"
+       },
+       "type": "amrap"
+      }
+     ],
+     "name": "Metcon",
+     "node": "block",
+     "type": "section"
+    },
+    {
+     "bare": true,
+     "children": [
+      {
+       "movement": "Run",
+       "node": "step",
+       "quantity": {
+        "kind": "distance",
+        "unit": "mi",
+        "value": 1
+       }
+      }
+     ],
+     "name": "Cash-out",
+     "node": "block",
+     "type": "section"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "no colon :: a part with a letter": {
+  "canonical": "Part A:\n  - 10 Deadlifts\nPart B:\n  - 10 Rows",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "bare": true,
+     "children": [
+      {
+       "movement": "Deadlift",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 10
+       }
+      }
+     ],
+     "name": "Part A",
+     "node": "block",
+     "type": "section"
+    },
+    {
+     "bare": true,
+     "children": [
+      {
+       "movement": "Row",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 10
+       }
+      }
+     ],
+     "name": "Part B",
+     "node": "block",
+     "type": "section"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "no colon :: two blocks one after the other": {
+  "canonical": "AMRAP 7min:\n  - 3 Thrusters\n  rest 3min\nAMRAP 7min:\n  - 6 Thrusters",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "bare": true,
+     "children": [
+      {
+       "movement": "Thruster",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 3
+       }
+      },
+      {
+       "afterLast": false,
+       "duration": {
+        "kind": "duration",
+        "seconds": 180
+       },
+       "node": "rest"
+      }
+     ],
+     "duration": {
+      "kind": "duration",
+      "seconds": 420
+     },
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "rounds + reps",
+      "raw": "rounds + reps"
+     },
+     "type": "amrap"
+    },
+    {
+     "bare": true,
+     "children": [
+      {
+       "movement": "Thruster",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 6
+       }
+      }
+     ],
+     "duration": {
+      "kind": "duration",
+      "seconds": 420
+     },
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "rounds + reps",
+      "raw": "rounds + reps"
+     },
+     "type": "amrap"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "no colon :: indented": {
+  "canonical": "for time:\n  21-15-9:\n    - Thrusters @ 95lb\n    - Pull-Ups",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "bare": true,
+     "children": [
+      {
+       "bare": true,
+       "children": [
+        {
+         "movement": "Thruster",
+         "node": "step",
+         "quantity": {
+          "kind": "open"
+         },
+         "targets": [
+          {
+           "kind": "load",
+           "load": {
+            "kind": "absolute",
+            "unit": "lb",
+            "value": 95
+           }
+          }
+         ]
+        },
+        {
+         "movement": "Pull-Up",
+         "node": "step",
+         "quantity": {
+          "kind": "open"
+         }
+        }
+       ],
+       "node": "block",
+       "scheme": [
+        21,
+        15,
+        9
+       ],
+       "type": "ladder"
+      }
+     ],
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "time",
+      "raw": "time"
+     },
+     "type": "sequence"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "no colon :: indented, with dashes": {
+  "canonical": "3 rounds:\n  - 10 Burpees\n  - 400m Run",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "bare": true,
+     "children": [
+      {
+       "movement": "Burpee",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 10
+       }
+      },
+      {
+       "movement": "Run",
+       "node": "step",
+       "quantity": {
+        "kind": "distance",
+        "unit": "m",
+        "value": 400
+       }
+      }
+     ],
+     "count": 3,
+     "flags": [
+      "rounds"
+     ],
+     "node": "block",
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "no colon :: indented, a name of your own": {
+  "canonical": "Barbell work:\n  - 10 Deadlifts\n  - 10 Power Cleans",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "bare": true,
+     "children": [
+      {
+       "movement": "Deadlift",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 10
+       }
+      },
+      {
+       "movement": "Power Clean",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 10
+       }
+      }
+     ],
+     "name": "Barbell work",
+     "node": "block",
+     "type": "section"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "no colon :: indented, a minute": {
+  "canonical": "EMOM 12min:\n  min 1: 10 Burpees\n  min 2: 12cal Row",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "bare": true,
+     "children": [
+      {
+       "bare": true,
+       "children": [
+        {
+         "movement": "Burpee",
+         "node": "step",
+         "quantity": {
+          "kind": "reps",
+          "value": 10
+         }
+        }
+       ],
+       "count": 1,
+       "node": "block",
+       "type": "cycleEntry"
+      },
+      {
+       "bare": true,
+       "children": [
+        {
+         "movement": "Row",
+         "node": "step",
+         "quantity": {
+          "kind": "calories",
+          "value": 12
+         }
+        }
+       ],
+       "count": 2,
+       "node": "block",
+       "type": "cycleEntry"
+      }
+     ],
+     "duration": {
+      "kind": "duration",
+      "seconds": 720
+     },
+     "every": {
+      "kind": "duration",
+      "seconds": 60
+     },
+     "node": "block",
+     "type": "clock"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "no colon :: indented, a build": {
+  "canonical": "build to a heavy single in 15min:\n  - Clean",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "bare": true,
+     "buildTarget": "a heavy single",
+     "children": [
+      {
+       "movement": "Clean",
+       "node": "step",
+       "quantity": {
+        "kind": "open"
+       }
+      }
+     ],
+     "duration": {
+      "kind": "duration",
+      "seconds": 900
+     },
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "max load",
+      "raw": "max load"
+     },
+     "type": "build"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "no colon :: a title over it": {
+  "canonical": "- Cindy\nAMRAP 20min:\n  - 5 Pull-Ups\n  - 10 Push-Ups",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "movement": "Cindy",
+     "node": "step",
+     "quantity": {
+      "kind": "open"
+     }
+    },
+    {
+     "bare": true,
+     "children": [
+      {
+       "movement": "Pull-Up",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 5
+       }
+      },
+      {
+       "movement": "Push-Up",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 10
+       }
+      }
+     ],
+     "duration": {
+      "kind": "duration",
+      "seconds": 1200
+     },
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "rounds + reps",
+      "raw": "rounds + reps"
+     },
+     "type": "amrap"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "no colon :: a dash says step": {
+  "canonical": "- AMRAP 12\n- 5 Pull-Ups",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "headerWords": "AMRAP 12",
+     "movement": "AMRAP 12",
+     "node": "step",
+     "quantity": {
+      "kind": "open"
+     }
+    },
+    {
+     "movement": "Pull-Up",
+     "node": "step",
+     "quantity": {
+      "kind": "reps",
+      "value": 5
+     }
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "no colon :: nothing under it": {
+  "canonical": "3 rounds:\n  - 10 Burpees\n- For time",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Burpee",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 10
+       }
+      }
+     ],
+     "count": 3,
+     "flags": [
+      "rounds"
+     ],
+     "node": "block",
+     "type": "repeat"
+    },
+    {
+     "headerWords": "For time",
+     "movement": "For time",
+     "node": "step",
+     "quantity": {
+      "kind": "open"
+     }
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "no colon :: a scheme said of the movement over it": {
+  "canonical": "- Back Squat\n- 5-5-5-5-5\nfor time:\n  - 30 Snatches @ 135lb",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "movement": "Back Squat",
+     "node": "step",
+     "quantity": {
+      "kind": "open"
+     }
+    },
+    {
+     "headerWords": "5-5-5-5-5",
+     "movement": "5-5-5-5-5",
+     "node": "step",
+     "quantity": {
+      "kind": "open"
+     }
+    },
+    {
+     "bare": true,
+     "children": [
+      {
+       "movement": "Snatch",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 30
+       },
+       "targets": [
+        {
+         "kind": "load",
+         "load": {
+          "kind": "absolute",
+          "unit": "lb",
+          "value": 135
+         }
+        }
+       ]
+      }
+     ],
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "time",
+      "raw": "time"
+     },
+     "type": "sequence"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "no colon :: rounds said of the work over them": {
+  "canonical": "- 10 Burpees\n- 400m Run\n- 3 rounds\n- 50 Double-Unders",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "movement": "Burpee",
+     "node": "step",
+     "quantity": {
+      "kind": "reps",
+      "value": 10
+     }
+    },
+    {
+     "movement": "Run",
+     "node": "step",
+     "quantity": {
+      "kind": "distance",
+      "unit": "m",
+      "value": 400
+     }
+    },
+    {
+     "headerWords": "3 rounds",
+     "movement": "rounds",
+     "node": "step",
+     "quantity": {
+      "kind": "reps",
+      "value": 3
+     }
+    },
+    {
+     "movement": "Double-Under",
+     "node": "step",
+     "quantity": {
+      "kind": "reps",
+      "value": 50
+     }
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "no colon :: a build says all there is to do": {
+  "canonical": "- 15min Build to a heavy single in\nfor time:\n  - 30 Snatches @ 135lb",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "headerWords": "Build to a heavy single in 15min",
+     "movement": "Build to a heavy single in",
+     "node": "step",
+     "quantity": {
+      "kind": "duration",
+      "seconds": 900
+     }
+    },
+    {
+     "bare": true,
+     "children": [
+      {
+       "movement": "Snatch",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 30
+       },
+       "targets": [
+        {
+         "kind": "load",
+         "load": {
+          "kind": "absolute",
+          "unit": "lb",
+          "value": 135
+         }
+        }
+       ]
+      }
+     ],
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "time",
+      "raw": "time"
+     },
+     "type": "sequence"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "no colon :: a clock inside another, flat": {
+  "canonical": "8 rounds:\n  - 20s Work\n  - Push-Up\n  rest 10s",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "bare": true,
+     "children": [
+      {
+       "headerWords": "Work 20s",
+       "movement": "Work",
+       "node": "step",
+       "quantity": {
+        "kind": "duration",
+        "seconds": 20
+       }
+      },
+      {
+       "movement": "Push-Up",
+       "node": "step",
+       "quantity": {
+        "kind": "open"
+       }
+      },
+      {
+       "afterLast": false,
+       "duration": {
+        "kind": "duration",
+        "seconds": 10
+       },
+       "node": "rest"
+      }
+     ],
+     "count": 8,
+     "flags": [
+      "rounds"
+     ],
+     "node": "block",
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "no colon :: a date": {
+  "canonical": "- 12-30-2026\nfor time:\n  - 50 Wall Balls",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "movement": "12-30-2026",
+     "node": "step",
+     "quantity": {
+      "kind": "open"
+     }
+    },
+    {
+     "bare": true,
+     "children": [
+      {
+       "movement": "Wall Ball",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 50
+       }
+      }
+     ],
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "time",
+      "raw": "time"
+     },
+     "type": "sequence"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "no colon :: a rep range": {
+  "canonical": "- Curl\n- 8-12\n- Row",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "movement": "Curl",
+     "node": "step",
+     "quantity": {
+      "kind": "open"
+     }
+    },
+    {
+     "movement": "8-12",
+     "node": "step",
+     "quantity": {
+      "kind": "open"
+     }
+    },
+    {
+     "movement": "Row",
+     "node": "step",
+     "quantity": {
+      "kind": "open"
+     }
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "no colon :: a name of your own, flat": {
+  "canonical": "- Barbell work\n- 10 Deadlifts",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "movement": "Barbell work",
+     "node": "step",
+     "quantity": {
+      "kind": "open"
+     }
+    },
+    {
+     "movement": "Deadlift",
+     "node": "step",
+     "quantity": {
+      "kind": "reps",
+      "value": 10
+     }
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "no colon :: a modifier it cannot read": {
+  "canonical": "- AMRAP 12, 5 Pull-Up\n- 10 Push-Ups",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "movement": "AMRAP 12",
+     "node": "step",
+     "quantity": {
+      "kind": "open"
+     },
+     "unknown": [
+      "5 Pull-Up"
+     ]
+    },
+    {
+     "movement": "Push-Up",
+     "node": "step",
+     "quantity": {
+      "kind": "reps",
+      "value": 10
+     }
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "no colon :: a note under a movement": {
+  "canonical": "- Thruster\n  note: \"easy\"",
+  "errors": [
+   "L2 `note: \"easy\"` is indented under a step, and a step takes no child lines — kept as written, read by nothing. Put a note on the step line: `, note: \"…\"`."
+  ],
+  "ast": {
+   "body": [
+    {
+     "movement": "Thruster",
+     "node": "step",
+     "quantity": {
+      "kind": "open"
+     },
+     "strayLines": [
+      "note: \"easy\""
+     ]
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "no colon :: a score under it": {
+  "canonical": "- 10 Burpees\n- For time\n\nscore: time",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "movement": "Burpee",
+     "node": "step",
+     "quantity": {
+      "kind": "reps",
+      "value": 10
+     }
+    },
+    {
+     "headerWords": "For time",
+     "movement": "For time",
+     "node": "step",
+     "quantity": {
+      "kind": "open"
+     }
+    }
+   ],
+   "directives": {},
+   "node": "workout",
+   "score": {
+    "primary": "time",
+    "raw": "time"
+   }
   },
   "fixpoint": true
  }

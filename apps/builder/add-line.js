@@ -106,8 +106,9 @@ export function swapped(value, m, typed, grammar) {
 /**
  * A block, if that is what was typed: `5 rounds`, `AMRAP 12`, `21-15-9`. The colon
  * is optional, and with one anything is a block. Without it any words could name
- * a part of the workout, so `part` says how sure that is: `known` for the words
- * the grammar has a list of, like `warmup`, and `maybe` for the rest.
+ * a part of the workout, so `part` says how sure that is: `known` for the names
+ * the grammar has a list of, like `warmup`, and `maybe` for the rest. It is the
+ * same list that lets such a line in the text go without its colon.
  */
 export function blockAsked(typed, grammar) {
   const text = typed.trim().replace(/^-\s*/, '');
@@ -117,11 +118,7 @@ export function blockAsked(typed, grammar) {
   if (!read.ok || read.value.unknown?.length) return null;
   const { type, name } = read.value;
   if (text.endsWith(':')) return { text: `${head}:` };
-  if (type === 'section') {
-    // The grammar writes the words on its list in lower case, and leaves others alone.
-    const loud = head.toUpperCase();
-    return { text: `${head}:`, part: grammar.tryHeader(loud).value.name === loud ? 'maybe' : 'known' };
-  }
+  if (type === 'section') return { text: `${head}:`, part: grammar.tryBareHeader(head).ok ? 'known' : 'maybe' };
   return name ? null : { text: `${head}:` };
 }
 

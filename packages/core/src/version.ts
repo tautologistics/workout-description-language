@@ -80,6 +80,14 @@ export const VERSIONS: Version[] = [
       { kind: 'respelled', what: '`@tiebreak` goes before the commas', decision: 'DEC-066' },
     ],
   },
+  {
+    version: '0.3',
+    date: '2026-12-30',
+    changes: [
+      { kind: 'added', what: 'A block header without its colon: `AMRAP 12`, `5 rounds for time`, `21-15-9`, `Strength`', spec: '§2', decision: 'DEC-080' },
+      { kind: 'added', what: 'Any plain name with work indented under it as a section, without its colon', spec: '§2', decision: 'DEC-080' },
+    ],
+  },
 ];
 
 /** The version this core reads and writes. */
