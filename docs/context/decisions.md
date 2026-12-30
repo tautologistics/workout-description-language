@@ -572,6 +572,12 @@ What a block can be made into comes from the grammar's kinds, and the change kee
 besides.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-064-a-block-goes-around-lines-away-or-into-another-type-and-its-lines-stay)
 
+## DEC-075 — A watch is connected to an account by a tap on the phone, and has a token of its own
+Status: decided 2026-12-29 on Chris's yes; the server's side is written, the apps' side comes next.
+The watch opens WEX on the phone, and whoever is signed in there compares a number and presses Connect. The
+token it gets fetches the workouts sent to it and adds the ones done, and opens nothing else.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-075-a-watch-is-connected-to-an-account-by-a-tap-on-the-phone-and-has-a-token-of-its-own)
+
 ## DEC-073 — A workout's text is colored by what each part is, the same everywhere
 Status: built 2026-12-29 on Chris's ask; the colors are Chris's pick of three.
 Blocks, amounts, weights and rest each have a color, in the builder's rows and text and wherever a

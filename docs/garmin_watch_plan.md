@@ -49,13 +49,15 @@ It sends what `trail()` in `apps/display/session.js` holds: which cue, which pas
 
 The cursor is the one thing written twice: when a timed step ends, when a section loops, when a waiting hold starts, when a cap stops everything. *Built another way:* the core suite runs the watch's own file against the rules in `session.js` (DEC-068). Whether a timed movement waits is worked out on WEX by `startsBy()` and sent with the prepared list, for each way of reaching it, so the watch only looks it up.
 
-### Pair with a code, not with Google
+### Connect with a tap on the phone, not with Google
+
+*Changed 2026-12-29, [DEC-075](context/topics/settled-decisions.md#dec-075-a-watch-is-connected-to-an-account-by-a-tap-on-the-phone-and-has-a-token-of-its-own). The first plan had a six-digit code to type.*
 
 Garmin's sign-in opens a web view on the phone, and Google refuses to run in one (Forum: Garmin's bug report is closed with no fix described). So:
 
-1. The watch shows a six-digit code.
-2. On WEX, already signed in, Chris types it under **My watches**.
-3. The watch gets a token of its own.
+1. The watch opens WEX on the phone, as it does with a finished session, and shows a number.
+2. WEX, already signed in, shows the same number and **Connect**.
+3. The watch has a token of its own from then on.
 
 The token can fetch the workouts sent to that watch and add runs, and nothing else. It is stored hashed, and it can be revoked. A code lasts ten minutes and works once.
 
@@ -63,10 +65,10 @@ The token can fetch the workouts sent to that watch and add runs, and nothing el
 
 | Button | During a workout |
 |---|---|
-| Upper right | Next. Before the start, Start. During the countdown, skip it. On a timed movement that waits, start its clock. |
+| Upper right | Next. Before the start, Start. During the countdown, skip it. On a timed movement that waits, start its clock. Paused, resume. |
 | Lower right | Back, which undoes a press. It never leaves the app mid-workout. |
-| Up, down | The movement, or times and heart rate |
-| Menu (hold up) | Pause, Stop here, Discard |
+| Lower left | Pause. Paused, Stop here or Discard. *Chosen 2026-12-29, when Chris asked for a quicker pause.* |
+| Middle left | The movement, or times and heart rate. Held: the menu, with End this part as well. |
 | Touch | Ignored, so sweat and sleeves can't press Next |
 
 - **This is the reverse of Garmin's own workouts,** where the lower right button moves on and the upper right one pauses. It is what Chris asked for, and it matches the board.
@@ -136,44 +138,27 @@ Each stage is one pull request or two, and each ends in something Chris can use 
 
 **Done when** Chris has done one workout with it and says whether to go on.
 
-### 1. WEX's side
+### 1. The server
 
-What is left of it: getting a workout onto the watch without a cable, and a session off it without a tap.
+*Written 2026-12-29:* the three collections and the watch's routes (DEC-075). A pull request of its own, applied with the Deploy workflow's "database" box before the next stage is merged.
 
-- *Built with stage 0:* `apps/display/watch.js`. `planOf` prepares the list, `readRun` and `sessionOf` turn the presses back into the board's marks. In `apps/` and not in the core, because the rules it asks are the board's.
-- **Send to watch** on the board, beside the weights. Shown only when a watch is paired. It sends the chosen division.
-- **My watches** in the account menu: pair, rename, revoke.
-- Migration, three collections, each readable by its owner alone:
+### 2. Connected
 
-| Collection | Holds |
-|---|---|
-| `watches` | owner, name, token hash, last seen, revoked |
-| `watch_workouts` | owner, title, the text as it was, division, the packed plan |
-| `watch_runs` | owner, the workout it was, run id, presses, start in local time, seconds paused |
-
-- Routes in `pb_hooks`: ask for a code, claim it (signed in), collect the token, list workouts, fetch one, add a run. Limit attempts on the code.
-- The sessions page turns a waiting run into a `.wdlr`, saves it through `session-store.js`, then deletes the run. The run id becomes `sessionId`, whose unique index already stops a repeated send from making two.
-- If the text no longer lays out as it did when it was sent, keep the run and say so, rather than put times on the wrong movements. Store the version that made the plan, so this meets the syntax versioning work.
-- Weights: the sessions page can't edit a saved session yet. It gets **Add weights**, which opens the board's own panel.
-
-**Tests:** the generated cases above; every file in the corpus packs and unpacks to the same cues; the routes on a throwaway PocketBase, as owner, as someone else, with a revoked token, and with an expired code.
-
-**Order:** the migration first, in a pull request of its own, applied with the Deploy workflow's "database" box. Then the apps.
-
-### 2. The watch app, private
-
-- Pair, a list of the workouts sent, the countdown, the workout, the result, send.
-- Five workouts stay on the watch, so a gym with no signal is fine.
-- A finished run is written to storage before it is sent, and kept until WEX answers. It is tried again when the app opens, and in the background, which Garmin allows every five minutes at most.
-- Every press is saved as it happens, so a crash loses nothing.
-- Installed as a beta app. Updates then come through Garmin Connect, without a cable.
+- **Connect:** the page the watch opens, and the connected watches in the settings, each with Disconnect.
+- **Send to watch** on the board, with its division and the weights put down there. Shown to whoever has a watch connected.
+- **The watch** fetches what was sent when the app opens, and keeps it, so a gym with no signal is fine. A finished run is written to storage first and sent then, or the next time the app is open with the phone near.
+- **WEX** makes sessions of the runs that wait when a page of it opens, always private. Where the account has the session already, that one stays.
+- If a run's text no longer lays out as it did when it was sent, it is kept and said, rather than put times on the wrong movements.
+- **The Garmin activity** is named after the workout, and each lap has its movement, reps and weight as fields of the app's own. Garmin shows those only for an app that came from its store, a private *beta app* included (Doc, Forum). Whether it shows words in a lap is untested.
+- Uploading the beta app is Chris's to do. After it, updates come through Garmin Connect without a cable.
 
 **Done when** a workout sent from the board is done on the watch with the phone out of reach, and its session shows on WEX once the phone is back.
 
 ### 3. Later, only if wanted
 
 - A public store listing. It needs Garmin's review, a privacy policy and somewhere to ask for help. **It is the only easy way for Breakfast Club to use the app,** since a beta app installs on Chris's account alone.
-- Weights on the watch, browsing the library from it, Wi-Fi sync, watches without five buttons.
+- Changing weights on the watch, browsing the library from it, Wi-Fi sync, watches without five buttons.
+- Heart rate for each movement in the WEX session. It needs a field in the `.wdlr`, which is a new version of the language.
 
 ## What the first version leaves out
 
@@ -191,7 +176,7 @@ Reading WDL on the watch. Editing. Weights and the reps of an unfinished round (
 ## What Chris decides
 
 1. ~~Whether to build the trial, stage 0.~~ Yes, 2026-12-29.
-2. After the first workout with it: whether WEX's side goes ahead.
+2. ~~Whether WEX's side goes ahead.~~ Yes, 2026-12-29, after the first try on the watch.
 3. Much later: private for good, or listed so Breakfast Club can use it.
 
 ## Sources

@@ -426,6 +426,9 @@ index by hand to match the above, then snapshot the schema
   organization's `<handle>:`. Needs the hooks that ship with it; `make deploy:db` syncs both.
 - **`pb_hooks/wdl_cache.pb.js`** isn't a guard: it has browsers check the site's files for
   a new version (§10, "Cache headers").
+- **`pb_hooks/wdl_watch.pb.js`** isn't a guard either: it is what a Garmin watch may ask
+  (`/api/watch/…`, [DEC-075](../docs/context/topics/settled-decisions.md#dec-075-a-watch-is-connected-to-an-account-by-a-tap-on-the-phone-and-has-a-token-of-its-own)).
+  Needs `1798800000_create_watches.js`, which ships with it.
 - **`1757800000_guard_ownership_rules.js`** (SEC-3, SEC-6): rows can't be
   handed to another account, and a goal can't be flipped into the global tier
   by its owner.
