@@ -1,20 +1,25 @@
 import Toybox.Application;
 import Toybox.Communications;
 import Toybox.Lang;
-import Toybox.System;
 
-// The runs kept on the watch, and the way to WEX.
+// The runs kept on the watch, until WEX has them.
 //
-// There is no account on the watch. It asks the phone to open the board on WEX with
-// the run in its address, and there the person looks at it, adds the weights and saves
-// it, signed in as they are. Garmin never says whether the phone did, so a run stays
-// here and can be sent again: WEX knows it by when it began.
+// A connected watch leaves them with the account by itself (Link.mc). One that isn't asks
+// the phone to open the board on WEX with the run in its address, and there the person
+// looks at it, adds the weights and saves it, signed in as they are. Garmin never says
+// whether the phone did, so such a run stays here and can be sent again: WEX knows it by
+// when it began.
 
-const WEX = "https://wex.androidempathy.com/apps/display/";
+const SITE = "https://wex.androidempathy.com";
 const RUNS = "runs";
+// Of those that were shown on the phone. One that was neither shown nor left with the
+// account is the only copy there is, and stays however many there are.
 const KEPT = 5;
 
-// Newest first: [title, seconds taken, when it began, what `readRun` takes].
+// Newest first: [title, seconds taken, when it began, whether the phone was shown it].
+// What `readRun` takes of each is kept beside them, since a value has a limit to its size.
+// The first version of the app had it in the list, in place of the last one, and nobody
+// knows whether the phone was shown those.
 function runs() as Array {
     var there = Application.Storage.getValue(RUNS);
     if (there == null) {
@@ -23,20 +28,95 @@ function runs() as Array {
     return there as Array;
 }
 
-function keepRun(run as Array) as Void {
+function wasShown(run as Array) as Boolean {
+    return run[3] == true;
+}
+
+function runText(run as Array) as String {
+    var there = Application.Storage.getValue("r" + run[2]);
+    if (there != null) {
+        return there as String;
+    }
+    return run[3] as String;
+}
+
+// False where the watch has no room for it. What can be fetched again makes way first.
+function keepRun(run as Array, text as String) as Boolean {
+    if (!store("r" + run[2], text)) {
+        dropPlans();
+        if (!store("r" + run[2], text)) {
+            return false;
+        }
+    }
     var all = [run] as Array;
     var before = runs();
-    for (var i = 0; i < before.size() && all.size() < KEPT; i++) {
-        all.add(before[i]);
+    var shown = 0;
+    for (var i = 0; i < before.size(); i++) {
+        var old = before[i] as Array;
+        if (wasShown(old)) {
+            shown = shown + 1;
+        }
+        if (wasShown(old) && shown > KEPT) {
+            Application.Storage.deleteValue("r" + old[2]);
+        } else {
+            all.add(old);
+        }
     }
-    Application.Storage.setValue(RUNS, all as Application.Storage.ValueType);
+    if (store(RUNS, all as Application.Storage.ValueType)) {
+        return true;
+    }
+    dropPlans();
+    return store(RUNS, all as Application.Storage.ValueType);
+}
+
+function dropPlans() as Void {
+    var list = sentList();
+    for (var i = 0; i < list.size(); i++) {
+        Application.Storage.deleteValue("p" + (list[i] as Array)[0]);
+    }
+}
+
+function store(key as String, value as Application.Storage.ValueType) as Boolean {
+    try {
+        Application.Storage.setValue(key, value);
+        return true;
+    } catch (e) {
+        return false;
+    }
+}
+
+// Whether the phone was shown it, by when it began.
+function markRun(began as Number, shown as Boolean) as Void {
+    var all = runs();
+    for (var i = 0; i < all.size(); i++) {
+        var run = all[i] as Array;
+        if (run[2] == began) {
+            // One of the first version has its text where the mark goes, so that moves first.
+            if (store("r" + began, runText(run))) {
+                run[3] = shown;
+            }
+        }
+    }
+    store(RUNS, all as Application.Storage.ValueType);
+}
+
+function dropRun(began as Number) as Void {
+    var all = [] as Array;
+    var before = runs();
+    for (var i = 0; i < before.size(); i++) {
+        if ((before[i] as Array)[2] != began) {
+            all.add(before[i]);
+        }
+    }
+    store(RUNS, all as Application.Storage.ValueType);
+    Application.Storage.deleteValue("r" + began);
 }
 
 // False where the phone is out of reach.
-function sendRun(run as Array) as Boolean {
-    if (!System.getDeviceSettings().phoneConnected) {
+function sendRun(text as String) as Boolean {
+    if (!near()) {
         return false;
     }
-    Communications.openWebPage(WEX, { "run" => run[3] as String }, null);
+    Communications.openWebPage(SITE + "/apps/display/", { "run" => text }, null);
     return true;
 }

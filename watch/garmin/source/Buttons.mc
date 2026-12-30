@@ -22,7 +22,17 @@ class Buttons extends WatchUi.BehaviorDelegate {
             if (page == PICK) {
                 self.board.choose();
             } else if (page == SENT) {
-                self.board.send();
+                if (self.board.sent == SENT_SAVED) {
+                    self.board.home();
+                } else {
+                    self.board.send();
+                }
+            } else if (page == PAIR) {
+                self.pair();
+            } else if (page == GETTING) {
+                if (self.board.absent) {
+                    self.board.choose();
+                }
             } else {
                 self.board.next();
             }
@@ -33,7 +43,7 @@ class Buttons extends WatchUi.BehaviorDelegate {
                 // The one place where it leaves the app.
                 return false;
             }
-            if (page == SENT) {
+            if (page == SENT || page == PAIR || page == GETTING) {
                 self.board.home();
             } else {
                 self.board.back();
@@ -43,7 +53,9 @@ class Buttons extends WatchUi.BehaviorDelegate {
         if (key == WatchUi.KEY_UP || key == WatchUi.KEY_DOWN) {
             if (page == PICK) {
                 self.board.move(key == WatchUi.KEY_UP ? -1 : 1);
-            } else {
+            } else if (key == WatchUi.KEY_DOWN && (page == WORK || page == DONE)) {
+                self.halt();
+            } else if (page == LEAD || page == WORK) {
                 self.board.clocks = !self.board.clocks;
                 WatchUi.requestUpdate();
             }
@@ -52,12 +64,38 @@ class Buttons extends WatchUi.BehaviorDelegate {
         return false;
     }
 
+    // The lower left button: the first press stops the clock, and the next one asks what
+    // to do with a workout that isn't going on. The upper right one goes on with it.
+    private function halt() as Void {
+        if (self.board.page == WORK && (self.board.walk as Walk).running) {
+            self.board.pause();
+        } else {
+            self.ask();
+        }
+    }
+
+    private function pair() as Void {
+        var state = self.board.link.state;
+        if (state == LINK_DONE) {
+            self.board.home();
+        } else if (state == LINK_FAILED) {
+            self.board.link.connect();
+        } else if (state == LINK_WAITING) {
+            self.board.link.open();
+        }
+        WatchUi.requestUpdate();
+    }
+
     // Up, held.
     function onMenu() as Boolean {
-        var page = self.board.page;
-        if (page != WORK && page != DONE) {
-            return true;
+        if (self.board.page == WORK || self.board.page == DONE) {
+            self.ask();
         }
+        return true;
+    }
+
+    private function ask() as Void {
+        var page = self.board.page;
         var walk = self.board.walk as Walk;
         var menu = new WatchUi.Menu2({ :title => self.board.title });
         if (page == WORK) {
@@ -73,7 +111,6 @@ class Buttons extends WatchUi.BehaviorDelegate {
         }
         menu.addItem(new WatchUi.MenuItem("Discard", "Keep nothing", "discard", {}));
         WatchUi.pushView(menu, new Choices(self.board), WatchUi.SLIDE_IMMEDIATE);
-        return true;
     }
 
     function onTap(event as WatchUi.ClickEvent) as Boolean {

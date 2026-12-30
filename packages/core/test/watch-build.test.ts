@@ -2,7 +2,7 @@
  * `make watch:build` and `make watch:secrets`, against a pretend SDK and a pretend `gh`.
  * What Garmin's compiler makes of the app is for GitHub to say (.github/workflows/watch.yaml).
  */
-import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { generateKeyPairSync } from 'node:crypto';
 import { tmpdir } from 'node:os';
@@ -14,14 +14,14 @@ import { garminFolder } from '../../../scripts/watch-build.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 /** A stand-in for this repo, so that nobody's own WEX.prg is touched. The space is on purpose. */
-const tmp = mkdtempSync(join(tmpdir(), 'wdl watch-'));
+const tmp = realpathSync(mkdtempSync(join(tmpdir(), 'wdl watch-')));
 const home = join(tmp, 'home'), bin = join(tmp, 'path'), garmin = garminFolder(process.platform, home);
 const made = join(tmp, 'watch/garmin/bin/WEX.prg'), keyPath = join(garmin, 'wex-key/developer_key.der');
 for (const d of ['scripts', 'watch/garmin/bin', 'path']) mkdirSync(join(tmp, d), { recursive: true });
 for (const f of ['watch-build.mjs', 'watch-secrets.mjs']) copyFileSync(join(root, 'scripts', f), join(tmp, 'scripts', f));
 for (const d of ['Devices/fenix7', 'wex-key', 'Sdks/one/bin']) mkdirSync(join(garmin, d), { recursive: true });
 writeFileSync(join(garmin, 'current-sdk.cfg'), `${join(garmin, 'Sdks/one')}/\n`);
-const key = generateKeyPairSync('rsa', { modulusLength: 1024 }).privateKey.export({ format: 'der', type: 'pkcs8' });
+const key = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ format: 'der', type: 'pkcs8' });
 writeFileSync(keyPath, key);
 
 const program = (path: string, body: string) => { writeFileSync(path, `#!${process.execPath}\n${body}`); chmodSync(path, 0o755); };

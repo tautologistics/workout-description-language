@@ -14,6 +14,11 @@ class WexApp extends Application.AppBase {
         return [new BoardView(self.board), new Buttons(self.board)];
     }
 
+    // What was sent since the last time is fetched, and what was done is left there.
+    function onStart(state as Dictionary?) as Void {
+        self.board.link.refresh();
+    }
+
     // Closed in the middle of a workout: what there is of it is kept.
     function onStop(state as Dictionary?) as Void {
         self.board.close();

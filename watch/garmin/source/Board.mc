@@ -1,6 +1,7 @@
 import Toybox.Activity;
 import Toybox.ActivityRecording;
 import Toybox.Attention;
+import Toybox.FitContributor;
 import Toybox.Lang;
 import Toybox.Sensor;
 import Toybox.System;
@@ -14,9 +15,25 @@ const LEAD = 1;
 const WORK = 2;
 const DONE = 3;
 const SENT = 4;
+const PAIR = 5;
+const GETTING = 6;
+
+// What is on the list, from the top: workouts that were sent, those built in, runs that
+// WEX hasn't got, and the way to connect the watch while it isn't.
+const IS_SENT = 0;
+const IS_BUILT_IN = 1;
+const IS_RUN = 2;
+const IS_CONNECT = 3;
 
 // Long enough to get to the first movement, as on the board. Next skips it.
 const COUNTDOWN = 10000;
+
+// What became of a run: kept here, shown on the phone, on its way to the account, there.
+const SENT_KEPT = 0;
+const SENT_SHOWN = 1;
+const SENT_GOING = 2;
+const SENT_SAVED = 3;
+const SENT_NO_ROOM = 4;
 
 // What the watch does around the walk: the clock, the buzz, the Garmin activity.
 class Board {
@@ -26,32 +43,84 @@ class Board {
     var title as String = "";
     var walk as Walk?;
     var leadAt as Number = 0;
-    // Whether the phone was there to send to.
-    var sent as Boolean = false;
+    // What became of the run that is over.
+    var sent as Number = SENT_KEPT;
+    // The workout on its way from the phone didn't come.
+    var absent as Boolean = false;
+    var link as Link;
 
+    private var list as Array = [];
+    private var fields as Array<FitContributor.Field> = [] as Array<FitContributor.Field>;
     private var plan as Dictionary?;
     private var began as Number = 0;
     private var run as Array?;
+    private var said as String = "";
+    private var kept as Boolean = true;
     private var activity as ActivityRecording.Session?;
     private var timer as Timer.Timer;
 
     function initialize() {
         self.timer = new Timer.Timer();
+        self.link = new Link(self);
+        self.listChanged();
     }
 
     // --- choosing ------------------------------------------------------------
 
-    function choices() as Number {
-        return plans().size() + runs().size();
+    // Each one is [kind, title, what it takes to open it].
+    function listChanged() as Void {
+        var all = [] as Array;
+        var sent = sentList();
+        for (var i = 0; i < sent.size(); i++) {
+            var one = sent[i] as Array;
+            all.add([IS_SENT, one[1], one[0]]);
+        }
+        var built = plans();
+        for (var i = 0; i < built.size(); i++) {
+            var one = built[i] as Array;
+            all.add([IS_BUILT_IN, one[0], one[1]]);
+        }
+        var left = runs();
+        for (var i = 0; i < left.size(); i++) {
+            var one = left[i] as Array;
+            all.add([IS_RUN, one[0], one]);
+        }
+        if (!self.link.connected()) {
+            all.add([IS_CONNECT, "Connect to WEX", null]);
+        }
+        // Somebody who has moved down the list stays on what they are looking at.
+        var to = 0;
+        if (self.pick > 0) {
+            var on = self.picked();
+            for (var i = 0; i < all.size(); i++) {
+                if (self.isSame(all[i] as Array, on)) {
+                    to = i;
+                }
+            }
+        }
+        self.pick = to;
+        self.list = all;
     }
 
-    // The run under the cursor, where it is on one: they come after the workouts.
-    function pickedRun() as Array? {
-        var i = self.pick - plans().size();
-        if (i < 0) {
-            return null;
+    private function isSame(one as Array, other as Array) as Boolean {
+        if (one[0] != other[0]) {
+            return false;
         }
-        return runs()[i] as Array;
+        if (one[0] == IS_SENT) {
+            return (one[2] as String).equals(other[2] as String);
+        }
+        if (one[0] == IS_RUN) {
+            return (one[2] as Array)[2] == (other[2] as Array)[2];
+        }
+        return (one[1] as String).equals(other[1] as String);
+    }
+
+    function choices() as Number {
+        return self.list.size();
+    }
+
+    function picked() as Array {
+        return self.list[self.pick] as Array;
     }
 
     function move(by as Number) as Void {
@@ -61,17 +130,47 @@ class Board {
     }
 
     function choose() as Void {
-        var old = self.pickedRun();
-        if (old != null) {
-            self.run = old;
-            self.title = old[0] as String;
+        var one = self.picked();
+        var kind = one[0] as Number;
+        self.title = one[1] as String;
+        if (kind == IS_CONNECT) {
+            self.page = PAIR;
+            self.link.connect();
+        } else if (kind == IS_RUN) {
+            self.run = one[2] as Array;
+            self.said = runText(one[2] as Array);
+            self.kept = true;
             self.send();
-            return;
+        } else if (kind == IS_BUILT_IN) {
+            self.open(WatchUi.loadResource(one[2] as ResourceId) as Dictionary);
+        } else {
+            var here = sentPlan(one[2] as String);
+            if (here != null) {
+                self.open(here);
+            } else {
+                self.page = GETTING;
+                self.absent = false;
+                self.link.want(one[2] as String);
+            }
         }
-        var picked = plans()[self.pick] as Array;
-        self.plan = WatchUi.loadResource(picked[1] as ResourceId) as Dictionary;
-        self.title = picked[0] as String;
-        self.walk = new Walk(self.plan as Dictionary);
+        WatchUi.requestUpdate();
+    }
+
+    // The workout that was waited for is here, or isn't coming.
+    function got(plan_ as Dictionary) as Void {
+        if (self.page == GETTING) {
+            self.open(plan_);
+        }
+    }
+
+    function missed() as Void {
+        self.absent = true;
+        WatchUi.requestUpdate();
+    }
+
+    private function open(plan_ as Dictionary) as Void {
+        self.plan = plan_;
+        self.walk = new Walk(plan_);
         self.clocks = false;
         Sensor.setEnabledSensors([Sensor.SENSOR_HEARTRATE] as Array<Sensor.SensorType>);
         self.leadAt = System.getTimer() + COUNTDOWN;
@@ -88,6 +187,10 @@ class Board {
         self.run = null;
         self.pick = 0;
         self.page = PICK;
+        self.link.unwant();
+        self.link.leave();
+        self.listChanged();
+        self.link.refresh();
         WatchUi.requestUpdate();
     }
 
@@ -98,12 +201,38 @@ class Board {
         (self.walk as Walk).begin(at, led);
         self.page = WORK;
         self.activity = ActivityRecording.createSession({
-            :name => self.title,
+            :name => plain(self.title),
             :sport => Activity.SPORT_TRAINING,
             :subSport => Activity.SUB_SPORT_CARDIO_TRAINING
         });
+        self.nameLaps(self.activity as ActivityRecording.Session);
         (self.activity as ActivityRecording.Session).start();
         self.buzz(600);
+    }
+
+    // Each lap of the Garmin activity says what was done in it: the movement, how much,
+    // and with what. The numbers are the `fitField`s of resources/fit/fit.xml, and the
+    // lengths, one more than the text, are those of `lapOf` in apps/display/watch.js.
+    private function nameLaps(activity_ as ActivityRecording.Session) as Void {
+        var lap = FitContributor.MESG_TYPE_LAP;
+        var text = FitContributor.DATA_TYPE_STRING;
+        self.fields = [
+            activity_.createField("amount", 0, text, { :mesgType => lap, :count => 16 }),
+            activity_.createField("movement", 1, text, { :mesgType => lap, :count => 48 }),
+            activity_.createField("weight", 2, text, { :mesgType => lap, :count => 32 })
+        ] as Array<FitContributor.Field>;
+    }
+
+    // The lap that is about to close was this movement. Garmin writes down what the fields
+    // hold when it closes.
+    private function lapWas(mark as Mark) as Void {
+        var said = ((self.walk as Walk).cues[mark.cue] as Dictionary)["lap"] as Array?;
+        if (said == null) {
+            return;
+        }
+        for (var i = 0; i < self.fields.size(); i++) {
+            self.fields[i].setData(said[i] as String);
+        }
     }
 
     // The upper right button.
@@ -210,13 +339,15 @@ class Board {
     // After any move: a lap for each movement reached, and the end where it is one.
     private function moved(marks as Number) as Void {
         var walk = self.walk as Walk;
-        if (marks >= 0 && walk.marks.size() > marks && walk.last().by != BY_GO && self.activity != null) {
+        if (marks > 0 && walk.marks.size() > marks && walk.last().by != BY_GO && self.activity != null) {
+            self.lapWas(walk.marks[marks - 1] as Mark);
             (self.activity as ActivityRecording.Session).addLap();
         }
         if (walk.ended && self.page == WORK) {
             self.page = DONE;
             self.timer.stop();
             if (self.activity != null) {
+                self.lapWas(walk.last());
                 (self.activity as ActivityRecording.Session).stop();
             }
             self.buzz(1000);
@@ -238,14 +369,52 @@ class Board {
             self.activity = null;
         }
         var text = (self.plan as Dictionary)["text"] as String;
-        self.run = [self.title, walk.endAt / 1000, self.began, walk.said(text, self.began)];
-        keepRun(self.run as Array);
+        self.said = walk.said(text, self.began);
+        self.run = [self.title, walk.endAt / 1000, self.began, false];
+        self.kept = keepRun(self.run as Array, self.said);
     }
 
+    // A connected watch leaves it with the account, now or when the phone is near again.
+    // Any other shows it on the phone, and so does this one with a run that WEX refused.
     function send() as Void {
-        self.sent = sendRun(self.run as Array);
+        var began = (self.run as Array)[2] as Number;
+        if (self.kept && self.link.connected() && !self.link.turnedAway(began)) {
+            self.sent = near() ? SENT_GOING : SENT_KEPT;
+            self.link.bring(began);
+        } else if (sendRun(self.said)) {
+            self.sent = SENT_SHOWN;
+            markRun(began, true);
+        } else {
+            self.sent = self.kept ? SENT_KEPT : SENT_NO_ROOM;
+        }
         self.page = SENT;
         WatchUi.requestUpdate();
+    }
+
+    // The phone went out of reach before the run could go. It goes the next time.
+    function waits() as Void {
+        if (self.page == SENT && self.sent == SENT_GOING) {
+            self.sent = SENT_KEPT;
+        }
+    }
+
+    // The account answered about a run, or the phone couldn't ask it.
+    function answered() as Void {
+        if (self.page != SENT) {
+            self.listChanged();
+            return;
+        }
+        if (!self.kept) {
+            return;
+        }
+        var began = (self.run as Array)[2] as Number;
+        var left = runs();
+        self.sent = SENT_SAVED;
+        for (var i = 0; i < left.size(); i++) {
+            if ((left[i] as Array)[2] == began) {
+                self.sent = self.link.gaveUp(began) ? SENT_KEPT : SENT_GOING;
+            }
+        }
     }
 
     function discard() as Void {
@@ -262,6 +431,7 @@ class Board {
         if (self.page == WORK) {
             (self.walk as Walk).stop(System.getTimer());
             if (self.activity != null) {
+                self.lapWas((self.walk as Walk).last());
                 (self.activity as ActivityRecording.Session).stop();
             }
             self.keep();
@@ -270,9 +440,23 @@ class Board {
         }
     }
 
-    private function buzz(length as Number) as Void {
+    function buzz(length as Number) as Void {
         if (Attention has :vibrate) {
             Attention.vibrate([new Attention.VibeProfile(100, length)] as Array<Attention.VibeProfile>);
         }
     }
+}
+
+// The name of a Garmin activity: Garmin advises 15 letters at most, and some watches stop
+// at a longer one or at letters beyond the plain ones.
+function plain(title as String) as String {
+    var letters = title.toCharArray();
+    var out = "";
+    for (var i = 0; i < letters.size() && out.length() < 15; i++) {
+        var code = letters[i].toNumber();
+        if (code >= 32 && code < 127) {
+            out = out + letters[i];
+        }
+    }
+    return out.equals("") ? "WEX" : out;
 }

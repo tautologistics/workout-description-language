@@ -35,6 +35,10 @@ class BoardView extends WatchUi.View {
             }
         } else if (page == DONE) {
             self.done(dc);
+        } else if (page == PAIR) {
+            self.pair(dc);
+        } else if (page == GETTING) {
+            self.getting(dc);
         } else {
             self.sent(dc);
         }
@@ -43,20 +47,51 @@ class BoardView extends WatchUi.View {
     // --- the screens ---------------------------------------------------------
 
     private function pick(dc as Graphics.Dc) as Void {
-        var old = self.board.pickedRun();
-        var n = self.board.pick + 1;
-        self.line(dc, 0.14, "WEX", Graphics.COLOR_LT_GRAY);
-        if (old == null) {
-            var picked = plans()[self.board.pick] as Array;
-            self.words(dc, 0.46, 0.34, picked[0] as String, Graphics.COLOR_WHITE);
-            self.line(dc, 0.76, "START to begin", Graphics.COLOR_YELLOW);
+        var one = self.board.picked();
+        var kind = one[0] as Number;
+        self.line(dc, 0.14, kind == IS_SENT ? "WEX, sent to you" : "WEX", Graphics.COLOR_LT_GRAY);
+        if (kind == IS_RUN) {
+            var run = one[2] as Array;
+            var day = Gregorian.info(new Time.Moment(run[2] as Number), Time.FORMAT_MEDIUM);
+            self.words(dc, 0.42, 0.28, one[1] as String, Graphics.COLOR_WHITE);
+            self.line(dc, 0.62, up((run[1] as Number) * 1000) + "  " + day.month + " " + day.day, Graphics.COLOR_LT_GRAY);
         } else {
-            var day = Gregorian.info(new Time.Moment(old[2] as Number), Time.FORMAT_MEDIUM);
-            self.words(dc, 0.42, 0.28, old[0] as String, Graphics.COLOR_WHITE);
-            self.line(dc, 0.62, up((old[1] as Number) * 1000) + "  " + day.month + " " + day.day, Graphics.COLOR_LT_GRAY);
-            self.line(dc, 0.76, "START to send it", Graphics.COLOR_YELLOW);
+            self.words(dc, 0.46, 0.34, one[1] as String, Graphics.COLOR_WHITE);
         }
-        self.line(dc, 0.87, "" + n + " of " + self.board.choices(), Graphics.COLOR_LT_GRAY);
+        self.line(dc, 0.76, kind == IS_RUN ? "START to send it" : "START to begin", Graphics.COLOR_YELLOW);
+        self.line(dc, 0.87, "" + (self.board.pick + 1) + " of " + self.board.choices(), Graphics.COLOR_LT_GRAY);
+    }
+
+    private function pair(dc as Graphics.Dc) as Void {
+        var link = self.board.link;
+        self.line(dc, 0.12, "Connect to WEX", Graphics.COLOR_LT_GRAY);
+        if (link.state == LINK_ASKING) {
+            self.words(dc, 0.46, 0.34, "One moment", Graphics.COLOR_WHITE);
+        } else if (link.state == LINK_WAITING) {
+            self.number(dc, 0.32, link.check, Graphics.COLOR_WHITE);
+            self.words(dc, 0.58, 0.28, "Press Connect on your phone if it shows this number", Graphics.COLOR_WHITE);
+            self.line(dc, 0.79, "START to open it again", Graphics.COLOR_YELLOW);
+        } else if (link.state == LINK_DONE) {
+            self.words(dc, 0.46, 0.40, "Connected. What you do is saved to your sessions.", Graphics.COLOR_GREEN);
+            self.line(dc, 0.79, "START for the list", Graphics.COLOR_YELLOW);
+        } else {
+            self.words(dc, 0.46, 0.40, "That didn't work. Is your phone near, and online?", Graphics.COLOR_WHITE);
+            self.line(dc, 0.79, "START to try again", Graphics.COLOR_YELLOW);
+        }
+        if (link.state != LINK_DONE) {
+            self.line(dc, 0.89, "BACK to the list", Graphics.COLOR_LT_GRAY);
+        }
+    }
+
+    private function getting(dc as Graphics.Dc) as Void {
+        self.line(dc, 0.14, self.board.title, Graphics.COLOR_LT_GRAY);
+        if (self.board.absent) {
+            self.words(dc, 0.46, 0.40, "It isn't on the watch yet, and your phone didn't answer.", Graphics.COLOR_WHITE);
+            self.line(dc, 0.76, "START to try again", Graphics.COLOR_YELLOW);
+        } else {
+            self.words(dc, 0.46, 0.40, "Getting it from your phone", Graphics.COLOR_WHITE);
+        }
+        self.line(dc, 0.87, "BACK to the list", Graphics.COLOR_LT_GRAY);
     }
 
     private function movement(dc as Graphics.Dc) as Void {
@@ -102,6 +137,11 @@ class BoardView extends WatchUi.View {
         self.line(dc, 0.38, what, color);
         self.words(dc, 0.58, 0.30, cue["label"] as String, Graphics.COLOR_WHITE);
         var next = walk.next();
+        if (self.board.page == WORK && !walk.running) {
+            self.line(dc, 0.79, "DOWN to stop", Graphics.COLOR_LT_GRAY);
+            self.line(dc, 0.90, up(total) + self.heart(), Graphics.COLOR_LT_GRAY);
+            return;
+        }
         self.line(dc, 0.79, next == null ? "last one" : "next: " + (next["label"] as String), Graphics.COLOR_LT_GRAY);
         self.line(dc, 0.90, up(total) + self.heart(), Graphics.COLOR_LT_GRAY);
     }
@@ -141,9 +181,21 @@ class BoardView extends WatchUi.View {
     }
 
     private function sent(dc as Graphics.Dc) as Void {
+        var sent = self.board.sent;
         self.line(dc, 0.14, self.board.title, Graphics.COLOR_LT_GRAY);
-        if (self.board.sent) {
+        if (sent == SENT_SAVED) {
+            self.words(dc, 0.44, 0.44, "It is on its way to your sessions on WEX", Graphics.COLOR_GREEN);
+            self.line(dc, 0.76, "START for the list", Graphics.COLOR_YELLOW);
+            return;
+        }
+        if (sent == SENT_GOING) {
+            self.words(dc, 0.44, 0.44, "Sending it to WEX", Graphics.COLOR_WHITE);
+        } else if (sent == SENT_SHOWN) {
             self.words(dc, 0.44, 0.44, "Look at your phone to finish it on WEX", Graphics.COLOR_WHITE);
+        } else if (sent == SENT_NO_ROOM) {
+            self.words(dc, 0.44, 0.44, "The watch is full and can't keep it. Get your phone, then press START.", Graphics.COLOR_YELLOW);
+        } else if (self.board.link.connected()) {
+            self.words(dc, 0.44, 0.44, "It is kept here, and goes to WEX the next time you open this near your phone.", Graphics.COLOR_WHITE);
         } else {
             self.words(dc, 0.44, 0.44, "Your phone is out of reach. It is kept here.", Graphics.COLOR_WHITE);
         }

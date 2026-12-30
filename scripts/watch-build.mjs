@@ -12,7 +12,7 @@
  * how GitHub checks a pull request (.github/workflows/watch.yaml).
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -64,4 +64,4 @@ function build(device) {
     : 'It compiles. This one is for no watch in particular: don\'t copy it to one.');
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) build(process.argv[2] || 'fenix7');
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) build(process.argv[2] || 'fenix7');

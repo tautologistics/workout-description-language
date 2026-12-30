@@ -23,8 +23,17 @@
 <main>
   <h1>Your settings</h1>
 
+  <!-- The watch opened this page on the phone, with its code (`?pair=`). -->
+  <section id="pair" class="notice" hidden>
+    <h2 id="pair-title">Connect your watch</h2>
+    <p id="pair-what"></p>
+    <p id="pair-check" class="check" hidden></p>
+    <button type="button" id="pair-yes" hidden>Connect</button>
+    <button type="button" id="pair-no" hidden>Not now</button>
+  </section>
+
   <div id="signed-out" class="notice" hidden>
-    <p>Sign in to see your settings.</p>
+    <p id="signed-out-why">Sign in to see your settings.</p>
     <button type="button" id="sign-in">Sign in with Google</button>
     <p id="sign-in-said" role="status"></p>
   </div>
@@ -50,6 +59,13 @@
       <p id="share-about"></p>
       <p id="share-said" class="said" role="status"></p>
       <p><a id="page">Your public page</a></p>
+    </section>
+
+    <section id="watches" hidden>
+      <h2>Your watch</h2>
+      <p>Send a workout to it from the board, and what you do on it is saved to your sessions, for you alone.</p>
+      <ul id="watch-list"></ul>
+      <p id="watch-said" class="said" role="status"></p>
     </section>
 
     <button type="button" id="sign-out">Sign out</button>
