@@ -51,7 +51,12 @@ class BoardView extends WatchUi.View {
         var kind = one[0] as Number;
         var where = "WEX";
         if (kind == IS_SENT) {
-            where = one[3] == true ? "WEX, always here" : "WEX, sent to you";
+            if (sentPlan(one[2] as String) == null) {
+                // On the list, and fetched the next time the phone is near.
+                where = "WEX, not here yet";
+            } else {
+                where = one[3] == true ? "WEX, always here" : "WEX, sent to you";
+            }
         }
         self.line(dc, 0.14, where, Graphics.COLOR_LT_GRAY);
         if (kind == IS_RUN) {

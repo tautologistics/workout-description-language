@@ -3608,6 +3608,8 @@ is queued as C1 (tasks/current.md).
   gives no number. Half the library's workouts take under 1 KB there and one takes 18. Both numbers are ours.
 - **Where the watch has no room, what was sent last makes way first,** and what always stays only for a workout that
   was done and has gone nowhere yet. The one is fetched again; the other is for when there is no phone.
+  They make way one at a time. A kept one that fits with none of the others there isn't fetched by itself again
+  until the list changes, or the others would go each time. The watch says *not here yet* where only the name came.
 - **Which watch isn't asked.** All of a person's watches get the same. Chris wants several "at some point", but "not
   for the moment". One more column on the same rows would say which.
 

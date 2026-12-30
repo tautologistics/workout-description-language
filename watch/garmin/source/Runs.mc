@@ -62,31 +62,28 @@ function keepRun(run as Array, text as String) as Boolean {
     return storeFirst(RUNS, all as Application.Storage.ValueType, true);
 }
 
-// Before the workouts that can be fetched again: first those sent last make way, and then,
-// where it matters more than `all` of them, those that are to stay for when there is no phone.
+// Before the workouts that can be fetched again. They make way one at a time: first those sent
+// last, and then, where it matters more than `all` of them, those that are to stay for when
+// there is no phone.
 function storeFirst(key as String, value as Application.Storage.ValueType, all as Boolean) as Boolean {
     if (store(key, value)) {
         return true;
     }
-    dropPlans(false);
-    if (store(key, value)) {
-        return true;
-    }
-    if (!all) {
-        return false;
-    }
-    dropPlans(true);
-    return store(key, value);
+    return makeWay(key, value, false) || (all && makeWay(key, value, true));
 }
 
-function dropPlans(kept as Boolean) as Void {
+function makeWay(key as String, value as Application.Storage.ValueType, kept as Boolean) as Boolean {
     var list = sentList();
-    for (var i = 0; i < list.size(); i++) {
+    for (var i = list.size() - 1; i >= 0; i--) {
         var one = list[i] as Array;
         if (isKept(one) == kept) {
             Application.Storage.deleteValue("p" + one[0]);
+            if (store(key, value)) {
+                return true;
+            }
         }
     }
+    return false;
 }
 
 function store(key as String, value as Application.Storage.ValueType) as Boolean {
