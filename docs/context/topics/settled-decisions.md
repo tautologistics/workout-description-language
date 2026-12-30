@@ -3668,8 +3668,8 @@ is queued as C1 (tasks/current.md).
   Garmin, is on the privacy page and stays.
 - **`WATCH_APP` in `apps/shared/watch-app.js` is the store's address,** and the settings, browse and the board read it.
   Empty, no page says a word about a store. *It was to stay empty until Garmin approved the app.* Chris, on the day it was
-  submitted: "Put the app links in now". *The cost:* until the approval whoever presses gets Garmin's "not found". So the
-  front page and the settings say that Garmin may still be reviewing it, and that sentence goes afterwards.
+  submitted: "Put the app links in now". *The cost:* until the approval whoever presses gets Garmin's "not found". So all
+  four say that Garmin may still be reviewing it, and that sentence goes afterwards.
 - **The privacy page says what happens and not what is planned,** also that a deleted workout is only hidden. What
   Garmin's agreement asks for came of it: DEC-079, and [a second part](../../deletion_plan.md) for Chris to decide.
 - **GitHub packs it and stops there.** Uploading, the agreement and the account are Chris's. *Rejected: GitHub uploads it

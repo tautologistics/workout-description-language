@@ -10,7 +10,7 @@ import { LIBRARIES } from '../shared/libraries.js';
 import { toEntries, select, preview, readView, writeView, sessionsBy, sessionsOf } from '../shared/browse-model.js';
 import { workoutText } from '../shared/workout-text.js';
 import { copyLink } from '../shared/copy-link.js';
-import { appFor } from '../shared/watch-app.js';
+import { WATCH_APP_FOR, appFor } from '../shared/watch-app.js';
 
 const el = (id) => document.getElementById(id);
 const make = (tag, className, text) => {
@@ -106,8 +106,8 @@ async function sendToWatch(entry, division) {
       if (here()) drawSent(entry, keep, said);
     }
   } catch (e) {
-    said(`It could not be sent to your watch: ${e.message}`);
     const app = appFor(e);
+    said(`It could not be sent to your watch: ${e.message}${app && ` ${WATCH_APP_FOR}`}`);
     if (app && here()) { el('get-app').href = app; el('no-watch').hidden = false; }
   }
   sending = false;
