@@ -471,6 +471,11 @@ to `/apps/builder/`. Item 20 adds the frontend that calls `/api/…`.
 a filter can't hold a `%`, though PocketBase takes it as a pattern. Nothing local shows it: try a new
 kind of query against the live site, reading only, before relying on it.
 
+**It passes live updates through, and a connection with nothing said on it was cut after about 45 seconds**
+*(2026-12-30, `/api/realtime` in a cloud browser, three times)*. PocketBase itself waits 5 minutes, and ends every
+connection after 30. That the proxy is what cuts it is likely and not proven. Where a page is to listen, the
+server has to say something now and then, and the page has to connect again ([the plan](../../live_board_plan.md)).
+
 Deploy the static apps by hand (needs SSH to the VPS):
 
 ```bash
