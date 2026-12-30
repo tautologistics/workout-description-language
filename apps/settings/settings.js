@@ -10,6 +10,7 @@ import {
 } from '../shared/pocketbase.js';
 import { sessionStore } from '../shared/session-store.js';
 import { OTHERS_SEE, publicPage } from '../shared/share.js';
+import { WATCH_APP, WATCH_APP_FOR } from '../shared/watch-app.js';
 
 const el = (id) => document.getElementById(id);
 
@@ -196,6 +197,8 @@ async function drawWatches() {
   if (owner) try { [all, sent] = await Promise.all([listWatches(), listSent()]); } catch { return; }
   if (owner !== currentUser()?.id) return;
   el('watches').hidden = !all.length && !sent.length;
+  // Not to somebody who came here from the app on the watch.
+  el('no-watch').hidden = !WATCH_APP || !owner || !!pairing.code || !el('watches').hidden;
   el('watch-list').replaceChildren(...all.map(watchRow));
   const kept = sent.filter((w) => w.keep).sort((a, b) => a.title.localeCompare(b.title));
   const others = sent.filter((w) => !w.keep);
@@ -206,6 +209,9 @@ async function drawWatches() {
   if (!drawnWatches && owner && location.hash === '#watches') el('watches').scrollIntoView();
   drawnWatches ||= !!owner;
 }
+
+el('get-app').href = WATCH_APP;
+el('no-watch-which').textContent = WATCH_APP_FOR;
 
 function drawAll() { draw(); drawWatches(); }
 addEventListener('wdl-auth-change', () => { pairing.watch = undefined; drawAll(); lookForPair(); });

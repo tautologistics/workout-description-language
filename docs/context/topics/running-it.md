@@ -20,6 +20,8 @@ make aliases     # node scripts/check-aliases.mjs — names two records answer t
 make watch:plans # node scripts/watch-plans.mjs — the workouts built into watch/garmin/ (FILES="a.wdl b.wdl", or the usual four)
 make watch:build # node scripts/watch-build.mjs — the Garmin app into watch/garmin/bin/WEX.prg, with the SDK and key on this computer (DEVICE=fr965 for another model; DEVICE=none only checks that it compiles)
 make watch:package # the same for every model whose files are on this computer, into watch/garmin/bin/WEX.iq, which is what Garmin's store takes. Chris uploads it (watch/garmin/README.md, "The private beta")
+make watch:store # everything the public listing in Garmin's store takes, into watch/garmin/bin/store/ (DEC-078). Needs the files of all its models; GitHub does it too. Chris uploads it (watch/garmin/store/README.md)
+node scripts/store-pictures.mjs  # make that listing's pictures again, after the watch's screen or the name changes. Needs Playwright; its header says how
 make watch:secrets # node scripts/watch-secrets.mjs — give GitHub the key that signs it, and a Garmin account (DEC-076). Chris runs it
 make corpora     # node scripts/describe-corpora.mjs — are SOURCES.json/.md still right
 make curation:sheet          # export-movement-curation.mjs curation-sheet.csv — the modifier hand-pass sheet

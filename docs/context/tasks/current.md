@@ -37,8 +37,12 @@ Need a design pass or a decision first:
   and Chris's watch is connected to the account and got a workout sent to it on 2026-12-30 (DEC-075, stages 1 and 2 of
   [the plan](../../garmin_watch_plan.md)). Next is one real workout with it ([steps](../../../watch/garmin/README.md)).
   - *After that:* a private beta upload, so that Garmin shows what the laps say.
+  - *Garmin's store:* everything is in [watch/garmin/store/](../../../watch/garmin/store/README.md) (DEC-078). Open, and
+    Chris's: the full workout, then the upload. Once approved, `WATCH_APP` gets the address.
   - *Not for now, Chris's words:* "support multiple watches or devices". Ten watches can be connected already, and all of
     them get the same workouts.
+- **DL1: erase what is only hidden.** Accounts and sessions are done (DEC-079). The second part of
+  [the plan](../../deletion_plan.md) waits for Chris: a nightly job for deleted workouts, sets and goals, with a database step.
 - **LB1: the board on the phone follows the watch, live.** Chris, 2026-12-30: "one can have both the watch, but also have
   the phone showing the same thing", with little delay and no frequent polling. "Plan it before Strava", so it comes ahead
   of writing sessions to Strava. [The plan](../../live_board_plan.md) is written, and nothing is built. Its first stage is
@@ -46,11 +50,11 @@ Need a design pass or a decision first:
 - **C1** — `fmt` leaves a comment where it found it.
 - **F1** — formatting levels for `fmt` and Canonicalise (would settle C1 too).
 - **TM1** — a proper token mapping.
-- **MOD1: reporting, hiding and blocking, and a privacy page,** before strangers are asked to sign in, by
+- **MOD1: reporting, hiding and blocking** (the privacy page is written, DEC-078), before strangers are asked to sign in, by
   the front page or anywhere else.
   The moderation basics in [goals.md](../goals.md), for public sessions as well as workouts (DEC-070).
   Needs a migration. With it: whether PocketBase's rate limiter tells visitors apart behind DreamHost's
-  proxy (stage 4 of the browse plan), and a page that says what is kept, which Google asks for before it
+  proxy (stage 4 of the browse plan), and the privacy page's address at Google, which asks for one before it
   shows the app's name at sign-in. Not asked for by Chris yet.
 
 - **FV1: stars, featured workouts, and sorting by most popular.** Chris, 2026-12-29, for "down the

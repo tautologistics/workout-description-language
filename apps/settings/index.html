@@ -61,6 +61,14 @@
       <p><a id="page">Your public page</a></p>
     </section>
 
+    <!-- For whoever has no watch connected, once the app is in Garmin's store (../shared/watch-app.js). -->
+    <section id="no-watch" hidden>
+      <h2>Your watch</h2>
+      <p>Run a workout on your Garmin watch, and find its times in your sessions. <span id="no-watch-which"></span></p>
+      <p><a id="get-app">Get the watch app</a></p>
+      <p>Then open it on the watch, pick Connect to WEX, and press Connect on your phone.</p>
+    </section>
+
     <section id="watches" hidden>
       <h2>Your watch</h2>
       <p>What you do on it is saved when you open your sessions. It starts out public or private as any new session does.</p>
@@ -96,6 +104,7 @@
       </form>
     </section>
   </div>
+  <p class="privacy"><a href="../privacy/">What WEX keeps about you</a></p>
 </main>
 
 <script type="module" src="settings.js"></script>

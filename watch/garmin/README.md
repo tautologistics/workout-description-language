@@ -48,6 +48,7 @@ Support/Garmin/ConnectIQ`). For one kept elsewhere, put `WDL_WATCH_KEY=` and its
   particular, so a fault that only one model has gets through.
 - **After a merge:** the file for the fēnix 7, signed with your key, under **Artifacts** on the run's page for
   30 days. Anybody signed in to GitHub can download it. It needs the setup below, and until then the run says so.
+  Beside it is **for-garmins-store**, what [the public listing](store/README.md) takes.
 
 **Setup, once,** on the computer with the key, with GitHub's [`gh`](https://cli.github.com) signed in:
 
@@ -154,8 +155,8 @@ account, the one that uploaded it, and isn't reviewed. It has to be the account 
 1. `make watch:package` makes `watch/garmin/bin/WEX.iq`, for the models whose files are on this computer.
 2. Open the [developer dashboard](https://apps.garmin.com/developer/dashboard), sign in with the account of your watch,
    and accept the developer agreement if it asks.
-3. Upload `WEX.iq`, and tick **Beta App** on that first page. It can't be made public later: a public WEX needs an
-   `id` of its own in `manifest.xml`.
+3. Upload `WEX.iq`, and tick **Beta App** on that first page. It can't be made public later: the public WEX has an
+   `id` of its own, in [store/listing.json](store/README.md).
 4. Fill in what it asks for, like a title, a description and a version (`0.1`, say), and send it. It can stay at "pending". That does no harm.
 5. Open the app's page from the dashboard, and copy its address to the phone. It has to start with
    `https://apps.garmin.com/`, or the phone doesn't open the Connect IQ app. Install it there.

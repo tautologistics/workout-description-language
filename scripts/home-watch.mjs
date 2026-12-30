@@ -1,5 +1,5 @@
 /**
- * The watch's screen as a picture, for `scripts/home-shots.mjs`. Drawn by the app's own code:
+ * The watch's screen as a picture, for `scripts/home-shots.mjs` and `scripts/store-pictures.mjs`. Drawn by the app's own code:
  * `BoardView.mc` and `Walk.mc` from watch/garmin/source/, read as JavaScript and run in a page
  * with a canvas for the glass. When the watch's screen changes, so does the picture.
  *
@@ -27,7 +27,7 @@ ${read('BoardView', { divides: true })
   .replace(/\b(ms|s|m) \/ (1000|60)\b/g, 'Math.trunc($1 / $2)')}`;
 
 /** In the page: the app on a made-up watch, a workout pressed through, and the glass as a PNG. */
-async function draw({ app, plan, title, presses, wait, heart, fonts, scale }) {
+async function draw({ app, plan, title, presses, wait, heart, fonts, scale, screen, size }) {
   for (const [weight, data] of Object.entries(fonts)) {
     const font = new FontFace('Watch', `url(data:font/woff2;base64,${data})`, { weight });
     document.fonts.add(await font.load());
@@ -36,7 +36,7 @@ async function draw({ app, plan, title, presses, wait, heart, fonts, scale }) {
   define(Number, { toNumber() { return Math.trunc(this); }, toFloat() { return +this; }, format(f) { return String(Math.trunc(this)).padStart(+/^%0(\d)d$/.exec(f)[1], '0'); } });
   define(String, { equals(other) { return String(this) === other; }, toLower() { return this.toLowerCase(); } });
 
-  const SIZE = 260;
+  const SIZE = size;
   const glass = Object.assign(document.createElement('canvas'), { width: SIZE * scale, height: SIZE * scale });
   const c = glass.getContext('2d');
   c.scale(scale, scale);
@@ -45,9 +45,11 @@ async function draw({ app, plan, title, presses, wait, heart, fonts, scale }) {
   const type = (font) => { c.font = font; const m = c.measureText('0'); return { up: m.fontBoundingBoxAscent, tall: m.fontBoundingBoxAscent + m.fontBoundingBoxDescent }; };
   const wide = (text, font) => { c.font = font; return Math.round(c.measureText(text).width); };
 
+  // How tall Garmin's reference says its letters are, on the 42, 47 and 51 mm fēnix 7.
+  const [tiny, small, medium, large, number] = { 240: [26, 29, 34, 37, 55], 260: [28, 31, 37, 40, 59], 280: [30, 34, 39, 43, 64] }[SIZE];
   const Graphics = {
     COLOR_WHITE: '#fff', COLOR_BLACK: '#000', COLOR_LT_GRAY: '#aaa', COLOR_DK_GRAY: '#555', COLOR_YELLOW: '#fa0', COLOR_GREEN: '#0f0', COLOR_RED: '#f00', COLOR_TRANSPARENT: null,
-    FONT_XTINY: '400 19px Watch', FONT_TINY: '400 28px Watch', FONT_SMALL: '400 31px Watch', FONT_MEDIUM: '400 37px Watch', FONT_LARGE: '400 40px Watch', FONT_NUMBER_MILD: '700 59px Watch',
+    FONT_XTINY: '400 19px Watch', FONT_TINY: `400 ${tiny}px Watch`, FONT_SMALL: `400 ${small}px Watch`, FONT_MEDIUM: `400 ${medium}px Watch`, FONT_LARGE: `400 ${large}px Watch`, FONT_NUMBER_MILD: `700 ${number}px Watch`,
     TEXT_JUSTIFY_CENTER: 1, TEXT_JUSTIFY_VCENTER: 4,
     getFontAscent: (font) => type(font).up,
     /** The text on as many lines as it takes, or nothing where it doesn't fit. */
@@ -84,8 +86,9 @@ async function draw({ app, plan, title, presses, wait, heart, fonts, scale }) {
 
   let now = 0;
   const [PICK, LEAD, WORK, DONE, PAIR, GETTING] = [0, 1, 2, 3, 5, 6];
+  const [IS_SENT, IS_RUN, IS_CONNECT, IS_LOOK] = [0, 2, 3, 4];
   const given = {
-    Graphics, PICK, LEAD, WORK, DONE, PAIR, GETTING,
+    Graphics, PICK, LEAD, WORK, DONE, PAIR, GETTING, IS_SENT, IS_RUN, IS_CONNECT, IS_LOOK, sentPlan: () => plan,
     WatchUi: { View: class {} }, System: { getTimer: () => now }, Activity: { getActivityInfo: () => ({ currentHeartRate: heart }) },
   };
   const { Walk, BoardView } = new Function(...Object.keys(given), `'use strict';\n${app}\nreturn { Walk, BoardView };`)(...Object.values(given));
@@ -94,20 +97,23 @@ async function draw({ app, plan, title, presses, wait, heart, fonts, scale }) {
   const pass = (seconds) => { now += seconds * 1000; let n = 0; while (walk.tick(now)) if (n++ > 5000) throw new Error('it never settles'); };
   for (const seconds of presses) { pass(seconds); walk.press(now); }
   pass(wait);
-  if (walk.ended) throw new Error(`${title} is over by then`);
-  new BoardView({ page: WORK, clocks: false, title, walk, leadAt: 0 }).onUpdate(dc);
+  if (walk.ended !== (screen === 'done')) throw new Error(`${title} is ${walk.ended ? '' : 'not '}over by then`);
+  // Each screen reads its own part of these. On the list the workout is one that was sent.
+  const page = { list: PICK, work: WORK, done: DONE }[screen];
+  new BoardView({ page, clocks: false, title, walk, leadAt: 0, pick: 0, picked: () => [IS_SENT, title, 'made-up', false], choices: () => 5 }).onUpdate(dc);
   return glass.toDataURL('image/png').split(',')[1];
 }
 
 /**
  * `source` on the watch, `wait` seconds after the last of `presses`, which are the seconds that each
  * movement took. `fonts` is the folder with Roboto Condensed's files, as npm's
- * @fontsource/roboto-condensed has them.
+ * @fontsource/roboto-condensed has them. `screen` is 'work', 'list' with the workout as one that was
+ * sent, or 'done'. `size` is the dots across the glass.
  */
-export async function watchScreen(page, { source, presses, wait, heart, fonts, scale = 3 }) {
+export async function watchScreen(page, { source, presses, wait, heart, fonts, scale = 3, screen = 'work', size = 260 }) {
   const title = /^# (.*)$/m.exec(source)[1];
   // As text and back, the way it gets to the watch.
   const plan = JSON.parse(JSON.stringify(planOf({ text: source, title, laid: run(compile(parse(source).workout)) })));
   const font = (weight) => readFileSync(`${fonts}/roboto-condensed-latin-${weight}-normal.woff2`, 'base64');
-  return Buffer.from(await page.evaluate(draw, { app: APP, plan, title, presses, wait, heart, scale, fonts: { 400: font(400), 700: font(700) } }), 'base64');
+  return Buffer.from(await page.evaluate(draw, { app: APP, plan, title, presses, wait, heart, scale, screen, size, fonts: { 400: font(400), 700: font(700) } }), 'base64');
 }
