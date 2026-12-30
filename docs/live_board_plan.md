@@ -51,14 +51,15 @@ While it runs, `https://wex.androidempathy.com/api/realtime` open in the phone's
 
 ### Getting it to the page
 
-Measured with PocketBase 0.40.1 on one computer, without a network. The middle of 200 presses, from sending to arriving, with others connected and listening to something else:
+Measured with PocketBase 0.40.1 on one computer, without a network. The middle of 200 presses, from sending to arriving, with others connected and each following a row of their own:
 
 | | 0 others | 1,000 | 4,000 |
 |---|---|---|---|
-| **The row's own subscription (the pick)** | 1.2 ms | 1.5 ms | 2.7 ms |
-| A message from a hook, nothing written | 0.8 ms | 2.6 ms | 9.2 ms |
+| **The row's own subscription (the pick)** | 2.0 ms | 2.5 ms | 4.1 ms |
+| A message from a hook, nothing written | 1.3 ms | 3.9 ms | 13.1 ms |
 
 - **Leaving out the database gains nothing,** and gets slower as more people listen, because a hook looks through every connection in JavaScript.
+- **The board follows its own row by ID,** and not the whole collection. With 1,000 others on the whole collection it took 12 ms, because each press was checked against every one of them. The row's ID is made from the person's, so the board knows it before there is a row.
 - **The row brings its own access rule.** Tried: a second account subscribed and got nothing. A hook's message has no rule, and would need one written.
 - **It is there for a phone that joins late,** and after a restart of the server.
 - *A WebSocket* would save nothing: the slow part is before it, the board only listens, and PocketBase has none.
@@ -83,28 +84,30 @@ All three are single developers' posts, not Garmin's.
 
 ### A press
 
-- **What is sent:** when the workout began, a number that goes up with every change, whether the clock runs, the workout's time at that moment, and the presses, in the form `readRun` in `apps/display/watch.js` reads now. That is about 40 bytes for Fran and 360 for 60 presses.
-- **The workout's text goes once,** when the ten-second countdown starts, so it has arrived before the first movement. The board asks only for the fields it needs, so the text isn't in every message.
-- **What is worth sending:** the start, Next, Back, pause, resume, the end of a part, the end, and Discard. Not what a clock did.
-- **One request on its way at a time.** A press meanwhile waits, and the next request holds it too. If no answer comes in 3 seconds, a second one goes. Garmin gives no number for how many may wait. A forum answer says three.
+- **What is sent:** a workout ID that the watch makes up when the countdown starts, a number that goes up with every change, the presses, and the clocks: whether they run, the workout's time, how long it was paused, and the time on this step. The presses are in the form `readRun` in `apps/display/watch.js` reads now, about 40 bytes for Fran and 360 for 60 presses.
+- **Why the time on this step:** going Back to a rest that ran out starts it again, and no press says so (`arrived` in `Walk.mc`). Without it the phone would skip the rest.
+- **The workout's text goes first,** when the ten-second countdown starts, so it should arrive before the first movement. It goes again until the server has answered. The board asks only for the fields it needs, so the text isn't in every message.
+- **What is worth sending:** the countdown and calling it off, the start, Next, Back, pause, resume, the end of a part, the end, and Discard. Not what a clock did.
+- **One request on its way at a time.** A press meanwhile waits, and the next request holds it too. If no answer comes for a long time, a second one goes. How long depends on stage 1, since a second one too soon slows the first. Garmin gives no number for how many may wait. A forum answer says three, and that one is safer.
 - **Nothing on the watch waits for it.** The run is kept and saved as it is today.
 
 ### When something goes wrong
 
 | | |
 |---|---|
-| A press is lost | The next one holds it. |
-| Two arrive in the wrong order | The higher number wins, on the server and on the board. PocketBase doesn't promise the order. |
+| A press is lost | The next one holds it. If the text was lost, the server says so in its answer, and the watch sends it again. |
+| Two arrive in the wrong order | Within one workout the higher number wins, on the server and on the board. PocketBase doesn't promise the order. |
+| A new workout starts, or a second watch | Its ID is another one, and the one that began last takes the row. |
 | No signal | The watch carries on and tries again at the next press, or after 15 seconds while something is unsent. The phone's clock runs on, and the movement stays. |
 | The phone can't tell a long movement from a lost signal | It shows when the last press came. A regular sign of life from the watch would tell, and costs battery, so not at first. |
 | The connection is cut, or is 30 minutes old, PocketBase's limit | The board opens a new one and reads the row. |
-| The phone's screen was off, or the page was opened midway | The same. The board keeps the screen on while a workout runs. |
+| The phone's screen was off, or the page was opened midway | The same. The board keeps the screen on while a workout runs, as today. It has to do so while it waits for the watch too, for 15 minutes at most. |
 | The watch app is closed, or its battery is empty | The row counts for 4 hours at most. **Stop following** is always there. |
 
 ### Clocks
 
-- **The two devices' clocks are never compared.** The watch sends the workout's own time, which leaves out pauses, and the phone counts on from there.
-- **The trip is added.** With each press the watch says how long the request before it took there and back. The quickest one sets the phone's clock, with half of its time added, and a slower one doesn't move it. So the phone should be within a few tenths of a second.
+- **The two devices' clocks are never compared.** The watch sends the workout's own time and the time on this step, and the phone counts on from there.
+- **The trip is added.** With each press the watch says how long the request before it took there and back. The quickest one sets the phone's clock, with half of its time added, and a slower one doesn't move it. That holds over a pause, because the watch says how long it was. So the phone should be within a few tenths of a second.
 - **Joining midway:** the server says how old the row is.
 - **Pause** stops the phone's clock at the watch's time. **Back** is a shorter list of presses. **Stop here** shows the end. **Discard** clears the board.
 - **At the end** the phone shows the result. Saving stays on the watch, so there is one session and not two.
@@ -123,7 +126,7 @@ All three are single developers' posts, not Garmin's.
 ### Many users
 
 - **Only boards that follow a watch hold a connection.** Everybody else costs nothing.
-- **Memory:** about 48 MB for 1,000 connections in the test above. The server has 1 GB for everything.
+- **Memory:** about 50 MB for 1,000 connections in the test above. The server has 1 GB for everything.
 - **DreamHost's proxy is the likely limit.** Its help page says Apache. How many connections it allows isn't known, and it isn't ours to set. Find out before this is offered widely. A server of our own in front would be the way out.
 - **The sign of life** is one job for everybody. PocketBase's scheduler runs once a minute, so the job sends, waits 20 seconds, and sends again, twice. Tried on one computer: a message every 20 seconds.
 
