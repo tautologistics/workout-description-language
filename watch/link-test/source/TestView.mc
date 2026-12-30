@@ -14,7 +14,7 @@ class TestView extends WatchUi.View {
     function onUpdate(dc as Graphics.Dc) as Void {
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
         dc.clear();
-        if (self.test.running) {
+        if (self.test.running || self.test.over) {
             self.run(dc);
         } else {
             self.results(dc);
@@ -23,7 +23,7 @@ class TestView extends WatchUi.View {
 
     // All three on one screen, so that one photo has them.
     private function results(dc as Graphics.Dc) as Void {
-        self.line(dc, 0, "middle / longest", Graphics.COLOR_LT_GRAY);
+        self.line(dc, 0, "mid / longest", Graphics.COLOR_LT_GRAY);
         for (var i = 0; i < NAMES.size(); i++) {
             var got = Application.Storage.getValue("run" + i) as Array<Number>?;
             var on = i == self.test.pick;
@@ -35,9 +35,10 @@ class TestView extends WatchUi.View {
 
     private function run(dc as Graphics.Dc) as Void {
         var got = self.test.got;
-        self.line(dc, 0, (got.size() + 1) + " of " + TIMES, Graphics.COLOR_LT_GRAY);
+        var on = self.test.running;
+        self.line(dc, 0, (on ? got.size() + 1 : got.size()) + " of " + TIMES, Graphics.COLOR_LT_GRAY);
         self.line(dc, 1, NAMES[self.test.pick], Graphics.COLOR_GREEN);
-        self.line(dc, 2, self.test.asking ? "asking" : "in " + self.test.secondsLeft() + " s", Graphics.COLOR_WHITE);
+        self.line(dc, 2, !on ? "done" : (self.test.asking ? "asking" : "in " + self.test.secondsLeft() + " s"), Graphics.COLOR_WHITE);
         // Every one as it comes, three to a line: seconds, or the number of what went wrong.
         for (var row = 0; row * 3 < got.size(); row++) {
             var text = "";
@@ -46,7 +47,7 @@ class TestView extends WatchUi.View {
             }
             self.line(dc, 3 + row, text, Graphics.COLOR_LT_GRAY);
         }
-        self.line(dc, 7, "BACK stops", Graphics.COLOR_LT_GRAY);
+        self.line(dc, 7, on ? "BACK x2" : "START", on ? Graphics.COLOR_LT_GRAY : Graphics.COLOR_GREEN);
     }
 
     // Eight lines, inside the round glass.

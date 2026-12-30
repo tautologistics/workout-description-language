@@ -14,6 +14,9 @@ const TIMES = 10;
 const QUIET = 15000;
 // Garmin gives up by itself at some point and says so. This is for where it never does.
 const TOO_LONG = 60000;
+// What a failure is written as, where Garmin has no number of its own below zero.
+const NO_ANSWER = -9999;
+const FROM_SERVER = -10000;
 
 const NAMES = ["WEX board", "Garmin Connect", "Phone locked"];
 
@@ -53,8 +56,10 @@ class Test {
     // Which of the three is chosen, and whether it is under way.
     var pick as Number = 0;
     var running as Boolean = false;
-    // What came of each request so far: milliseconds there and back, or what went wrong, which
-    // is Garmin's number below zero or the server's, made negative.
+    // The run is over and its times are still on the screen.
+    var over as Boolean = false;
+    // What came of each request so far: milliseconds there and back, or what went wrong, below
+    // zero: Garmin's own number, or one of the two above.
     var got as Array<Number> = [] as Array<Number>;
     var asking as Boolean = false;
 
@@ -73,6 +78,7 @@ class Test {
 
     function start() as Void {
         self.running = true;
+        self.over = false;
         self.got = [] as Array<Number>;
         self.asking = false;
         self.ask = null;
@@ -85,7 +91,17 @@ class Test {
     function stop() as Void {
         self.timer.stop();
         self.running = false;
-        self.ask = null;
+        self.asking = false;
+        if (self.ask != null) {
+            // Let go of first, so that what comes of cancelling it isn't taken for an answer.
+            self.ask = null;
+            Communications.cancelAllRequests();
+        }
+        WatchUi.requestUpdate();
+    }
+
+    function leave() as Void {
+        self.over = false;
         WatchUi.requestUpdate();
     }
 
@@ -98,7 +114,9 @@ class Test {
         if (self.asking) {
             var ask_ = self.ask as Ask;
             if (ask_.since() >= TOO_LONG) {
-                self.answered(ask_, 0, TOO_LONG);
+                self.answered(ask_, NO_ANSWER, TOO_LONG);
+                // Or the next one would wait behind it.
+                Communications.cancelAllRequests();
             }
         } else if (System.getTimer() >= self.due) {
             self.asking = true;
@@ -118,12 +136,13 @@ class Test {
         if (status == 200) {
             self.got.add(took);
         } else {
-            self.got.add(status > 0 ? -status : (status == 0 ? -1 : status));
+            self.got.add(status < 0 ? status : FROM_SERVER - status);
         }
         self.due = System.getTimer() + QUIET;
         if (self.got.size() >= TIMES) {
             Application.Storage.setValue("run" + self.pick, self.got as Array<Application.Storage.ValueType>);
             self.stop();
+            self.over = true;
             if (Attention has :vibrate) {
                 Attention.vibrate([new Attention.VibeProfile(100, 1000)] as Array<Attention.VibeProfile>);
             }

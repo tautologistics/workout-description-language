@@ -12,6 +12,9 @@ Each request is as large as one with 60 presses. A run takes about three minutes
 2. **Garmin Connect:** open on the phone. Touch the screen now and then so it stays on.
 3. **Phone locked.**
 
-UP and DOWN choose, START begins, BACK stops. The first request leaves after 15 seconds, so there is time to set the
-phone. The list shows the middle and the longest in seconds for each. A number in brackets is a request that failed:
-Garmin's own error, or the server's status made negative. -1 is no answer in a minute.
+UP and DOWN choose, START begins, BACK twice within two seconds stops. The first request leaves after 15 seconds, so
+there is time to set the phone.
+
+At the end all ten times stay on the screen, in seconds, until START is pressed. The list then shows the middle and the
+longest of each run, and how many were lost. A number in brackets is a request that failed: Garmin's own error,
+-9999 for no answer in a minute, or -10000 less the server's status, so -10503 is a 503.
