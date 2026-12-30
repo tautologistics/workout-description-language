@@ -3466,6 +3466,10 @@ is queued as C1 (tasks/current.md).
   movement. *Until 2026-12-30 it was the total twice* where nothing ran down, which Chris reported. *Rejected: the
   movement's time big,* which was built first and which Chris turned around on seeing it drawn: the focus of a workout
   for time is the time spent. Two rows of bars say which round and which movement, in place of a line of words.
+- **The Garmin activity is HIIT,** where the watch has it (4.1.6 on), and Cardio before that. Chris: "capture as much
+  metadata and populate as many fields as possible". Strava has HIIT as a kind and calls Cardio only "Workout".
+  *The cost:* Garmin counts it under HIIT and not with older Cardio ones. The title goes along as the name, but
+  Strava takes no name from Garmin.
 - **Not covered:** choosing a division, weights on the watch, and getting back into a session after the
   app was closed. It is stopped there and kept.
 
