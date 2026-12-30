@@ -8,6 +8,9 @@
  * refuses, and says where.
  *
  * What stays unchecked is what only the watch has: 32-bit numbers, and its compiler.
+ *
+ * `scripts/home-watch.mjs` draws the front page's watch from `BoardView.mc` with it, and
+ * sees to the divisions in there itself.
  */
 import { readFileSync } from 'node:fs';
 
@@ -32,27 +35,31 @@ function bare(line: string): string {
   return text;
 }
 
-export function monkeyc(path: URL, exported: string[]): Record<string, any> {
+/** The file as JavaScript. `divides` lets a division through, for a caller who knows which ones round. */
+export function script(path: URL, { divides = false } = {}): string {
   const out: string[] = [];
-  let within = '';
+  let inClass = false;
   readFileSync(path, 'utf8').split('\n').forEach((line, i) => {
     let text = bare(line);
     const no = (why: string) => { throw new Error(`${path.pathname.split('/').pop()}:${i + 1}: ${why}: ${line.trim()}`); };
     if (/^import /.test(text)) text = '';
-    if (/^(class|}|const |$)/.test(text)) within = '';
+    if (/^class /.test(text)) inClass = true; else if (/^}/.test(text)) inClass = false;
     // A member: a field, or a method, where JavaScript wants no keyword.
-    const member = /^ {4}(?:private |hidden )?(var|function) /.exec(text);
+    const member = inClass && /^ {4}(?:private |hidden )?(?:var|function) /.exec(text);
     if (member) {
       text = text.replace(member[0], '    ').replace(/^ {4}initialize\(/, '    constructor(');
-      within = member[1];
     }
     // Inside a string nothing is code.
     const code = text.replace(/"[^"]*"/g, '""');
     if (/(^|[^\w.]):[a-zA-Z]|=>|\b(enum|has|instanceof|switch|module|using|try)\b/.test(code.replace(/\? .* : /, ''))) no('not in the plain style');
-    if (/[^/]\/[^/]/.test(code)) no('a division, which Monkey C rounds');
+    if (!divides && /[^/]\/[^/]/.test(code)) no('a division, which Monkey C rounds');
     out.push(text
       .replace(/\bself\b/g, 'this').replace(/\bnull\b/g, 'undefined')
       .replace(/\.size\(\)/g, '.length').replace(/\.add\(/g, '.push('));
   });
-  return new Function(`'use strict';\n${out.join('\n')}\nreturn { ${exported.join(', ')} };`)();
+  return out.join('\n');
+}
+
+export function monkeyc(path: URL, exported: string[]): Record<string, any> {
+  return new Function(`'use strict';\n${script(path)}\nreturn { ${exported.join(', ')} };`)();
 }

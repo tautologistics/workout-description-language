@@ -2536,6 +2536,13 @@ block. Chris did not accept losing the labels.
   the page. *Rejected: the benchmarks from the library.* They are other people's, and this is promotion.
 - **The product's name is in one file here,** `apps/home/index.html`, and in none of the pictures, so
   that it is easy to change. The other pages have it in their titles and headers.
+- **The watch is on it since 2026-12-30.** Chris: "The splash page should also be updated to include the
+  Garmin app. Perhaps [...] some of the screens could be shown, or even shown like on a Phoenix 7." After the
+  phone and the laptop, two screens drawn by the app's own `BoardView.mc` (`scripts/home-watch.mjs`), with
+  Roboto Condensed for Garmin's letters. The watch around them is a drawing of ours. *Rejected: a picture or
+  a likeness of the fēnix 7.* The design and the marks are Garmin's, and the footer says that we aren't
+  connected with them. The app can't be had yet, so the section says above its heading that it is being
+  tested, further down on which watch, and has no button. The link to the store goes there once the app is in it.
 - **It says what an account keeps, and doesn't ask anyone to sign in.** [goals.md](../goals.md) puts
   reporting, hiding and rate limits before that (MOD1 in the queue).
 - **Not covered:** those, a privacy page, and measuring visits.

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 470">
+  <!-- A sports watch of our own, not a model of anybody's. The screen is the circle of 130 in the middle. -->
+  <defs>
+    <linearGradient id="up" x1="0" y1="1" x2="0" y2="0"><stop offset=".25" stop-color="#23272f"/><stop offset="1" stop-color="#23272f" stop-opacity="0"/></linearGradient>
+    <linearGradient id="down" x1="0" y1="0" x2="0" y2="1"><stop offset=".25" stop-color="#23272f"/><stop offset="1" stop-color="#23272f" stop-opacity="0"/></linearGradient>
+  </defs>
+  <path d="M112 0h176l14 120H98z" fill="url(#up)"/>
+  <path d="M98 350h204l-14 120H112z" fill="url(#down)"/>
+  <!-- Five buttons, at two, four, eight, nine and ten o'clock. The two the signs belong to are lighter. -->
+  <g fill="#474d5b">
+    <rect x="160" y="-16" width="20" height="32" rx="6" transform="translate(200 235) rotate(30)"/>
+    <rect x="160" y="-16" width="20" height="32" rx="6" transform="translate(200 235) rotate(180)"/>
+    <rect x="160" y="-16" width="20" height="32" rx="6" transform="translate(200 235) rotate(210)"/>
+  </g>
+  <g fill="#a0a7b5">
+    <rect x="160" y="-16" width="20" height="32" rx="6" transform="translate(200 235) rotate(-30)"/>
+    <rect x="160" y="-16" width="20" height="32" rx="6" transform="translate(200 235) rotate(150)"/>
+  </g>
+  <circle cx="200" cy="235" r="166" fill="#2b2f38" stroke="#474d5b" stroke-width="2"/>
+  <circle cx="200" cy="235" r="142" fill="#000" stroke="#1a1d22" stroke-width="4"/>
+</svg>
