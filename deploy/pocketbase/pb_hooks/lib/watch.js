@@ -3,7 +3,8 @@
 const MINUTES = 10;       // how long a watch waits to be connected
 const WAITING = 300;      // how many may wait at once, from everybody together
 const WATCHES = 10;       // how many one person may connect
-const SENT = 10;          // how many workouts sent to a watch are kept
+const SENT = 10;          // how many of the workouts sent to a watch stay, the newest
+const KEPT = 20;          // and how many more its owner may keep there for good
 const RUNS = 100;         // how many done workouts wait for WEX to be opened
 const RUN_MAX = 100000;   // `run` in the migration
 
@@ -63,7 +64,18 @@ function ownerOf(watch) {
   return owner;
 }
 
-const newest = (app, owner, limit, skip) => app.findRecordsByFilter("watch_workouts", "owner = {:owner}", "-created,-id", limit, skip, { owner });
+const newest = (app, owner, limit, skip) => app.findRecordsByFilter("watch_workouts", "owner = {:owner} && keep = false", "-created,-id", limit, skip, { owner });
+
+/**
+ * Refuses one more to keep where there are enough. Several marked in the same moment can get
+ * past it, and `sentTo` lists those too, so that none is said to stay and doesn't. One that is new
+ * may be the 21st: it takes the place of an older one.
+ */
+function roomToKeep(app, row) {
+  if (!row.getBool("keep")) return;
+  const others = app.countRecords("watch_workouts", $dbx.exp("owner = {:owner} AND keep = TRUE AND id != {:id}", { owner: row.getString("owner"), id: row.id }));
+  if (others >= (row.isNew() ? KEPT + 1 : KEPT)) throw new BadRequestError(`${KEPT} workouts stay on your watch already. Take one off first.`);
+}
 
 function keepNewest(app, owner) {
   app.runInTransaction((tx) => { for (const old of newest(tx, owner, 100, SENT)) tx.delete(old); });
@@ -76,8 +88,9 @@ function sentTo(app, watch) {
     watch.set("seen", stamp(Date.now()));
     app.save(watch);
   }
-  return newest(app, owner, SENT, 0)
-    .map((w) => ({ id: w.id, title: w.getString("title") }));
+  const kept = app.findRecordsByFilter("watch_workouts", "owner = {:owner} && keep = true", "title,id", 200, 0, { owner });
+  return [...newest(app, owner, SENT, 0), ...kept]
+    .map((w) => ({ id: w.id, title: w.getString("title"), keep: w.getBool("keep") }));
 }
 
 function planFor(app, watch, id) {
@@ -102,4 +115,4 @@ function keepRun(app, watch, run) {
   });
 }
 
-module.exports = { startPairing, waitingFor, connect, watchOf, sentTo, planFor, keepNewest, keepRun };
+module.exports = { startPairing, waitingFor, connect, watchOf, sentTo, planFor, roomToKeep, keepNewest, keepRun };

@@ -378,3 +378,9 @@ Binary and data discarded.
   admin, a guest and a watch: a code works once and for ten minutes, a token opens its owner's rows alone and
   none of PocketBase's own routes, a run sent twice is one row, and a disconnected watch is refused at once.
   `down 1` / `up` is clean: down disconnects every watch and loses the runs that WEX hasn't saved yet.
+
+- `1798900000_keep_watch_workouts.js` — `watch_workouts.keep`, for a workout that always stays on the watch
+  (DEC-077). Goes with `../pb_hooks/lib/watch.js`, which leaves those out of the ten newest and stops at 20.
+  Checked on a throwaway v0.40.1 instance by `../pb_rules.test.mjs`: the owner changes `keep` and nothing else,
+  nobody else changes anything, one that is let go is an ordinary old one again, and what an app sends
+  without `keep` behaves as before. `down 1` / `up` is clean, and down loses no row until the next one is sent.

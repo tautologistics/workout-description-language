@@ -3588,6 +3588,19 @@ is queued as C1 (tasks/current.md).
 - **The lines inside are not touched.** `10 Push-Up` in a block that becomes 21-15-9 keeps its 10, and
   the tools say so, since taking counts off is a second thing nobody asked for.
 
+### DEC-077 Some of what was sent to the watch always stays there, and no workout has a star
+*Status: decided 2026-12-30. Chris: "maybe not favorites, but like it'd be good to have be able to manage the watch", with "favorited workouts that are just always there that I don't have to send every time". The rest is ours. Server: `watch_workouts.keep`, `1798900000_keep_watch_workouts.js`.*
+
+- **The mark is on what was sent, not on the workout.** So it has the division and the weights it was sent with, and
+  nothing else in WEX changes. *Rejected: stars on workouts,* the first idea: the watch would still need to know which
+  weights, and who sees a star is a question of its own (FV1).
+- **A workout that is changed later stays on the watch as it was sent.** Sent again, it takes the older one's place
+  and its mark, as it does without one.
+- **Twenty, beside the ten sent last.** A watch has room for about 100 KB, by what its developers say, and Garmin
+  gives no number. Half the library's workouts take under 1 KB there and one takes 18. Both numbers are ours.
+- **Which watch isn't asked.** All of a person's watches get the same. Chris wants several "at some point", but "not
+  for the moment". One more column on the same rows would say which.
+
 ### DEC-076 GitHub compiles the watch app without a login, and builds it for the watch with one
 *Status: built 2026-12-30. Chris: "This is something that should actually be automated, and I'd actually like to add a GitHub action for building the app", with the key as a base64 secret. The signed half ran first on 2026-12-30, and Chris's watch runs the file it made. How: `.github/workflows/watch.yaml`, [the README](../../../watch/garmin/README.md).*
 
@@ -3635,7 +3648,7 @@ is queued as C1 (tasks/current.md).
   list. Chris had the list open and had to leave the app to see what was sent, so an open list looks again every
   15 seconds, for 5 minutes, and *Look for new workouts* is on it. Those two numbers are ours.
   *Rejected: looking without an end.* Each look is a message through the phone, and a watch left on the bench would go on.
-- **Limits:** ten watches, the ten workouts sent last (32 KB each) and 100 waiting runs a person, and 300 watches waiting to be connected at once. *The
+- **Limits:** ten watches, the ten workouts sent last (32 KB each; and 20 more to keep, DEC-077) and 100 waiting runs a person, and 300 watches waiting to be connected at once. *The
   cost:* somebody who keeps those 300 filled stops others from connecting. Anybody already connected goes on.
 - **The server looks at a run only roughly,** so that a newer watch isn't turned away. The sessions page
   shows one it can't read, with a way to delete it.

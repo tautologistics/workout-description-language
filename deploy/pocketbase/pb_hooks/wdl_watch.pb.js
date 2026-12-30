@@ -37,7 +37,7 @@ routerAdd("POST", "/api/watch/pair/{code}", (e) => {
   return e.json(200, { connected: true });
 }, $apis.requireAuth("users"), $apis.bodyLimit(1000));
 
-// The watch: what its person sent, newest first. Until somebody pressed Connect this says
+// The watch: what its person sent, newest first, and then what always stays there. Until somebody pressed Connect this says
 // so, and the watch asks again. 401 is that it isn't connected any more.
 routerAdd("GET", "/api/watch/workouts", (e) => {
   const { watchOf, sentTo } = require(`${__hooks}/lib/watch.js`);
@@ -58,10 +58,17 @@ routerAdd("POST", "/api/watch/runs", (e) => {
   return e.json(200, { kept: true });
 }, $apis.bodyLimit(110000));
 
-// The apps add to `watch_workouts` by PocketBase's own route. A watch is told of the newest
-// ten, so the rest go as one is added.
+// The apps add to `watch_workouts` and mark one to keep by PocketBase's own routes. A watch is
+// told of the ten newest and of those to keep, so the rest go.
 onRecordCreateRequest((e) => {
+  const { roomToKeep, keepNewest } = require(`${__hooks}/lib/watch.js`);
+  roomToKeep(e.app, e.record);
   e.next();
-  const { keepNewest } = require(`${__hooks}/lib/watch.js`);
+  keepNewest(e.app, e.record.getString("owner"));
+}, "watch_workouts");
+onRecordUpdateRequest((e) => {
+  const { roomToKeep, keepNewest } = require(`${__hooks}/lib/watch.js`);
+  roomToKeep(e.app, e.record);
+  e.next();
   keepNewest(e.app, e.record.getString("owner"));
 }, "watch_workouts");
