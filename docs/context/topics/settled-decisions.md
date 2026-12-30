@@ -2562,8 +2562,7 @@ block. Chris did not accept losing the labels.
   phone and the laptop, two screens drawn by the app's own `BoardView.mc` (`scripts/home-watch.mjs`), with
   Roboto Condensed for Garmin's letters. The watch around them is a drawing of ours. *Rejected: a picture or
   a likeness of the fēnix 7.* The design and the marks are Garmin's, and the footer says that we aren't
-  connected with them. The app can't be had yet, so the section says above its heading that it is being
-  tested, further down on which watch, and has no button. The link to the store goes there once the app is in it.
+  connected with them. The link to Garmin's store is there since the same day, before Garmin had approved the app (DEC-078).
 - **It says what an account keeps, and doesn't ask anyone to sign in.** [goals.md](../goals.md) puts
   reporting, hiding and rate limits before that (MOD1 in the queue).
 - **Not covered:** those, a privacy page, and measuring visits.
@@ -3667,9 +3666,10 @@ is queued as C1 (tasks/current.md).
 - **The description doesn't say that Garmin has no part in the app.** It did, and Chris: it "does not need to be in the
   description". Garmin's agreement doesn't ask for it. What it does ask for, that the data goes to WEX and not to
   Garmin, is on the privacy page and stays.
-- **`WATCH_APP` in `apps/shared/watch-app.js` is empty until Garmin approves,** and then no page says a word about a
-  store. The settings, browse and the board read it. *Rejected: a branch with the links that waits,* which would go
-  stale and be one more thing to merge on the day.
+- **`WATCH_APP` in `apps/shared/watch-app.js` is the store's address,** and the settings, browse and the board read it.
+  Empty, no page says a word about a store. *It was to stay empty until Garmin approved the app.* Chris, on the day it was
+  submitted: "Put the app links in now". *The cost:* until the approval whoever presses gets Garmin's "not found". So the
+  front page and the settings say that Garmin may still be reviewing it, and that sentence goes afterwards.
 - **The privacy page says what happens and not what is planned,** also that a deleted workout is only hidden. What
   Garmin's agreement asks for came of it: DEC-079, and [a second part](../../deletion_plan.md) for Chris to decide.
 - **GitHub packs it and stops there.** Uploading, the agreement and the account are Chris's. *Rejected: GitHub uploads it

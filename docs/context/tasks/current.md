@@ -37,10 +37,10 @@ Need a design pass or a decision first:
   and Chris's watch is connected to the account and got a workout sent to it on 2026-12-30 (DEC-075, stages 1 and 2 of
   [the plan](../../garmin_watch_plan.md)). Next is one real workout with it ([steps](../../../watch/garmin/README.md)).
   - *After that:* a private beta upload, so that Garmin shows what the laps say.
-  - *Garmin's store:* Chris submitted 1.0.0 on 2026-12-30 (DEC-078), and Garmin reviews it. Nobody else can open its page
-    yet, https://apps.garmin.com/apps/dfa38503-06b5-4a5f-a8a2-185a27a8adc3. Once they can, that address goes into
-    `WATCH_APP`, and the rest is in [the listing's guide](../../../watch/garmin/store/README.md). One workout of a minute
-    has gone through on the watch, a full one hasn't.
+  - *Garmin's store:* Chris submitted 1.0.0 on 2026-12-30 (DEC-078), Garmin reviews it, and WEX links to it. Once
+    https://apps.garmin.com/apps/dfa38503-06b5-4a5f-a8a2-185a27a8adc3 opens for somebody who isn't signed in, the words
+    about the review go ([where](../../../watch/garmin/store/README.md)). One workout of a minute has gone through on
+    the watch, a full one hasn't.
   - *Not for now, Chris's words:* "support multiple watches or devices". Ten watches can be connected already, and all of
     them get the same workouts.
 - **DL1: erase what is only hidden.** Accounts and sessions are done (DEC-079). The second part of
