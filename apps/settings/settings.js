@@ -137,10 +137,14 @@ function movementsOf(sent) {
   return `${all.slice(0, 3).join(', ')}${all.length > 3 ? ' and more' : ''}`;
 }
 
-const sentRow = (sent) => row(sent.title, movementsOf(sent), [
+/** `newer` is how many that aren't kept were sent after it: with ten, the server lets it go as soon as it isn't kept. */
+const sentRow = (sent, newer) => row(sent.title, movementsOf(sent), [
   [sent.keep ? "Don't keep" : 'Keep', sent.title, async () => {
+    const goes = sent.keep && newer >= 10;
+    if (goes && !confirm(`Take ${sent.title} off your watch? Ten newer ones were sent since, so it goes now, with the weights it was sent with.`)) return '';
     await keepOnWatch(sent.id, !sent.keep);
-    return sent.keep ? `${sent.title} isn't kept any more. It goes once ten newer ones are sent.` : `${sent.title} stays on your watch now.`;
+    if (!sent.keep) return `${sent.title} stays on your watch now.`;
+    return goes ? `${sent.title} is off your watch.` : `${sent.title} isn't kept any more. It goes once ten newer ones are sent.`;
   }],
   ['Remove', sent.title, async () => { await removeSent(sent.id); return `${sent.title} is off your watch.`; }],
 ]);
@@ -155,9 +159,10 @@ async function drawWatches() {
   el('watches').hidden = !all.length && !sent.length;
   el('watch-list').replaceChildren(...all.map(watchRow));
   const kept = sent.filter((w) => w.keep).sort((a, b) => a.title.localeCompare(b.title));
-  el('kept-list').replaceChildren(...kept.map(sentRow));
+  const others = sent.filter((w) => !w.keep);
+  el('kept-list').replaceChildren(...kept.map((w) => sentRow(w, others.filter((o) => o.created > w.created).length)));
   el('kept-none').hidden = kept.length > 0;
-  el('sent-list').replaceChildren(...sent.filter((w) => !w.keep).map(sentRow));
+  el('sent-list').replaceChildren(...others.map((w) => sentRow(w, 0)));
   // A link to this part comes before there is one to go to.
   if (!drawnWatches && owner && location.hash === '#watches') el('watches').scrollIntoView();
   drawnWatches ||= !!owner;

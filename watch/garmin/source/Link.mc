@@ -25,6 +25,9 @@ const LOOKS = 20;
 const TOKEN = "token";
 const CONNECTED = "connected";
 const SENT_LIST = "sent";
+// Those that are to stay and had no room, with every other one gone. They aren't fetched by
+// themselves again until the list is another one, or the others would go each time.
+const NO_ROOM = "noroom";
 
 // The way to the person's account on WEX, through the phone.
 //
@@ -256,7 +259,7 @@ class Link {
         for (var i = 0; i < list.size(); i++) {
             var one = list[i] as Array;
             var id = one[0] as String;
-            if (isKept(one) == kept && sentPlan(id) == null && !self.failed.hasKey(id)) {
+            if (isKept(one) == kept && sentPlan(id) == null && !self.failed.hasKey(id) && !(kept && isOn(one, noRoom()))) {
                 self.fetch(id, kept);
                 return true;
             }
@@ -332,18 +335,27 @@ class Link {
             now.add([one["id"], one["title"], one["keep"] == true]);
         }
         var more = null as String?;
+        var other = false;
         for (var i = now.size() - 1; i >= 0; i--) {
             if (!isOn(now[i] as Array, before)) {
                 more = (now[i] as Array)[0] as String;
+                other = true;
             }
         }
         for (var i = 0; i < before.size(); i++) {
             if (!isOn(before[i] as Array, now)) {
                 Application.Storage.deleteValue("p" + (before[i] as Array)[0]);
+                other = true;
             }
         }
-        // What went made room. Without any, the list is what it was, less the workouts themselves.
-        store(SENT_LIST, now as Application.Storage.ValueType);
+        if (other) {
+            Application.Storage.deleteValue(NO_ROOM);
+        }
+        // What went made room, and more makes way for the list. Without any it stays as it was,
+        // and nothing new is said to be there, or every look would say so.
+        if (!storeFirst(SENT_LIST, now as Application.Storage.ValueType, false)) {
+            more = null;
+        }
         self.board.listChanged();
         return more;
     }
@@ -366,6 +378,11 @@ class Link {
             if (self.fetchingKept ? !storeFirst("p" + id, plan, false) : !store("p" + id, plan)) {
                 // The watch is full. It is fetched again when it is chosen.
                 self.failed[id] = true;
+                if (self.fetchingKept) {
+                    var big = noRoom();
+                    big.add([id]);
+                    store(NO_ROOM, big as Application.Storage.ValueType);
+                }
             }
             if (asked) {
                 self.board.got(data as Dictionary);
@@ -423,6 +440,15 @@ function near() as Boolean {
 // What was sent, newest first, and then what always stays: [id, title, whether it does].
 function sentList() as Array {
     var there = Application.Storage.getValue(SENT_LIST);
+    if (there == null) {
+        return [];
+    }
+    return there as Array;
+}
+
+// Of the list, those that had no room: [id].
+function noRoom() as Array {
+    var there = Application.Storage.getValue(NO_ROOM);
     if (there == null) {
         return [];
     }
