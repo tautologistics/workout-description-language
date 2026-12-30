@@ -3,15 +3,15 @@ Garmin shows the first three paragraphs of the description or so, and the rest a
 
 ## Title
 
-{name}: For Time, AMRAP, EMOM
+{name}: Write Your WOD, Run It on Your Watch
 
 ## Description
 
-Your whole workout on your wrist, one movement at a time. Press the upper right button when a movement is done. The watch shows the next one with its reps and weight, counts your rounds, and keeps the time of each.
+Write today's workout on the {name} website, send it to your watch, and run it: each movement with its reps and weight, the rounds, and the clock. Press one button when a movement is done, and {name} keeps the time of each.
 
-It knows workouts for time, AMRAPs, EMOMs, Tabatas, sets with rests, and workouts with several parts. Four are built in, so you can try it without an account and without your phone.
+Free, with no ads and no subscription. Writing and sending your own workouts takes a free account at wex.androidempathy.com. To try it first, start one of the four built in, Fran, Cindy, Barbara or a Tabata, with no account and no phone.
 
-With a free account you send any workout from wex.androidempathy.com to your watch, with your own weights. When you finish, the result goes to your sessions by itself, with every split.
+For WODs and functional fitness: For Time, AMRAP, EMOM, Tabata, sets with rests, and workouts with several parts. With the account, every split is on the website afterwards, beside the last time you did it.
 
 IN A WORKOUT
 - The movement in large letters, and the one after it.
@@ -22,8 +22,8 @@ IN A WORKOUT
 - Buttons only, so sweat on the screen changes nothing. One takes back a press, one pauses.
 
 AFTERWARDS
-- A Cardio activity on your watch and in Garmin Connect, named after the workout, with a lap for each movement.
-- Connected to an account: your times, rounds and weights, in your sessions on the website.
+- A Cardio activity in Garmin Connect, named after the workout, with a lap for each movement.
+- With an account: your times, rounds and weights on the website, beside the last time you did it.
 - No signal at the gym? The watch keeps the result and sends it later.
 
 WHAT YOU NEED
@@ -31,9 +31,6 @@ WHAT YOU NEED
 - For the built-in workouts, nothing else.
 - To send workouts and save results: a free account, made by signing in with Google, and your phone with Garmin Connect near the watch.
 - The app is in English.
-
-COST
-Free. No ads, no subscription, nothing to buy in the app.
 
 YOUR DATA
 {name} gets when you began and when you pressed, and the model of your watch. It doesn't get your heart rate or your location. That data goes to {name} and not to Garmin. The privacy policy is linked on this page.

@@ -3664,6 +3664,12 @@ is queued as C1 (tasks/current.md).
   watch's screens say WEX by themselves, as the site does.
 - **The pictures come from the app's own code,** like the front page's, in the watch drawn for that page. Not
   Garmin's: its rules allow no Garmin mark in them.
+- **The title and the description sell writing your own workout, not a clock.** Chris chose "{name}: Write Your WOD, Run It on
+  Your Watch" on 2026-12-30, and set it at Garmin the same day. The first title, "For Time, AMRAP, EMOM", read like the many
+  timers there, and the listing never said "WOD", though Garmin's search looks at both texts. The price, the account and what
+  works without one are in the first three paragraphs, which show before "More". *Rejected:* "Your WOD, One Movement at a Time",
+  which another app nearly says; "WOD Splits for AMRAP, EMOM, For Time", one more timer; and the names CrossFit and HYROX, which
+  aren't ours.
 - **The description doesn't say that Garmin has no part in the app.** It did, and Chris: it "does not need to be in the
   description". Garmin's agreement doesn't ask for it. What it does ask for, that the data goes to WEX and not to
   Garmin, is on the privacy page and stays.
