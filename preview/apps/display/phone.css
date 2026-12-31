@@ -67,8 +67,7 @@ body[data-phase=ready] :is(header, #glance, #pad-work),
 body[data-phase=work] :is(.meta, #ready-links, #pad-ready),
 body[data-phase=done] :is(.meta, #ready-links, #pad-ready, #bars, #board),
 body:not([data-phase]) :is(#bars, #glance, #ready-links, #pad),
-body.recording :is(header, .meta, #glance, #ready-links, #pad),
-body.editing :is(header, .meta, #glance, #ready-links, #pad, #problems-hide) { display: none; }
+body:is(.recording, .editing) :is(header, .meta, #glance, #ready-links, #pad) { display: none; }
 
 .meta { --title-line: 2.43rem; display: block; padding: 1rem 1.25rem .4rem; border: 0; background: none; font-size: 1rem; }
 .meta .title { display: block; font-size: 2.25rem; line-height: 1.08; overflow-wrap: anywhere; }
@@ -258,7 +257,7 @@ html:has(body[data-phase=work]) { overscroll-behavior: none; }
 /* Before the start the workout may be longer than the screen, and this is not to be under it. */
 body[data-phase=ready] .kept { position: sticky; bottom: 0; border-top: 1px solid var(--rule); background: var(--panel); }
 .problems { flex: none; max-height: 30dvh; overflow-y: auto; padding: .6rem 1.1rem; font-size: 1rem; overflow-wrap: anywhere; }
-#problems:not([hidden]) + #problems-hide { display: block; width: 100%; border-width: 0; border-radius: 0; background: #24140f; text-decoration: underline; text-underline-offset: .25em; }
+body:not(.editing) #problems:not([hidden]) + #problems-hide { display: block; width: 100%; border-width: 0; border-radius: 0; background: #24140f; text-decoration: underline; text-underline-offset: .25em; }
 
 /* --- More --------------------------------------------------------------------- */
 
