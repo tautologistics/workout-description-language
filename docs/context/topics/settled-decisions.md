@@ -3838,7 +3838,10 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
 - **Every model is tried after a merge, and not before** (2026-12-31). `scripts/watch-models.mjs` compiles the app for each
   and draws the app's screens in Garmin's simulator, on a screen that nobody sees. The files and fonts are behind the same login, so
   it runs on `main` only. *The cost:* a fault of one model shows after the merge, but before anything is uploaded to
-  Garmin's store, which Chris does by hand.
+  Garmin's store, which Chris does by hand. It is split over six machines (`PART`), after Chris asked "Is there any way to speed this up or
+  parallelize it?": of 26 minutes on one, 6 were compiling and 17 drawing 80 models one after another. *The cost:* six sign-ins at
+  Garmin in place of one, since the files can't be handed from job to job in a public repo. *Rejected:* several simulators on one machine. Each
+  wants the same port and the same folders, and the download and the compiling would take as long as before.
 - *Rejected:* a public image with the device files in it, which the agreement forbids and whose files get old;
   keeping the files ourselves in a private place, for the same reason; a runner on Chris's Mac, which GitHub says to
   almost never do for a public repository; a saved sign-in in place of a password, which runs out after a time
