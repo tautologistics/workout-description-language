@@ -903,14 +903,15 @@ function said(text = '', action, run) {
   el('kept-open').onclick = run ?? null;
 }
 
-const offerKept = (was, text, action) => said(text, action, () => {
+let offered;  // the id of the last one offered here
+const offerKept = (was, text, action) => (offered = was.id, said(text, action, () => {
   const kept = keep.latest(was);
   if (state.at >= 0) keep.putAway(snapshot());
   if (kept.source === state.source) { if (kept.division !== state.division) chooseDivision(kept.division); reset(); }
   else load(kept.source, kept.division, true, false);
   restore(kept);
   said();
-});
+}));
 
 /** What this session put away, for as long as someone may still want it. */
 function offerAside() {
@@ -1502,10 +1503,10 @@ for (const [name, src] of Object.entries(SAMPLES)) {
 
 const offerPutAway = (was) => offerKept(was, `The session you had, ${clockText(was.total)}, is put away.`, 'Bring it back');
 
-/** The session put away last, for as long as no other has begun. */
+/** Offer it again, for as long as no other has begun. One from before, of another workout, is no news here. */
 function offerLeft() {
   const was = state.at < 0 && keep.aside();
-  if (was) offerPutAway(was);
+  if (was && (was.id === offered || was.source === state.source)) offerPutAway(was);
 }
 
 /**
