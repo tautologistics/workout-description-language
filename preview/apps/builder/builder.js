@@ -1295,19 +1295,22 @@ function fitFoot() {
     : blocks && !el('mini').hidden ? el('mini').offsetHeight + 24 : 0;
   document.documentElement.style.setProperty('--dock', `${high}px`);
 }
-narrow.addEventListener('change', () => { placeBoard(); fitHeader(); showViews(); showTools(); });
+narrow.addEventListener('change', () => { fitHeader(); showViews(); showTools(); });
 
 /**
  * On a phone, and wherever else the header runs out of room, it keeps the
- * workout's name and the links, the file buttons and the account go in a menu.
+ * workout's name and the way to the board, and the links, the file buttons and the account go in a menu.
  * How much room they take depends on whose account it is, so it is measured.
  */
 const header = document.querySelector('header');
 function fitHeader() {
+  // On a phone the board opens in this tab, so that Back comes back to the text.
+  el('board').textContent = narrow.matches ? 'Run' : 'Open on the board ↗';
+  el('board').target = narrow.matches ? '' : '_blank';
   const cluster = document.querySelector('.file-cluster');
   const more = el('more');
-  const spread = () => { more.hidden = true; header.querySelector('.mark').after(el('browse')); docLink.box.after(cluster); header.append(el('identity')); };
-  const fold = () => { more.hidden = false; el('more-panel').append(el('browse'), cluster, el('identity')); };
+  const spread = () => { more.hidden = true; header.querySelector('.mark').after(el('browse')); docLink.box.after(cluster); cluster.append(el('board'), el('movements')); header.append(el('identity')); };
+  const fold = () => { more.hidden = false; el('more-panel').append(el('browse'), cluster, el('identity')); more.before(el('board')); };
   if (narrow.matches) { if (!el('more-panel').contains(cluster)) fold(); return; }
   const wasOpen = more.open;
   if (el('more-panel').contains(cluster)) spread();
@@ -1317,14 +1320,6 @@ function fitHeader() {
 fitHeader();
 addEventListener('resize', fitHeader);
 
-/** On a phone, running it is one press in reach, and in this tab, so that Back comes back to the text. */
-function placeBoard() {
-  const link = el('board');
-  link.textContent = narrow.matches ? 'Run' : 'Open on the board ↗';
-  link.target = narrow.matches ? '' : '_blank';
-  if (narrow.matches) el('more').before(link); else el('download').after(link);
-}
-placeBoard();
 el('more').addEventListener('click', (e) => { if (e.target.closest('.file-cluster, #browse')) el('more').open = false; });
 // The keyboard has opened or closed, and the row may be behind it.
 globalThis.visualViewport?.addEventListener('resize', () => { if (narrow.matches && picked != null) rowOf(picked)?.scrollIntoView({ block: 'nearest' }); });
