@@ -30,7 +30,7 @@ const box = (text) => {
 };
 
 /** The text of the release: what to do with the file, and what to paste. */
-export const notes = ({ version, models, parts }) => `Version ${version} of the watch app, as it goes to Garmin's store.
+export const notes = ({ version, models, parts }, commit = '') => `Version ${version} of the watch app, as it goes to Garmin's store.${commit && ` Built from ${commit}.`}
 
 1. Download **WEX.iq** below.
 2. Open the [developer dashboard](${DASHBOARD}), then WEX, and upload the file as its next version: \`${version}\`.
@@ -55,11 +55,11 @@ ${models.join(', ')}
 </details>
 `;
 
-/** Whether to ask, and if not, why. `environment` and `release` are GitHub's answers, null where there is none. */
-export function decide(environment, release, version) {
-  if (release) return { ask: false, why: `Version ${version} has its release already. For the next one raise "version" in watch/garmin/store/listing.json.` };
+/** Whether to ask, and if not, why. `environment` and `made` are GitHub's answers, null where there is none. */
+export function decide(environment, made, version) {
+  if (made) return { ask: false, why: `Version ${version} has its release already. For the next one raise "version" in watch/garmin/store/listing.json. To make this one again, delete the release and its tag, ${tag(version)}.` };
   if (!environment?.protection_rules?.some(({ type, reviewers }) => type === 'required_reviewers' && reviewers?.length)) {
-    return { ask: false, why: `No release of version ${version}: nobody is set to approve it yet. Setting that up: watch/garmin/store/README.md, "The approval, once".` };
+    return { ask: false, why: `No release of version ${version}: nobody is set to approve it yet. Setting that up: watch/garmin/store/README.md, "The approval, once". Then press Run workflow on Watch app.` };
   }
   return { ask: true, why: `Version ${version} waits for approval.` };
 }
@@ -75,13 +75,14 @@ function api(path) {
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const what = listing();
-  if (process.argv[2] === 'notes') console.log(notes(what));
+  if (process.argv[2] === 'notes') console.log(notes(what, process.env.GITHUB_SHA));
   else if (process.argv[2] === 'offer') {
     const repo = `repos/${process.env.GITHUB_REPOSITORY}`;
-    const { ask, why } = decide(api(`${repo}/environments/${GATE}`), api(`${repo}/releases/tags/${tag(what.version)}`), what.version);
+    // The tag and not the release: deleting a release leaves its tag, and a new one would sit on that old commit.
+    const { ask, why } = decide(api(`${repo}/environments/${GATE}`), api(`${repo}/git/ref/tags/${tag(what.version)}`), what.version);
     appendFileSync(process.env.GITHUB_OUTPUT, `ask=${ask}\ntag=${tag(what.version)}\n`);
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, ask
-      ? `## Release ${what.version} of the watch app?\n\nIt compiled and drew its screens for every model that the store lists. **Review deployments**, above, makes a release on GitHub with the text below and the app. Nothing goes to Garmin.\n\n---\n\n${notes(what)}`
+      ? `## Release ${what.version} of the watch app?\n\nIt compiled and drew its screens for every model that the store lists. **Review deployments**, above, makes a release on GitHub with the text below and the app. Nothing goes to Garmin.\n\n---\n\n${notes(what, process.env.GITHUB_SHA)}`
       : `${why}\n`);
     console.log(`::notice::${why}`);
   } else {

@@ -79,7 +79,7 @@ Raise `version` in `listing.json`, say what is new in `listing.md`, and merge. T
 **You are asked once for each version.** With **Reject** nothing is made, and the run turns red. The next build of that version asks again.
 A new build also takes the place of one that still waits, so the one you approve is the newest. After 30 days without an answer GitHub
 gives up. *Run workflow* on the page of *Watch app* builds and asks again.
-**The release is public,** like the repository. Nothing goes to Garmin before you upload it.
+**The release is public,** like the repository, and its text names the commit that was built. To make one again, delete the release and its tag. Nothing goes to Garmin before you upload it.
 
 ### The approval, once
 
@@ -89,6 +89,7 @@ Until this is done, the run says that nobody is set to approve it, and makes no 
 2. Tick **Required reviewers**, add yourself, and leave *Prevent self-review* unticked, or you can't approve your own merges.
 3. Press **Save protection rules**.
 4. Under *Deployment branches and tags* choose *Selected branches and tags*, and add `main`.
+5. In Actions, open *Watch app* and press **Run workflow**. A build from before the setup doesn't ask.
 
 It takes no secret, and no Garmin login. GitHub doesn't upload, because Garmin's terms are against it:
 [DEC-078](../../../docs/context/topics/settled-decisions.md#dec-078-the-app-in-garmins-store-is-a-listing-of-its-own-and-wex-links-to-it-from-one-setting).

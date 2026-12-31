@@ -230,6 +230,7 @@ describe('the release on GitHub', () => {
   it('has the texts of the listing as they are, and where to take them', () => {
     const what = listing(join(root, 'watch/garmin')), text = notes(what);
     for (const part of [...Object.values(what.parts) as string[], what.version, DASHBOARD, ...what.models]) ok(text.includes(part), part);
+    ok(notes(what, 'abc123').includes('Built from abc123.') && !text.includes('Built from'));
     ok(notes({ ...what, parts: { ...what.parts, Title: 'a ```` b' } }).includes('`````text\na ```` b\n`````'), 'a text can\'t end its box');
   });
   // A pretend GitHub that answers from a file.
@@ -246,16 +247,16 @@ console.log(JSON.stringify(answer));
     return { ...done, output: readFileSync(output, 'utf8'), page: readFileSync(page, 'utf8') };
   };
   const { version } = listing(join(root, 'watch/garmin'));
-  const gate = `repos/a/b/environments/${GATE}`, release = `repos/a/b/releases/tags/${tag(version)}`;
+  const gate = `repos/a/b/environments/${GATE}`, release = `repos/a/b/git/ref/tags/${tag(version)}`;
   it('shows on the run what is approved', () => {
     const { code, out, output: said, page: shown } = offer({ [gate]: asked });
     eq([code, said], [0, `ask=true\ntag=watch-${version}\n`], out);
     ok(shown.includes(notes(listing(join(root, 'watch/garmin')))) && shown.includes('Nothing goes to Garmin'), shown);
   });
   it('asks nothing without a reviewer, or a second time', () => {
-    const [open, again] = [offer({}), offer({ [gate]: asked, [release]: { id: 1 } })];
+    const [open, again] = [offer({}), offer({ [gate]: asked, [release]: { ref: 'x' } })];
     ok([open, again].every((one) => one.code === 0 && one.output.startsWith('ask=false\n')), open.out + again.out);
-    ok(open.page.includes('The approval, once') && again.page.includes('already'), open.page + again.page);
+    ok(open.page.includes('The approval, once') && open.page.includes('Run workflow') && again.page.includes('already'), open.page + again.page);
   });
   it('stops when GitHub doesn\'t answer, and takes that for neither', () => {
     for (const path of [gate, release]) {

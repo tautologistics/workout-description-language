@@ -286,13 +286,17 @@ jobs:
           echo "${SHA256#sha256:}  $RUNNER_TEMP/packed.zip" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/packed.zip" WEX.iq -d "$RUNNER_TEMP/packed"
 
+      # Once main has moved on, GitHub can refuse a workflow a tag on the commit that was built. Then the tag is on the
+      # newest one. The text names the commit that was built either way.
       - name: Make the release
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ needs.offer.outputs.tag }}
         run: |
           node scripts/watch-release.mjs notes > "$RUNNER_TEMP/notes.md"
-          gh release create "$TAG" "$RUNNER_TEMP/packed/WEX.iq" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Watch app ${TAG#watch-}" --notes-file "$RUNNER_TEMP/notes.md" > "$RUNNER_TEMP/address" || {
-            echo "::error::GitHub made no release. If main has moved on, press Run workflow for a new build, and approve that one."; exit 1; }
+          make_it() {
+            gh release create "$TAG" "$RUNNER_TEMP/packed/WEX.iq" --repo "$GITHUB_REPOSITORY" --target "$1" \
+              --title "Watch app ${TAG#watch-}" --notes-file "$RUNNER_TEMP/notes.md" > "$RUNNER_TEMP/address"
+          }
+          make_it "$GITHUB_SHA" || make_it main
           echo "[The release]($(cat "$RUNNER_TEMP/address")) has the app and the texts to paste at Garmin." >> "$GITHUB_STEP_SUMMARY"
