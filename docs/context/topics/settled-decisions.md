@@ -2984,8 +2984,8 @@ How it works is ours.*
 - **Nothing saved changes from the board.** A changed `?w=` workout becomes a board made from text, with its own
   address. Opened in the builder before Done it is still that workout with changes, and its owner's Save updates it.
   *After Done it is only text,* and Save makes a new one: an address that named the workout beside another text would
-  let Save write one workout over another. The board also says which version it had, in `v`, and the builder makes
-  a new one when the saved workout has changed since: a board can stand for hours with a text that isn't the
+  let Save write one workout over another. The board also says which text it had, in `v`, and the builder makes
+  a new one when the saved workout has another by now: a board can stand for hours with a text that isn't the
   newest. The review of the pull request found that Save wrote over the newer one.
 - **The builder takes `#<source>` out of its address at once,** and counts it as unsaved. It was typed somewhere and
   saved nowhere, so a closed tab must not lose it (DEC-055), and a reload must not bring the old text back.

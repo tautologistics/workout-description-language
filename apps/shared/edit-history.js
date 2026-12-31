@@ -147,6 +147,13 @@ export function handedOver(hash) {
   try { return decodeURIComponent(hash.slice(1).split('&')[0]).trimEnd(); } catch { return ''; }
 }
 
+/** A short mark of a text, to tell whether a saved workout still has the one it was read with. */
+export function markOf(source) {
+  let h = 5381;
+  for (const c of source.replace(/\r\n?/g, '\n').trimEnd()) h = (Math.imul(h, 33) ^ c.codePointAt(0)) >>> 0;
+  return h.toString(36);
+}
+
 const TAB = 'wdl.edit';
 const DRAFTS = 'wdl.drafts';
 const MOST_DRAFTS = 10;

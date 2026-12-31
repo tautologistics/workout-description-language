@@ -5,7 +5,7 @@
  */
 import { describe, it, eq, ok } from './lib.ts';
 // @ts-ignore plain browser module with no types
-import { editHistory, changedAt, draftStore, handedOver } from '../../../apps/shared/edit-history.js';
+import { editHistory, changedAt, draftStore, handedOver, markOf } from '../../../apps/shared/edit-history.js';
 
 const clock = () => { const c: any = () => c.t; c.t = 0; return c; };
 const fake = () => {
@@ -214,6 +214,10 @@ describe('a text handed over in the address', () => {
     eq(handedOver(at('# A & B\n\n10 Push-Ups\n')), '# A & B\n\n10 Push-Ups'));
   it('leaves out the division a board adds', () => eq(handedOver(`${at('10 Push-Ups')}&division=women`), '10 Push-Ups'));
   it('is nothing where there is none, or where it was cut short', () => eq([handedOver(''), handedOver('#'), handedOver('#10%20Push%E2%80')], ['', '', '']));
+  it('knows the saved text it was made from, whatever its lines end in', () => {
+    eq(markOf('10 Push-Ups\r\n20 Lunges\r\n'), markOf('10 Push-Ups\n20 Lunges'));
+    ok(markOf('10 Push-Ups') !== markOf('12 Push-Ups'));
+  });
   it('is a draft from the start, so a closed tab does not lose it', () => {
     const tab = fake(); const device = fake();
     const h = editHistory('start');

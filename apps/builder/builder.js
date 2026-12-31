@@ -58,7 +58,7 @@ import { copyLink } from '../shared/copy-link.js';
 import * as sets from '../shared/sets.js';
 import * as fragments from '../shared/set-fragments.js';
 import * as goalsStore from '../shared/goals-store.js';
-import { editHistory, changedAt, draftStore, handedOver } from '../shared/edit-history.js';
+import { editHistory, changedAt, draftStore, handedOver, markOf } from '../shared/edit-history.js';
 import { drawer } from './drawer.js';
 import { addSheet } from './add-sheet.js';
 import { asked, written, swapped, blockAsked, similar, partsOf } from './add-line.js';
@@ -4745,10 +4745,10 @@ refreshAuth().then(async (user) => {
   }
   if (wParam && handed) {
     // A saved workout with changes made on the board. Save may go on updating it if it is theirs, and
-    // nobody has changed it since the board got it (`checkSaved` has the same rule).
+    // its text is still the one the board got (`checkSaved` has the same rule).
     try {
       const rec = await getByAnyId(wParam);
-      if (rec.updated !== wVersion) { handedDoc.open = null; stepsChanged(); notice('This workout was changed somewhere else since. Saving makes a new one.'); return; }
+      if (markOf(rec.source) !== wVersion) { handedDoc.open = null; stepsChanged(); notice('This workout was changed somewhere else since. Saving makes a new one.'); return; }
       Object.assign(handedDoc, about(rec, rec.owner === currentUser()?.id), { saved: `${toLines(rec.source).join('\n')}\n` });
       stepsChanged();
       renderMinePanel();

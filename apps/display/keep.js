@@ -62,10 +62,10 @@ export const keep = {
   })),
   /** The account has it as `saved`, sent from there. What was typed on the board since stays. */
   saved: (id, saved) => change(id, (account) => ({ account: { ...account, saved } })),
-  /** The one put away beside the session `id`, a while ago at most, where the account doesn't have it. */
+  /** The one put away beside the session `id`, a while ago at most, where the account doesn't have it and it didn't come back. */
   aside(id) {
     const s = read(LAST);
-    return s && s.id !== id && Date.now() - s.savedAt < FRESH && s.account?.saved?.source !== s.record ? s : null;
+    return s && s.id !== id && s.id !== read(NOW)?.id && Date.now() - s.savedAt < FRESH && s.account?.saved?.source !== s.record ? s : null;
   },
   /** A session read before, as it is kept now. One brought back is in both places, and older where it was put away. */
   latest: (was) => [read(NOW), read(LAST)].find((s) => s?.id === was.id) ?? was,
