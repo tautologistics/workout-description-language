@@ -12,7 +12,7 @@ No other watch has been tried.
 
 ## Get it from Garmin
 
-[WEX in Garmin's store](https://apps.garmin.com/apps/dfa38503-06b5-4a5f-a8a2-185a27a8adc3), for the fēnix 7 family.
+[WEX in Garmin's store](https://apps.garmin.com/apps/dfa38503-06b5-4a5f-a8a2-185a27a8adc3), for the watches that its page lists.
 It is there for everybody since 2026-12-31. An app that was copied to the watch by hand is another one: delete
 `WEX.prg` from `GARMIN/APPS`, and connect the new one.
 

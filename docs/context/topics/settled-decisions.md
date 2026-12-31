@@ -3777,6 +3777,9 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
   Empty, no page says a word about a store. *It was to stay empty until Garmin approved the app.* Chris, on the day it was
   submitted: "Put the app links in now". *The cost:* until the approval, less than a day later, whoever pressed got Garmin's "not
   found". So all four said that Garmin may still be reviewing it. That sentence is gone since 2026-12-31.
+- **WEX names no watches, and says that the store's page lists them** (2026-12-31). The front page and the apps said "for the
+  fēnix 7 family", which Chris found "overly restrictive": "It's not just the Phoenix 7 family." A list in WEX would also be
+  wrong between a merge and the day Garmin takes the version with more of them.
 - **The privacy page says what happens and not what is planned,** also that a deleted workout is only hidden. What
   Garmin's agreement asks for came of it: DEC-079, and [a second part](../../deletion_plan.md) for Chris to decide.
 - **GitHub packs it and stops there.** Uploading, the agreement and the account are Chris's. *Rejected: GitHub uploads it

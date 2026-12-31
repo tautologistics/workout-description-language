@@ -50,8 +50,7 @@ and your city, state and country.
 [The app's page](https://apps.garmin.com/apps/dfa38503-06b5-4a5f-a8a2-185a27a8adc3) is open to everybody since 2026-12-31.
 `WATCH_APP` in `apps/shared/watch-app.js` is the address, for *Your watch* in the settings and
 for **Send to watch** in browse and on the board, when no watch is connected. The front page has it in its own text.
-Both name the watches it is for: `WATCH_APP_FOR` beside the address, and `apps/home/index.html`. Change them with
-`listing.json`.
+None of them names a watch: they say that the store's page lists them, so nothing in WEX changes with `listing.json`.
 
 ## An update
 
