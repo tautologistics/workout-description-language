@@ -178,15 +178,13 @@ function settle(walk as Walk, at as Number) as Void {
     }
 }
 
-// Something to draw on, as large as the glass. An older watch takes it out of the app's own memory, so there it has
-// only the colors that the app draws with.
+// Something to draw on, as large as the glass. An older watch takes it out of the app's own memory, which in a test
+// is 8 MB on every model, so this says nothing about room.
 function paper() as Graphics.BufferedBitmap {
     var set = System.getDeviceSettings();
     if (Graphics has :createBufferedBitmap) {
         return Graphics.createBufferedBitmap({ :width => set.screenWidth, :height => set.screenHeight }).get() as Graphics.BufferedBitmap;
     }
-    return new Graphics.BufferedBitmap({ :width => set.screenWidth, :height => set.screenHeight, :palette => [
-        Graphics.COLOR_BLACK, Graphics.COLOR_WHITE, Graphics.COLOR_LT_GRAY, Graphics.COLOR_DK_GRAY,
-        Graphics.COLOR_YELLOW, Graphics.COLOR_GREEN, Graphics.COLOR_RED
-    ] as Array<Graphics.ColorValue> });
+    // With a :palette it would take none of the smooth letters that most of them have.
+    return new Graphics.BufferedBitmap({ :width => set.screenWidth, :height => set.screenHeight });
 }

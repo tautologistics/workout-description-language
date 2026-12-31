@@ -8,7 +8,7 @@ you do on it goes to your sessions by itself.
 connected to an account and got a workout that was sent to it (2026-12-30). A workout of a
 minute was saved to the sessions the same day. No full one has been done with it yet, and nobody has looked at the
 pause button or what the laps say.
-No other watch has been tried.
+No other watch has been tried on a wrist. GitHub tries the 74 models of the listing in Garmin's simulator ([which, and which not](store/README.md)).
 
 ## Get it from Garmin
 

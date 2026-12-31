@@ -15,17 +15,27 @@ The private beta is something else, with an app id of its own: [../README.md](..
 **Never change the `id`** once the app is up: the store would take it for another app. It isn't the one in `manifest.xml`,
 because an id that was used for a beta can't be used for a public app.
 
-**The watches** are the eight models of the fēnix 7 family, which Garmin's names for them stretch to the quatix 7, tactix 7 and
-Enduro 2 with the same screen. Only the fēnix 7 has run the app. The three sizes were looked at in a drawing, with the sizes
-of letters from Garmin's reference: `SIZES=/tmp/sizes node scripts/store-pictures.mjs`. The rest of `manifest.xml` can follow
-in an update, once somebody has tried them. AMOLED screens need a look first, because a still picture can burn in there.
+**The watches** are 74 models with the five buttons that the app needs. Garmin's names for them stretch further, like the
+quatix, the tactix and the Enduro 2. `make watch:models` tries each in Garmin's simulator, and after a merge GitHub does. A
+model may be in `listing.json` when it compiles there, draws every screen, has the buttons, and has room for a large workout.
+**Send a version in only when that run is green.** Only a fēnix 7 has run the app on a wrist.
+
+| Left out | Why |
+|---|---|
+| fēnix 6 and 6S that aren't Pro, the first Enduro, Forerunner 55 and 245 | They give an app 128 KB. A usual workout fits, but by what the simulator says, one of 175 movements runs out of memory on the way, and the app closes. |
+| Instinct Crossover AMOLED | It passes, but its hands stand over the screen. |
+| Instinct in two colors | A small window is cut out of its screen, so it needs a screen of its own. |
+| Venu, vívoactive | Two or three buttons. Next, back and pause would need touch, which the app refuses because of sweat. |
+
+**AMOLED screens** go dark after some seconds in an app, unless the wearer has Always On Display on for activities. The app
+can't change that, so the listing says it. The screens light under 10 % of the dots, mostly in letters that change.
 
 ## Send it in
 
 All of it is Chris's: the account, the agreement and the upload.
 
 1. **Have the files.** After a merge that changes the app, GitHub makes them: Actions, *Watch app*, the newest run on
-   `main`, **for-garmins-store** under Artifacts. On a computer with the SDK and all eight models, `make watch:store` makes
+   `main`, **for-garmins-store** under Artifacts. On a computer with the SDK and all of its models, `make watch:store` makes
    the same in `watch/garmin/bin/store/`.
 2. **Keep the key safe.** The app can only be updated with the key it was signed with, and Garmin has no copy. GitHub's
    can't be read back.
@@ -54,4 +64,9 @@ None of them names a watch: they say that the store's page lists them, so nothin
 
 ## An update
 
-Raise `version` in `listing.json`, say what is new in `listing.md`, merge, and upload the new `.iq` to the same app.
+Raise `version` in `listing.json`, say what is new in `listing.md`, and merge. Then:
+
+1. On GitHub, Actions, *Watch app*, open the newest run on `main`. All of it has to be green.
+2. Get **for-garmins-store** under Artifacts, and open the zip.
+3. On the [developer dashboard](https://apps.garmin.com/developer/dashboard) open WEX and upload the new `WEX.iq` as its next version.
+4. Type the version from `listing.json`, paste `whats-new.txt`, and paste `description.txt` over the old description. Submit.
