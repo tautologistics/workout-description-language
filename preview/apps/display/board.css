@@ -427,7 +427,7 @@ button.quiet { border-color: transparent; color: var(--dim); text-decoration: un
 
 /* --- changing the text ----------------------------------------------------- */
 
-/* As large as the board itself, since it is the board being written on. */
+/* It has the screen to itself. Read at a keyboard and not from across the room, so smaller than the board. */
 .edit { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 1.2vmin; padding: 2vmin 3vmin; }
 .edit-head { display: flex; align-items: center; gap: .6rem; }
 .edit-head h2 { flex: 1; margin: 0; font-size: 1.25rem; font-weight: 650; outline: 0; }
@@ -445,13 +445,13 @@ button.quiet { border-color: transparent; color: var(--dim); text-decoration: un
   background: #0f1114;
   color: var(--ink);
   /* Under 16px a phone zooms the page to the field and leaves it zoomed. */
-  font: 400 max(1rem, 3.4vmin)/1.55 ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+  font: 400 max(1.0625rem, 2.4vmin)/1.55 ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
   resize: none;
 }
 #edit-text:focus-visible { outline: 2px solid var(--now); outline-offset: 1px; }
 /* `--seen` is what a phone's keyboard leaves of the screen (`edit-text.js`). */
 body.editing { height: var(--seen, 100dvh); }
-.editing :is(.board, .problems, #problems-hide, .kept, footer) { display: none !important; }
+.editing :is(header, .meta, .board, .problems, .kept, footer) { display: none; }
 
 /* --- controls -------------------------------------------------------------- */
 

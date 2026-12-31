@@ -67,7 +67,8 @@ body[data-phase=ready] :is(header, #glance, #pad-work),
 body[data-phase=work] :is(.meta, #ready-links, #pad-ready),
 body[data-phase=done] :is(.meta, #ready-links, #pad-ready, #bars, #board),
 body:not([data-phase]) :is(#bars, #glance, #ready-links, #pad),
-body:is(.recording, .editing) :is(header, .meta, #glance, #ready-links, #pad) { display: none; }
+body.recording :is(header, .meta, #glance, #ready-links, #pad),
+body.editing :is(header, .meta, #glance, #ready-links, #pad, #problems-hide) { display: none; }
 
 .meta { --title-line: 2.43rem; display: block; padding: 1rem 1.25rem .4rem; border: 0; background: none; font-size: 1rem; }
 .meta .title { display: block; font-size: 2.25rem; line-height: 1.08; overflow-wrap: anywhere; }
