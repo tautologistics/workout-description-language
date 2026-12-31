@@ -6,22 +6,34 @@ env:
   SDK_SHA256: 3547bb543c276a1bdf9a5c28638ebec83cb473cd92174994c2e08297882488f4
 jobs:
   look:
-    strategy: { fail-fast: false, matrix: { os: [ubuntu-22.04, ubuntu-24.04] } }
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
     steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with: { persist-credentials: false }
       - run: |
           curl -fsSL --retry 5 -o "$RUNNER_TEMP/sdk.zip" "https://developer.garmin.com/downloads/connect-iq/sdks/$SDK.zip"
           echo "$SDK_SHA256  $RUNNER_TEMP/sdk.zip" | sha256sum -c -
-          mkdir sdk; unzip -q "$RUNNER_TEMP/sdk.zip" -d sdk; cd sdk; ls; ls bin; file bin/simulator; cat bin/monkeydo bin/connectiq
-          find . -name '*.json' | grep -vi 'doc/' | head -20
+          g="$HOME/.Garmin/ConnectIQ"; mkdir -p "$g/Sdks"; unzip -q "$RUNNER_TEMP/sdk.zip" -d "$g/Sdks/$SDK"; echo "$g/Sdks/$SDK" > "$g/current-sdk.cfg"
+          cd "$g/Sdks/$SDK"; ls; ls bin; file bin/simulator; cat bin/monkeydo bin/connectiq
           ldd bin/simulator | grep 'not found' || true
           for p in libwebkit2gtk-4.0-37 libwebkit2gtk-4.1-0 libjsoncpp25 libusb-1.0-0 xvfb; do apt-cache policy $p | head -3; done
-      - run: |
-          sudo apt-get update -qq; sudo apt-get install -y -qq xvfb xauth imagemagick x11-utils libusb-1.0-0 libsm6 $(apt-cache show libwebkit2gtk-4.0-37 >/dev/null 2>&1 && echo libwebkit2gtk-4.0-37) $(apt-cache show libwebkit2gtk-4.1-0 >/dev/null 2>&1 && echo libwebkit2gtk-4.1-0) > /dev/null 2>&1 || true
-          cd sdk; ldd bin/simulator | grep 'not found' || echo all there
-          Xvfb :7 -screen 0 1280x1024x24 & sleep 2; export DISPLAY=:7
-          (timeout 40 bin/simulator > sim.log 2>&1; echo "left with $?" >> sim.log) &
-          sleep 15; xwininfo -root -tree | head -30; ss -ltnp | head; sleep 1; tail -20 sim.log
-      - run: |
-          cd sdk; grep -rl "compiler.json" bin 2>/dev/null | head; unzip -l bin/monkeybrains.jar | grep -i "device" | head -40; unzip -l bin/monkeybrains.jar | grep -iE "\.(json|xml|xsd)$" | head -40
+      - name: Names that the compiler reads out of a model's files
+        run: |
+          cd "$HOME/.Garmin/ConnectIQ/Sdks/$SDK/bin"; unzip -q monkeybrains.jar -d /tmp/mb; cd /tmp/mb
+          grep -rlE "compiler\.json" . | head; for c in $(grep -rlE "compiler\.json|memoryLimit|launcherIcon" . | head -12); do echo "== $c"; strings -n 4 "$c" | grep -vE '^\(|^L|/|^java|<' | sort -u | tr '\n' ' ' | head -c 2500; echo; done
+      - name: Does the simulator start
+        run: |
+          (sudo apt-get update -qq; sudo apt-get install -y -qq xvfb x11-utils libusb-1.0-0 libwebkit2gtk-4.1-0) > /dev/null 2>&1 || true
+          cd "$HOME/.Garmin/ConnectIQ/Sdks/$SDK"; ldd bin/simulator | grep 'not found' || echo all there
+          Xvfb :7 -screen 0 1280x1024x24 > /dev/null 2>&1 & sleep 2; export DISPLAY=:7
+          (timeout 40 bin/simulator > /tmp/sim.log 2>&1; echo "left with $?" >> /tmp/sim.log) > /dev/null 2>&1 &
+          sleep 12; xwininfo -root -tree | head -20; ss -ltnp | head; tail -20 /tmp/sim.log; pkill Xvfb || true
+      - name: Does the test code compile
+        run: |
+          openssl genrsa 4096 2>/dev/null | openssl pkcs8 -topk8 -nocrypt -outform DER -out "$RUNNER_TEMP/k.der"
+          cd watch/garmin; mkdir -p bin/models/resources; echo '{"cues":[]}' > bin/models/resources/largest.json
+          echo '<resources><jsonData id="largest" filename="largest.json"/></resources>' > bin/models/resources/largest.xml
+          printf 'project.manifest = manifest.xml\nbase.sourcePath = source;test\nbase.resourcePath = resources;bin/models/resources\n' > models.jungle
+          "$HOME/.Garmin/ConnectIQ/Sdks/$SDK/bin/monkeyc" -f models.jungle -o bin/t.prg -y "$RUNNER_TEMP/k.der" -w -t --build-stats 0 | grep -v "Invalid device" ; ls -l bin
+          "$HOME/.Garmin/ConnectIQ/Sdks/$SDK/bin/monkeyc" -h | head -60
