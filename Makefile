@@ -42,7 +42,7 @@ WDL_BACKUP_DIR ?= db-backups
 
 .DEFAULT_GOAL := help
 
-.PHONY: help install test test\:deploy build serve registry goldens versions aliases corpora watch\:plans watch\:build watch\:package watch\:store watch\:secrets \
+.PHONY: help install test test\:deploy build serve registry goldens versions aliases corpora watch\:plans watch\:build watch\:package watch\:store watch\:models watch\:secrets \
         curation\:sheet curation\:check curation\:apply movements\:load movements\:dump \
         movements\:load\:dry workouts\:load workouts\:dump vocab\:load goals\:load deploy deploy\:dry deploy\:db deploy\:unit backups\:pull backups\:check clean
 
@@ -103,6 +103,9 @@ watch\:package: ## Pack the Garmin app into watch/garmin/bin/WEX.iq, for Garmin'
 
 watch\:store: ## Everything for the public listing in Garmin's store, into watch/garmin/bin/store/
 	@node scripts/watch-build.mjs public
+
+watch\:models: ## Try the Garmin app on every model whose files are here, in Garmin's simulator  (DEVICE="fr965 fenix6pro" for some)
+	@node scripts/watch-models.mjs $(DEVICE)
 
 watch\:secrets: ## Give GitHub the key that signs the Garmin app, so that it can build it too
 	@node scripts/watch-secrets.mjs
