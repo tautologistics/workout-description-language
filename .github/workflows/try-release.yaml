@@ -1,0 +1,44 @@
+name: Try the release step
+on:
+  push:
+    branches: [claude/garmin-store-publish-djuehf]
+permissions:
+  contents: read
+jobs:
+  packed:
+    runs-on: ubuntu-24.04
+    outputs:
+      packed: ${{ steps.packed.outputs.artifact-id }}
+      sha256: ${{ steps.packed.outputs.artifact-digest }}
+    steps:
+      - run: mkdir store && echo app > store/WEX.iq && echo t > store/title.txt
+      - id: packed
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: for-garmins-store
+          path: store/
+          retention-days: 1
+  offer:
+    needs: packed
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/watch-release.mjs offer; cat "$GITHUB_OUTPUT" "$GITHUB_STEP_SUMMARY"
+          for one in watch github-pages; do echo "$one"; gh api "repos/$GITHUB_REPOSITORY/environments/$one" --jq '[.name, [.protection_rules[]?.type], .deployment_branch_policy]' || true; done
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          PACKED: ${{ needs.packed.outputs.packed }}
+          SHA256: ${{ needs.packed.outputs.sha256 }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$PACKED/zip" > "$RUNNER_TEMP/packed.zip"
+          echo "${SHA256#sha256:}  $RUNNER_TEMP/packed.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/packed.zip" WEX.iq -d "$RUNNER_TEMP/packed"
+          cat "$RUNNER_TEMP/packed/WEX.iq"; gh --version

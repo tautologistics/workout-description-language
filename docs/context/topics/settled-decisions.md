@@ -3784,10 +3784,22 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
   wrong between a merge and the day Garmin takes the version with more of them.
 - **The privacy page says what happens and not what is planned,** also that a deleted workout is only hidden. What
   Garmin's agreement asks for came of it: DEC-079, and [a second part](../../deletion_plan.md) for Chris to decide.
-- **GitHub packs it and stops there.** Uploading, the agreement and the account are Chris's. *Rejected: GitHub uploads it
-  too,* which Chris asked about. Garmin offers no such way. Others copy the calls of its upload page: that takes the
-  account's password as a secret here, fails with two-step sign-in, and breaks when Garmin changes the page. Its
-  agreement says not to share the login.
+- **GitHub makes a release once Chris approves it, and stops before Garmin** (2026-12-31). Chris wanted "a GitHub action that
+  publishes to the Garmin store", behind "a manual approve step", with the login as secrets, and after the reasons below
+  chose this: "Build it that way". When a build of `main` has a version that has no release yet, and every model passed, the run waits
+  in the environment `garmin-store`. The release has that run's app and the texts to paste. Uploading, the agreement and the account are Chris's.
+  A workflow that names an environment makes it, open to all, so `scripts/watch-release.mjs` first looks whether it has a reviewer, and
+  makes no release where it hasn't. *The cost:* the upload stays a few minutes by hand for each version.
+- *Rejected: GitHub uploads it too.* Read on 2026-12-31:
+  - Garmin has no key, token or API for it. [A request for one](https://forums.garmin.com/developer/connect-iq/i/bug-reports/connect-iq-upload-applications-updates-to-store-with-the-batch-api)
+    from May 2026 is "Acknowledged", with no answer from Garmin to be seen.
+  - [Garmin's terms](https://www.garmin.com/en-US/legal/terms-of-use/), which the store's pages link to: "You must not share your account
+    credentials with any third party", and as a violation "any process, whether automated or manual, that accesses, copies, or
+    scrapes content from the Site through any means not purposely made available through the Site". Garmin can suspend the account,
+    and the app with it. That a secret at GitHub and copied calls fall under these is our reading. Only Garmin can say.
+  - Others copy the calls of the upload page, with a browser's session that lasts about two weeks, or with the password.
+    [One](https://github.com/mauriciabad/sukrara/issues/313) met Garmin's security check again and again when a script held the browser.
+  - *What would open it again:* an official way, or Garmin's yes in writing.
 
 ### DEC-077 Some of what was sent to the watch always stays there, and no workout has a star
 *Status: decided 2026-12-30. Chris: "maybe not favorites, but like it'd be good to have be able to manage the watch", with "favorited workouts that are just always there that I don't have to send every time". The rest is ours. Server: `watch_workouts.keep`, `1798900000_keep_watch_workouts.js`. Apps: *Your watch* in `apps/settings/`, and **Always keep it there** after a workout is sent.*
