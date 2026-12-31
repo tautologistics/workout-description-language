@@ -12,11 +12,14 @@ name: Watch app
 # beside them. Until they exist the job says so and builds nothing. Setup and what is
 # stored: watch/garmin/README.md, "On GitHub".
 #
-# The same job packs what the listing in Garmin's store takes, from watch/garmin/store/. It
-# sends that nowhere: uploading it is Chris's.
+# The same job packs what the listing in Garmin's store takes, from watch/garmin/store/.
 #
 # "Try it on every model" runs on main too, since it needs those files as well. It compiles the app for each model and
 # draws its screens in Garmin's simulator (scripts/watch-models.mjs), with a key made for the run and not Chris's.
+#
+# "Offer a release" and "Make the release" come after both. When listing.json has a version that has no release yet,
+# the run waits until Chris approves it, and then makes a release on GitHub with that run's app and the texts to paste.
+# It sends Garmin nothing: uploading it is Chris's (DEC-078). Setup: watch/garmin/store/README.md, "The approval, once".
 #
 # This repo is public. Garmin's files, the fonts among them, are never cached or uploaded: a fork's pull request
 # can read the caches of main, and Garmin's agreement forbids passing them on.
@@ -30,6 +33,7 @@ on:
       - '!watch/garmin/**/README.md'
       - scripts/watch-build.mjs
       - scripts/watch-models.mjs
+      - scripts/watch-release.mjs
       - .github/workflows/watch.yaml
   push:
     branches: [main]
@@ -91,6 +95,9 @@ jobs:
     environment: watch
     env:
       DEVICE: fenix7
+    outputs:
+      packed: ${{ steps.packed.outputs.artifact-id }}
+      sha256: ${{ steps.packed.outputs.artifact-digest }}
     steps:
       - name: See whether there is a key and an account
         id: have
@@ -165,6 +172,7 @@ jobs:
         run: *build-and-sign
 
       - name: Keep what the listing takes
+        id: packed
         if: steps.have.outputs.all == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -225,3 +233,70 @@ jobs:
           openssl genrsa 4096 | openssl pkcs8 -topk8 -nocrypt -outform DER -out "$RUNNER_TEMP/throwaway.der"
           export WDL_WATCH_KEY="$RUNNER_TEMP/throwaway.der"
           xvfb-run -a -s '-screen 0 1280x1024x24' dbus-run-session make watch:models
+
+  offer:
+    name: Offer a release
+    needs: [compiles, watch, models]
+    if: github.ref == 'refs/heads/main' && needs.watch.outputs.packed != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # to see whether the environment below has a reviewer
+    outputs:
+      ask: ${{ steps.offer.outputs.ask }}
+      tag: ${{ steps.offer.outputs.tag }}
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+
+      - name: Say what is in it, if there is something to approve
+        id: offer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/watch-release.mjs offer
+
+  # Waits for Chris. A newer build of main takes its place, and after 30 days GitHub gives up.
+  release:
+    name: Make the release
+    needs: [watch, offer]
+    if: needs.offer.outputs.ask == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: garmin-store
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+
+      # By its number and checksum, so that it is the one this run built.
+      - name: Get the app that was built
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKED: ${{ needs.watch.outputs.packed }}
+          SHA256: ${{ needs.watch.outputs.sha256 }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$PACKED/zip" > "$RUNNER_TEMP/packed.zip"
+          echo "${SHA256#sha256:}  $RUNNER_TEMP/packed.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/packed.zip" WEX.iq -d "$RUNNER_TEMP/packed"
+
+      # Once main has moved on, GitHub can refuse a workflow a tag on the commit that was built. Then the tag is on the
+      # newest one. The text names the commit that was built either way.
+      - name: Make the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.offer.outputs.tag }}
+        run: |
+          node scripts/watch-release.mjs notes > "$RUNNER_TEMP/notes.md"
+          make_it() {
+            gh release create "$TAG" "$RUNNER_TEMP/packed/WEX.iq" --repo "$GITHUB_REPOSITORY" --target "$1" \
+              --title "Watch app ${TAG#watch-}" --notes-file "$RUNNER_TEMP/notes.md" > "$RUNNER_TEMP/address"
+          }
+          make_it "$GITHUB_SHA" || make_it main
+          echo "[The release]($(cat "$RUNNER_TEMP/address")) has the app and the texts to paste at Garmin." >> "$GITHUB_STEP_SUMMARY"

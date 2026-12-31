@@ -21,8 +21,9 @@ model may be in `listing.json` when it compiles there, draws every screen, has t
 **Send a version in only when that run is green.** Only a fēnix 7 has run the app on a wrist.
 
 That run fails on an error, and not on letters that run over the edge. For those it prints the size of each model's letters, in the
-lines with `FOR HOME-WATCH`. The first 30 were laid over the round glass by a script on 2026-12-31, on 25 screens each, and one small
-clock was moved for it. The others have to be done the same way before 1.1.0 is sent in.
+lines with `FOR HOME-WATCH`. A script laid all 74 over the round glass on 2026-12-31, on 25 screens each. One small
+clock was moved for it. What is left is on the three fēnix 5 Plus models: late in a long round a clock goes 2 dots over the edge, and
+the connect screen cuts off the word "number".
 
 | Left out | Why |
 |---|---|
@@ -70,7 +71,27 @@ None of them names a watch: they say that the store's page lists them, so nothin
 
 Raise `version` in `listing.json`, say what is new in `listing.md`, and merge. Then:
 
-1. On GitHub, Actions, *Watch app*, open the newest run on `main`. All of it has to be green.
-2. Get **for-garmins-store** under Artifacts, and open the zip.
-3. On the [developer dashboard](https://apps.garmin.com/developer/dashboard) open WEX and upload the new `WEX.iq` as its next version.
-4. Type the version from `listing.json`, paste `whats-new.txt`, and paste `description.txt` over the old description. Submit.
+1. GitHub builds the app and tries every model, and then the run waits for you to approve the release. GitHub mails you about that, if your notifications there are on. The run's page, under Actions, *Watch app*,
+   shows the version, the texts and the models. Press **Review deployments**, tick *garmin-store*, then **Approve and deploy**. GitHub makes
+   [a release](https://github.com/tautologistics/workout-description-language/releases) with the app and the texts to paste.
+2. Download `WEX.iq` from the release. On the [developer dashboard](https://apps.garmin.com/developer/dashboard) open WEX and upload it as its next version.
+3. Type the version. Right after the upload, paste what's new, and the description over the old one, and submit: other developers say that the
+   new version is up from the first page on, before the texts. New pictures aren't in the release: they are in this folder.
+
+**You are asked once for each version.** With **Reject** nothing is made, and the run turns red. The next build of that version asks again.
+A new build also takes the place of one that still waits, so the one you approve is the newest. After 30 days without an answer GitHub
+gives up. *Run workflow* on the page of *Watch app* builds and asks again.
+**The release is public,** like the repository, and its text names the commit that was built. To make one again, delete the release and its tag. Nothing goes to Garmin before you upload it.
+
+### The approval, once
+
+Until this is done, the run says that nobody is set to approve it, and makes no release.
+
+1. On GitHub, in the repository, open Settings, then Environments, and press **New environment**. Name it `garmin-store`.
+2. Tick **Required reviewers**, add yourself, and leave *Prevent self-review* unticked, or you can't approve your own merges.
+3. Press **Save protection rules**.
+4. Under *Deployment branches and tags* choose *Selected branches and tags*, and add `main`.
+5. In Actions, open *Watch app* and press **Run workflow**. A build from before the setup doesn't ask.
+
+It takes no secret, and no Garmin login. GitHub doesn't upload, because Garmin's terms are against it:
+[DEC-078](../../../docs/context/topics/settled-decisions.md#dec-078-the-app-in-garmins-store-is-a-listing-of-its-own-and-wex-links-to-it-from-one-setting).

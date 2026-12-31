@@ -60,6 +60,8 @@ Support/Garmin/ConnectIQ`). For one kept elsewhere, put `WDL_WATCH_KEY=` and its
   on the run's page says which models pass, and how much memory a large workout takes. The run is
   red when one that the store lists doesn't pass. What it can't show is a real watch: the buttons, the buzz, the phone, and how
   a screen dims.
+- **When all of that is green, and the store's version is a new one:** the run waits for you to approve it, and then makes
+  [a release with the app and the texts to paste](store/README.md#an-update). That has a small setup of its own.
 
 **Setup, once,** on the computer with the key, with GitHub's [`gh`](https://cli.github.com) signed in:
 

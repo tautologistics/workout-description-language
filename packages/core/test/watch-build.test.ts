@@ -13,6 +13,8 @@ import { describe, it, eq, ok } from './lib.ts';
 import { garminFolder, listing } from '../../../scripts/watch-build.mjs';
 // @ts-ignore a plain .mjs with no types
 import { MAYBE, facts, told, wrong } from '../../../scripts/watch-models.mjs';
+// @ts-ignore a plain .mjs with no types
+import { DASHBOARD, GATE, decide, notes, tag } from '../../../scripts/watch-release.mjs';
 // @ts-ignore plain .js with no types
 import { WATCH_APP, appFor } from '../../../apps/shared/watch-app.js';
 
@@ -22,7 +24,7 @@ const tmp = realpathSync(mkdtempSync(join(tmpdir(), 'wdl watch-')));
 const home = join(tmp, 'home'), bin = join(tmp, 'path'), garmin = garminFolder(process.platform, home);
 const made = join(tmp, 'watch/garmin/bin/WEX.prg'), keyPath = join(garmin, 'wex-key/developer_key.der');
 for (const d of ['scripts', 'watch/garmin/bin', 'path']) mkdirSync(join(tmp, d), { recursive: true });
-for (const f of ['watch-build.mjs', 'watch-secrets.mjs']) copyFileSync(join(root, 'scripts', f), join(tmp, 'scripts', f));
+for (const f of ['watch-build.mjs', 'watch-secrets.mjs', 'watch-release.mjs']) copyFileSync(join(root, 'scripts', f), join(tmp, 'scripts', f));
 for (const d of ['Devices/fenix7', 'wex-key', 'Sdks/one/bin']) mkdirSync(join(garmin, d), { recursive: true });
 writeFileSync(join(garmin, 'current-sdk.cfg'), `${join(garmin, 'Sdks/one')}/\n`);
 const key = generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ format: 'der', type: 'pkcs8' });
@@ -215,6 +217,59 @@ describe('make watch:secrets', () => {
     eq(stored.map((c) => c.args[2]), ['GARMIN_DEVELOPER_KEY', 'GARMIN_PASSWORD', 'GARMIN_USERNAME', 'GARMIN_AGREEMENT']);
     eq(stored[2].piped, 'watch@example.com');
     eq(stored[3].args.at(-1), 'AB'.repeat(16));
+  });
+});
+
+describe('the release on GitHub', () => {
+  const asked = { protection_rules: [{ type: 'branch_policy' }, { type: 'required_reviewers', reviewers: [{ type: 'User' }] }] };
+  it('waits for Chris, and never comes out where nobody is asked', () => {
+    eq(decide(asked, null, '1.1.0').ask, true);
+    eq([null, {}, { protection_rules: [] }, { protection_rules: [{ type: 'branch_policy' }] }, { protection_rules: [{ type: 'required_reviewers', reviewers: [] }] }].map((env) => decide(env, null, '1.1.0').ask), [false, false, false, false, false]);
+    eq(decide(asked, { id: 1 }, '1.1.0').ask, false, 'once for each version');
+  });
+  it('has the texts of the listing as they are, and where to take them', () => {
+    const what = listing(join(root, 'watch/garmin')), text = notes(what);
+    for (const part of [...Object.values(what.parts) as string[], what.version, DASHBOARD, ...what.models]) ok(text.includes(part), part);
+    ok(notes(what, 'abc123').includes('Built from abc123.') && !text.includes('Built from'));
+    ok(notes({ ...what, parts: { ...what.parts, Title: 'a ```` b' } }).includes('`````text\na ```` b\n`````'), 'a text can\'t end its box');
+  });
+  // A pretend GitHub that answers from a file.
+  const answers = join(tmp, 'answers.json'), output = join(tmp, 'output'), page = join(tmp, 'page');
+  mkdirSync(join(tmp, 'github'));
+  program(join(tmp, 'github/gh'), `
+const answer = JSON.parse(require('fs').readFileSync(${JSON.stringify(answers)}))[process.argv[3]];
+if (answer?.fault || !answer) { console.error(answer?.fault || 'gh: Not Found (HTTP 404)'); process.exit(1); }
+console.log(JSON.stringify(answer));
+`);
+  const offer = (github: object) => {
+    writeFileSync(answers, JSON.stringify(github)); writeFileSync(output, ''); writeFileSync(page, '');
+    const done = run('watch-release.mjs', ['offer'], { PATH: `${join(tmp, 'github')}:${process.env.PATH}`, GITHUB_REPOSITORY: 'a/b', GITHUB_SHA: 'abc123', GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: page });
+    return { ...done, output: readFileSync(output, 'utf8'), page: readFileSync(page, 'utf8') };
+  };
+  const { version } = listing(join(root, 'watch/garmin'));
+  const gate = `repos/a/b/environments/${GATE}`, release = `repos/a/b/git/ref/tags/${tag(version)}`;
+  it('shows on the run what is approved', () => {
+    const { code, out, output: said, page: shown } = offer({ [gate]: asked });
+    eq([code, said], [0, `ask=true\ntag=watch-${version}\n`], out);
+    ok(shown.includes(notes(listing(join(root, 'watch/garmin')), 'abc123')) && shown.includes('Nothing goes to Garmin'), shown);
+  });
+  it('asks nothing without a reviewer, or a second time', () => {
+    const [open, again] = [offer({}), offer({ [gate]: asked, [release]: { ref: 'x' } })];
+    ok([open, again].every((one) => one.code === 0 && one.output.startsWith('ask=false\n')), open.out + again.out);
+    ok(open.page.includes('The approval, once') && open.page.includes('Run workflow') && again.page.includes('already'), open.page + again.page);
+  });
+  it('stops when GitHub doesn\'t answer, and takes that for neither', () => {
+    for (const path of [gate, release]) {
+      const { code, output: said } = offer({ [gate]: asked, [path]: { fault: 'gh: Server Error (HTTP 502)' } });
+      eq([code, said], [1, '']);
+    }
+  });
+  it('is made only after the approval, by the one job that may write', () => {
+    const flow = readFileSync(join(root, '.github/workflows/watch.yaml'), 'utf8');
+    const job = flow.slice(flow.indexOf('\n  release:\n'));
+    ok(job.includes(`\n    environment: ${GATE}\n`) && job.includes("if: needs.offer.outputs.ask == 'true'") && job.includes('gh release create'));
+    eq(flow.match(/contents: write/g)?.length, 1);
+    eq(flow.match(/gh release create/g)?.length, 1);
   });
 });
 rmSync(tmp, { recursive: true, force: true });
