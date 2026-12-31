@@ -428,7 +428,7 @@ belongs at rest.
   that reads. The contrast is `AMRAP:` with no window, which *is* accepted,
   because an unbounded AMRAP is a real instruction where an unbounded RFT is a
   missing count. Spec §5.2.
-- **`TABATA` is still open and was not taken.** It is not the same shape as `RFT`
+- **`TABATA` is still open and was not taken.** *(Built 2026-12-30, DEC-081.)* It is not the same shape as `RFT`
   at all: `RFT` abbreviates a header this language already has, where Tabata names
   a whole structure (eight rounds of `work 20s` / `rest 10s`) that would have to
   desugar into a block, and §5.2 already turns on the interval rest firing on the

@@ -616,7 +616,10 @@ function compileBlock(b: Block, parent: Ctx, enclosing: { clock?: boolean; cappe
           ? { ...it, quantity: { kind: 'duration', seconds: window ?? 0 } as Unit,
               pacing: 'timed' as Pacing, seconds: window,
               label: `${fmtClock(window ?? 0)} ${it.movement}` }
-          : it,
+          // `work 20s: max Row` and `work 20s: 10 Burpee` take as long.
+          : it.kind === 'step' && children.length === 1 && window !== undefined && it.seconds === undefined
+            ? { ...it, pacing: 'timed' as Pacing, seconds: window }
+            : it,
       );
       return group;
     case 'cycleEntry':
@@ -666,6 +669,10 @@ function spineCap(item: TimelineItem): number | undefined {
   return item.items.length === 1 ? spineCap(item.items[0]) : undefined;
 }
 
+/** Whether a round is work on a clock and its rest, and the rest then belongs to every one of them (spec §5.2). */
+export const isInterval = (item: TimelineGroup): boolean =>
+  item.items.some((c) => c.kind === 'group' && /^work /.test(c.label));
+
 /** Sum the wall-clock duration of a timeline, when every part is clock-bounded. */
 function estimate(item: TimelineItem): number | undefined {
   if (item.kind === 'step') return item.seconds;
@@ -707,9 +714,8 @@ function estimate(item: TimelineItem): number | undefined {
     // Unless the round is an interval: a `work Xs:` block makes the paired rest
     // structural rather than recovery, so it fires every round. That is why a
     // Tabata block is exactly 4:00 and not 3:50.
-    const interval = item.items.some((c) => c.kind === 'group' && /^work /.test(c.label));
     const last = item.items[item.items.length - 1];
-    if (!interval && last?.kind === 'rest' && !last.afterLast && last.seconds !== undefined) {
+    if (!isInterval(item) && last?.kind === 'rest' && !last.afterLast && last.seconds !== undefined) {
       total -= last.seconds;
     }
   }

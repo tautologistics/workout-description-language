@@ -20,10 +20,10 @@ const fmt = (line: string): string => format(parse(`- ${line}`).workout).trim().
  * What a tree says, without what `fmt` may change on purpose: the plural of a name,
  * the order of flags, the wording of a score, an axis nobody stated (`(per-side)` is
  * `(each side)`), whether lines were indented into their block or adopted by it, and
- * whether a choice is on one line. Nor the `@wdl` line, which it brings up to date.
+ * whether a choice is on one line, and whether a Tabata's blocks were written out. Nor the `@wdl` line, which it brings up to date.
  */
 const meaning = (src: string): string => JSON.stringify(strip(parse(src).workout), (k, v) => (
-  k === 'wdl' || k === 'adopted' || k === 'bare' || k === 'headerWords' || k === 'optionsForm' || k === 'raw' || (k === 'limb' && v === 'side') ? undefined
+  k === 'wdl' || k === 'adopted' || k === 'bare' || k === 'made' || k === 'headerWords' || k === 'optionsForm' || k === 'raw' || (k === 'limb' && v === 'side') ? undefined
     : k === 'movement' ? pluralize(v)
       : k === 'flags' ? [...v].sort() : v));
 

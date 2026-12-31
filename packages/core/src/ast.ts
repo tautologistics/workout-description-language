@@ -199,6 +199,8 @@ export interface Rest {
   /** Active recovery — `rest 400m Jog`. The interval is work, not a clock. */
   active?: { quantity: Unit; movement: string };
   afterLast: boolean;                                  // spec §5.2, N1
+  /** The rest of a Tabata nobody wrote a rest in, see `Block.made`. */
+  made?: boolean;
   /**
    * The bound's text when it was written in a spelling the language does not
    * read (`rest 2-3min`), held verbatim. No `duration`/`dynamic`/`active` is set
@@ -282,12 +284,29 @@ export interface Block {
   adopted?: boolean;
   /** Written without the colon that ends a header (`src/headers.ts`). `format` writes it. */
   bare?: boolean;
+  /** Not on a line of its own: `src/tabata.ts` made it out of a movement's line. */
+  made?: boolean;
+  /** What a header says of a Tabata, until `src/tabata.ts` has written it out. `parse` never returns it. */
+  tabata?: TabataSaid;
   children: Node[];
   comments: string[];
   line: number;
 }
 
 export type Node = Step | Rest | Block | Interrupt;
+
+/** The parts of `Tabata 40/20 x 6`. What is not said is 20 seconds, 10 seconds, 8 times. */
+export interface TabataSaid {
+  work?: number;
+  rest?: number;
+  rounds?: number;
+  /** `4 min`: how long all of it takes, in seconds. */
+  whole?: number;
+  /** The movements take turns, and share the rounds. */
+  turns?: boolean;
+  /** What it is called without what is said of it: `Tabata This`. */
+  name: string;
+}
 
 export interface Score {
   primary: string;

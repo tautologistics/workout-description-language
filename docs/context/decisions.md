@@ -362,6 +362,12 @@ natural key; `workouts.wdlId` is already non-unique. `equipment` / `patterns`
 deferred. D1–D6 implement it.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-029-soft-delete-is-a-nullable-deleted-timestamp-hidden-by-server-rules-hard-delete-is-retired)
 
+## DEC-081 — A Tabata is read into the blocks it stands for, one for each movement
+Status: built 2026-12-30 on Chris's ask, WDL 0.4.
+`Tabata` over movements, or `Tabata Row` on one line, is 8 rounds of `work 20s` and `rest 10s` for each
+movement, or with the times and rounds that are written. `fmt` writes the blocks. `RFT 4` is `4 RFT`.
+--> [topics/settled-decisions.md](topics/settled-decisions.md#dec-081-a-tabata-is-read-into-the-blocks-it-stands-for-one-for-each-movement)
+
 ## DEC-080 — A block header may leave its colon out where its words can be nothing else
 Status: built 2026-12-30 on Chris's ask, WDL 0.3.
 `AMRAP 12`, `21-15-9` or `Strength` with work under it reads exactly as with the colon, and `fmt` writes it.

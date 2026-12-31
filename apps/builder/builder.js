@@ -28,7 +28,7 @@ import { numbersIn, nudge } from '../../build/web/core/line-numbers.js';
 import { parse } from '../../build/web/core/parse.js';
 import { wdl } from '../../build/web/core/grammar/parser.js';
 import { blockModifierOptions, blockKindCompletions, blockTypes, retyped } from '../../build/web/core/block-affordances.js';
-import { format } from '../../build/web/core/format.js';
+import { format, headerText } from '../../build/web/core/format.js';
 import { compile } from '../../build/web/core/timeline.js';
 import { formatQuantity, formatCount } from '../../build/web/core/units.js';
 import { validate } from '../../build/web/core/validate.js';
@@ -586,6 +586,7 @@ function readOutline() {
   const collect = (nodes) => {
     for (const n of nodes) {
       if (n.node === 'step') { read.movementOf.set(n.line, n.movement); read.kindOf.set(n.line, 'step'); }
+      else if (n.made) collect(n.children ?? []);   // written on a movement's line, which is that movement's row
       else if (n.node === 'rest') read.kindOf.set(n.line, 'rest');
       else if (n.node === 'block') {
         read.blockOf.set(n.line, n);
@@ -1644,6 +1645,7 @@ function restRead(r) {
  *  Falls back to the kind + count / scheme / window when the node has no
  *  physical line of its own (an adopted or synthesised header). */
 function headerRead(b) {
+  if (b.made) return headerText(b).replace(/:$/, '');
   const raw = (lines[b.line - 1] ?? '').trim().replace(/:.*/s, '');
   if (raw) return raw;
   if (b.node === 'interrupt') return `every ${formatQuantity(b.every)}`;

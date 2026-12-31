@@ -21,7 +21,7 @@
 // with. See `vendor/README.md`.
 import * as ohm from './vendor/ohm.js';
 import { required } from '../env.ts';
-import type { Step, Block, Rest, Score } from '../ast.ts';
+import type { Step, Block, Rest, Score, TabataSaid } from '../ast.ts';
 import { installLexical, origin, type Origin } from './lexical-semantics.ts';
 import { installStep } from './step-semantics.ts';
 import { installBlock } from './block-semantics.ts';
@@ -82,6 +82,10 @@ export interface WdlParser {
    * for such a line to open a block is in `../headers.ts`.
    */
   tryBareHeader(text: string, o?: Origin): Attempt<Block>;
+  /** `Tabata Row` on one line: what it says of the Tabata, and the movement's text. */
+  tryTabataLine(text: string): Attempt<{ said: TabataSaid; step: string }>;
+  /** `20s on, 10s off`: a line that only says the times or the rounds of a Tabata. */
+  tryTabataFacts(text: string): Attempt<TabataSaid>;
 }
 
 export function makeParser(grammarSource: string): WdlParser {
@@ -131,6 +135,12 @@ export function makeParser(grammarSource: string): WdlParser {
   const tryAmountLast = at<AmountLast>('amountLast',
     (n) => (n as { amountLast(): AmountLast }).amountLast());
 
+  const saidOf = (n: unknown) => (n as { tabataSaid(): TabataSaid }).tabataSaid();
+  const tryTabataLine = at('tabataLine', (n) => ({
+    said: saidOf(n), step: (n as { tabataStepText(): string }).tabataStepText(),
+  }));
+  const tryTabataFacts = at<TabataSaid>('tabataFacts', saidOf);
+
   const tryBareHeader = (text: string, o?: Origin): Attempt<Block> => {
     const m = grammar.match(text, 'bareHeader');
     if (m.failed()) return { ok: false, message: m.shortMessage ?? 'no match' };
@@ -141,6 +151,8 @@ export function makeParser(grammarSource: string): WdlParser {
   return {
     grammar,
     tryBareHeader,
+    tryTabataLine,
+    tryTabataFacts,
     tryStep,
     tryHeader,
     tryRest,

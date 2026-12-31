@@ -33,8 +33,8 @@
  */
 
 import type { Node, Semantics } from './vendor/ohm.js';
-import type { Block, Score } from '../ast.ts';
-import { expandRuns, parseTarget } from '../units.ts';
+import type { Block, Score, TabataSaid } from '../ast.ts';
+import { expandRuns, parseDuration, parseTarget } from '../units.ts';
 import { num, origin, type Origin } from './lexical-semantics.ts';
 
 export const blankBlock = (o: Origin): Block => ({
@@ -60,10 +60,56 @@ const implied = (primary: string): Score => ({ primary, raw: primary, implied: t
  */
 function headStatesKind(head: Node): boolean {
   const opt = head.child(0);
-  return opt.numChildren > 0 && opt.child(0).child(0).ctorName === 'headerKind_known';
+  return opt.numChildren > 0 && /^headerKind_(?:known|tabata)$/.test(opt.child(0).child(0).ctorName);
 }
 
+/** Seconds, for a time in a Tabata, where a bare number is seconds too. */
+const tabataSeconds = (text: string): number => (/^:?\d+$/.test(text) ? Number(text.replace(':', '')) : parseDuration(text)!.seconds);
+
 export function installBlock(semantics: Semantics): void {
+  /** What one of the things said of a Tabata adds to what is known of it. */
+  semantics.addOperation<void>('sayTabata(said)', {
+    _nonterminal(...children) {
+      if (children.length === 1) { children[0].sayTabata(this.args.said); return; }
+      throw new Error(`block-semantics: no sayTabata action for \`${this.ctorName}\``);
+    },
+    tabataSaid(_s1, _mark, _s2, fact) { fact.sayTabata(this.args.said); },
+    tabataFact_parens(_open, _s1, fact, _s2, _close) { fact.sayTabata(this.args.said); },
+    tabataTurn(_word, _s, _next) { this.args.said.turns = true; },
+    tabataWhole(_d) { this.args.said.whole = parseDuration(this.sourceString)!.seconds; },
+    tabataTimes_words(work, _s1, _on, _s2, _join, _s3, rest, _s4, _off) { times(this.args.said, work, rest); },
+    tabataTimes_wordsFirst(_on, _s1, work, _s2, _join, _s3, _off, _s4, rest) { times(this.args.said, work, rest); },
+    tabataTimes_slash(work, _s1, _on, _s2, _slash, _s3, rest, _s4, _off) { times(this.args.said, work, rest); },
+    tabataTimes_ratio(work, _colon, rest) { times(this.args.said, work, rest); },
+    tabataRounds_times(_x, _s, n, _gap, _word, _each) { this.args.said.rounds = num(n); },
+    tabataRounds_word(_for, _s, n, _gap, _word, _each) { this.args.said.rounds = num(n); },
+    tabataRounds_tight(n, _x) { this.args.said.rounds = num(n); },
+  });
+  const times = (said: TabataSaid, work: Node, rest: Node) => {
+    said.work = tabataSeconds(work.sourceString);
+    said.rest = tabataSeconds(rest.sourceString);
+  };
+  const sayAll = (said: TabataSaid, turns: Node, facts: Node[]) => {
+    if (turns.numChildren) said.turns = true;
+    for (const f of facts) f.sayTabata(said);
+    return said;
+  };
+
+  semantics.addOperation<TabataSaid>('tabataSaid()', {
+    tabata(turns, word, name, facts) {
+      return sayAll({ name: [turns, word, name].map((n) => n.sourceString.trim()).filter(Boolean).join(' ') }, turns, facts.children);
+    },
+    tabataPart(turns, _word, _s, _label) { return sayAll({ name: this.sourceString.trim() }, turns, []); },
+    tabataLine(turns, word, name, facts, _to, _step) {
+      return sayAll({ name: [turns, word, name].map((n) => n.sourceString.trim()).filter(Boolean).join(' ') }, turns, facts.children);
+    },
+    tabataFacts(_s, first, more) {
+      const said: TabataSaid = { name: '' };
+      first.sayTabata(said);
+      for (const f of more.children) f.sayTabata(said);
+      return said;
+    },
+  });
   /** The numbers a rep scheme states, with `..` runs expanded. */
   semantics.addOperation<number[]>('scheme()', {
     // The shape is already proved; reading the numbers back off the matched text
@@ -75,6 +121,10 @@ export function installBlock(semantics: Semantics): void {
     schemeNumbers_tiers(_first, _tails) {
       return this.sourceString.split(/[-–]/).map(Number);
     },
+  });
+
+  semantics.addOperation<string>('tabataStepText()', {
+    tabataLine(_turns, _word, _name, _facts, _to, step) { return step.sourceString; },
   });
 
   // `addToBlock` mutates for the same reason `addTo` does on a step: a header's
@@ -130,6 +180,26 @@ export function installBlock(semantics: Semantics): void {
       block.count = num(n);
       block.flags.push('rounds');
       block.score ??= implied('time');
+    },
+    blockKind_forTimeRounds(_rft, _s1, _x, _s2, n, _gap, _word, _end) {
+      const block = this.args.block;
+      block.type = 'repeat';
+      block.count = num(n);
+      block.flags.push('rounds');
+      block.score ??= implied('time');
+    },
+    // A part of the workout by this name. The clock in it is `src/tabata.ts`'s.
+    blockKind_tabata(tabata, _end) {
+      const block = this.args.block;
+      block.type = 'section';
+      block.name = this.sourceString.trim();
+      block.tabata = tabata.tabataSaid();
+    },
+    tabataPart(_turns, _word, _s, _label) {
+      const block = this.args.block;
+      block.type = 'section';
+      block.name = this.sourceString.trim();
+      block.tabata = this.tabataSaid();
     },
     blockKind_attempts(n, _s, _word, _end) {
       this.args.block.type = 'attempts';

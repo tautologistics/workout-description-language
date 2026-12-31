@@ -135,6 +135,8 @@ const TYPE_NOTES: Record<string, { label: string; say: string; header: string } 
   blockKind_tally: { label: 'Any order', say: 'All of it, split up as you like', header: 'any order' },
   blockKind_section: { label: 'Section', say: 'A part of the workout with a name', header: 'warmup' },
   blockKind_roundsForTime: null,
+  blockKind_forTimeRounds: null,
+  blockKind_tabata: null,
   blockKind_attempts: null,
   blockKind_teamOf: null,
   blockKind_forDuration: null,

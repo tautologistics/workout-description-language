@@ -26,8 +26,8 @@
 
 import type { Step, Unit, Target } from './ast.ts';
 import {
-  countName, cycleLength, itemsInRound, nameLabel, sideLabel,
-  type Timeline, type TimelineItem, type TimelineStep, type Pacing, type GroupType,
+  countName, cycleLength, isInterval, itemsInRound, nameLabel, sideLabel,
+  type Timeline, type TimelineItem, type TimelineRest, type TimelineStep, type Pacing, type GroupType,
 } from './timeline.ts';
 import { alternatives, factor } from './options.ts';
 import { applyPerRound } from './units.ts';
@@ -158,6 +158,13 @@ export function run(t: Timeline, opts: RunOptions = {}): Run {
    * as a seven-cue loop on a 20-minute clock — which is neither the number of
    * cues that repeat nor a clock the run and the row are on.
    */
+  /** How many cues there were after the rest of an interval's last round. */
+  let closing = 0;
+  const rest = (item: TimelineRest, rounds: RoundContext[]) => cues.push({
+    index: cues.length, kind: 'rest', label: item.label, line: item.line,
+    pacing: item.pacing, seconds: item.seconds, work: 'rest', rounds,
+  });
+
   const walk = (item: TimelineItem, rounds: RoundContext[], spine: boolean) => {
     if (cues.length >= maxCues) { truncated = true; return; }
 
@@ -177,10 +184,7 @@ export function run(t: Timeline, opts: RunOptions = {}): Run {
       // as `estimate` counts it (known-debts.md).
       const last = rounds.findLast((r) => r.type !== 'ladder');
       if (!item.afterLast && last?.of !== undefined && last.round === last.of) return;
-      cues.push({
-        index: cues.length, kind: 'rest', label: item.label, line: item.line,
-        pacing: item.pacing, seconds: item.seconds, work: 'rest', rounds,
-      });
+      rest(item, rounds);
       return;
     }
 
@@ -208,10 +212,9 @@ export function run(t: Timeline, opts: RunOptions = {}): Run {
     if (spine && repeats && !bounded && !opts.unboundedRounds) loops = true;
     // Whether it spans everything or not, an unbounded repeat is worth knowing
     // about: the caller needs to say which part comes round again.
-    if (repeats && !bounded && !opts.unboundedRounds) {
-      cycles.push({ label: item.label, window: item.window, from: cues.length });
-    }
-    const startedAt = cues.length;
+    const cycle: Cycle | undefined = repeats && !bounded && !opts.unboundedRounds
+      ? { label: item.label, window: item.window, from: cues.length } : undefined;
+    if (cycle) cycles.push(cycle);
     const length = cycleLength(item);
     // With no count there is one pass to show, and it is every entry once.
     const every = length && !bounded ? item.every && item.every * length : item.every;
@@ -222,18 +225,24 @@ export function run(t: Timeline, opts: RunOptions = {}): Run {
         : rounds;
       const onSpine = spine && item.items.length === 1;
       const children = bounded ? itemsInRound(item, r) : item.items;
-      for (const child of children) walk(child, inner, onSpine);
+      const interval = isInterval(item);
+      for (const child of children) {
+        if (interval && child.kind === 'rest') { rest(child, inner); closing = r === passes ? cues.length : 0; }
+        else walk(child, inner, onSpine);
+      }
       // An interrupt is a periodic overlay rather than a position in the order;
       // it is emitted after the round's contents so it appears at all, and the
       // warning from compilation already says an ordered list misrepresents it.
       for (const child of item.interrupt?.items ?? []) walk(child, inner, false);
       if (cues.length >= maxCues) { truncated = true; return; }
     }
-    const open = cycles[cycles.length - 1];
-    if (open && open.from === startedAt && open.to === undefined) open.to = cues.length;
+    if (cycle) cycle.to = cues.length;
   };
 
   walk(t.root, [], true);
+  // An interval's rest is in every round (spec §5.2), so that it stands between one
+  // movement and the next. After the last work of all there is nothing to rest for.
+  if (closing === cues.length && cues.length && !cycles.some((c) => c.to === undefined || c.to === closing)) cues.pop();
   if (truncated) warnings.push(`run truncated at ${maxCues} cues`);
 
   // Summing the cues answers a question the tree cannot once a caller has asked

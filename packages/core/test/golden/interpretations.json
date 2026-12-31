@@ -27054,7 +27054,7 @@
  "85-dallas-5.wdl": {
   "errors": [],
   "shape": "sequence[repeatx5[sequence[step],rest]]",
-  "seconds": null,
+  "seconds": 1800,
   "cap": null,
   "pacing": {
    "timed": 1

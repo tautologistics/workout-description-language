@@ -644,7 +644,7 @@ export function checkResult(r: Result, opts: ResolveOptions = {}): ResultCheck {
       message: 'no date — this result cannot be placed in a series, so `progress` cannot see it' });
   }
   // An older version matters only to the workout in the record, a newer one to its fields too.
-  const version = checkVersion(r.wdl ?? '0.2', 'recorded with');
+  const version = checkVersion(r.wdl ?? '0.2', 'recorded with', undefined, r.snapshot);
   if (version && (r.snapshot !== undefined || version.code === 'newer-version')) diagnostics.push(version);
 
   if (r.snapshot === undefined) {
