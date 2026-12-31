@@ -35,9 +35,13 @@ export const keep = {
     if (there && there.id !== session.id) write(LAST, there);
     return write(NOW, session);
   },
-  /** Put a session away. It can still be brought back, until the next one is. */
-  putAway(session) {
-    write(LAST, session);
+  /**
+   * Put a session away. It can still be brought back, until the next one is. `left` is for one that
+   * was on the board when another text came there, and not one that was over with: going back to its
+   * text is going back to it.
+   */
+  putAway(session, left = false) {
+    write(LAST, { ...session, left });
     if (read(NOW)?.id === session.id) try { localStorage.removeItem(NOW); } catch { /* refused */ }
   },
   /** The session `id` was deleted on the sessions page, and the board forgets it too. */

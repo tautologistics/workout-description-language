@@ -2984,13 +2984,18 @@ How it works is ours.*
 - **Nothing saved changes from the board.** A changed `?w=` workout becomes a board made from text, with its own
   address. Opened in the builder before Done it is still that workout with changes, and its owner's Save updates it.
   *After Done it is only text,* and Save makes a new one: an address that named the workout beside another text would
-  let Save write one workout over another.
+  let Save write one workout over another. The board also says which version it had, in `v`, and the builder makes
+  a new one when the saved workout has changed since: a board can stand for hours with a text that isn't the
+  newest. The review of the pull request found that Save wrote over the newer one.
 - **The builder takes `#<source>` out of its address at once,** and counts it as unsaved. It was typed somewhere and
   saved nowhere, so a closed tab must not lose it (DEC-055), and a reload must not bring the old text back.
 - **A session on the board is paused, and put away by Done,** to be brought back like any other. *Rejected: going on in
-  the changed workout.* The times would belong to movements that aren't there any more.
+  the changed workout.* The times would belong to movements that aren't there any more. Weights set before the start
+  do go along, where the movement and what it asks for are the same.
 - **The editor is an entry in the browser's history.** Back closes it, after Done Back shows the workout as it was with
-  its session, and changes that weren't used are one press away. What is typed is kept for the tab.
+  its session, and a session on the changed one is put away in turn and offered. Two are kept, as before: the one on
+  the board and the last one put away. A reset one doesn't come back by itself (`left` in `keep.js`).
+  Changes that weren't used are one press away, and what is typed is kept for the tab.
 - **On a phone, Run is in the builder's header** and opens the board in the same tab. It was in the menu behind three
   dots, and a new tab. On a computer it stays out of that menu too, where the rest folds into it.
 - **The `@id` stays in a changed text,** so a session of it counts as one of that workout (DEC-070). Somebody who takes
