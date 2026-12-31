@@ -14705,6 +14705,75 @@
   },
   "fixpoint": true
  },
+ "block/repeat :: rft with its count after it": {
+  "canonical": "4 rounds for time:\n  - 10 Push-Ups",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Push-Up",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 10
+       }
+      }
+     ],
+     "count": 4,
+     "flags": [
+      "rounds"
+     ],
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "time",
+      "raw": "time"
+     },
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "block/repeat :: rft times its count": {
+  "canonical": "4 rounds for time:\n  - 10 Push-Ups",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "bare": true,
+     "children": [
+      {
+       "movement": "Push-Up",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 10
+       }
+      }
+     ],
+     "count": 4,
+     "flags": [
+      "rounds"
+     ],
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "time",
+      "raw": "time"
+     },
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
  "block/repeat :: rft with no count": {
   "canonical": "RFT:\n  - 10 Push-Ups",
   "errors": [
@@ -19034,7 +19103,7 @@
   "fixpoint": true
  },
  "preamble :: version directive": {
-  "canonical": "@wdl 0.3\n\nfor time:\n  - 21 Thrusters @ 95lb",
+  "canonical": "@wdl 0.4\n\nfor time:\n  - 21 Thrusters @ 95lb",
   "errors": [],
   "ast": {
    "body": [
@@ -24803,6 +24872,2305 @@
     "primary": "time",
     "raw": "time"
    }
+  },
+  "fixpoint": true
+ },
+ "tabata :: one movement": {
+  "canonical": "Tabata:\n  8 rounds:\n    work 20s: Air Squat\n    rest 10s",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "bare": true,
+     "children": [
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Air Squat",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 10
+         },
+         "made": true,
+         "node": "rest"
+        }
+       ],
+       "count": 8,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      }
+     ],
+     "name": "Tabata",
+     "node": "block",
+     "type": "section"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "tabata :: each movement its own": {
+  "canonical": "Tabata:\n  8 rounds:\n    work 20s: Pull-Up\n    rest 10s\n  8 rounds:\n    work 20s: max Push-Up\n    rest 10s\n  8 rounds:\n    work 20s: 10 Burpees\n    rest 10s",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Pull-Up",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 10
+         },
+         "made": true,
+         "node": "rest"
+        }
+       ],
+       "count": 8,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      },
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Push-Up",
+           "node": "step",
+           "quantity": {
+            "kind": "max"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 10
+         },
+         "made": true,
+         "node": "rest"
+        }
+       ],
+       "count": 8,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      },
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Burpee",
+           "node": "step",
+           "quantity": {
+            "kind": "reps",
+            "value": 10
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 10
+         },
+         "made": true,
+         "node": "rest"
+        }
+       ],
+       "count": 8,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      }
+     ],
+     "name": "Tabata",
+     "node": "block",
+     "type": "section"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "tabata :: on one line": {
+  "canonical": "Tabata:\n  8 rounds:\n    work 20s: Row\n    rest 10s\nrest 1min\nTabata:\n  8 rounds:\n    work 20s: Air Squat\n    rest 10s\nTabata:\n  8 rounds:\n    work 20s: Sit-Up\n    rest 10s",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Row",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 10
+         },
+         "made": true,
+         "node": "rest"
+        }
+       ],
+       "count": 8,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      }
+     ],
+     "made": true,
+     "name": "Tabata",
+     "node": "block",
+     "type": "section"
+    },
+    {
+     "afterLast": false,
+     "duration": {
+      "kind": "duration",
+      "seconds": 60
+     },
+     "node": "rest"
+    },
+    {
+     "children": [
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Air Squat",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 10
+         },
+         "made": true,
+         "node": "rest"
+        }
+       ],
+       "count": 8,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      }
+     ],
+     "made": true,
+     "name": "Tabata",
+     "node": "block",
+     "type": "section"
+    },
+    {
+     "children": [
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Sit-Up",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 10
+         },
+         "made": true,
+         "node": "rest"
+        }
+       ],
+       "count": 8,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      }
+     ],
+     "made": true,
+     "name": "Tabata",
+     "node": "block",
+     "type": "section"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "tabata :: a step with a dash": {
+  "canonical": "- 400m Run\nTabata:\n  8 rounds:\n    work 20s: Row\n    rest 10s",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "movement": "Run",
+     "node": "step",
+     "quantity": {
+      "kind": "distance",
+      "unit": "m",
+      "value": 400
+     }
+    },
+    {
+     "children": [
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Row",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 10
+         },
+         "made": true,
+         "node": "rest"
+        }
+       ],
+       "count": 8,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      }
+     ],
+     "made": true,
+     "name": "Tabata",
+     "node": "block",
+     "type": "section"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "tabata :: other times": {
+  "canonical": "Tabata:\n  8 rounds:\n    work 40s: Row\n    rest 20s",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Row",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 40
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "rest"
+        }
+       ],
+       "count": 8,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      }
+     ],
+     "name": "Tabata",
+     "node": "block",
+     "type": "section"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "tabata :: times in words": {
+  "canonical": "Tabata:\n  8 rounds:\n    work 30s: Row\n    rest 15s",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "bare": true,
+     "children": [
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Row",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 30
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 15
+         },
+         "made": true,
+         "node": "rest"
+        }
+       ],
+       "count": 8,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      }
+     ],
+     "name": "Tabata",
+     "node": "block",
+     "type": "section"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "tabata :: times on a clock": {
+  "canonical": "Tabata:\n  8 rounds:\n    work 30s: Row\n    rest 30s",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "bare": true,
+     "children": [
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Row",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 30
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 30
+         },
+         "made": true,
+         "node": "rest"
+        }
+       ],
+       "count": 8,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      }
+     ],
+     "name": "Tabata",
+     "node": "block",
+     "type": "section"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "tabata :: times as a ratio, and rounds with a sign": {
+  "canonical": "Tabata:\n  6 rounds:\n    work 20s: Row\n    rest 10s",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Row",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 10
+         },
+         "made": true,
+         "node": "rest"
+        }
+       ],
+       "count": 6,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      }
+     ],
+     "name": "Tabata",
+     "node": "block",
+     "type": "section"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "tabata :: times with the word first": {
+  "canonical": "Tabata:\n  8 rounds:\n    work 40s: Row\n    rest 20s",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "bare": true,
+     "children": [
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Row",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 40
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "rest"
+        }
+       ],
+       "count": 8,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      }
+     ],
+     "name": "Tabata",
+     "node": "block",
+     "type": "section"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "tabata :: times on a line of their own": {
+  "canonical": "Tabata:\n  8 rounds:\n    work 30s: Row\n    rest 10s",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "bare": true,
+     "children": [
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Row",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 30
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 10
+         },
+         "made": true,
+         "node": "rest"
+        }
+       ],
+       "count": 8,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      }
+     ],
+     "name": "Tabata",
+     "node": "block",
+     "type": "section"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "tabata :: other rounds": {
+  "canonical": "Tabata:\n  6 rounds:\n    work 20s: Row\n    rest 10s\n  Tabata:\n    4 rounds:\n      work 20s: Bike\n      rest 10s",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "bare": true,
+     "children": [
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Row",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 10
+         },
+         "made": true,
+         "node": "rest"
+        }
+       ],
+       "count": 6,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      },
+      {
+       "adopted": true,
+       "children": [
+        {
+         "children": [
+          {
+           "children": [
+            {
+             "movement": "Bike",
+             "node": "step",
+             "quantity": {
+              "kind": "open"
+             }
+            }
+           ],
+           "duration": {
+            "kind": "duration",
+            "seconds": 20
+           },
+           "made": true,
+           "node": "block",
+           "type": "work"
+          },
+          {
+           "afterLast": false,
+           "duration": {
+            "kind": "duration",
+            "seconds": 10
+           },
+           "made": true,
+           "node": "rest"
+          }
+         ],
+         "count": 4,
+         "flags": [
+          "rounds"
+         ],
+         "made": true,
+         "node": "block",
+         "type": "repeat"
+        }
+       ],
+       "name": "Tabata",
+       "node": "block",
+       "type": "section"
+      }
+     ],
+     "name": "Tabata",
+     "node": "block",
+     "type": "section"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "tabata :: times and rounds on one line": {
+  "canonical": "Tabata:\n  6 rounds:\n    work 40s: Burpee\n    rest 20s",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Burpee",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 40
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "rest"
+        }
+       ],
+       "count": 6,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      }
+     ],
+     "made": true,
+     "name": "Tabata",
+     "node": "block",
+     "type": "section"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "tabata :: how long it takes": {
+  "canonical": "Tabata:\n  8 rounds:\n    work 20s: Row\n    rest 10s\n  8 rounds:\n    work 20s: Bike\n    rest 10s",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "bare": true,
+     "children": [
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Row",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 10
+         },
+         "made": true,
+         "node": "rest"
+        }
+       ],
+       "count": 8,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      },
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Bike",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 10
+         },
+         "made": true,
+         "node": "rest"
+        }
+       ],
+       "count": 8,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      }
+     ],
+     "name": "Tabata",
+     "node": "block",
+     "type": "section"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "tabata :: taking turns": {
+  "canonical": "Alternating Tabata:\n  4 rounds:\n    work 20s: Burpee\n    rest 10s\n    work 20s: Plank\n    rest 10s",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "bare": true,
+     "children": [
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Burpee",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 10
+         },
+         "made": true,
+         "node": "rest"
+        },
+        {
+         "children": [
+          {
+           "movement": "Plank",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 10
+         },
+         "made": true,
+         "node": "rest"
+        }
+       ],
+       "count": 4,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      }
+     ],
+     "name": "Alternating Tabata",
+     "node": "block",
+     "type": "section"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "tabata :: taking turns that do not come out": {
+  "canonical": "Tabata, alternating:\n  - Burpee\n  - Plank\n  - Row",
+  "errors": [
+   "L1 8 intervals don't share out over 3 movements that take turns. Say how many rounds, like `Tabata, 12 rounds, alternating`"
+  ],
+  "ast": {
+   "body": [
+    {
+     "bare": true,
+     "children": [
+      {
+       "movement": "Burpee",
+       "node": "step",
+       "quantity": {
+        "kind": "open"
+       }
+      },
+      {
+       "movement": "Plank",
+       "node": "step",
+       "quantity": {
+        "kind": "open"
+       }
+      },
+      {
+       "movement": "Row",
+       "node": "step",
+       "quantity": {
+        "kind": "open"
+       }
+      }
+     ],
+     "name": "Tabata, alternating",
+     "node": "block",
+     "type": "section"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "tabata :: rounds written out go round": {
+  "canonical": "Tabata:\n  8 rounds:\n    work 20s: Burpee\n    rest 10s\n    work 20s: Plank\n    rest 10s",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "bare": true,
+     "children": [
+      {
+       "adopted": true,
+       "bare": true,
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Burpee",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 10
+         },
+         "made": true,
+         "node": "rest"
+        },
+        {
+         "children": [
+          {
+           "movement": "Plank",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 10
+         },
+         "made": true,
+         "node": "rest"
+        }
+       ],
+       "count": 8,
+       "flags": [
+        "rounds"
+       ],
+       "node": "block",
+       "type": "repeat"
+      }
+     ],
+     "name": "Tabata",
+     "node": "block",
+     "type": "section"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "tabata :: the intervals written out": {
+  "canonical": "Tabata:\n  8 rounds:\n    work 20s: max Burpee\n    rest 10s\n  8 rounds:\n    work 20s: Plank\n    rest 10s",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Burpee",
+           "node": "step",
+           "quantity": {
+            "kind": "max"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 10
+         },
+         "node": "rest"
+        }
+       ],
+       "count": 8,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      },
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Plank",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 10
+         },
+         "node": "rest"
+        }
+       ],
+       "count": 8,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      }
+     ],
+     "name": "Tabata",
+     "node": "block",
+     "type": "section"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "tabata :: times after the movement": {
+  "canonical": "Tabata:\n  8 rounds:\n    work 40s: Air Squat\n    rest 20s\nTabata:\n  6 rounds:\n    work 40s: Burpee\n    rest 20s",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Air Squat",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 40
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "rest"
+        }
+       ],
+       "count": 8,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      }
+     ],
+     "made": true,
+     "name": "Tabata",
+     "node": "block",
+     "type": "section"
+    },
+    {
+     "children": [
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Burpee",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 40
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "rest"
+        }
+       ],
+       "count": 6,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      }
+     ],
+     "made": true,
+     "name": "Tabata",
+     "node": "block",
+     "type": "section"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "tabata :: rounds of the times": {
+  "canonical": "Tabata:\n  6 rounds:\n    work 40s: Row\n    rest 20s\nTabata:\n  6 rounds:\n    work 40s: Bike\n    rest 20s\nTabata:\n  4 rounds:\n    work 20s: Bike\n    rest 10s",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Row",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 40
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "rest"
+        }
+       ],
+       "count": 6,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      }
+     ],
+     "made": true,
+     "name": "Tabata",
+     "node": "block",
+     "type": "section"
+    },
+    {
+     "children": [
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Bike",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 40
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "rest"
+        }
+       ],
+       "count": 6,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      }
+     ],
+     "made": true,
+     "name": "Tabata",
+     "node": "block",
+     "type": "section"
+    },
+    {
+     "children": [
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Bike",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 10
+         },
+         "made": true,
+         "node": "rest"
+        }
+       ],
+       "count": 4,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      }
+     ],
+     "made": true,
+     "name": "Tabata",
+     "node": "block",
+     "type": "section"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "tabata :: a weight after the movement": {
+  "canonical": "Tabata:\n  8 rounds:\n    work 20s: Wall Ball (women 14 / men 20)\n    rest 10s\nTabata:\n  8 rounds:\n    work 20s: Thruster @ 95/65lb\n    rest 10s",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Wall Ball",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           },
+           "rx": {
+            "men": {
+             "kind": "absolute",
+             "value": 20
+            },
+            "women": {
+             "kind": "absolute",
+             "value": 14
+            }
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 10
+         },
+         "made": true,
+         "node": "rest"
+        }
+       ],
+       "count": 8,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      }
+     ],
+     "made": true,
+     "name": "Tabata",
+     "node": "block",
+     "type": "section"
+    },
+    {
+     "children": [
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Thruster",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           },
+           "targets": [
+            {
+             "kind": "raw",
+             "text": "95/65lb"
+            }
+           ]
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 10
+         },
+         "made": true,
+         "node": "rest"
+        }
+       ],
+       "count": 8,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      }
+     ],
+     "made": true,
+     "name": "Tabata",
+     "node": "block",
+     "type": "section"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "tabata :: calories, not times": {
+  "canonical": "Tabata:\n  8 rounds:\n    work 20s: 20/16 cal Row\n    rest 10s",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "20/16 cal Row",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 10
+         },
+         "made": true,
+         "node": "rest"
+        }
+       ],
+       "count": 8,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      }
+     ],
+     "made": true,
+     "name": "Tabata",
+     "node": "block",
+     "type": "section"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "tabata :: a break between two": {
+  "canonical": "Tabata:\n  8 rounds:\n    work 20s: Burpee\n    rest 10s\n  rest 1min\n  8 rounds:\n    work 20s: Plank\n    rest 10s",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "bare": true,
+     "children": [
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Burpee",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 10
+         },
+         "made": true,
+         "node": "rest"
+        }
+       ],
+       "count": 8,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      },
+      {
+       "afterLast": false,
+       "duration": {
+        "kind": "duration",
+        "seconds": 60
+       },
+       "node": "rest"
+      },
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Plank",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 10
+         },
+         "made": true,
+         "node": "rest"
+        }
+       ],
+       "count": 8,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      }
+     ],
+     "name": "Tabata",
+     "node": "block",
+     "type": "section"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "tabata :: a movement with its own rounds": {
+  "canonical": "Tabata:\n  4 rounds:\n    work 20s: Row\n    rest 10s\n  8 rounds:\n    work 20s: Bike\n    rest 10s",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Row",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 10
+         },
+         "made": true,
+         "node": "rest"
+        }
+       ],
+       "count": 4,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      },
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Bike",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 10
+         },
+         "made": true,
+         "node": "rest"
+        }
+       ],
+       "count": 8,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      }
+     ],
+     "name": "Tabata",
+     "node": "block",
+     "type": "section"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "tabata :: a name on it": {
+  "canonical": "Tabata Something Else:\n  8 rounds:\n    work 20s: Pull-Up\n    rest 10s\n  8 rounds:\n    work 20s: Push-Up\n    rest 10s\n  Tabata Leg Day:\n    8 rounds:\n      work 20s: Lunge\n      rest 10s",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "bare": true,
+     "children": [
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Pull-Up",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 10
+         },
+         "made": true,
+         "node": "rest"
+        }
+       ],
+       "count": 8,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      },
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Push-Up",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 10
+         },
+         "made": true,
+         "node": "rest"
+        }
+       ],
+       "count": 8,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      },
+      {
+       "adopted": true,
+       "children": [
+        {
+         "children": [
+          {
+           "children": [
+            {
+             "movement": "Lunge",
+             "node": "step",
+             "quantity": {
+              "kind": "open"
+             }
+            }
+           ],
+           "duration": {
+            "kind": "duration",
+            "seconds": 20
+           },
+           "made": true,
+           "node": "block",
+           "type": "work"
+          },
+          {
+           "afterLast": false,
+           "duration": {
+            "kind": "duration",
+            "seconds": 10
+           },
+           "made": true,
+           "node": "rest"
+          }
+         ],
+         "count": 8,
+         "flags": [
+          "rounds"
+         ],
+         "made": true,
+         "node": "block",
+         "type": "repeat"
+        }
+       ],
+       "name": "Tabata Leg Day",
+       "node": "block",
+       "type": "section"
+      }
+     ],
+     "name": "Tabata Something Else",
+     "node": "block",
+     "type": "section"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "tabata :: in blocks already": {
+  "canonical": "Tabata:\n  8 rounds:\n    work 20s: Row\n    rest 10s",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Row",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 10
+         },
+         "node": "rest"
+        }
+       ],
+       "count": 8,
+       "flags": [
+        "rounds"
+       ],
+       "node": "block",
+       "type": "repeat"
+      }
+     ],
+     "name": "Tabata",
+     "node": "block",
+     "type": "section"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "tabata :: in blocks already, and times": {
+  "canonical": "Tabata 40/20:\n  8 rounds:\n    work 20s: Row\n    rest 10s",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Row",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 10
+         },
+         "node": "rest"
+        }
+       ],
+       "count": 8,
+       "flags": [
+        "rounds"
+       ],
+       "node": "block",
+       "type": "repeat"
+      }
+     ],
+     "name": "Tabata 40/20",
+     "node": "block",
+     "type": "section"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "tabata :: a load for all of it, and a score": {
+  "canonical": "Tabata @ 20lb:\n  8 rounds:\n    work 20s: Thruster\n    rest 10s\n  score: min per round",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Thruster",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 10
+         },
+         "made": true,
+         "node": "rest"
+        }
+       ],
+       "count": 8,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      }
+     ],
+     "inherited": [
+      {
+       "kind": "load",
+       "load": {
+        "kind": "absolute",
+        "unit": "lb",
+        "value": 20
+       }
+      }
+     ],
+     "name": "Tabata",
+     "node": "block",
+     "score": {
+      "aggregate": "min",
+      "perRound": true,
+      "primary": "min per round",
+      "raw": "min per round"
+     },
+     "type": "section"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "tabata :: a dash says step": {
+  "canonical": "- Tabata\n- Row",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "headerWords": "Tabata",
+     "movement": "Tabata",
+     "node": "step",
+     "quantity": {
+      "kind": "open"
+     }
+    },
+    {
+     "movement": "Row",
+     "node": "step",
+     "quantity": {
+      "kind": "open"
+     }
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "tabata :: at the end of a name": {
+  "canonical": "- Row Tabata",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "movement": "Row Tabata",
+     "node": "step",
+     "quantity": {
+      "kind": "open"
+     }
+    }
+   ],
+   "directives": {},
+   "node": "workout"
   },
   "fixpoint": true
  }

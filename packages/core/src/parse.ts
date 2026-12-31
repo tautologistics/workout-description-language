@@ -1,13 +1,14 @@
 /** Phase 2 of the two-phase parse: line tree -> AST. */
 
 import type {
-  Workout, Node, Step, Rest, Block, Interrupt, Score,
+  Workout, Node, Step, Rest, Block, Interrupt, Score, TabataSaid,
 } from './ast.ts';
 import { expandInline, type Line } from './lines.ts';
 import { bareHeader, readTree } from './headers.ts';
 import { wdl } from './grammar/parser.ts';
 import { blankStep } from './grammar/step-semantics.ts';
 import { alternatives, readAlternatives } from './options.ts';
+import { alsoSaid, clockTabata } from './tabata.ts';
 
 export interface ParseError { line: number; message: string; text: string; }
 
@@ -198,6 +199,20 @@ class Parser {
     // `every 90s x 5: 3 Power Clean` — is read below by handing its head to the
     // grammar's `every` production; `opensBlock` above now recognizes those bound
     // tails so the dash is stripped and this diagnostic steps aside for them.
+    // `Tabata Row` is a whole Tabata on one line, and not a movement.
+    if (!opensBlock && /\btabata/i.test(undashed) && !bareHeader(undashed)) {
+      const one = wdl().tryTabataLine(undashed);
+      if (one.ok) {
+        const { said, step } = one.value;
+        const block = this.blank(line, 'section');
+        block.name = said.name;
+        block.made = true;
+        block.children = [this.holdStray(this.parseStep(step, { ...line, comments: [] }), line)];
+        if (this.clocked(block, said, [], line)) return block;
+        return this.holdStray(this.parseStep(undashed, line), line);
+      }
+    }
+
     if (!opensBlock) {
       const stepText = text.replace(/^-\s+/, '');
       const colon = stepText.indexOf(':');
@@ -293,6 +308,9 @@ class Parser {
       const block = this.parseHeader(text, line);
       if (line.adopted) block.adopted = true;
       if (bare) block.bare = true;
+      let { tabata } = block;
+      delete block.tabata;
+      const facts: string[] = [];
       for (const k of kids) {
         // A `score:` nested inside a block belongs to that block; at the top
         // level it belongs to the workout. One rule, no ambiguity with siblings.
@@ -309,16 +327,53 @@ class Parser {
         // through to the step grammar, which is what it did before.
         const q = wdl().tryQualifier(kt);
         if (q.ok && block.score) { block.score[q.value.key] = q.value.text; continue; }
+        if (tabata) {
+          const inRounds = k.opens && bareHeader(k.text.replace(/:$/, ''))?.type === 'repeat' ? k.children : [];
+          for (const l of [k, ...inRounds]) {
+            const more = this.tabataFacts(l);
+            if (!more) continue;
+            tabata = alsoSaid(tabata, more);
+            block.comments = [...block.comments, ...l.comments];
+            facts.push(l.text.replace(/^-\s+/, ''));
+            l.text = '';
+          }
+          if (!k.text) continue;
+        }
         const n = this.parseNode(k);
         if (n) block.children.push(n);
       }
       const tailScore = tail ? readScore(tail) : null;
       if (tailScore) block.score = tailScore;
+      if (tabata) this.clocked(block, tabata, facts, line);
       return block;
     }
 
     // bare step (inline-expanded bodies, and single-step workouts)
     return this.holdStray(this.parseStep(text, line), line);
+  }
+
+  // ---------- Tabata ----------
+
+  /**
+   * Put a Tabata's clock in the block. Where there is nothing to put it in, or its rounds
+   * don't come out, what the `facts` lines under the header said goes onto the header, so
+   * that nothing is lost.
+   */
+  clocked(block: Block, said: TabataSaid, facts: string[], line: Line): boolean {
+    const { used, wrong } = clockTabata(block, said);
+    if (wrong) this.errors.push({ line: line.line, message: wrong, text: line.text });
+    if (!used) block.name = [block.name, ...facts].join(', ');
+    return !wrong;
+  }
+
+  /**
+   * `20s on, 10s off` under `Tabata`, which says something of it and is no work. The
+   * line may be in the `8 rounds` under it, which has taken the lines after it along.
+   */
+  tabataFacts(line: Line): TabataSaid | undefined {
+    if (line.opens || line.children.length) return undefined;
+    const got = wdl().tryTabataFacts(line.text.replace(/^-\s+/, ''));
+    return got.ok ? got.value : undefined;
   }
 
   /**

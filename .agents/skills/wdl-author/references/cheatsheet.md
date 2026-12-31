@@ -8,7 +8,7 @@ file. If anything here disagrees with the spec, the spec wins.
 ## Shape of a file
 
 ```wdl
-@wdl 0.3
+@wdl 0.4
 @tags conditioning
 
 # Fran
@@ -89,14 +89,15 @@ side: `, first arm` / `, second arm` / `, right arm`.
 | I want… | Write |
 |---|---|
 | N rounds | `5 rounds:` (or `5 sets:`, and fmt keeps whichever word you used) |
-| N rounds for time | `3 rounds for time:` (`3 RFT:` also reads) |
+| N rounds for time | `3 rounds for time:` (`3 RFT:` and `RFT 3:` also read) |
 | for time | `for time:` · capped: `for time, cap 15min:` |
 | ladder / rep scheme | `21-15-9:` · `10..1:` · `1..10..1:`, steps with no count take the tier |
 | ascending vs descending couplet | put `, reversed` on the step that runs the other way, or give each step its own run: `8 rounds:` + `- 8..1 Toes-to-Bar` + `- 1..8 Goblet Squat` |
 | AMRAP | `AMRAP 12min:` |
 | EMOM / every N | `EMOM 20min:` · `E2MOM 20min:` · `every 90s x 6:` · `every 3min x 5:` |
 | different work each minute | `EMOM 15min:` with `min 1: 12cal Row`, `min 2: …`, `min 3: rest` |
-| interval work:rest (Tabata) | `8 rounds:` / `work 20s: Air Squat` / `rest 10s` |
+| interval work:rest | `8 rounds:` / `work 20s: Air Squat` / `rest 10s` |
+| Tabata | `Tabata:` over the movements, 8 rounds of 20/10 for each, or `Tabata Row` on one line · other times: `Tabata 40/20, 6 rounds:` · taking turns: `Alternating Tabata:`. fmt writes the rounds out |
 | overrun rule on a clock | `EMOM 20min, cut on overrun:` (`carry` is the default, `fail` ends it) |
 | a fixed window, no repeat | `for 12min:` + `- max Run` + `score: distance` |
 | buy-in, then AMRAP in what's left | `for time, cap 25min:` + a run + a bare `AMRAP:` |

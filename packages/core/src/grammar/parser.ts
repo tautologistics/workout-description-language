@@ -21,7 +21,7 @@
 // with. See `vendor/README.md`.
 import * as ohm from './vendor/ohm.js';
 import { required } from '../env.ts';
-import type { Step, Block, Rest, Score } from '../ast.ts';
+import type { Step, Block, Rest, Score, TabataSaid } from '../ast.ts';
 import { installLexical, origin, type Origin } from './lexical-semantics.ts';
 import { installStep } from './step-semantics.ts';
 import { installBlock } from './block-semantics.ts';
@@ -82,7 +82,22 @@ export interface WdlParser {
    * for such a line to open a block is in `../headers.ts`.
    */
   tryBareHeader(text: string, o?: Origin): Attempt<Block>;
+  /** `Tabata Row` on one line: what it says of the Tabata, the movement's text, and what of it stands after that. */
+  tryTabataLine(text: string): Attempt<{ said: TabataSaid; step: string; after: string }>;
+  /** `20s on, 10s off`: a line that only says the times or the rounds of a Tabata. */
+  tryTabataFacts(text: string): Attempt<TabataSaid>;
 }
+
+/**
+ * Whether the pair after a Tabata's movement is what it weighs: `Wall Ball (20/14)`, and
+ * not `Burpee (40/20)`. With a unit, a colon or an `on` it is times. A bare pair is a
+ * weight where the times were said before it (`Tabata 20/10 KB Swing (24/12)`). Alone it
+ * is a weight for men and for women when the second is over half of the first or over 60,
+ * as the rest of an interval seldom is, unless it is as long as the work (`30/30`).
+ */
+const isWeight = (text: string, { work, rest }: TabataSaid, before: TabataSaid): boolean =>
+  /(?<![:\d])\d+\s*\/\s*\d+(?!\s*(?:\d|s|m|h|off|rest))/i.test(text)
+  && (before.work !== undefined || (work !== rest && (rest! * 2 > work! || rest! > 60)));
 
 export function makeParser(grammarSource: string): WdlParser {
   const grammar = ohm.grammar(grammarSource);
@@ -131,6 +146,17 @@ export function makeParser(grammarSource: string): WdlParser {
   const tryAmountLast = at<AmountLast>('amountLast',
     (n) => (n as { amountLast(): AmountLast }).amountLast());
 
+  const saidOf = (n: unknown) => (n as { tabataSaid(): TabataSaid }).tabataSaid();
+  const tryTabataLine = at('tabataLine', (n) => {
+    const said = saidOf(n);
+    const line = n as { tabataStepText(): string; tabataAfterStep(): { said: TabataSaid; text: string } | undefined };
+    const step = line.tabataStepText();
+    const after = line.tabataAfterStep();
+    if (!after) return { said, step, after: '' };
+    return isWeight(after.text, after.said, said) ? { said, step: step + after.text, after: '' } : { said: { ...said, ...after.said, name: said.name }, step, after: after.text };
+  });
+  const tryTabataFacts = at<TabataSaid>('tabataFacts', saidOf);
+
   const tryBareHeader = (text: string, o?: Origin): Attempt<Block> => {
     const m = grammar.match(text, 'bareHeader');
     if (m.failed()) return { ok: false, message: m.shortMessage ?? 'no match' };
@@ -141,6 +167,8 @@ export function makeParser(grammarSource: string): WdlParser {
   return {
     grammar,
     tryBareHeader,
+    tryTabataLine,
+    tryTabataFacts,
     tryStep,
     tryHeader,
     tryRest,

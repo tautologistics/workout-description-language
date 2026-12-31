@@ -174,7 +174,9 @@ class Line {
 
   header(text) {
     let first = true;
-    for (let at = 0, end; at < text.length; at = end) {
+    const tabata = text.slice(0, tabataSays(text));
+    if (tabata) { this.add('clock', tabata); first = false; }
+    for (let at = tabata.length, end; at < text.length; at = end) {
       if (text[at] === ',') { this.add('mark', ','); end = at + 1; first = false; continue; }
       const rest = text.slice(at);
       const time = rest.match(/^\s*for\s*time\b/i);
@@ -184,7 +186,7 @@ class Line {
       end = stop < 0 ? text.length : at + load + stop;
       const said = text.slice(at, end);
       if (load) this.add('load', said);
-      else this.kind(said, first);
+      else this.kind(said, first || (at === tabata.length && !!tabata));
     }
   }
 
@@ -192,6 +194,8 @@ class Line {
     const said = text.trim();
     const rft = text.match(/^(\s*\d+)(\s*rft\s*)$/i);
     if (rft) { this.add('repeat', rft[1]); this.add('clock', rft[2]); return; }
+    const forTime = text.match(/^(\s*rft\s*)([x×]?\s*\d+(?:\s*rounds?)?\s*)$/i);
+    if (forTime) { this.add('clock', forTime[1]); this.add('repeat', forTime[2]); return; }
     this.add(CLOCK.test(said) ? 'clock'
       : REPEAT.test(said) ? 'repeat'
       : ORDER.test(said) ? 'order'
@@ -203,7 +207,7 @@ class Line {
   // --- any line ---
 
   /** One statement: a line, or one of the entries inside braces. Says which kind it was. */
-  say(text, { variant = false, bare = false } = {}) {
+  say(text, { variant = false, bare = false, tabata = false } = {}) {
     const dash = text.match(/^-\s+|^-$/)?.[0] ?? '';
     const said = text.slice(dash.length);
     const score = !variant && said.match(/^((?:score|on\s*cap|tiebreak)\s*:)([^]*)$/i);
@@ -221,6 +225,17 @@ class Line {
     }
     const brace = said.match(/^([^{"]*:)(\s*\{[^]*)$/);
     const body = said.match(/^(every\s[^]*?|work\s[^]*?|min(?:ute)?\s+\d+):(?![0-5]\d\b)(\s*\S[^]*)$/i);
+    if (tabata && !bare && isTabataFacts(said)) { this.add('mark', dash); this.add('clock', said); return 'step'; }
+    const one = !brace && !bare && !/:$/.test(said) && !isBare(said) && tabataLine(said);
+    if (one) {
+      this.add('mark', dash);
+      const step = said.slice(one);
+      const after = tabataAfter(step, said.slice(0, one));
+      this.add('clock', said.slice(0, one));
+      this.step(step.slice(0, after));
+      this.add('clock', step.slice(after));
+      return 'step';
+    }
     if (/:$/.test(said) || brace || body || bare) {
       this.add('mark', dash);
       const head = brace ? brace[1].slice(0, -1) : body ? body[1] : bare ? said : said.slice(0, -1);
@@ -232,6 +247,7 @@ class Line {
         this.add('', lead);
         this.say(body[2].slice(lead.length));
       }
+      if (TABATA_OPENS.test(head)) return 'section';
       return this.parts.some((p) => /clock|repeat|order/.test(p.part)) ? 'header' : 'section';
     }
     if (!dash && /^rest\b/i.test(said)) { this.add('rest', said); return 'rest'; }
@@ -271,11 +287,82 @@ const ORDER = /^(?:team\s*of\s*\d+|partner\s*rotation|any\s*order|superset|compl
 
 const LONG = String.raw`(?:${TIME}|\d+)`;
 const ROUNDS = String.raw`\d+\s*(?:rounds?|sets?|attempts?)|\d+(?:(?:\.\.\d+)+|(?:[-–]\d+){2,})(?:\s*(?:min|mi|km|ft|yd|cal|m|s))?`;
-const KIND = String.raw`(?:${ROUNDS}|\d+\s*rft|amrap(?:\s*${LONG})?|e\d*mom\s*${LONG}|every\s*${LONG}(?:\s*(?:until\s*failure|for\s*${LONG}|[x×]\s*\d+))?`
+// --- Tabata, as `tabata` in the grammar has it ---
+const SECS = String.raw`(?::\d\d|${TIME}|\d{2,3})(?!\w)`;
+const TURN = String.raw`\d+(?:-|\s*)(?:rounds?|sets?|intervals?)\b(?:\s+(?:of\s+)?each\b(?!\s*${LIMB}))?`;
+const TABATA_ROUNDS = String.raw`(?:[x×]\s*(?:${TURN}|\d+(?!\w))|(?:for\s+)?${TURN}|\d+[x×](?!\w))`;
+/** Two bare numbers that are no times: calories, or a weight, where the rest would be over a minute. */
+const PAIR_ELSE = String.raw`\d+\s*/\s*(?:\d+\s*(?:calories|calorie|cals?|c|lbs?|kgs?|#|kilomet(?:er|re)s?|kms?|k|met(?:er|re)s?|miles?|mi|m|feet|foot|ft|yards?|yds?)(?!\w)|(?:\d{3,}|6[1-9]|[7-9]\d)(?=\s+[a-z])(?!\s*${TABATA_ROUNDS}))`;
+const TABATA_TIMES = String.raw`(?:${SECS}\s*(?:on|work)\b\s*(?:[/,&–-]|and\b)?\s*${SECS}\s*(?:off|rest)\b`
+  + String.raw`|(?:on|work)\s+${SECS}\s*(?:[/,&–-]|and\b)?\s*(?:off|rest)\s+${SECS}`
+  + String.raw`|(?!${PAIR_ELSE})${SECS}(?:\s*(?:on|work)\b)?\s*/\s*${SECS}(?:\s*(?:off|rest)\b)?|\d\d:(?!00)\d\d(?!\w))`;
+const inParens = (one) => String.raw`(?:\(\s*${one}\s*\)|${one})`;
+const ROUNDS_OF = String.raw`(?:\d+(?:\s*[x×]|(?:-|\s*)(?:rounds?|sets?|intervals?)\s+of\b)(?=\s*${inParens(TABATA_TIMES)}))`;
+const TABATA_FACT = String.raw`(?:${TABATA_TIMES}|${ROUNDS_OF}|${TABATA_ROUNDS}|(?!\d+m\b)${TIME}|alt(?:ernating)?\b(?=\s*(?:$|[,@:(\d])))`;
+const TABATA_HEAD = String.raw`^(?:alt(?:ernating)?\s+)?tabatas?\b!?`;
+const TABATA_NAME = String.raw`(?:\s+(?:something\s+else|this|intervals?|workout|wod|metcon|finisher|core|abs)\b!?)`;
+const FIRST_FACT = sticky(inParens(TABATA_FACT));
+const NEXT_FACT = sticky(String.raw`\s*(?:[,:–-]\s*)?${inParens(TABATA_FACT)}`);
+const AFTER_GAP = String.raw`(?:\s*[,:–-]\s*|\s+)`;
+const HAS_TIMES = new RegExp(TABATA_TIMES, 'i');
+const AFTER_TIMES = sticky(String.raw`${AFTER_GAP}(?:${ROUNDS_OF}\s*)?${inParens(TABATA_TIMES)}`);
+const AFTER_COLON = sticky(String.raw`\s*:\s*(?:${TABATA_ROUNDS}|(?!\d+m\b)${TIME})`);
+const AFTER_ROUNDS = sticky(String.raw`${AFTER_GAP}${TABATA_ROUNDS}(?!\s+of\b)`);
+const TABATA_OPENS = new RegExp(`${TABATA_HEAD}${TABATA_NAME}?`, 'i');
+const TABATA_LINE_OPENS = new RegExp(String.raw`${TABATA_HEAD}(?:${TABATA_NAME}(?=\s*:))?`, 'i');
+const TABATA_TO = sticky(String.raw`(?:\s*[,:–-]\s*|\s+)(?:of\s+)?(?=[a-z\d?])`);
+
+/** Where `re` stops in `text` when it starts at `at`, or -1. */
+function past(re, text, at) {
+  re.lastIndex = at;
+  return re.test(text) ? re.lastIndex : -1;
+}
+
+/** The same, for as many times as it is there. One at a time, so that a long line takes no longer than its length. */
+function pastAll(re, text, at) {
+  for (let next; (next = past(re, text, at)) > at;) at = next;
+  return at;
+}
+
+/** `Tabata`, with what is said of it: how much of `text` that is. */
+function tabataSays(text) {
+  const opens = text.match(TABATA_OPENS)?.[0];
+  return opens ? pastAll(NEXT_FACT, text, opens.length) : 0;
+}
+
+/** `Tabata Row`: how much of `text` comes before the movement, or 0. */
+function tabataLine(text) {
+  const opens = text.match(TABATA_LINE_OPENS)?.[0];
+  return opens ? Math.max(0, past(TABATA_TO, text, pastAll(NEXT_FACT, text, opens.length))) : 0;
+}
+
+/** Whether all of `text` is times and rounds: `20s on, 10s off`. */
+const isTabataFacts = (text) => {
+  const at = past(FIRST_FACT, text, 0);
+  return at > 0 && pastAll(NEXT_FACT, text, at) === text.length;
+};
+
+/** Where the times after a Tabata's movement begin, as `isWeight` has it in the core; the whole length where there are none. */
+function tabataAfter(text, before) {
+  for (const { index, 0: gap } of text.matchAll(/\s*[,:–-]|\s+/g)) {
+    if (/@[^,]*$/.test(text.slice(0, index)) && !gap.includes(',')) continue;
+    const timed = past(AFTER_TIMES, text, pastAll(AFTER_ROUNDS, text, index));
+    const times = timed < 0 ? past(AFTER_COLON, text, index) : timed;
+    if (times < 0 || pastAll(AFTER_ROUNDS, text, times) !== text.length) continue;
+    const pair = text.slice(index).match(/(?<![:\d])(\d+)\s*\/\s*(\d+)(?!\s*(?:\d|s|m|h|off|rest))/i);
+    const isWeight = pair && (HAS_TIMES.test(before) || (pair[1] !== pair[2] && (pair[2] * 2 > pair[1] || pair[2] > 60)));
+    return isWeight ? text.length : index;
+  }
+  return text.length;
+}
+
+const KIND = String.raw`(?:${ROUNDS}|\d+\s*rft|rft\s*[x×]?\s*\d+(?:\s*rounds?)?|amrap(?:\s*${LONG})?|e\d*mom\s*${LONG}|every\s*${LONG}(?:\s*(?:until\s*failure|for\s*${LONG}|[x×]\s*\d+))?`
   + String.raw`|work\s*${LONG}|min(?:ute)?\s*\d+|for\s*${LONG}|team\s*of\s*\d+|partner\s*rotation|any\s*order|superset|complex|sequence|build\s+to\s+\S[^,@]*\sin\s+${LONG}(?:\s*as\s+[\w-]+)?)`;
 const PART = '(?:warm[- ]?up|cool[- ]?down|strength|skill|conditioning|accessory|(?:buy|cash)[- ](?:in|out)|metcon|wod|workout|finisher|part [a-z])';
 const TAIL = String.raw`(?:(?:\s*,)?\s*(?:for\s*time|@(?:(?!\s+for\s*time\b)[^,@])+)|\s*,\s*(?:cap\s*${LONG}|wearing[^,]+(?=,|$)|as\s+[\w-]+|(?:carry|cut|fail)\s*on\s*overrun|building|unbroken|synchronized|shared|${KIND}))*`;
 const BARE = new RegExp(String.raw`^(?:(?:${KIND}|${PART})\b|for\s*time\b)${TAIL}$`, 'i');
+const TAIL_ONLY = new RegExp(`^${TAIL}$`, 'i');
+const isBare = (text) => BARE.test(text) || (TABATA_OPENS.test(text) && TAIL_ONLY.test(text.slice(tabataSays(text))));
 const PART_BARE = new RegExp(`^${PART}\\b`, 'i');
 const COUNT_BARE = new RegExp(`^(?:${ROUNDS})(?!.*for\\s*time)`, 'i');
 const DATE = /^(?:\d+-\d+-(?:19|20)\d\d|(?:19|20)\d\d-\d+-\d+)$/;
@@ -293,14 +380,14 @@ function bareAt(code, i) {
   const below = code[next].trim();
   const words = said.replace(/^-\s+/, '');
   if (depth(code[next]) < depth(code[i]) || /^(?:[#@]|(?:score|on cap|tiebreak|variants)\s*:)/i.test(below)) return false;
-  const known = BARE.test(words) && !DATE.test(words);
+  const known = isBare(words) && !DATE.test(words);
   const work = below.replace(/^-\s+/, '');
-  const amount = /^\d/.test(work) && !BARE.test(work);
-  if (depth(code[next]) > depth(code[i])) return known || (/^(?!rest\b|(?:choice|variants)$)[a-z][a-z -]*$/i.test(said) && (amount || /:$/.test(work) || BARE.test(work)));
+  const amount = /^\d/.test(work) && !isBare(work);
+  if (depth(code[next]) > depth(code[i])) return known || /^(?:alt\w*\s+)?tabatas?\b!?\s+[a-z][a-z -]*$/i.test(words) || (/^(?!rest\b|(?:choice|variants)$)[a-z][a-z -]*$/i.test(said) && (amount || /:$/.test(work) || isBare(work) || tabataLine(work) > 0));
   if (!known || said !== words || /^(?:work\s*\d|min|build)/i.test(words)) return false;
   const above = code[i - 1]?.trim();
-  if (COUNT_BARE.test(words) && /^(?:-\s+)?rest\b|\srest$/i.test(below) && above && !/^[#@]|:$|^(?:score|rest)\b/i.test(above) && !BARE.test(above)) return false;
-  if (PART_BARE.test(words) || next === i + 1 || !above || /^[#@]|:$|^(?:score|rest)\b/i.test(above) || BARE.test(above)) return true;
+  if (COUNT_BARE.test(words) && /^(?:-\s+)?rest\b|\srest$/i.test(below) && above && !/^[#@]|:$|^(?:score|rest)\b/i.test(above) && !isBare(above)) return false;
+  if (PART_BARE.test(words) || next === i + 1 || !above || /^[#@]|:$|^(?:score|rest)\b/i.test(above) || isBare(above)) return true;
   return !/\d/.test(above) && (!COUNT_BARE.test(words) || amount);
 }
 
@@ -358,6 +445,8 @@ export function readParts(source) {
   const stripped = raw.map((l) => l.slice(0, commentAt(l)));
   /** The indent of the `variants:` these lines are under, or -1. */
   let variants = -1;
+  /** Whether the lines may still be saying something of the Tabata over them. */
+  let tabata = false;
   for (let i = 0; i < raw.length; i++) {
     // A `{` keeps the next lines on this one until its `}`.
     let whole = raw[i];
@@ -380,7 +469,12 @@ export function readParts(source) {
         line.add('mark', ':');
         kind = 'variant';
         variants = indent.length;
-      } else kind = line.say(said, { variant: variants >= 0, bare: variants < 0 && !/\{|:(?!\d)/.test(said) && bareAt(stripped, i) });
+      } else {
+        const words = !/\{|:(?!\d)/.test(said) || (/^(?:-\s+)?(?:alt\w*\s+)?tabata/i.test(said) && !/\{|:$/.test(said));
+        kind = line.say(said, { variant: variants >= 0, bare: variants < 0 && words && bareAt(stripped, i), tabata });
+        tabata = (kind === 'section' && /^(?:-\s+)?(?:alt\w*\s+)?tabata/i.test(said))
+          || (tabata && (kind === 'header' || line.parts.every((p) => !p.part || p.part === 'mark' || p.part === 'clock')));
+      }
     }
     line.add('', code.slice(indent.length + said.length));
     if (comment) line.add('comment', comment);

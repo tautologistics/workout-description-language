@@ -13,6 +13,13 @@ import { defaultCue } from '../shared/set-fragments.js';
 
 /** A step's text as amount, movement and the rest of the line, or null when it isn't one. */
 export function partsOf(step, grammar) {
+  // The `Tabata` of `Tabata Row` says how the row is done, so it stays with the amount.
+  const one = /^(?:alt\w*\s+)?tabata/i.test(step) && !grammar.tryBareHeader(step).ok && grammar.tryTabataLine(step);
+  if (one?.ok) {
+    const { step: work, after } = one.value;
+    const parts = partsOf(work, grammar);
+    return parts && { ...parts, amount: step.slice(0, step.length - work.length - after.length) + parts.amount, rest: parts.rest + after };
+  }
   const read = grammar.tryStep(step);
   if (!read.ok || !read.value.movement) return null;
   const { movement } = read.value;

@@ -127,6 +127,9 @@ describe('a file that says its version', () => {
     eq(checkVersion('0.2', 'written for', list), undefined);
     eq(checkVersion('0.1', 'written for', list)?.candidates, ['one']);
     eq(checkVersion('0.11', 'written for', list)?.code, 'newer-version');
+    const about: Version[] = [list[0], { version: '0.2', date: '2026-01-02', changes: [{ kind: 'changed', what: 'one', about: /tabata/i }] }];
+    eq(checkVersion('0.1', 'written for', about, 'Tabata')?.candidates, ['one']);
+    eq(checkVersion('0.1', 'written for', about, '3 rounds'), undefined, 'a change about words the text has not got');
     ok(compareVersions('0.10', '0.9')! > 0 && compareVersions('1.0', '0.10')! > 0, '0.10 comes after 0.9');
   });
 

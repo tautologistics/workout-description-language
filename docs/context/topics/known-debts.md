@@ -623,8 +623,7 @@ audit doc only, not filed here.)
   the long form; the short one is read, not preserved. A **bare** `RFT:` is
   declined on purpose and stays reported — it names rounds without saying how
   many, and there is no unbounded repeat to read it as. Spec §5.2. *`TABATA`
-  remains unread and is not the same question: it names a structure to define
-  rather than a header to abbreviate.*
+  was not the same question, and reads since 2026-12-30 ([DEC-081](settled-decisions.md#dec-081-a-tabata-is-read-into-the-blocks-it-stands-for-one-for-each-movement)).*
 
 - ~~**Open: a qualitative load (`@ heavy`) is held verbatim and means
   nothing.**~~ **Closed 2026-08-23** by queue item 6. `heavy`, `moderate`,

@@ -64,6 +64,13 @@ function isLabel(text: string): boolean {
   return got.ok && got.value.type === 'section' && got.value.name === text;
 }
 
+/** `Tabata Leg Day` over lines of its own is a name, where alone it is a Tabata of one movement. */
+function isTabata(text: string): boolean {
+  if (!/\btabata/i.test(text)) return false;
+  const got = wdl().tryHeader(text);
+  return got.ok && !!got.value.tabata;
+}
+
 /**
  * Whether a line with no colon opens a block.
  *
@@ -90,7 +97,7 @@ export function opensBare({ text, above, below }: Place): boolean {
   const header = bareHeader(said);
   if (below.deeper) {
     const work = undashed(below.text);
-    return !!header || (!DASHED.test(text) && isLabel(text) && (isHeader(work) || hasAmount(stepOf(work))));
+    return !!header || isTabata(said) || (!DASHED.test(text) && isLabel(text) && (isHeader(work) || hasAmount(stepOf(work)) || wdl().tryTabataLine(work).ok));
   }
   if (!header || DASHED.test(text) || INDENTED.has(header.type)) return false;
   const count = COUNTS.has(header.type) && !header.score;

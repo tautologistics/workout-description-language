@@ -2968,6 +2968,41 @@ is queued as C1 (tasks/current.md).
   changed.
 - **For SV1:** the reading is what 0.1 had, so only the spelling is new. It is in the plan's 0.2 list.
 
+### DEC-081 A Tabata is read into the blocks it stands for, one for each movement
+*Status: built 2026-12-30, WDL 0.4. Chris, that day: "Fix Tabata and RFT 4", in answer to the offer that Tabata mean
+8 rounds of 20 seconds on and 10 off unless other times are written. Spec §5.5.1 and §5.2.*
+
+- **It has no kind of its own.** `src/tabata.ts` writes a `section` called Tabata with `8 rounds:`, `work 20s:` and
+  `rest 10s` in it, so the timeline, the board, the watch and the exports learned nothing, and `fmt` writes that long
+  form, as it does for `RFT`. *Rejected: a block type that `fmt` writes back short.* Everything that walks a
+  workout would have to know it, for a word that says nothing the blocks don't.
+- **Several movements each get their own 8 rounds.** crossfit.com's "Tabata Something Else" (2012-08-06) is "the first
+  8 intervals are pull-ups, the second 8 are push-ups", with no rest between, and "Tabata This" is `Tabata Row`,
+  `Rest 1 minute`, `Tabata Squat`. The library's own two are written out that way. Gyms say "alternating" when
+  they mean the other, and then it is four minutes in all, so that word does it.
+- **`8 rounds` on a line of its own is a block**, and goes round its lines, because that is what it is everywhere else.
+  After a comma or on the word's own line it is how many rounds each movement gets.
+- **Blocks under it that have a clock keep it.** So the long form reads back as itself, and every workout in the repo
+  with a Tabata reads as it did. That is also why it is no error to write `Tabata:` over `8 rounds:`.
+- **A one-line Tabata needs no registry:** `Tabata` and then anything that is no time, count or name on the list is
+  the movement. None of the registry's 3,537 names begins that way (`tabata.test.ts`).
+- **Times after the movement count too** (*found by the review of #73: `Tabata Burpee (40/20)` ran 20/10 and called
+  40/20 a weight for men and women*). A bare pair there is a guess: times when no times were said before
+  it, and the first is at least twice the second (and that is no more than 60), or the same, and otherwise the weight that `(20/14)` is on any other line. Weights
+  for two are seldom that far apart; a `(50/25)` would be read wrong, and `@ 50/25` says it. Not on a movement's own line under a header.
+- **The colors read a Tabata's facts one at a time** (`pastAll` in `workout-parts.js`), and never as `(…)*` in one
+  regular expression, which froze the page on a line of 100 characters (*same review*).
+- **The clock had two holes, for every interval and not only here.** A step in `work 20s:` had its 20 seconds only
+  where it said nothing else, so `max Row`, as the library's own Tabatas have it, waited for a press (`timeline.ts`).
+  And `run()` left out the rest of an interval's last round, so the next movement began at once, though §5.2 and the
+  estimate both count it. The last rest of the whole workout is still left out,
+  unless it says `after last`. The Connect export does the same. A run that was under way when this went live, or a
+  plan sent to a watch before it, counts the steps the old way, so its times can land one step off.
+- **Found on the way:** a cycle whose first thing was a block ended after that block's first step (`cycle.to` in `run.ts`).
+- **A `changed` line can say what it is `about`** (`version.ts`), so that only a text with a Tabata in it is told.
+- **Not covered:** `8 min Tabata` and `Row Tabata`, with the word last; `Tabata: squats, push-ups` as a list after commas,
+  which the checker says it doesn't read; "double alternating".
+
 ### DEC-080 A block header may leave its colon out where its words can be nothing else
 *Status: built 2026-12-30, WDL 0.3. Chris, that day: "fix the AMRAP 12 issue (it's like broader than that; for
 anything that normally has a trailing ":")". Spec §2, "Headers without their colon".*
@@ -2996,7 +3031,7 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
   one edit in seven was refused beside such a step (found in review).* A last line with nothing under it is
   waiting for its work, so it gets the colon.
 - **Not covered, since the colon isn't what is missing:** `4 RFT (20 min cap)` and `, 20 min cap`; `5 rounds of`;
-  `A. Strength`; a `Tabata` with a clock; `95/65` without its `@`; a title with no `#`. `work 20s` and `min 1` need
+  `A. Strength`; a `Tabata` with a clock (*since built, DEC-081*); `95/65` without its `@`; a title with no `#`. `work 20s` and `min 1` need
   their lines indented, because in flat text the `Rest 10s` or the `Min 2` after them goes to the wrong place.
   It does with the colon too.
 

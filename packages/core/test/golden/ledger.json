@@ -2211,6 +2211,16 @@
   "text": "c1b9a7863b00",
   "meaning": "804cb92af358"
  },
+ "block/repeat :: rft with its count after it": {
+  "since": "0.4",
+  "text": "9e1a2afeef6a",
+  "meaning": "15cf1680da41"
+ },
+ "block/repeat :: rft times its count": {
+  "since": "0.4",
+  "text": "9e1a2afeef6a",
+  "meaning": "15cf1680da41"
+ },
  "block/repeat :: rft with no count": {
   "since": null,
   "text": "7dde19eb699b",
@@ -3478,6 +3488,160 @@
   "text": "2c89f3ade7cd",
   "meaning": "c27d31a8d6e2"
  },
+ "tabata :: one movement": {
+  "since": "0.4",
+  "text": "9bf765a8a1eb",
+  "meaning": "0c8ce040e0e3"
+ },
+ "tabata :: each movement its own": {
+  "since": "0.2",
+  "changed": [
+   "0.4"
+  ],
+  "text": "93f3da1daa91",
+  "meaning": "bd6a02255c30"
+ },
+ "tabata :: on one line": {
+  "since": "0.4",
+  "text": "14a6e91c88f0",
+  "meaning": "5bed5f69819d"
+ },
+ "tabata :: a step with a dash": {
+  "since": "0.4",
+  "text": "1c1d6694d4d9",
+  "meaning": "73bf8ef1397f"
+ },
+ "tabata :: other times": {
+  "since": "0.4",
+  "text": "836f96a66f44",
+  "meaning": "c47818af6ef5"
+ },
+ "tabata :: times in words": {
+  "since": "0.4",
+  "text": "effa1d4d890c",
+  "meaning": "bf05f3f78076"
+ },
+ "tabata :: times on a clock": {
+  "since": "0.4",
+  "text": "8c58774fa834",
+  "meaning": "dca35ddb632e"
+ },
+ "tabata :: times as a ratio, and rounds with a sign": {
+  "since": "0.4",
+  "text": "45589c7b2770",
+  "meaning": "13550fbfa44d"
+ },
+ "tabata :: times with the word first": {
+  "since": "0.4",
+  "text": "836f96a66f44",
+  "meaning": "c47818af6ef5"
+ },
+ "tabata :: times on a line of their own": {
+  "since": "0.4",
+  "text": "fbd01d2e917c",
+  "meaning": "8389a43d861e"
+ },
+ "tabata :: other rounds": {
+  "since": "0.4",
+  "text": "dbbc1e50f08f",
+  "meaning": "e78b50c67cbd"
+ },
+ "tabata :: times and rounds on one line": {
+  "since": "0.4",
+  "text": "89308f734aba",
+  "meaning": "7a21b29f6f13"
+ },
+ "tabata :: how long it takes": {
+  "since": "0.4",
+  "text": "8a48787f51fe",
+  "meaning": "b3bc1233e7d8"
+ },
+ "tabata :: taking turns": {
+  "since": "0.4",
+  "text": "db482ee458dc",
+  "meaning": "60d6f3a59f45"
+ },
+ "tabata :: taking turns that do not come out": {
+  "since": null,
+  "text": "64562d2f83cf",
+  "meaning": "f0dfb9e0903b"
+ },
+ "tabata :: rounds written out go round": {
+  "since": "0.4",
+  "text": "4d76b433c026",
+  "meaning": "b2126e36197c"
+ },
+ "tabata :: the intervals written out": {
+  "since": "0.4",
+  "text": "682ee7a4ea9d",
+  "meaning": "df335158dcad"
+ },
+ "tabata :: times after the movement": {
+  "since": "0.4",
+  "text": "8cd80426cbf6",
+  "meaning": "1deb63fcd9cb"
+ },
+ "tabata :: rounds of the times": {
+  "since": "0.4",
+  "text": "17b09755569d",
+  "meaning": "d4de0b6562e0"
+ },
+ "tabata :: a weight after the movement": {
+  "since": "0.4",
+  "text": "8b4b0fd44f8c",
+  "meaning": "d469f19fd863"
+ },
+ "tabata :: calories, not times": {
+  "since": "0.4",
+  "text": "5f8864238b67",
+  "meaning": "22b12b7f0506"
+ },
+ "tabata :: a break between two": {
+  "since": "0.4",
+  "text": "0e71b3dc193f",
+  "meaning": "4a5743c4966f"
+ },
+ "tabata :: a movement with its own rounds": {
+  "since": "0.2",
+  "changed": [
+   "0.4"
+  ],
+  "text": "fe5ba2352b41",
+  "meaning": "b3820ba2d2a8"
+ },
+ "tabata :: a name on it": {
+  "since": "0.4",
+  "text": "28801cc15ae0",
+  "meaning": "a0e07aa47eb5"
+ },
+ "tabata :: in blocks already": {
+  "since": "0.2",
+  "text": "b522cd5e3157",
+  "meaning": "bc07af6995cb"
+ },
+ "tabata :: in blocks already, and times": {
+  "since": "0.4",
+  "text": "2621586d6a8e",
+  "meaning": "474d2f583daa"
+ },
+ "tabata :: a load for all of it, and a score": {
+  "since": "0.2",
+  "changed": [
+   "0.4"
+  ],
+  "text": "abd172a28c9e",
+  "meaning": "db06274c762e"
+ },
+ "tabata :: a dash says step": {
+  "since": "0.1",
+  "text": "cf133759dc6a",
+  "meaning": "25a1157ea515"
+ },
+ "tabata :: at the end of a name": {
+  "since": "0.1",
+  "text": "f3c4b48714e2",
+  "meaning": "5c6972a65bc7"
+ },
  "goals :: a title over the rules": {
   "since": "0.1",
   "text": "e3b0c44298fc",
@@ -4579,8 +4743,11 @@
  },
  "corpus :: 85-dallas-5.wdl": {
   "since": "0.1",
+  "changed": [
+   "0.4"
+  ],
   "text": "c21854bdbe6f",
-  "meaning": "c6a95dd73984"
+  "meaning": "cc172fe8aa17"
  },
  "corpus :: 86-manuel.wdl": {
   "since": "0.1",

@@ -19,7 +19,8 @@
 // select the lines they apply to.
 //
 // Start rules, one per kind: `step`, `blockHeader`, `restLine`, `scoreLine`,
-// `scoreQualifierLine`, `directiveLine`, `titleLine`, `variantLine`, `fieldLine` —
+// `scoreQualifierLine`, `directiveLine`, `titleLine`, `variantLine`, `fieldLine`,
+// `tabataLine`, `tabataFacts` —
 // and `amountLast` and `bareHeader`, which are not kinds of line but questions about
 // one: see them.
 //
@@ -623,6 +624,7 @@ WDL {
   // fallback that matches everything, offered after a comma, would swallow every
   // unrecognized modifier as a block name and leave `unknown` unreachable.
   headerKind = blockKind      -- known
+             | tabataPart     -- tabata
              | customSection  -- section
              | headerName     -- unknown
 
@@ -642,6 +644,9 @@ WDL {
             // is nowhere else on the line for it to come from. A *bare* `RFT:`
             // is deliberately not here: see spec §5.2.
             | integer spaces caseInsensitive<"rft"> headEnd       -- roundsForTime
+            // The same said the other way round, `RFT 4` or `RFT x 4`.
+            | caseInsensitive<"rft"> spaces (timesSign spaces)?
+              integer (unitGap roundWord)? headEnd                -- forTimeRounds
             | integer spaces attemptWord headEnd                  -- attempts
             | caseInsensitive<"team"> spaces caseInsensitive<"of">
               spaces integer headEnd                              -- teamOf
@@ -660,6 +665,7 @@ WDL {
             | caseInsensitive<"complex"> headEnd                  -- complex
             | caseInsensitive<"sequence"> headEnd                 -- sequence
             | build                                               -- build
+            | tabata headEnd                                      -- tabata
             | sectionWord headEnd                                 -- section
 
   roundWord = caseInsensitive<"rounds"> | caseInsensitive<"round">
@@ -764,6 +770,101 @@ WDL {
   // including one nobody taught the grammar.
   headerName = ~forTime headerNameChar+
   headerNameChar = ~"," ~"@" ~(space+ forTime) any
+
+  // ---------- Tabata ----------
+  //
+  // The name of an interval, 20 seconds on and 10 off, 8 times, and not of a block
+  // the language has a kind for. So this reads what the line says of it, and
+  // `src/tabata.ts` writes it out in the blocks there are: `8 rounds:`, `work 20s:`,
+  // `rest 10s`.
+  //
+  // As a header (`Tabata`, `Tabata 40/20, 6 rounds`, `Alternating Tabata`) it is said
+  // of the movements under it. A movement on the line itself is `tabataLine`, and a
+  // line under the header that only says the times or the rounds is `tabataFacts`.
+  tabata = tabataTurns? tabataWord tabataName? tabataSaid*
+  tabataTurns = altWord ~wordChar spaces
+  tabataWord = (caseInsensitive<"tabatas"> | caseInsensitive<"tabata">) ~wordChar "!"?
+
+  // What gyms add to the word that is no movement. Two are CrossFit's workouts.
+  tabataName = space+ (caseInsensitive<"something else"> | caseInsensitive<"this">
+             | caseInsensitive<"intervals"> | caseInsensitive<"interval">
+             | caseInsensitive<"workout"> | caseInsensitive<"wod">
+             | caseInsensitive<"metcon"> | caseInsensitive<"finisher">
+             | caseInsensitive<"core"> | caseInsensitive<"abs">) ~wordChar "!"?
+  // With a colon, or lines indented under it, any words can name the part.
+  tabataPart = tabataTurns? tabataWord space+ customSection
+
+  tabataSaid = spaces ("," | ":" | dash)? spaces tabataFact
+  tabataFact = "(" spaces tabataFactBare spaces ")"  -- parens
+             | tabataFactBare                        -- plain
+  tabataFactBare = tabataTimes | tabataRoundsOf | tabataRounds | tabataTurn | tabataWhole
+  // Before a movement it is the movement's: `Tabata Alternating DB Snatch`.
+  tabataTurn = altWord ~wordChar &(spaces (end | "," | "@" | ":" | "(" | digit))
+
+  // `20/10`, `:20/:10`, `20s on / 10s off`, `20 on 10 off`, `20 sec work, 10 sec
+  // rest`, `20:10`. **A bare number here is seconds**, the one place where it is not
+  // minutes: nobody rests for ten minutes in a Tabata.
+  tabataTimes = tabataTime spaces onWord spaces timesJoin? spaces tabataTime spaces offWord ~wordChar  -- words
+              | onWord spaces tabataTime spaces timesJoin? spaces offWord spaces tabataTime ~wordChar  -- wordsFirst
+              | ~tabataPairElse tabataTime (spaces onWord)? spaces "/" spaces
+                tabataTime (spaces offWord)? ~wordChar                                                 -- slash
+              | twoDigits ":" ~"00" twoDigits ~wordChar                                                -- ratio
+  // Two bare numbers that are something else: `20/16 cal`, and the weight in `95/65
+  // Thruster`, where nobody rests over a minute in a Tabata without saying so.
+  tabataPairElse = tabataAmountPair | tabataWeightPair
+  tabataAmountPair = digit+ spaces "/" spaces digit+ spaces (perRoundLoad | distWord | calWord) ~wordChar
+  tabataWeightPair = digit+ spaces "/" spaces tabataOverAMinute &(space+ letter) ~(spaces tabataRounds)
+  tabataOverAMinute = (tabataHundreds | tabataSixties | tabataSeventies) ~wordChar
+  tabataHundreds = digit digit digit+
+  tabataSixties = "6" "1".."9"
+  tabataSeventies = "7".."9" digit
+  timesJoin = "/" | "," | "&" | dash | caseInsensitive<"and"> ~wordChar
+  onWord = (caseInsensitive<"on"> | caseInsensitive<"work">) ~wordChar
+  offWord = (caseInsensitive<"off"> | caseInsensitive<"rest">) ~wordChar
+  tabataTime = ":" twoDigits ~digit         -- seconds
+             | durationQty                  -- exact
+             | twoDigits digit? ~wordChar   -- bare
+  twoDigits = digit digit
+
+  // `x 6`, `6 rounds`, `for 8 rounds of each`, `8 intervals`, `8x`.
+  tabataRounds = timesSign spaces integer (unitGap tabataRoundWord)? ofEach? ~wordChar  -- times
+               | (caseInsensitive<"for"> space+)? integer unitGap tabataRoundWord ofEach? ~wordChar  -- word
+               | integer timesSign ~wordChar                                    -- tight
+  // The rounds joined to the times after them: `6 x 40/20`, `6 rounds of 40s on, 20s off`.
+  tabataRoundsOf = integer (tabataSign | tabataOf) &(spaces tabataOnOff)
+  tabataSign = spaces timesSign
+  tabataOf = unitGap tabataRoundWord space+ ofWord
+  tabataOnOff = tabataAfterParens | tabataTimes
+  tabataRoundWord = roundWord | caseInsensitive<"intervals"> | caseInsensitive<"interval">
+  ofEach = space+ (caseInsensitive<"of"> space+)? caseInsensitive<"each"> ~wordChar ~(spaces limbWord)
+
+  // `4 min`: how long all of it takes. A bare `m` is not enough to say so, because
+  // the `400m` of `Tabata 400m Run` is how far.
+  tabataWhole = ~(number unitGap caseInsensitive<"m"> ~letter) durationQty
+
+  // `Tabata Row`, `Tabata: Air Squat`, `Tabata 40/20 x 6 - Burpee`.
+  tabataLine = tabataTurns? tabataWord tabataNamed? tabataSaid* tabataTo tabataStep tabataAfter?
+  tabataNamed = tabataName &(spaces ":")
+  tabataTo = spaces (":" | "," | dash) spaces (ofWord space+)?  -- mark
+           | space+ (ofWord space+)?                     -- space
+  tabataStep = &(alnum | "?") (~(tabataAfter end) tabataStepPart)+
+  // What a weight says is the weight's: `@ 50/25`.
+  tabataStepPart = "@" (~"," any)* -- load
+                 | any             -- plain
+  // The times may come after the movement too: `Tabata Row, 40s on, 20s off`. With no
+  // unit (`Burpee (40/20)`) they look like a weight, and the parser tells them apart.
+  // Rounds alone (`Row x 6`) the step reads, but not after a colon (`Row: 6 rounds`).
+  tabataAfter = (tabataAfterTimed | tabataAfterColon) tabataAfterRounds* spaces
+  tabataAfterTimed = tabataAfterRounds* tabataAfterTimes
+  tabataAfterColon = tabataColon (tabataRounds | tabataWhole)
+  tabataColon = spaces ":" spaces
+  tabataAfterTimes = tabataAfterGap (tabataRoundsOf spaces)? tabataOnOff
+  tabataAfterParens = "(" spaces tabataTimes spaces ")"
+  tabataAfterRounds = tabataAfterGap tabataRounds ~(space+ ofWord)
+  tabataAfterGap = spaces ("," | ":" | dash) spaces -- mark
+                 | space+                           -- space
+
+  tabataFacts = spaces tabataFact tabataSaid*
 
   // ---------- a header without its colon ----------
   //

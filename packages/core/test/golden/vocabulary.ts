@@ -636,6 +636,8 @@ export const SOURCES: { group: string; name: string; src: string }[] = [
   { group: 'block/repeat', name: 'rft tight', src: '3RFT:\n  - 10 Push-Up' },
   { group: 'block/repeat', name: 'rft with a target and a cap', src: '3 RFT @ 95lb, cap 12min:\n  - 10 Thruster' },
   { group: 'block/repeat', name: 'rft after a comma', src: 'for time, 3 RFT:\n  - 10 Thruster @ 95lb' },
+  { group: 'block/repeat', name: 'rft with its count after it', src: 'RFT 4:\n  - 10 Push-Up' },
+  { group: 'block/repeat', name: 'rft times its count', src: 'RFT x 4\n10 Push-Up' },
   { group: 'block/repeat', name: 'rft with no count', src: 'RFT:\n  - 10 Push-Up' },
   // The boundary of the word itself: `RFT` has to end where the kind ends, or a
   // header that merely starts with it would be read as three rounds.
@@ -1208,6 +1210,37 @@ export const SOURCES: { group: string; name: string; src: string }[] = [
   { group: 'no colon', name: 'a modifier it cannot read', src: 'AMRAP 12, 5 Pull-Up\n10 Push-Up' },
   { group: 'no colon', name: 'a note under a movement', src: 'Thruster\n  note: "easy"' },
   { group: 'no colon', name: 'a score under it', src: '10 Burpee\nFor time\nscore: time' },
+
+  // --- Tabata (spec §5.5.1, DEC-081) ---
+  { group: 'tabata', name: 'one movement', src: 'Tabata\nAir Squat' },
+  { group: 'tabata', name: 'each movement its own', src: 'Tabata:\n  - Pull-Up\n  - max Push-Up\n  - 10 Burpee' },
+  { group: 'tabata', name: 'on one line', src: 'Tabata Row\nRest 1 minute\nTabata: Air Squat\nTabata - Sit-Up' },
+  { group: 'tabata', name: 'a step with a dash', src: '- 400m Run\n- Tabata Row' },
+  { group: 'tabata', name: 'other times', src: 'Tabata 40/20:\n  - Row' },
+  { group: 'tabata', name: 'times in words', src: 'Tabata: 30 sec on, 15 sec off\nRow' },
+  { group: 'tabata', name: 'times on a clock', src: 'Tabata (:30/:30)\nRow' },
+  { group: 'tabata', name: 'times as a ratio, and rounds with a sign', src: 'Tabata 20:10, 6x:\n  - Row' },
+  { group: 'tabata', name: 'times with the word first', src: 'Tabata\nwork 40s, rest 20s\nRow' },
+  { group: 'tabata', name: 'times on a line of their own', src: 'Tabata\n30s on / 10s off\nRow' },
+  { group: 'tabata', name: 'other rounds', src: 'Tabata x 6\nRow\nTabata, 4 rounds:\n  - Bike' },
+  { group: 'tabata', name: 'times and rounds on one line', src: 'Tabata 40/20 x 6 - Burpee' },
+  { group: 'tabata', name: 'how long it takes', src: 'Tabata 8 min\nRow\nBike' },
+  { group: 'tabata', name: 'taking turns', src: 'Alternating Tabata\nBurpee\nPlank' },
+  { group: 'tabata', name: 'taking turns that do not come out', src: 'Tabata, alternating\nBurpee\nPlank\nRow' },
+  { group: 'tabata', name: 'rounds written out go round', src: 'Tabata\n8 rounds\nBurpee\nPlank' },
+  { group: 'tabata', name: 'the intervals written out', src: 'Tabata:\n  - 20s max Burpee\n  rest 10s\n  - 20s Plank\n  - 10s rest' },
+  { group: 'tabata', name: 'times after the movement', src: 'Tabata Air Squat, 40s on, 20s off\nTabata Burpee (40/20) x 6' },
+  { group: 'tabata', name: 'rounds of the times', src: 'Tabata Row: 6 rounds of 40/20\nTabata 6 x (40/20) Bike\nTabata Bike: 4 rounds' },
+  { group: 'tabata', name: 'a weight after the movement', src: 'Tabata Wall Ball (20/14)\nTabata Thruster @ 95/65lb' },
+  { group: 'tabata', name: 'calories, not times', src: 'Tabata 20/16 cal Row' },
+  { group: 'tabata', name: 'a break between two', src: 'Tabata\nBurpee\nRest 1 min\nPlank' },
+  { group: 'tabata', name: 'a movement with its own rounds', src: 'Tabata:\n  - Row x4\n  - Bike' },
+  { group: 'tabata', name: 'a name on it', src: 'Tabata Something Else\nPull-Up\nPush-Up\nTabata Leg Day:\n  - Lunge' },
+  { group: 'tabata', name: 'in blocks already', src: 'Tabata:\n  8 rounds:\n    work 20s: Row\n    rest 10s' },
+  { group: 'tabata', name: 'in blocks already, and times', src: 'Tabata 40/20:\n  8 rounds:\n    work 20s: Row\n    rest 10s' },
+  { group: 'tabata', name: 'a load for all of it, and a score', src: 'Tabata @ 20lb:\n  - Thruster\n  score: min per round' },
+  { group: 'tabata', name: 'a dash says step', src: '- Tabata\n- Row' },
+  { group: 'tabata', name: 'at the end of a name', src: '- Row Tabata' },
 ];
 
 /** Compare ASTs ignoring source position and comment placement. */

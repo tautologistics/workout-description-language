@@ -4,7 +4,7 @@
 
 The test of this draft is §13 — the hardest workouts in the corpus, written out. If any of them reads badly, the notation is wrong, not the workout.
 
-File extension `.wdl`. This is WDL 0.3, and a file may say so with `@wdl 0.3`. What each version added and changed is in [versions.md](versions.md).
+File extension `.wdl`. This is WDL 0.4, and a file may say so with `@wdl 0.4`. What each version added and changed is in [versions.md](versions.md).
 
 ---
 
@@ -23,7 +23,7 @@ Restating from the spec development plan, because they decide every question bel
 ## 2. File structure
 
 ```wdl
-@wdl 0.3
+@wdl 0.4
 @id crossfit:fran
 @date 2026-08-09
 @tags conditioning, benchmark
@@ -75,7 +75,7 @@ Pull-Up
 
 A step read as a header would take the lines after it along, so this is only for a line that is sure to be one:
 
-1. **The whole line is a header by its words** (`bareHeader` in the grammar): any kind of block (§5) with its modifiers, `for time`, or what gyms call a part of a class: the fixed sections (§5.1), `warm up`, `cool down`, `buy-in`, `buy-out`, `cash-in`, `cash-out`, `metcon`, `WOD`, `workout`, `finisher`, `part A`. No movement in the registry goes by any of them. A date (`12-30-2026`) and a scheme of two (`8-12`) are not schemes here.
+1. **The whole line is a header by its words** (`bareHeader` in the grammar): any kind of block (§5) with its modifiers, `for time`, or what gyms call a part of a class: the fixed sections (§5.1), `warm up`, `cool down`, `buy-in`, `buy-out`, `cash-in`, `cash-out`, `metcon`, `WOD`, `workout`, `finisher`, `part A`, or `Tabata` with its times (§5.5.1). No movement in the registry goes by any of them. A date (`12-30-2026`) and a scheme of two (`8-12`) are not schemes here.
 2. **There is work under it.** The last line of a block (`any order`) and one with a `score:` right under it are not headers. Nor, with nothing indented, is a count between a movement and a rest: in `Back Squat`, `5-5-5-5-5`, `rest 2min` both are said of the squat.
 3. **It has no `- `,** unless its lines are indented under it. A dash says step, and `wdl fmt` writes one on every step, so text that was formatted never comes to read differently.
 4. **It doesn't end a paragraph.** Where a blank line follows, a header that stands right under work (`10 Burpee`, `3 rounds`) is said of that work, and stays a step (the name of a part never is). So does a count (`5-5-5-5-5`, `3 sets`) under a name with no amount, like `Back Squat`, unless the work after the blank line has amounts of its own.
@@ -380,6 +380,8 @@ vocabulary, a closed set, is silent (§11.1).
 3 rounds for time:  // the next
 ```
 
+`RFT 4:` and `RFT x 4:` are `4 RFT:`, with the count after the word. *Since 2026-12-30 (0.4, DEC-081).*
+
 Canonical output writes the long form. The abbreviation is *read*, not *preserved* — unlike `rounds` vs `sets`, which are two different words for the structure, `RFT` is the same words shortened, so keeping it would be a spelling to carry with nothing to say. *Reversible if it turns out the short form is what belongs at rest.*
 
 **A bare `RFT:` is not read, on purpose.** `RFT` names rounds without saying how many, and the language has no unbounded repeat — reading it as one round or quietly demoting it to `for time:` would both invent something the author did not write. So it stays an unrecognized header and is **reported**, which is loud rather than silent, and the author is one number away from a block that reads. This is the difference from `AMRAP:` with no window, which *is* accepted: an unbounded AMRAP is a real instruction — go until something else stops you — where an unbounded RFT is a missing count. It is also the difference from a bare label with no kind-word at all (`Barbell movements:`, §5.1), which *is* read — as a section: a head that opens with `RFT`, `rounds`, `every`, `build` or any other kind-word is a kind missing its parameter, not a grouping label, and stays the reported error.
@@ -394,7 +396,7 @@ Canonical output writes the long form. The abbreviation is *read*, not *preserve
 
 `after last` says *which* rest, not how long it is, so it follows **any** bound — a duration, `as needed`, `= work`, active recovery, or a sensor threshold — and canonical output writes it back on all of them. *Until 2026-08-15 only a plain duration kept it: `rest as needed after last` canonicalised to `rest as needed`, silently turning "rest only after the last round" into "rest between every round".*
 
-**Except when the round is an interval.** A `work Xs:` block makes the rest paired with it *structural* rather than recovery, so it fires on every round including the last — which is why a Tabata block is exactly 4:00 and not 3:50:
+**Except when the round is an interval.** A `work Xs:` block makes the rest paired with it *structural* rather than recovery, so it fires on every round including the last — which is why a Tabata block is exactly 4:00 and not 3:50, and why one movement's last ten seconds of rest stand before the next movement. (A tool that walks the workout step by step may leave out the very last one, since nothing follows it.) A step in `work 20s:` takes the 20 seconds, whatever it counts: `max Row`, `10 Burpee`:
 
 ```
 8 rounds:
@@ -493,6 +495,58 @@ EMOM 15min:
 | `carry` | Unfinished work bleeds into the next interval; the clock does not reset |
 | `cut` | Unfinished reps are abandoned; the next interval starts clean |
 | `fail` | Failing to finish ends the workout (`EMOM 20min, fail on overrun:`) |
+
+### 5.5.1 Tabata
+
+`Tabata` is the name of an interval: 20 seconds of work and 10 of rest, 8 times. It is read into the blocks that say so, and `wdl fmt` writes those. *Since 2026-12-30 (0.4, DEC-081). Before that `Tabata:` was a name with no clock, and `Tabata Row` a movement.*
+
+```wdl
+Tabata               // is this:
+Air Squat
+```
+
+```wdl
+Tabata:
+  8 rounds:
+    work 20s: Air Squat
+    rest 10s
+```
+
+**Each movement under it gets its own 8 rounds**, one after the other, so four movements take 16 minutes. That is what CrossFit's "Tabata Something Else" is. A rest between two of them is a break between them.
+
+```wdl
+Tabata:
+  - Pull-Up
+  - Push-Up
+  rest 1min
+  - Sit-Up
+```
+
+**On one line**, `Tabata Row`, `Tabata: Row` and `Tabata - Row` are a Tabata of rowing:
+
+```wdl
+Tabata Row
+rest 1min
+Tabata Air Squat
+```
+
+**Other times and rounds** go after the word, before or after a comma, in brackets, or on a line of their own right under it:
+
+| Said | Written |
+|---|---|
+| the times | `40/20`, `:40/:20`, `40s on / 20s off`, `40 sec work, 20 sec rest`, `40:20` |
+| the rounds of each movement | `x 6`, `6 rounds`, `6 rounds of each`, `6 intervals` |
+| how long all of it takes | `8 min` |
+
+A bare number is **seconds** here, the one place where it isn't minutes. A movement may say its own: `Row x4` is four rounds, and `30s Row` with a `rest 15s` right after it is that interval. A time of two minutes or more is how long it all takes (`4min Row`), and a shorter one is the work.
+
+**On one line the times may come after the movement as well:** `Tabata Row, 40s on, 20s off`, `Tabata Burpee 40/20`. Two bare numbers can also be a weight for men and for women, so there they are times only where the first is at least twice the second, or the same, the second is not over 60, and the line says no times before: `Burpee (40/20)`, and not `Wall Ball (20/14)` or `Deadlift (225/95)`. A unit or an `on` settles it. In front of the movement, `20/16 cal Row` is an amount, and `95/65 Thruster` isn't read as times either.
+
+**`Alternating Tabata`** (or `Tabata, alternating`) has the movements take turns and share the 8 intervals, four each for two of them. Where they don't share out it is an error that asks for the rounds.
+
+**A block under it is read as that block.** `4 rounds` on a line of its own goes round its lines in order, each with its 20 and 10. Blocks that have a clock already keep it, and the word over them is a name, which is how the long form reads back as itself. Times on the header do nothing then, and `wdl check` warns (`tabata-clocked-already`).
+
+**With a name:** `Tabata This`, `Tabata Something Else`, `Tabata Core`, `Tabata Finisher` and a few more need nothing. Any other (`Tabata Leg Day`) needs its colon, or its lines indented, or it is a Tabata of a movement called that. As for any header (§2), a dash says step: `- Tabata` over lines that aren't indented is a movement, and reported.
 
 ### 5.6 Cap
 

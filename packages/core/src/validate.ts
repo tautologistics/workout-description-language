@@ -149,6 +149,9 @@ const FIXED_SECTIONS = new Set([
   'conditioning', 'accessory', 'cool-down', 'cooldown',
 ]);
 
+/** A Tabata is no name of the author's own, so there is nothing to say about reading it as one. */
+const TABATA = /^(?:alt(?:ernating)?\s+)?tabatas?\b/i;
+
 export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
   const reg = opts.registry ?? defaultRegistry();
   const out: Diagnostic[] = [];
@@ -194,7 +197,7 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
   };
 
   if (w.directives.wdl !== undefined) {
-    const said = checkVersion(w.directives.wdl);
+    const said = checkVersion(w.directives.wdl, undefined, undefined, JSON.stringify(w.body));
     if (said) add(said);
   }
 
@@ -406,7 +409,13 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
        * silent only because they are a closed vocabulary. `note` rather than
        * `warning` because nothing is wrong — spec §2 allows any custom label.
        */
-      if (n.type === 'section' && n.name && !FIXED_SECTIONS.has(n.name.toLowerCase())) {
+      const isTabata = n.type === 'section' && TABATA.test(n.name ?? '');
+      if (isTabata && /\d/.test(n.name!) && n.children.length && !n.children.some((c) => c.node === 'step')) {
+        add({ severity: 'warning', code: 'tabata-clocked-already', line: n.line,
+              message: `\`${n.name}\` says how long the work and the rest are, and so do the blocks under it, `
+                + 'which are what counts. Take one of the two out' });
+      }
+      if (n.type === 'section' && n.name && !isTabata && !FIXED_SECTIONS.has(n.name.toLowerCase())) {
         add({ severity: 'note', code: 'custom-section', line: n.line,
               message: `read \`${n.name}\` as a section label — it groups the blocks under it `
                 + 'and nothing else' });

@@ -31,7 +31,7 @@ function differences(source: string): string[] {
   const { workout, errors } = parse(source);
   const unread = new Set(errors.map((e) => e.line));
   const out: string[] = [];
-  const walk = (nodes: any[]) => {
+  const walk = (nodes: any[], inTabata = false) => {
     for (const n of nodes) {
       const text = raw[n?.line - 1];
       if (text === undefined || unread.has(n.line)) continue;
@@ -41,19 +41,20 @@ function differences(source: string): string[] {
         if (JSON.stringify(parser) !== JSON.stringify(parts)) out.push(`${text.trim()} — ${what}: the parser has ${JSON.stringify(parser)}, the parts ${JSON.stringify(parts)}`);
       };
       if (n.node === 'block') {
-        same('kind', n.type === 'section' ? 'section' : 'header', line.kind);
-        walk(n.children);
+        if (!n.made) same('kind', n.type === 'section' ? 'section' : 'header', line.kind);
+        walk(n.children, !!n.made);
       } else if (n.node === 'interrupt') {
         same('kind', 'header', line.kind);
         walk(n.body);
-      } else if (n.node === 'rest') same('rest', true, has('rest').length > 0);
+      } else if (n.node === 'rest') n.made || inTabata || same('rest', true, has('rest').length > 0);
       else if (n.node === 'step' && n.optionsForm !== 'block' && !text.includes('{')) {
         const others = (n.options ?? []).slice(1);
         same('movement', [n.movement, ...others.map((o: any) => o.movement)], has('movement'));
         const weighed = [n, ...others.map((o: any) => o.parts ?? {})].some((s) => s.targets?.length || s.rx);
         if (!/wearing/i.test(text)) same('weight', weighed, has('load').length > 0);
         // An amount the language holds unread (`100-150ft`) is still colored as one.
-        if (!n.unknown?.length) same('amount', n.quantity.kind !== 'open' || !!n.sets || !!n.perRound, has('amount').length > 0);
+                // In a Tabata the time and the sets on a movement's line are its interval's.
+        if (!n.unknown?.length && !inTabata) same('amount', n.quantity.kind !== 'open' || !!n.sets || !!n.perRound, has('amount').length > 0);
       }
     }
   };

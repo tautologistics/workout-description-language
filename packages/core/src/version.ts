@@ -34,6 +34,8 @@ export interface VersionChange {
   spec?: string;
   /** The decision behind it, `DEC-049`. */
   decision?: string;
+  /** What a text has in it for this to be about it. Without one it can be any text. */
+  about?: RegExp;
 }
 
 export interface Version {
@@ -88,6 +90,15 @@ export const VERSIONS: Version[] = [
       { kind: 'added', what: 'Any plain name with work indented under it as a section, without its colon', spec: '§2', decision: 'DEC-080' },
     ],
   },
+  {
+    version: '0.4',
+    date: '2026-12-30',
+    changes: [
+      { kind: 'added', what: 'A Tabata on one line, with its clock: `Tabata Row`, `Tabata 40/20 x 6 - Burpee`', spec: '§5.5.1', decision: 'DEC-081' },
+      { kind: 'added', what: 'The count after `RFT`: `RFT 4`', spec: '§5.2', decision: 'DEC-081' },
+      { kind: 'changed', what: '`Tabata:` gives each movement under it 8 rounds of 20 seconds on and 10 off, where it was only a name', spec: '§5.5.1', decision: 'DEC-081', about: /\btabata/i },
+    ],
+  },
 ];
 
 /** The version this core reads and writes. */
@@ -105,9 +116,10 @@ export const isNewer = (version?: string): boolean => (compareVersions(version ?
 /**
  * What there is to say about text made with another version. There is one parser, the
  * current one, so an older text is worth a word only where something in the language
- * came to mean something else since, and a newer one always.
+ * came to mean something else since, and a newer one always. `text` is what was written,
+ * where a change is only `about` some of it.
  */
-export function checkVersion(version: string, made = 'written for', versions = VERSIONS): Diagnostic | undefined {
+export function checkVersion(version: string, made = 'written for', versions = VERSIONS, text?: string): Diagnostic | undefined {
   const now = versions[versions.length - 1].version;
   const order = compareVersions(version, now);
   if (order === undefined) {
@@ -119,7 +131,7 @@ export function checkVersion(version: string, made = 'written for', versions = V
       message: `${made} WDL ${version}, and this reads ${now}: what is newer in it may be misread` };
   }
   const changed = versions.filter((v) => compareVersions(v.version, version)! > 0)
-    .flatMap((v) => v.changes.filter((c) => c.kind === 'changed').map((c) => c.what));
+    .flatMap((v) => v.changes.filter((c) => c.kind === 'changed' && (text === undefined || !c.about || c.about.test(text))).map((c) => c.what));
   if (!changed.length) return undefined;
   return { severity: 'note', code: 'older-version', candidates: changed,
     message: `${made} WDL ${version} and read as ${now}, where some text means something else` };
