@@ -3757,7 +3757,7 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
   manifest's id is on Chris's watch and for the private beta, so the public one is in `listing.json`, and
   `make watch:store` puts it in the package. *The cost:* the store's app and one that was copied by hand are two apps on a
   watch, each with its own connection.
-- **Every model that passes the check, 74 of them** (2026-12-31). Chris: "it should work on a much larger set without any
+- **Every model that should pass the check, 74 of them** (2026-12-31; the first run after the merge decides, and one that fails goes). Chris: "it should work on a much larger set without any
   change or minimal changes". Passing is to compile, draw every screen in Garmin's simulator, have the five buttons, and have
   room for a large workout (`wrong` in `scripts/watch-models.mjs`). Which are left out, and why: [the listing's
   README](../../../watch/garmin/store/README.md). *The cost:* only a fēnix 7 has run it on a wrist, and what's new says so.

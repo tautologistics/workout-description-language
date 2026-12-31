@@ -339,7 +339,7 @@ class BoardView extends WatchUi.View {
     // One of the small clocks at the bottom, with its name over it.
     private function time(dc as Graphics.Dc, x as Float, name as String, text as String) as Void {
         self.put(dc, x, 0.803, Graphics.FONT_XTINY, name, Graphics.COLOR_LT_GRAY);
-        self.put(dc, x, 0.874, self.timeFont(text), text, Graphics.COLOR_WHITE);
+        self.put(dc, x, 0.87, self.timeFont(text), text, Graphics.COLOR_WHITE);
     }
 
     // What the two buttons do now, each at its button, the way Garmin's own screens mark

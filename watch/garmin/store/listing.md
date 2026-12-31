@@ -34,12 +34,12 @@ WHAT YOU NEED
 - The app is in English.
 
 YOUR DATA
-{name} gets when you began and when you pressed, and the model of your watch. It doesn't get your heart rate or your location. That data goes to {name} and not to Garmin. The privacy policy is linked on this page.
+{name} gets when you began and when you pressed, and what kind of watch you have. It doesn't get your heart rate or your location. That data goes to {name} and not to Garmin. The privacy policy is linked on this page.
 
 HELP
 Something doesn't work, or a workout looks wrong? Press "Contact Developer" on this page, and say which watch and which workout.
 
 ## What's new
 
-- On many more watches: from fēnix 5 Plus to fēnix 9 and fēnix E, epix, Enduro 3 and 4, Forerunner with five buttons, MARQ, Descent, D2 and Instinct 3 AMOLED. All of them ran it in Garmin's simulator. On a wrist it has only run on a fēnix 7, so if yours shows something odd, say so with "Contact Developer".
+- On many more watches with five buttons, all of them listed on this page: models of the fēnix, epix, Enduro, Forerunner, MARQ, Descent, D2 and Instinct 3 AMOLED. Each ran it in Garmin's simulator. On a wrist it has only run on a fēnix 7, so if yours shows something odd, say so with "Contact Developer".
 - The built-in Tabata counts its 20 seconds down and moves on by itself.

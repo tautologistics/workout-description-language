@@ -20,6 +20,10 @@ quatix, the tactix and the Enduro 2. `make watch:models` tries each in Garmin's 
 model may be in `listing.json` when it compiles there, draws every screen, has the buttons, and has room for a large workout.
 **Send a version in only when that run is green.** Only a fēnix 7 has run the app on a wrist.
 
+That run fails on an error, and not on letters that run over the edge. For those it prints the size of each model's letters, in the
+lines with `FOR HOME-WATCH`. The first 30 were laid over the round glass by a script on 2026-12-31, on 25 screens each, and one small
+clock was moved for it. The others have to be done the same way before 1.1.0 is sent in.
+
 | Left out | Why |
 |---|---|
 | fēnix 6 and 6S that aren't Pro, the first Enduro, Forerunner 55 and 245 | They give an app 128 KB. A usual workout fits, but by what the simulator says, one of 175 movements runs out of memory on the way, and the app closes. |
