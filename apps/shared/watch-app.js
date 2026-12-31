@@ -8,7 +8,7 @@
 export const WATCH_APP = 'https://apps.garmin.com/apps/dfa38503-06b5-4a5f-a8a2-185a27a8adc3';
 
 /** Names no watch, so that it stays true as the store's list grows. That page has a tab with all of them. */
-export const WATCH_APP_FOR = 'The watch app is free. Its page in Garmin\'s store lists the watches it runs on.';
+export const WATCH_APP_FOR = 'The watch app is free. Its page in Garmin\'s store shows which watches it runs on.';
 
 /** Where an error says that no watch is connected: the address to get the app from, or nothing. */
 export const appFor = (error, app = WATCH_APP) => (error?.noWatch && app) || '';
