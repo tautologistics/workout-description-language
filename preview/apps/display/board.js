@@ -1410,7 +1410,7 @@ const editor = editText({
     if (leading()) callOff();
     if (state.running) toggle();
     panel.close();
-    if (state.at < 0) return '';
+    if (state.at < 0 || totalElapsed() < 1) return '';
     return `${state.end ? 'You have a session of' : 'Your session is paused at'} ${clockText(totalElapsed())}. Done puts it away, where you can bring it back, and starts over with the new text.`;
   },
   // With its changes, a saved one is still that one, and its owner can save over it: unless it was
@@ -1455,7 +1455,8 @@ picker.onchange = () => chooseDivision(picker.value);
 before.offer(el('countdown'), el('pad-countdown'));
 
 addEventListener('keydown', (e) => {
-  if (editor.isOpen) return;
+  // With Alt, Ctrl or ⌘ they are the browser's: Alt and an arrow is Back or Forward.
+  if (editor.isOpen || e.altKey || e.ctrlKey || e.metaKey) return;
   // A focused control owns these keys itself. The picker uses the arrows to
   // change division and space to open, and a board that also advanced the cue
   // would move two things with one press.
