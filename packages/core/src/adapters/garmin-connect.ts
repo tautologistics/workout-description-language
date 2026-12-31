@@ -16,7 +16,7 @@
  */
 
 import {
-  cycleLength, itemsInRound, type Timeline, type TimelineItem, type TimelineGroup, type TimelineStep,
+  cycleLength, isInterval, itemsInRound, type Timeline, type TimelineItem, type TimelineGroup, type TimelineStep,
 } from '../timeline.ts';
 import type { ExportResult } from './zwo.ts';
 import { resolveGarminExercise } from './garmin-exercises.ts';
@@ -308,7 +308,8 @@ export function exportGarminConnect(t: Timeline, opts: ConnectExportOptions = {}
       const at = next();
       const children = g.items.flatMap(build);
       const last = g.items[g.items.length - 1];
-      const skipLastRest = last?.kind === 'rest' && !last.afterLast;
+      // An interval's rest is in its last round too, unless nothing comes after it.
+      const skipLastRest = last?.kind === 'rest' && !last.afterLast && (!isInterval(g) || g === closing);
       const group = repeatGroup(g.rounds, children, skipLastRest);
       group.stepOrder = at;
       order--;                                        // repeatGroup() consumed one
@@ -354,6 +355,10 @@ export function exportGarminConnect(t: Timeline, opts: ConnectExportOptions = {}
     }
     return g.items.flatMap(build);
   };
+
+  // The repeat that ends the workout, with nothing after it.
+  let closing = t.root;
+  for (let end = closing.items.at(-1); closing.type !== 'repeat' && end?.kind === 'group'; end = closing.items.at(-1)) closing = end;
 
   const workoutSteps = build(t.root);
 

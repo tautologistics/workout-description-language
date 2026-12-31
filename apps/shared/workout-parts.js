@@ -174,7 +174,7 @@ class Line {
 
   header(text) {
     let first = true;
-    const tabata = text.match(TABATA_SAYS)?.[0] ?? '';
+    const tabata = text.slice(0, tabataSays(text));
     if (tabata) { this.add('clock', tabata); first = false; }
     for (let at = tabata.length, end; at < text.length; at = end) {
       if (text[at] === ',') { this.add('mark', ','); end = at + 1; first = false; continue; }
@@ -225,12 +225,15 @@ class Line {
     }
     const brace = said.match(/^([^{"]*:)(\s*\{[^]*)$/);
     const body = said.match(/^(every\s[^]*?|work\s[^]*?|min(?:ute)?\s+\d+):(?![0-5]\d\b)(\s*\S[^]*)$/i);
-    if (tabata && !bare && TABATA_FACTS.test(said)) { this.add('mark', dash); this.add('clock', said); return 'step'; }
-    const one = !brace && !bare && !/:$/.test(said) && !BARE.test(said) && said.match(TABATA_LINE)?.[0];
+    if (tabata && !bare && isTabataFacts(said)) { this.add('mark', dash); this.add('clock', said); return 'step'; }
+    const one = !brace && !bare && !/:$/.test(said) && !isBare(said) && tabataLine(said);
     if (one) {
       this.add('mark', dash);
-      this.add('clock', one);
-      this.step(said.slice(one.length));
+      const step = said.slice(one);
+      const after = tabataAfter(step);
+      this.add('clock', said.slice(0, one));
+      this.step(step.slice(0, after));
+      this.add('clock', step.slice(after));
       return 'step';
     }
     if (/:$/.test(said) || brace || body || bare) {
@@ -244,7 +247,7 @@ class Line {
         this.add('', lead);
         this.say(body[2].slice(lead.length));
       }
-      if (TABATA_SAYS.test(head)) return 'section';
+      if (TABATA_OPENS.test(head)) return 'section';
       return this.parts.some((p) => /clock|repeat|order/.test(p.part)) ? 'header' : 'section';
     }
     if (!dash && /^rest\b/i.test(said)) { this.add('rest', said); return 'rest'; }
@@ -287,23 +290,74 @@ const ROUNDS = String.raw`\d+\s*(?:rounds?|sets?|attempts?)|\d+(?:(?:\.\.\d+)+|(
 // --- Tabata, as `tabata` in the grammar has it ---
 const SECS = String.raw`(?::\d\d|${TIME}|\d{2,3})(?!\w)`;
 const TURN = String.raw`\d+(?:-|\s*)(?:rounds?|sets?|intervals?)\b(?:\s+(?:of\s+)?each\b(?!\s*${LIMB}))?`;
-const TABATA_FACT = String.raw`(?:${SECS}\s*(?:on|work)\b\s*(?:[/,&–-]|and\b)?\s*${SECS}\s*(?:off|rest)\b`
+const TABATA_ROUNDS = String.raw`(?:[x×]\s*(?:${TURN}|\d+(?!\w))|(?:for\s+)?${TURN}|\d+[x×](?!\w))`;
+/** Two bare numbers that are no times: calories, or a weight, where the rest would be over a minute. */
+const PAIR_ELSE = String.raw`\d+\s*/\s*(?:\d+\s*(?:calories|calorie|cals?|c|lbs?|kgs?|#|kilomet(?:er|re)s?|kms?|k|met(?:er|re)s?|miles?|mi|m|feet|foot|ft|yards?|yds?)(?!\w)|(?:\d{3,}|6[1-9]|[7-9]\d)(?=\s+[a-z])(?!\s*${TABATA_ROUNDS}))`;
+const TABATA_TIMES = String.raw`(?:${SECS}\s*(?:on|work)\b\s*(?:[/,&–-]|and\b)?\s*${SECS}\s*(?:off|rest)\b`
   + String.raw`|(?:on|work)\s+${SECS}\s*(?:[/,&–-]|and\b)?\s*(?:off|rest)\s+${SECS}`
-  + String.raw`|${SECS}(?:\s*(?:on|work)\b)?\s*/\s*${SECS}(?:\s*(?:off|rest)\b)?|\d\d:(?!00)\d\d(?!\w)`
-  + String.raw`|[x×]\s*(?:${TURN}|\d+(?!\w))|(?:for\s+)?${TURN}|\d+[x×](?!\w)|(?!\d+m\b)${TIME}|alt(?:ernating)?\b(?=\s*(?:$|[,@:(\d])))`;
-const TABATA_SAID = String.raw`(?:\s*[,:–-]?\s*(?:\(\s*${TABATA_FACT}\s*\)|${TABATA_FACT}))`;
-const TABATA_HEAD = String.raw`(?:alt(?:ernating)?\s+)?tabatas?\b!?`;
+  + String.raw`|(?!${PAIR_ELSE})${SECS}(?:\s*(?:on|work)\b)?\s*/\s*${SECS}(?:\s*(?:off|rest)\b)?|\d\d:(?!00)\d\d(?!\w))`;
+const TABATA_FACT = String.raw`(?:${TABATA_TIMES}|${TABATA_ROUNDS}|(?!\d+m\b)${TIME}|alt(?:ernating)?\b(?=\s*(?:$|[,@:(\d])))`;
+const inParens = (one) => String.raw`(?:\(\s*${one}\s*\)|${one})`;
+const TABATA_HEAD = String.raw`^(?:alt(?:ernating)?\s+)?tabatas?\b!?`;
 const TABATA_NAME = String.raw`(?:\s+(?:something\s+else|this|intervals?|workout|wod|metcon|finisher|core|abs)\b!?)`;
-const TABATA = `${TABATA_HEAD}${TABATA_NAME}?${TABATA_SAID}*`;
-const TABATA_SAYS = new RegExp(`^${TABATA}`, 'i');
-const TABATA_LINE = new RegExp(String.raw`^${TABATA_HEAD}(?:${TABATA_NAME}(?=\s*:))?${TABATA_SAID}*(?:\s*[:–-]\s*|\s+)(?:of\s+)?(?=[a-z\d?])`, 'i');
-const TABATA_FACTS = new RegExp(`^(?:${TABATA_FACT}|\\(\\s*${TABATA_FACT}\\s*\\))${TABATA_SAID}*$`, 'i');
+const FIRST_FACT = sticky(inParens(TABATA_FACT));
+const NEXT_FACT = sticky(String.raw`\s*(?:[,:–-]\s*)?${inParens(TABATA_FACT)}`);
+const AFTER_GAP = String.raw`(?:\s*[,–-]\s*|\s+)`;
+const AFTER_TIMES = sticky(AFTER_GAP + inParens(TABATA_TIMES));
+const AFTER_ROUNDS = sticky(AFTER_GAP + TABATA_ROUNDS);
+const TABATA_OPENS = new RegExp(`${TABATA_HEAD}${TABATA_NAME}?`, 'i');
+const TABATA_LINE_OPENS = new RegExp(String.raw`${TABATA_HEAD}(?:${TABATA_NAME}(?=\s*:))?`, 'i');
+const TABATA_TO = sticky(String.raw`(?:\s*[:–-]\s*|\s+)(?:of\s+)?(?=[a-z\d?])`);
+
+/** Where `re` stops in `text` when it starts at `at`, or -1. */
+function past(re, text, at) {
+  re.lastIndex = at;
+  return re.test(text) ? re.lastIndex : -1;
+}
+
+/** The same, for as many times as it is there. One at a time, so that a long line takes no longer than its length. */
+function pastAll(re, text, at) {
+  for (let next; (next = past(re, text, at)) > at;) at = next;
+  return at;
+}
+
+/** `Tabata`, with what is said of it: how much of `text` that is. */
+function tabataSays(text) {
+  const opens = text.match(TABATA_OPENS)?.[0];
+  return opens ? pastAll(NEXT_FACT, text, opens.length) : 0;
+}
+
+/** `Tabata Row`: how much of `text` comes before the movement, or 0. */
+function tabataLine(text) {
+  const opens = text.match(TABATA_LINE_OPENS)?.[0];
+  return opens ? Math.max(0, past(TABATA_TO, text, pastAll(NEXT_FACT, text, opens.length))) : 0;
+}
+
+/** Whether all of `text` is times and rounds: `20s on, 10s off`. */
+const isTabataFacts = (text) => {
+  const at = past(FIRST_FACT, text, 0);
+  return at > 0 && pastAll(NEXT_FACT, text, at) === text.length;
+};
+
+/** Where the times after a Tabata's movement begin, as `tabataAfter` has it; the whole length where there are none. */
+function tabataAfter(text) {
+  for (const { index, 0: gap } of text.matchAll(/\s*[,–-]|\s+/g)) {
+    if (/@[^,]*$/.test(text.slice(0, index)) && !gap.includes(',')) continue;
+    const times = past(AFTER_TIMES, text, pastAll(AFTER_ROUNDS, text, index));
+    if (times < 0 || pastAll(AFTER_ROUNDS, text, times) !== text.length) continue;
+    const pair = text.slice(index).match(/(?<![:\d])(\d+)\s*\/\s*(\d+)(?!\s*(?:\d|s|m|h|off|rest))/i);
+    return pair && pair[1] !== pair[2] && pair[2] * 2 > pair[1] ? text.length : index;
+  }
+  return text.length;
+}
 
 const KIND = String.raw`(?:${ROUNDS}|\d+\s*rft|rft\s*[x×]?\s*\d+(?:\s*rounds?)?|amrap(?:\s*${LONG})?|e\d*mom\s*${LONG}|every\s*${LONG}(?:\s*(?:until\s*failure|for\s*${LONG}|[x×]\s*\d+))?`
   + String.raw`|work\s*${LONG}|min(?:ute)?\s*\d+|for\s*${LONG}|team\s*of\s*\d+|partner\s*rotation|any\s*order|superset|complex|sequence|build\s+to\s+\S[^,@]*\sin\s+${LONG}(?:\s*as\s+[\w-]+)?)`;
 const PART = '(?:warm[- ]?up|cool[- ]?down|strength|skill|conditioning|accessory|(?:buy|cash)[- ](?:in|out)|metcon|wod|workout|finisher|part [a-z])';
 const TAIL = String.raw`(?:(?:\s*,)?\s*(?:for\s*time|@(?:(?!\s+for\s*time\b)[^,@])+)|\s*,\s*(?:cap\s*${LONG}|wearing[^,]+(?=,|$)|as\s+[\w-]+|(?:carry|cut|fail)\s*on\s*overrun|building|unbroken|synchronized|shared|${KIND}))*`;
-const BARE = new RegExp(String.raw`^(?:(?:${KIND}|${PART})\b|for\s*time\b|${TABATA})${TAIL}$`, 'i');
+const BARE = new RegExp(String.raw`^(?:(?:${KIND}|${PART})\b|for\s*time\b)${TAIL}$`, 'i');
+const TAIL_ONLY = new RegExp(`^${TAIL}$`, 'i');
+const isBare = (text) => BARE.test(text) || (TABATA_OPENS.test(text) && TAIL_ONLY.test(text.slice(tabataSays(text))));
 const PART_BARE = new RegExp(`^${PART}\\b`, 'i');
 const COUNT_BARE = new RegExp(`^(?:${ROUNDS})(?!.*for\\s*time)`, 'i');
 const DATE = /^(?:\d+-\d+-(?:19|20)\d\d|(?:19|20)\d\d-\d+-\d+)$/;
@@ -321,14 +375,14 @@ function bareAt(code, i) {
   const below = code[next].trim();
   const words = said.replace(/^-\s+/, '');
   if (depth(code[next]) < depth(code[i]) || /^(?:[#@]|(?:score|on cap|tiebreak|variants)\s*:)/i.test(below)) return false;
-  const known = BARE.test(words) && !DATE.test(words);
+  const known = isBare(words) && !DATE.test(words);
   const work = below.replace(/^-\s+/, '');
-  const amount = /^\d/.test(work) && !BARE.test(work);
-  if (depth(code[next]) > depth(code[i])) return known || /^(?:alt\w*\s+)?tabatas?\b!?\s+[a-z][a-z -]*$/i.test(words) || (/^(?!rest\b|(?:choice|variants)$)[a-z][a-z -]*$/i.test(said) && (amount || /:$/.test(work) || BARE.test(work) || TABATA_LINE.test(work)));
+  const amount = /^\d/.test(work) && !isBare(work);
+  if (depth(code[next]) > depth(code[i])) return known || /^(?:alt\w*\s+)?tabatas?\b!?\s+[a-z][a-z -]*$/i.test(words) || (/^(?!rest\b|(?:choice|variants)$)[a-z][a-z -]*$/i.test(said) && (amount || /:$/.test(work) || isBare(work) || tabataLine(work) > 0));
   if (!known || said !== words || /^(?:work\s*\d|min|build)/i.test(words)) return false;
   const above = code[i - 1]?.trim();
-  if (COUNT_BARE.test(words) && /^(?:-\s+)?rest\b|\srest$/i.test(below) && above && !/^[#@]|:$|^(?:score|rest)\b/i.test(above) && !BARE.test(above)) return false;
-  if (PART_BARE.test(words) || next === i + 1 || !above || /^[#@]|:$|^(?:score|rest)\b/i.test(above) || BARE.test(above)) return true;
+  if (COUNT_BARE.test(words) && /^(?:-\s+)?rest\b|\srest$/i.test(below) && above && !/^[#@]|:$|^(?:score|rest)\b/i.test(above) && !isBare(above)) return false;
+  if (PART_BARE.test(words) || next === i + 1 || !above || /^[#@]|:$|^(?:score|rest)\b/i.test(above) || isBare(above)) return true;
   return !/\d/.test(above) && (!COUNT_BARE.test(words) || amount);
 }
 

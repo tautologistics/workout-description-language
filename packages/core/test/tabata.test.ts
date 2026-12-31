@@ -12,6 +12,7 @@ import { compile } from '../src/timeline.ts';
 import { run } from '../src/run.ts';
 import { wdl } from '../src/grammar/parser.ts';
 import { canonicalRegistry } from '../src/registry.ts';
+import { exportGarminConnect } from '../src/adapters/garmin-connect.ts';
 import * as edit from '../src/edit.ts';
 // @ts-ignore plain browser modules with no types
 import { asked, blockAsked, swapped, written } from '../../../apps/builder/add-line.js';
@@ -84,6 +85,24 @@ describe('Tabata — other times and rounds', () => {
     eq(reads('Tabata\nRow\nRest 10s\nBike\nRest 1 min\nRun'), ['8x 20/10 Row', '8x 20/10 Bike', 'rest 60', '8x 20/10 Run']);
     eq(fmt('Tabata\n20s max cal Row'), 'Tabata:\n  8 rounds:\n    work 20s: max Row, count cal\n    rest 10s');
   });
+  it('after the movement too', () => {
+    for (const t of [' 40/20', ' (40/20)', ', 40/20', ' - 40/20', ' :40/:20', ' 40s/20s', ' 40 sec on 20 sec off', ', 40s on, 20s off']) {
+      eq(reads(`Tabata Air Squat${t}`), ['8x 40/20 Air Squat'], t);
+    }
+    for (const t of [' 40/20 x 6', ' x 6, 40/20', ', 6 rounds, 40/20']) eq(reads(`Tabata Row${t}`), ['6x 40/20 Row'], t);
+    eq(reads('Tabata Row 30/30'), ['8x 30/30 Row']);
+    eq(fmt('Tabata Thruster @ 95lb, 40/20').split('\n')[2], '    work 40s: Thruster @ 95lb');
+  });
+  it('but a pair there that looks like the weight is the weight', () => {
+    eq(fmt('Tabata Wall Ball (20/14)').split('\n')[2], fmt('Tabata\nWall Ball (20/14)').split('\n')[2]);
+    eq(reads('Tabata Wall Ball (20/14)'), ['8x 20/10 Wall Ball']);
+    eq(fmt('Tabata Thruster @ 50/25').split('\n')[2], '    work 20s: Thruster @ 50/25');
+  });
+  it('nor are calories, or a weight in front, its times', () => {
+    for (const n of ['20/16 cal Row', '24/16 kg KB Swing']) eq(fmt(`Tabata ${n}`), fmt(`Tabata\n${n}`));
+    eq(reads('Tabata 95/65 Thruster'), ['8x 20/10 95/65 Thruster']);
+    eq(reads('Tabata 90/90 x 6\nRow'), ['6x 90/90 Row']);
+  });
   it('an amount is not a time', () => {
     eq(fmt('Tabata 400m Run').split('\n')[2], '    work 20s: 400m Run');
     eq(fmt('Tabata 10 Burpee').split('\n')[2], '    work 20s: 10 Burpees');
@@ -151,6 +170,13 @@ describe('Tabata — the clock runs', () => {
     const { cycles } = run(compile(parse('AMRAP 20\n  Tabata Row\n  400m Run').workout));
     eq(cycles.map((c) => [c.from, c.to]), [[0, 17]]);
   });
+  it('rests after the last too where that is asked for', () => {
+    eq(cues('8 rounds:\n  work 20s: Row\n  rest 10s after last').length, 16);
+  });
+  it('Connect rests between the movements as well', () => {
+    const { output } = exportGarminConnect(compile(parse('Tabata\nRow\nBike').workout));
+    eq([...output.matchAll(/"skipLastRestStep": ?(\w+)/g)].map((m) => m[1]), ['false', 'true']);
+  });
   it('rests between one movement and the next, and not after the last', () => {
     const list = cues('Tabata\nPull-Up\nPush-Up');
     eq(list.length, 31);
@@ -180,6 +206,7 @@ describe('Tabata — with the app\'s help', () => {
   });
   it('another movement keeps the Tabata', () => {
     eq(swapped('- Tabata Row', { title: 'Bike' }, asked('bike', g), g), '- Tabata Bike');
+    eq(swapped('Tabata Row, 40s on, 20s off', { title: 'Bike' }, asked('bike', g), g), 'Tabata Bike, 40s on, 20s off');
     eq(swapped('Tabata: 10 Burpee', { title: 'Push-Up' }, asked('push-up', g), g), 'Tabata: 10 Push-Up');
   });
   it('edits move the line, or what is under the header', () => {
@@ -187,11 +214,21 @@ describe('Tabata — with the app\'s help', () => {
     eq(edit.add(['Tabata'], null, '- Row').lines, ['Tabata:', '  - Row']);
     eq(edit.add(['Tabata', 'Row'], 1, 'Bike').lines, ['Tabata:', 'Row', 'Bike']);
   });
+  it('a long line takes no time to color', () => {
+    for (const x of ['20/10 ', '4 min ', '20 on 10 off ', ':20/:10 ', '6x ', ', 20/10', '(20/10) ', '20/', ' ']) {
+      for (const [a, b] of [['Tabata ', '!~\nRow'], ['Tabata Row ', '!~'], ['Tabata\n', '!~']]) {
+        const from = performance.now();
+        readParts(a + x.repeat(200) + b);
+        ok(performance.now() - from < 1000, `${a}${x}…`);
+      }
+    }
+  });
   it('its words have the color of a clock', () => {
     const said = (src: string) => readParts(src).map((l: any) => l.parts.filter((p: any) => p.part).map((p: any) => `${p.part}:${p.text}`).join(' '));
     eq(said('Tabata 40/20, 6 rounds:\n  - Row'), ['clock:Tabata 40/20, 6 rounds mark::', 'mark:- movement:Row']);
     eq(said('Tabata\n20s on, 10s off\n8 rounds\nRow @ easy'), ['clock:Tabata', 'clock:20s on, 10s off', 'repeat:8 rounds', 'movement:Row load:@ easy']);
     eq(said('Tabata x 6 - 10 Burpee'), ['clock:Tabata x 6 - amount:10 movement:Burpee']);
+    eq(said('Tabata Row, 40s on, 20s off'), ['clock:Tabata movement:Row clock:, 40s on, 20s off']);
     eq(said('RFT 4\n10 Burpee')[0], 'clock:RFT repeat:4');
   });
 });

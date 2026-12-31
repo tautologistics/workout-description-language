@@ -3576,6 +3576,21 @@
   "text": "682ee7a4ea9d",
   "meaning": "df335158dcad"
  },
+ "tabata :: times after the movement": {
+  "since": "0.4",
+  "text": "8cd80426cbf6",
+  "meaning": "1deb63fcd9cb"
+ },
+ "tabata :: a weight after the movement": {
+  "since": "0.4",
+  "text": "8b4b0fd44f8c",
+  "meaning": "d469f19fd863"
+ },
+ "tabata :: calories, not times": {
+  "since": "0.4",
+  "text": "5f8864238b67",
+  "meaning": "22b12b7f0506"
+ },
  "tabata :: a break between two": {
   "since": "0.4",
   "text": "0e71b3dc193f",

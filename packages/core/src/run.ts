@@ -227,7 +227,7 @@ export function run(t: Timeline, opts: RunOptions = {}): Run {
       const children = bounded ? itemsInRound(item, r) : item.items;
       const interval = isInterval(item);
       for (const child of children) {
-        if (interval && child.kind === 'rest') { rest(child, inner); closing = r === passes ? cues.length : 0; }
+        if (interval && child.kind === 'rest') { rest(child, inner); closing = r === passes && !child.afterLast ? cues.length : 0; }
         else walk(child, inner, onSpine);
       }
       // An interrupt is a periodic overlay rather than a position in the order;

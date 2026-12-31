@@ -82,11 +82,20 @@ export interface WdlParser {
    * for such a line to open a block is in `../headers.ts`.
    */
   tryBareHeader(text: string, o?: Origin): Attempt<Block>;
-  /** `Tabata Row` on one line: what it says of the Tabata, and the movement's text. */
-  tryTabataLine(text: string): Attempt<{ said: TabataSaid; step: string }>;
+  /** `Tabata Row` on one line: what it says of the Tabata, the movement's text, and what of it stands after that. */
+  tryTabataLine(text: string): Attempt<{ said: TabataSaid; step: string; after: string }>;
   /** `20s on, 10s off`: a line that only says the times or the rounds of a Tabata. */
   tryTabataFacts(text: string): Attempt<TabataSaid>;
 }
+
+/**
+ * Whether the pair after a Tabata's movement is what it weighs: `Wall Ball (20/14)`, and
+ * not `Burpee (40/20)`. With a unit, a colon or an `on` it is times. A bare pair is a
+ * weight for men and for women when the second is over half of the first, which that is
+ * and the rest of an interval seldom is, unless it is as long as the work (`30/30`).
+ */
+const isWeight = (text: string, { work, rest }: TabataSaid): boolean =>
+  /(?<![:\d])\d+\s*\/\s*\d+(?!\s*(?:\d|s|m|h|off|rest))/i.test(text) && work !== rest && rest! * 2 > work!;
 
 export function makeParser(grammarSource: string): WdlParser {
   const grammar = ohm.grammar(grammarSource);
@@ -136,9 +145,14 @@ export function makeParser(grammarSource: string): WdlParser {
     (n) => (n as { amountLast(): AmountLast }).amountLast());
 
   const saidOf = (n: unknown) => (n as { tabataSaid(): TabataSaid }).tabataSaid();
-  const tryTabataLine = at('tabataLine', (n) => ({
-    said: saidOf(n), step: (n as { tabataStepText(): string }).tabataStepText(),
-  }));
+  const tryTabataLine = at('tabataLine', (n) => {
+    const said = saidOf(n);
+    const line = n as { tabataStepText(): string; tabataAfterStep(): { said: TabataSaid; text: string } | undefined };
+    const step = line.tabataStepText();
+    const after = line.tabataAfterStep();
+    if (!after) return { said, step, after: '' };
+    return isWeight(after.text, after.said) ? { said, step: step + after.text, after: '' } : { said: { ...said, ...after.said, name: said.name }, step, after: after.text };
+  });
   const tryTabataFacts = at<TabataSaid>('tabataFacts', saidOf);
 
   const tryBareHeader = (text: string, o?: Origin): Attempt<Block> => {

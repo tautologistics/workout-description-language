@@ -2986,10 +2986,18 @@ is queued as C1 (tasks/current.md).
   with a Tabata reads as it did. That is also why it is no error to write `Tabata:` over `8 rounds:`.
 - **A one-line Tabata needs no registry:** `Tabata` and then anything that is no time, count or name on the list is
   the movement. None of the registry's 3,537 names begins that way (`tabata.test.ts`).
+- **Times after the movement count too** (*found by the review of #73: `Tabata Burpee (40/20)` ran 20/10 and called
+  40/20 a weight for men and women*). A bare pair there is a guess: times when the first is at least twice the second,
+  or the same, and otherwise the weight that `(20/14)` is on any other line. Weights
+  for two are seldom that far apart; a `(50/25)` would be read wrong, and `@ 50/25` says it. Not on a movement's own line under a header.
+- **The colors read a Tabata's facts one at a time** (`pastAll` in `workout-parts.js`), and never as `(…)*` in one
+  regular expression, which froze the page on a line of 100 characters (*same review*).
 - **The clock had two holes, for every interval and not only here.** A step in `work 20s:` had its 20 seconds only
   where it said nothing else, so `max Row`, as the library's own Tabatas have it, waited for a press (`timeline.ts`).
   And `run()` left out the rest of an interval's last round, so the next movement began at once, though §5.2 and the
-  estimate both count it. The last rest of the whole workout is still left out.
+  estimate both count it. The last rest of the whole workout is still left out,
+  unless it says `after last`. The Connect export does the same. A run that was under way when this went live, or a
+  plan sent to a watch before it, counts the steps the old way, so its times can land one step off.
 - **Found on the way:** a cycle whose first thing was a block ended after that block's first step (`cycle.to` in `run.ts`).
 - **A `changed` line can say what it is `about`** (`version.ts`), so that only a text with a Tabata in it is told.
 - **Not covered:** `8 min Tabata` and `Row Tabata`, with the word last; `Tabata: squats, push-ups` as a list after commas,

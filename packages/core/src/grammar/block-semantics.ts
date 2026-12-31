@@ -75,6 +75,10 @@ export function installBlock(semantics: Semantics): void {
     },
     tabataSaid(_s1, _mark, _s2, fact) { fact.sayTabata(this.args.said); },
     tabataFact_parens(_open, _s1, fact, _s2, _close) { fact.sayTabata(this.args.said); },
+    tabataAfter(before, at, after, _s) { for (const f of [...before.children, at, ...after.children]) f.sayTabata(this.args.said); },
+    tabataAfterTimes(_gap, fact) { fact.sayTabata(this.args.said); },
+    tabataAfterParens(_open, _s1, fact, _s2, _close) { fact.sayTabata(this.args.said); },
+    tabataAfterRounds(_gap, fact) { fact.sayTabata(this.args.said); },
     tabataTurn(_word, _s, _next) { this.args.said.turns = true; },
     tabataWhole(_d) { this.args.said.whole = parseDuration(this.sourceString)!.seconds; },
     tabataTimes_words(work, _s1, _on, _s2, _join, _s3, rest, _s4, _off) { times(this.args.said, work, rest); },
@@ -100,7 +104,7 @@ export function installBlock(semantics: Semantics): void {
       return sayAll({ name: [turns, word, name].map((n) => n.sourceString.trim()).filter(Boolean).join(' ') }, turns, facts.children);
     },
     tabataPart(turns, _word, _s, _label) { return sayAll({ name: this.sourceString.trim() }, turns, []); },
-    tabataLine(turns, word, name, facts, _to, _step) {
+    tabataLine(turns, word, name, facts, _to, _step, _after) {
       return sayAll({ name: [turns, word, name].map((n) => n.sourceString.trim()).filter(Boolean).join(' ') }, turns, facts.children);
     },
     tabataFacts(_s, first, more) {
@@ -124,7 +128,17 @@ export function installBlock(semantics: Semantics): void {
   });
 
   semantics.addOperation<string>('tabataStepText()', {
-    tabataLine(_turns, _word, _name, _facts, _to, step) { return step.sourceString; },
+    tabataLine(_turns, _word, _name, _facts, _to, step, _after) { return step.sourceString; },
+  });
+
+  /** The times and rounds said after the movement, unless they are its weight. */
+  semantics.addOperation<{ said: TabataSaid; text: string } | undefined>('tabataAfterStep()', {
+    tabataLine(_turns, _word, _name, _facts, _to, _step, after) {
+      if (!after.numChildren) return undefined;
+      const said: TabataSaid = { name: '' };
+      after.child(0).sayTabata(said);
+      return { said, text: after.sourceString };
+    },
   });
 
   // `addToBlock` mutates for the same reason `addTo` does on a step: a header's
