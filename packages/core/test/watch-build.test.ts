@@ -243,7 +243,7 @@ console.log(JSON.stringify(answer));
 `);
   const offer = (github: object) => {
     writeFileSync(answers, JSON.stringify(github)); writeFileSync(output, ''); writeFileSync(page, '');
-    const done = run('watch-release.mjs', ['offer'], { PATH: `${join(tmp, 'github')}:${process.env.PATH}`, GITHUB_REPOSITORY: 'a/b', GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: page });
+    const done = run('watch-release.mjs', ['offer'], { PATH: `${join(tmp, 'github')}:${process.env.PATH}`, GITHUB_REPOSITORY: 'a/b', GITHUB_SHA: 'abc123', GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: page });
     return { ...done, output: readFileSync(output, 'utf8'), page: readFileSync(page, 'utf8') };
   };
   const { version } = listing(join(root, 'watch/garmin'));
@@ -251,7 +251,7 @@ console.log(JSON.stringify(answer));
   it('shows on the run what is approved', () => {
     const { code, out, output: said, page: shown } = offer({ [gate]: asked });
     eq([code, said], [0, `ask=true\ntag=watch-${version}\n`], out);
-    ok(shown.includes(notes(listing(join(root, 'watch/garmin')))) && shown.includes('Nothing goes to Garmin'), shown);
+    ok(shown.includes(notes(listing(join(root, 'watch/garmin')), 'abc123')) && shown.includes('Nothing goes to Garmin'), shown);
   });
   it('asks nothing without a reviewer, or a second time', () => {
     const [open, again] = [offer({}), offer({ [gate]: asked, [release]: { ref: 'x' } })];
