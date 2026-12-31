@@ -12,7 +12,7 @@ import { describe, it, eq, ok } from './lib.ts';
 // @ts-ignore a plain .mjs with no types
 import { garminFolder, listing } from '../../../scripts/watch-build.mjs';
 // @ts-ignore a plain .mjs with no types
-import { MAYBE, facts, told } from '../../../scripts/watch-models.mjs';
+import { MAYBE, facts, told, wrong } from '../../../scripts/watch-models.mjs';
 // @ts-ignore plain .js with no types
 import { WATCH_APP, appFor } from '../../../apps/shared/watch-app.js';
 
@@ -93,7 +93,7 @@ describe('make watch:build', () => {
     ok(out.includes('Undefined symbol') && !existsSync(made), out);
   });
   it('says what is missing', () => {
-    ok(run('watch-build.mjs', ['fr965']).out.includes('The files for "fr965"'));
+    ok(run('watch-build.mjs', ['fenix6']).out.includes('The files for "fenix6"'));
     ok(run('watch-build.mjs', [], { WDL_WATCH_KEY: join(tmp, 'nowhere.der') }).out.includes('No key to sign with'));
     ok(run('watch-build.mjs', [], { HOME: join(tmp, 'nobody') }).out.includes('No Garmin SDK here'));
   });
@@ -143,7 +143,14 @@ describe('make watch:models', () => {
     const { glass, icon, memory, api, buttons, touch } = facts(folder);
     eq([glass, icon, memory, api, buttons, touch], ['260x260', 40, 131072, '3.4.0', 'enter esc', false]);
   });
-  it('tries every model of the manifest, and the ones that may be next', () => {
+  it('says why a model should not be in the store', () => {
+    const good = { here: true, compiles: true, passes: true, ran: { buttons: 143, memory: { start: 40000, walked: 118808 } }, memory: 1310720 };
+    eq(wrong(good), '');
+    eq(wrong({ here: true, compiles: true }), '', 'compiled and not run');
+    eq([{ here: false }, { compiles: false }, { passes: false }, { ran: { ...good.ran, buttons: 141 } }, { memory: 131072 }].map((x) => wrong({ ...good, ...x })),
+      ['no files here', "doesn't compile", "doesn't draw its screens", 'has other buttons', 'has too little memory']);
+  });
+  it('tries more than the manifest has, and none twice', () => {
     const named = readFileSync(join(root, 'watch/garmin/manifest.xml'), 'utf8');
     eq(MAYBE.filter((id: string) => named.includes(`"${id}"`)), [], 'in the manifest already');
   });

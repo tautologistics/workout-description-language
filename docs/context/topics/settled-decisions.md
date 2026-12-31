@@ -3757,9 +3757,11 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
   manifest's id is on Chris's watch and for the private beta, so the public one is in `listing.json`, and
   `make watch:store` puts it in the package. *The cost:* the store's app and one that was copied by hand are two apps on a
   watch, each with its own connection.
-- **Eight models first, of the 49 in the manifest:** the fēnix 7 family. Garmin's rules want only watches that work, and
-  those have the screen, the buttons and the version of Chris's. *The cost:* most watches can't get it yet.
-  A model whose files are missing stops the package, so that a watch never drops out of the listing unseen.
+- **Every model that should pass the check, 74 of them** (2026-12-31; the first run after the merge decides, and one that fails goes). Chris: "it should work on a much larger set without any
+  change or minimal changes". Passing is to compile, draw every screen in Garmin's simulator, have the five buttons, and have
+  room for a large workout (`wrong` in `scripts/watch-models.mjs`). Which are left out, and why: [the listing's
+  README](../../../watch/garmin/store/README.md). *The cost:* only a fēnix 7 has run it on a wrist, and what's new says so.
+  Until then it was eight, the fēnix 7 family, because Garmin's rules want only watches that work. A model whose files are missing stops the package, so that a watch never drops out of the listing unseen.
 - **It stays WEX** (Chris, 2026-12-30, with the support address that is on the privacy page). The name is in one place, `AppName`, for the watch's list, the title, the description and the wide picture. The
   watch's screens say WEX by themselves, as the site does.
 - **The pictures come from the app's own code,** like the front page's, in the watch drawn for that page. Not
