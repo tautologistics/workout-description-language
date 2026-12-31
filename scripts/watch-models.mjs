@@ -6,6 +6,7 @@
  *
  * A model whose files aren't on this computer is named and left out. It ends with an error when a model that the
  * listing in Garmin's store has (watch/garmin/store/listing.json) doesn't pass, and on GitHub also when its files are missing.
+ * To pass is to compile, to draw every screen, to have the five buttons, and to have room for a large workout.
  *
  * The simulator needs a screen and the models' fonts. Without a screen, or with SIMULATOR=no, this only compiles.
  * What it found is in watch/garmin/bin/models.json too.
@@ -28,11 +29,21 @@ import { plansFrom } from './watch-plans.mjs';
  */
 export const LARGEST = 'examples/corpus/16-bear-complex.wdl';
 
-/** Not in the manifest: watches that by their names have five buttons too. What comes of them says whether they belong there. */
-export const MAYBE = ['d2mach1', 'd2mach2', 'd2mach2pro', 'descentg2', 'descentmk2', 'descentmk2s', 'descentmk343mm', 'descentmk351mm',
-  'fenix5plus', 'fenix5splus', 'fenix5xplus', 'fr55', 'fr70', 'fr165', 'fr165m', 'fr170', 'fr170m', 'fr245', 'fr245m', 'fr745',
-  'instinct3amoled45mm', 'instinct3amoled50mm', 'instinctcrossoveramoled', 'marqadventurer', 'marqathlete', 'marqaviator',
-  'marqcaptain', 'marqcommander', 'marqdriver', 'marqexpedition', 'marqgolfer'];
+/** Not in the manifest, and tried all the same: two with 128 KB for an app, and one with hands of metal over the screen. */
+export const MAYBE = ['fr55', 'fr245', 'instinctcrossoveramoled'];
+
+/** START, UP, DOWN, held UP and BACK, in Garmin's numbers: 1, 2, 4, 8 and 128. The app is nothing without them. */
+const KEYS = 143;
+
+/** Why a model shouldn't be in the store, or nothing. The large workout may take three quarters of the memory: its times come on top. */
+export function wrong({ here, compiles, passes, ran, memory }) {
+  if (!here) return 'no files here';
+  if (!compiles) return "doesn't compile";
+  if (passes === undefined) return '';
+  if (!passes) return "doesn't draw its screens";
+  if ((ran.buttons & KEYS) !== KEYS) return 'has other buttons';
+  return Math.max(...Object.values(ran.memory)) > memory * 0.75 ? 'has too little memory' : '';
+}
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
@@ -101,19 +112,24 @@ async function simulator(bin) {
   return null;
 }
 
-/** Each model in turn, until `minutes` are over. After one that hung or went wrong the simulator may be no good, so the next gets a new one. */
+/**
+ * Each model in turn, until `minutes` are over. One that hung or went wrong gets a second try in a new simulator, because
+ * some of them hang there now and then and pass the next time.
+ */
 async function draw(models, bin, work, minutes) {
   const tests = (readFileSync(join(root, 'watch/garmin/test/Screens.mc'), 'utf8').match(/^\(:test\)$/gm) ?? []).length;
   const until = Date.now() + minutes * 60000;
   let open = null;
   for (const m of models) {
     if (Date.now() > until) { Object.assign(m, { passes: false, last: `not run: ${minutes} minutes were over` }); continue; }
-    open ??= await simulator(bin);
-    if (!open) { for (const left of models.slice(models.indexOf(m))) Object.assign(left, { passes: false, last: "not run: Garmin's simulator didn't start" }); break; }
-    const { out } = await runs(join(bin, 'monkeydo'), [join(work, `${m.id}.prg`), m.id, '-t'], 60);
-    const passes = out.includes(`PASSED (passed=${tests}, failed=0, errors=0)`);
-    Object.assign(m, { ran: told(out), passes, last: passes ? '' : out.replace(/^WEX font.*$/gm, '').trim().slice(-2500) });
-    if (!passes) { await open.stop(); open = null; }
+    for (let go = 0; go < 2 && !m.passes; go++) {
+      open ??= await simulator(bin);
+      if (!open) { for (const left of models.slice(models.indexOf(m))) Object.assign(left, { passes: false, last: "not run: Garmin's simulator didn't start" }); return; }
+      const { out } = await runs(join(bin, 'monkeydo'), [join(work, m.id, 'WEX.prg'), m.id, '-t'], 60);
+      const passes = out.includes(`PASSED (passed=${tests}, failed=0, errors=0)`);
+      Object.assign(m, { ran: told(out), passes, last: passes ? '' : out.replace(/^WEX font.*$/gm, '').trim().slice(-2500) });
+      if (!passes) { await open.stop(); open = null; }
+    }
   }
   await open?.stop();
 }
@@ -136,7 +152,9 @@ async function check(asked) {
   writeFileSync(jungle, 'project.manifest = models.xml\nbase.sourcePath = source;test\nbase.resourcePath = resources;bin/models/resources\n');
   const clean = () => { for (const file of [jungle, products]) rmSync(file, { force: true }); };
   const compile = async (id) => {
-    const made = join(work, `${id}.prg`);
+    // In a folder of its own: the compiler puts what it makes on the way beside it, by the same names for each.
+    mkdirSync(join(work, id), { recursive: true });
+    const made = join(work, id, 'WEX.prg');
     const { code, out } = await runs(join(bin, 'monkeyc'), ['-f', jungle, ...(id === 'none' ? [] : ['-d', id]), '-o', made, '-y', keyFile(), '-w', '-t'], 180);
     return { compiles: code === 0 && existsSync(made), says: out.split('\n').filter((l) => /^(WARNING|ERROR)|No end after/.test(l) && !/invalid device id/i.test(l)) };
   };
@@ -155,6 +173,8 @@ async function check(asked) {
 
   const waiting = [...here];
   await Promise.all(cpus().map(async () => { for (let m; (m = waiting.shift());) Object.assign(m, await compile(m.id)); }));
+  // Several at once can be too much for it. "A critical error has occurred" is all it says then, so those get a try alone.
+  for (const m of here) if (!m.compiles) Object.assign(m, await compile(m.id));
   clean();
 
   if (process.env.SIMULATOR !== 'no' && (process.env.DISPLAY || process.platform === 'darwin')) await draw(here.filter((m) => m.compiles), bin, work, 40);
@@ -162,17 +182,18 @@ async function check(asked) {
 
   const kb = (n) => (n ? `${Math.round(n / 1024)}` : '');
   const row = (m) => [m.id, m.listed ? 'yes' : '', m.glass, m.display, m.touch ? 'yes' : '', m.api, m.icon, kb(m.memory), m.here ? (m.compiles ? 'yes' : 'NO') : 'no files here',
-    'passes' in m ? (m.passes ? 'yes' : 'NO') : '', kb(Math.max(0, ...Object.values(m.ran?.memory ?? {})))].map((x) => x ?? '');
-  const table = [['Model', 'In the store', 'Glass', 'Kind', 'Touch', 'API', 'Icon', 'Memory, KB', 'Compiles', 'Draws its screens', 'Uses, KB'], [...'-----------'], ...found.map(row)].map((r) => `| ${r.join(' | ')} |`).join('\n');
+    'passes' in m ? (m.passes ? 'yes' : 'NO') : '', kb(Math.max(0, ...Object.values(m.ran?.memory ?? {}))), wrong(m)].map((x) => x ?? '');
+  const table = [['Model', 'In the store', 'Glass', 'Kind', 'Touch', 'API', 'Icon', 'Memory, KB', 'Compiles', 'Draws its screens', 'Uses, KB', 'Why not'], [...'------------'], ...found.map(row)].map((r) => `| ${r.join(' | ')} |`).join('\n');
   console.log(table);
   for (const m of here) {
     if (!m.glass || !m.memory) console.log(`${m.id}: Garmin's files aren't as this script knows them`);
     for (const line of new Set(m.says)) console.log(`${m.id}: ${line}`);
     if (m.last) console.log(`${m.id}, the last it said:\n${m.last}`);
   }
-  console.log(`\nFOR HOME-WATCH ${JSON.stringify(Object.fromEntries(here.filter((m) => m.ran?.wide).map((m) => [m.id, m.ran])))}`);
+  // A line for each: GitHub cuts a line that is too long.
+  for (const m of here) if (m.ran?.wide) console.log(`FOR HOME-WATCH ${JSON.stringify({ [m.id]: m.ran })}`);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${table}\n`);
-  const bad = found.filter((m) => m.listed && (m.here ? !m.compiles || m.passes === false : process.env.GITHUB_ACTIONS)).map((m) => (m.here ? m.id : `${m.id} (no files here)`));
+  const bad = found.filter((m) => m.listed && wrong(m) && (m.here || process.env.GITHUB_ACTIONS)).map((m) => `${m.id} (${wrong(m)})`);
   if (bad.length) {
     console.error(`In the store's listing, and not right: ${bad.join(', ')}`);
     process.exitCode = 1;

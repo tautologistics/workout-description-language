@@ -606,8 +606,8 @@ sent, with its weights, and not on the workout in WEX.
 
 ## DEC-078 — The app in Garmin's store is a listing of its own, and WEX links to it from one setting
 Status: built 2026-12-30 on Chris's ask to have it in the store; submitted the same day, and public since 2026-12-31.
-The listing's words, pictures, watches and id are in the repo, and one command packs them. It starts with the fēnix 7
-family. Four pages link to it, all with the address in `WATCH_APP`.
+The listing's words, pictures, watches and id are in the repo, and one command packs them. It is for 74
+models, each tried in Garmin's simulator. Four pages link to it, all with the address in `WATCH_APP`.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-078-the-app-in-garmins-store-is-a-listing-of-its-own-and-wex-links-to-it-from-one-setting)
 
 ## DEC-076 — GitHub compiles the watch app without a login, and builds it for the watch with one
