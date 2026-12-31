@@ -13,8 +13,8 @@ No other watch has been tried.
 ## Get it from Garmin
 
 [WEX in Garmin's store](https://apps.garmin.com/apps/dfa38503-06b5-4a5f-a8a2-185a27a8adc3), for the fēnix 7 family.
-Chris submitted it on 2026-12-30, and until Garmin has approved it that page opens for nobody else. An app that was
-copied to the watch by hand is another one: delete `WEX.prg` from `GARMIN/APPS`, and connect the new one.
+It is there for everybody since 2026-12-31. An app that was copied to the watch by hand is another one: delete
+`WEX.prg` from `GARMIN/APPS`, and connect the new one.
 
 ## Build it yourself
 
@@ -147,16 +147,17 @@ the times on WEX don't have it. What it holds, and where that shows:
 | Kind | Cardio. You can change it to HIIT there afterwards. | Workout. You can change it there too. |
 | Name: the workout's, up to 40 letters | On the website and in the app, once *Display Preferences* on the website has *Activity Name* at "Location & Device Activity Name". For activities from then on. | No. Strava gives a name of its own, like "Morning Workout". |
 | Time, heart rate, calories, a lap for each movement | Yes | Yes. The laps have no names. |
-| Workout, Result, Division, and the workout in one line | Only with the private beta | No |
-| On each lap: amount, movement, weight, round, and the round's time on its last lap | Only with the private beta | No |
+| Workout, Result, Division, and the workout in one line | Only with the app from Garmin's store | No |
+| On each lap: amount, movement, weight, round, and the round's time on its last lap | Only with the app from Garmin's store | No |
 
 Everything is in the activity's file either way, and Garmin's website can export that. What Connect shows is from
-Garmin's documentation and its forums, and Strava's part from activities of ours. Only the names and the fields of a
-beta haven't been seen yet.
+Garmin's documentation and its forums, and Strava's part from activities of ours. Only the names and the fields
+of an app from the store haven't been seen yet.
 
 ## The private beta
 
-Garmin shows an app's own fields only when the app came from its store. A beta there is seen and installed by one
+Only for trying a version from the store before everybody gets it. Garmin shows an app's own fields only when the app
+came from its store, and [the public one](#get-it-from-garmin) does that too. A beta is seen and installed by one
 account, the one that uploaded it, and isn't reviewed. It has to be the account your watch is on.
 
 1. `make watch:package` makes `watch/garmin/bin/WEX.iq`, for the models whose files are on this computer.

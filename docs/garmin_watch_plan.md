@@ -166,7 +166,7 @@ Each stage is one pull request or two, and each ends in something Chris can use 
 
 ### 3. Later, only if wanted
 
-- A public store listing. It needs Garmin's review, a privacy policy and somewhere to ask for help. **It is the only easy way for Breakfast Club to use the app,** since a beta app installs on Chris's account alone.
+- A public store listing. *Done: in the store since 2026-12-31 (DEC-078).* It needs Garmin's review, a privacy policy and somewhere to ask for help. **It is the only easy way for Breakfast Club to use the app,** since a beta app installs on Chris's account alone.
 - Changing weights on the watch, browsing the library from it, Wi-Fi sync, watches without five buttons.
 - Heart rate for each movement in the WEX session. It needs a field in the `.wdlr`, which is a new version of the language.
 
