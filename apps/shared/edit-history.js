@@ -138,6 +138,22 @@ export function changedAt(before, after) {
   return { line: after.slice(0, a).split('\n').length, end: after.length - z };
 }
 
+/**
+ * The workout an address carries as text, `#<source>`, as on a board's: from the front page's box,
+ * or from the board with changes. Empty when there is none, or it was cut short on the way.
+ */
+export function handedOver(hash) {
+  // A board's may end in `&division=`, and `&` in the text is escaped.
+  try { return decodeURIComponent(hash.slice(1).split('&')[0]).trimEnd(); } catch { return ''; }
+}
+
+/** A short mark of a text, to tell whether a saved workout still has the one it was read with. */
+export function markOf(source) {
+  let h = 5381;
+  for (const c of source.replace(/\r\n?/g, '\n').trimEnd()) h = (Math.imul(h, 33) ^ c.codePointAt(0)) >>> 0;
+  return h.toString(36);
+}
+
 const TAB = 'wdl.edit';
 const DRAFTS = 'wdl.drafts';
 const MOST_DRAFTS = 10;

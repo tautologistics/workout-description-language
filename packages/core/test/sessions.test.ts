@@ -583,6 +583,20 @@ describe('sessions — a correction and the board that still has the session', (
     keep.save({ ...session('a'), record: 'typed' });
     eq(keep.latest(session('a')).record, 'typed');
   }));
+  it('one that another text took from the board says so, and one that was reset does not', () => on(() => {
+    const going = { ...session('a'), record: 'typed' };
+    keep.save(going);
+    keep.putAway(going, true);
+    eq([keep.current(), keep.aside().id, keep.aside().left], [null, 'a', true]);
+    keep.putAway(going);
+    eq(keep.aside().left, false);
+  }));
+  it('one that came back to the board is not offered a second time', () => on(() => {
+    const going = { ...session('a'), record: 'typed' };
+    keep.putAway(going, true);
+    keep.save(going);
+    eq(keep.aside(), null);
+  }));
   it('one that has not reached the account is still to be saved there', () => on(() => {
     keep.save(session('a'));
     keep.correct('a', 'new', undefined);

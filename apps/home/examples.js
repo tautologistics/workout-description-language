@@ -44,3 +44,5 @@ export const example = (id) => EXAMPLES.find((e) => e.id === id).source;
  * weights first (`firstLook` in board.js): a first look shouldn't open on a form.
  */
 export const boardLink = (source) => `/apps/display/?try#${encodeURIComponent(source.trimEnd())}`;
+/** The builder with this workout in it. */
+export const builderLink = (source) => `/apps/builder/#${encodeURIComponent(source.trimEnd())}`;

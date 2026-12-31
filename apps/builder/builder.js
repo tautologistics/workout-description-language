@@ -58,7 +58,7 @@ import { copyLink } from '../shared/copy-link.js';
 import * as sets from '../shared/sets.js';
 import * as fragments from '../shared/set-fragments.js';
 import * as goalsStore from '../shared/goals-store.js';
-import { editHistory, changedAt, draftStore } from '../shared/edit-history.js';
+import { editHistory, changedAt, draftStore, handedOver, markOf } from '../shared/edit-history.js';
 import { drawer } from './drawer.js';
 import { addSheet } from './add-sheet.js';
 import { asked, written, swapped, blockAsked, similar, partsOf } from './add-line.js';
@@ -104,14 +104,26 @@ const history = editHistory(START);
 const docLink = copyLink(el('doc-title'));
 const drafts = draftStore({ tab: () => sessionStorage, device: () => localStorage, owner: () => currentUser()?.id });
 
-/** The workout this page's address names, if it does. */
+/** The workout this page's address names, if it does, and which version of it the board had changed. */
 const wParam = new URLSearchParams(location.search).get('w');
+const wVersion = new URLSearchParams(location.search).get('v');
+
+/**
+ * The text it carries, if it does. Out of the address at once: from here on it is a draft like any
+ * other, and a reload would bring the old text back over the changes. (`history` is this file's own.)
+ */
+function takeHanded() {
+  const source = handedOver(location.hash);
+  if (location.hash) globalThis.history.replaceState(globalThis.history.state, '', location.pathname + (wParam ? `?w=${encodeURIComponent(wParam)}` : ''));
+  return source;
+}
+const handed = takeHanded();
 
 // Back to where this tab was before a reload or a sign-in, or else to the last
 // thing a closed tab left unsaved. An address that names a workout opens that.
 const kept = drafts.reopen();
 const sameTab = !!kept && history.restore(kept.history);
-const pickedUp = !sameTab && !wParam && history.restore(drafts.pickUp());
+const pickedUp = !sameTab && !wParam && !handed && history.restore(drafts.pickUp());
 if (sameTab || pickedUp) lines = toLines(history.text);
 
 let keeping = null;
@@ -1288,15 +1300,18 @@ narrow.addEventListener('change', () => { fitHeader(); showViews(); showTools();
 
 /**
  * On a phone, and wherever else the header runs out of room, it keeps the
- * workout's name and the links, the file buttons and the account go in a menu.
+ * workout's name and the way to the board, and the links, the file buttons and the account go in a menu.
  * How much room they take depends on whose account it is, so it is measured.
  */
 const header = document.querySelector('header');
 function fitHeader() {
+  // On a phone the board opens in this tab, so that Back comes back to the text.
+  el('board').textContent = narrow.matches ? 'Run' : 'Open on the board ↗';
+  el('board').target = narrow.matches ? '' : '_blank';
   const cluster = document.querySelector('.file-cluster');
   const more = el('more');
-  const spread = () => { more.hidden = true; header.querySelector('.mark').after(el('browse')); docLink.box.after(cluster); header.append(el('identity')); };
-  const fold = () => { more.hidden = false; el('more-panel').append(el('browse'), cluster, el('identity')); };
+  const spread = () => { more.hidden = true; header.querySelector('.mark').after(el('browse')); docLink.box.after(cluster); cluster.append(el('board'), el('movements')); header.append(el('identity')); };
+  const fold = () => { more.hidden = false; el('more-panel').append(el('browse'), cluster, el('identity')); more.before(el('board')); };
   if (narrow.matches) { if (!el('more-panel').contains(cluster)) fold(); return; }
   const wasOpen = more.open;
   if (el('more-panel').contains(cluster)) spread();
@@ -3990,13 +4005,18 @@ async function runMineSearch(term) {
  * round-trip (`?w=` on load, in the bootstrap).
  */
 function openRecord(rec, mine) {
-  const org = currentUser()?.admin ? LIBRARIES.find((l) => l.id === rec.owner) : undefined;
-  openDocument(rec.source, { row: rec.id, server: rec.source, open: mine || org ? attachment(rec, org) : null });
+  openDocument(rec.source, about(rec, mine));
   mineNote = opened()
     ? ''
     : `Opened ${rec.wdlId || rec.title || 'workout'} — a read-only copy; Save makes it yours.`;
   el('mine').open = false;
   renderMinePanel();
+}
+
+/** What `edit-history.js` keeps of a saved workout that is opened. */
+function about(rec, mine) {
+  const org = currentUser()?.admin ? LIBRARIES.find((l) => l.id === rec.owner) : undefined;
+  return { row: rec.id, server: rec.source, open: mine || org ? attachment(rec, org) : null };
 }
 
 const attachment = (rec, org) =>
@@ -4694,6 +4714,17 @@ Promise.all([analysis.catch(() => {}), goalsReady])
 renderIdentity();
 renderMinePanel();
 
+/**
+ * Put a text that was handed over in the editor. It was typed somewhere else and saved nowhere, so
+ * it counts as unsaved. The same text again, after Back, is what is here already.
+ */
+function openHanded(source) {
+  if (source && `${source}\n` !== text()) openDocument(source, { saved: null });
+  return history.doc;
+}
+const handedDoc = handed && openHanded(handed);
+addEventListener('hashchange', () => openHanded(takeHanded()));
+
 if (pickedUp) { stepsChanged(); notice('This is the workout you hadn\'t saved. “New” starts another.'); }
 
 // `?w=<id|handle:slug>` — the board's "Edit in builder" round-trip. Load that
@@ -4712,12 +4743,25 @@ refreshAuth().then(async (user) => {
     sets.load().then(renderRepertoire).catch(() => {});
     goalsStore.loadMine().then(() => { renderGoalPicker(); restoreWantedGoal(); }).catch(() => {});
   }
-  if (wParam && !keepsPlace) {
+  if (wParam && handed) {
+    // A saved workout with changes made on the board. Save may go on updating it if it is theirs, and
+    // its text is still the one the board got (`checkSaved` has the same rule).
+    try {
+      const rec = await getByAnyId(wParam);
+      if (markOf(rec.source) !== wVersion) { handedDoc.open = null; stepsChanged(); notice('This workout was changed somewhere else since. Saving makes a new one.'); return; }
+      Object.assign(handedDoc, about(rec, rec.owner === currentUser()?.id), { saved: `${toLines(rec.source).join('\n')}\n` });
+      stepsChanged();
+      renderMinePanel();
+      if (history.doc === handedDoc && history.dirty) notice(`This is ${rec.title ? `“${rec.title}”` : 'the saved workout'} with your changes from the board. They are not saved yet.`);
+    } catch (e) {
+      console.warn('could not load that workout, so Save makes a new one —', wParam, e.message);
+    }
+  } else if (wParam && !keepsPlace) {
     try {
       const rec = await getByAnyId(wParam);
       openRecord(rec, rec.owner === currentUser()?.id);
     } catch (e) {
-      console.warn(`?w=${wParam}: could not load that workout —`, e.message);
+      console.warn('could not load that workout —', wParam, e.message);
     }
   } else {
     await checkSaved();

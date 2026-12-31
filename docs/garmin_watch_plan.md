@@ -160,13 +160,13 @@ Each stage is one pull request or two, and each ends in something Chris can use 
 - **WEX** makes sessions of the runs that wait when the sessions page opens, public or private as new sessions are in the settings. Where the account has the session already, that one stays.
 - If a run's text no longer lays out as it did when it was sent, it is kept and said, rather than put times on the wrong movements.
 - **The Garmin activity** is named after the workout, and each lap has its movement, reps and weight as fields of the app's own. Garmin shows those only for an app that came from its store, a private *beta app* included (Doc, Forum). By two forum posts the phone app shows words in a lap; by one of them the website then shows [no laps at all](https://forums.garmin.com/apps-software/mobile-apps-web/f/garmin-connect-web/432521/garmin-connect-web-bug-custom-fit-field-on-a-lap-results-in-no-laps-data). Untested here.
-- Uploading the beta app is Chris's to do. After it, updates come through Garmin Connect without a cable.
+- *Not needed any more:* the public app does both since 2026-12-31 (DEC-078). Uploading the beta app is Chris's to do. After it, updates come through Garmin Connect without a cable.
 
 **Done when** a workout sent from the board is done on the watch with the phone out of reach, and its session shows on WEX once the phone is back.
 
 ### 3. Later, only if wanted
 
-- A public store listing. It needs Garmin's review, a privacy policy and somewhere to ask for help. **It is the only easy way for Breakfast Club to use the app,** since a beta app installs on Chris's account alone.
+- A public store listing. *Done: in the store since 2026-12-31 (DEC-078).* It needs Garmin's review, a privacy policy and somewhere to ask for help. **It is the only easy way for Breakfast Club to use the app,** since a beta app installs on Chris's account alone.
 - Changing weights on the watch, browsing the library from it, Wi-Fi sync, watches without five buttons.
 - Heart rate for each movement in the WEX session. It needs a field in the `.wdlr`, which is a new version of the language.
 

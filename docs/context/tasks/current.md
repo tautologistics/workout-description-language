@@ -36,11 +36,10 @@ Need a design pass or a decision first:
 - **GW1: a Garmin watch app.** The proof of concept is written ([DEC-068](../topics/settled-decisions.md#dec-068-the-watch-walks-a-list-wex-prepared-and-hands-back-presses-in-a-link)),
   and Chris's watch is connected to the account and got a workout sent to it on 2026-12-30 (DEC-075, stages 1 and 2 of
   [the plan](../../garmin_watch_plan.md)). Next is one real workout with it ([steps](../../../watch/garmin/README.md)).
-  - *After that:* a private beta upload, so that Garmin shows what the laps say.
-  - *Garmin's store:* Chris submitted 1.0.0 on 2026-12-30 (DEC-078), Garmin reviews it, and WEX links to it. Once
-    https://apps.garmin.com/apps/dfa38503-06b5-4a5f-a8a2-185a27a8adc3 opens for somebody who isn't signed in, the words
-    about the review go ([where](../../../watch/garmin/store/README.md)). One workout of a minute has gone through on
-    the watch, a full one hasn't.
+  - *After that:* what Garmin shows of the laps. It takes the app from the store and not the one copied by hand.
+  - *Garmin's store:* 1.0.0 is public since 2026-12-31 (DEC-078), and WEX links to it. What changed in the app since goes
+    in with [the next version](../../../watch/garmin/store/README.md#an-update). One workout of a minute has gone
+    through on the watch, a full one hasn't.
   - *Not for now, Chris's words:* "support multiple watches or devices". Ten watches can be connected already, and all of
     them get the same workouts.
 - **DL1: erase what is only hidden.** Accounts and sessions are done (DEC-079). The second part of
@@ -1561,6 +1560,8 @@ drop the hash/query and reload the board to its empty paste-box — now opens th
 builder on the workout the board is showing, in a new tab. Last piece of the
 post-redesign account thread; the rest shipped in the L-series. `make test`
 2064/2064, 1 pending — unchanged (app code; the core suite does not cover it).
+*Replaced 2026-12-31: the button is there for every workout and changes the text on the board itself
+([DEC-082](../topics/settled-decisions.md#dec-082-a-workouts-text-can-be-changed-wherever-it-is-shown-and-goes-along-as-text)).*
 
 Drove `make serve`, signed in as the mock `admin: true` user:
 - **Owned workout** (`?w=wk_mock_gtg_000001`): board shows the button →

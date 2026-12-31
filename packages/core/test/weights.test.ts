@@ -31,6 +31,10 @@ describe('weights — what there is to choose', () => {
     ok(rows('- 5 Pull-Up @ heavy')[0].sized);
     eq(rows('- 5 Deadlift @ heavy')[0].hint, 'heavy');
   });
+  it('tells a changed percentage from the one before, and one weight of two', () => {
+    eq(rows('- 5 Back Squat @ 70%\n- 5 Back Squat @ 85%')[0].asks, ['70%', '85%']);
+    eq(rows('- 10 Deadlift\n- 5 Deadlift @ 225lb')[0].asks, ['', '225lb']);
+  });
   it('one movement is one row, however it is written and however often', () => {
     const [r, ...rest] = rows('2 rounds:\n  - 10 Thrusters @ 95lb\n  - 5 Thruster @ 135lb');
     eq(rest, []);

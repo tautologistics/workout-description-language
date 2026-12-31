@@ -35,9 +35,13 @@ export const keep = {
     if (there && there.id !== session.id) write(LAST, there);
     return write(NOW, session);
   },
-  /** Put a session away. It can still be brought back, until the next one is. */
-  putAway(session) {
-    write(LAST, session);
+  /**
+   * Put a session away. It can still be brought back, until the next one is. `left` is for one that
+   * was on the board when another text came there, and not one that was over with: going back to its
+   * text is going back to it.
+   */
+  putAway(session, left = false) {
+    write(LAST, { ...session, left });
     if (read(NOW)?.id === session.id) try { localStorage.removeItem(NOW); } catch { /* refused */ }
   },
   /** The session `id` was deleted on the sessions page, and the board forgets it too. */
@@ -58,10 +62,10 @@ export const keep = {
   })),
   /** The account has it as `saved`, sent from there. What was typed on the board since stays. */
   saved: (id, saved) => change(id, (account) => ({ account: { ...account, saved } })),
-  /** The one put away beside the session `id`, a while ago at most, where the account doesn't have it. */
+  /** The one put away beside the session `id`, a while ago at most, where the account doesn't have it and it didn't come back. */
   aside(id) {
     const s = read(LAST);
-    return s && s.id !== id && Date.now() - s.savedAt < FRESH && s.account?.saved?.source !== s.record ? s : null;
+    return s && s.id !== id && s.id !== read(NOW)?.id && Date.now() - s.savedAt < FRESH && s.account?.saved?.source !== s.record ? s : null;
   },
   /** A session read before, as it is kept now. One brought back is in both places, and older where it was put away. */
   latest: (was) => [read(NOW), read(LAST)].find((s) => s?.id === was.id) ?? was,

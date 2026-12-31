@@ -2968,6 +2968,39 @@ is queued as C1 (tasks/current.md).
   changed.
 - **For SV1:** the reading is what 0.1 had, so only the spelling is new. It is in the plan's 0.2 list.
 
+### DEC-082 A workout's text can be changed wherever it is shown, and goes along as text
+*Status: built 2026-12-31. Chris, that day, on the front page: "a second button, edit this workout. I think it's a
+perfect opportunity to let them go right to running it or to editing it", and on the board: "There's no place for me to
+edit the current text [...] both in a web, like a desktop, like a regular browser, as well as a mobile browser version".
+How it works is ours.*
+
+- **What was missing.** The board's *Edit in builder* (N3) was there for a saved workout alone, because a board made
+  from text had "nothing saved to round-trip to". That is every board opened from the front page or from the builder.
+- **On the board it is changed in place** (`apps/display/edit-text.js`): the text takes the screen, Done puts it on the
+  board. *Rejected: the builder, as the only way.* It is a tab away on a computer and a page away on a phone, and what
+  people change in front of a board is a number. The builder is one link under the text, for saving.
+- **From the front page it is the builder,** since the box there takes typing already. What the builder adds is the
+  blocks, the suggestions, the muscles and undo. No account is needed.
+- **Nothing saved changes from the board.** A changed `?w=` workout becomes a board made from text, with its own
+  address. Opened in the builder before Done it is still that workout with changes, and its owner's Save updates it.
+  *After Done it is only text,* and Save makes a new one: an address that named the workout beside another text would
+  let Save write one workout over another. The board also says which text it had, in `v`, and the builder makes
+  a new one when the saved workout has another by now: a board can stand for hours with a text that isn't the
+  newest. The review of the pull request found that Save wrote over the newer one.
+- **The builder takes `#<source>` out of its address at once,** and counts it as unsaved. It was typed somewhere and
+  saved nowhere, so a closed tab must not lose it (DEC-055), and a reload must not bring the old text back.
+- **A session on the board is paused, and put away by Done,** to be brought back like any other. *Rejected: going on in
+  the changed workout.* The times would belong to movements that aren't there any more. Weights set before the start
+  do go along, where the movement and what it asks for are the same.
+- **The editor is an entry in the browser's history.** Back closes it, after Done Back shows the workout as it was with
+  its session, and a session on the changed one is put away in turn and offered. Two are kept, as before: the one on
+  the board and the last one put away. A reset one doesn't come back by itself (`left` in `keep.js`).
+  Changes that weren't used are one press away, and what is typed is kept for the tab.
+- **On a phone, Run is in the builder's header** and opens the board in the same tab. It was in the menu behind three
+  dots, and a new tab. On a computer it stays out of that menu too, where the rest folds into it.
+- **The `@id` stays in a changed text,** so a session of it counts as one of that workout (DEC-070). Somebody who takes
+  Fran with 65 lb still did Fran. It was so for a text changed in the builder already.
+
 ### DEC-081 A Tabata is read into the blocks it stands for, one for each movement
 *Status: built 2026-12-30, WDL 0.4. Chris, that day: "Fix Tabata and RFT 4", in answer to the offer that Tabata mean
 8 rounds of 20 seconds on and 10 off unless other times are written. Spec §5.5.1 and §5.2.*
@@ -3718,7 +3751,7 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
   the tools say so, since taking counts off is a second thing nobody asked for.
 
 ### DEC-078 The app in Garmin's store is a listing of its own, and WEX links to it from one setting
-*Status: built and submitted 2026-12-30, in review at Garmin. Chris: "if it's easy enough to get it in the store, let's do that. So then we can actually have a link to it on the splash page, as well as on the in the places where there's the buttons or the interactions to connect a phone." The rest is ours. How: [watch/garmin/store/](../../../watch/garmin/store/README.md).*
+*Status: built and submitted 2026-12-30, public since 2026-12-31. Chris: "if it's easy enough to get it in the store, let's do that. So then we can actually have a link to it on the splash page, as well as on the in the places where there's the buttons or the interactions to connect a phone." The rest is ours. How: [watch/garmin/store/](../../../watch/garmin/store/README.md).*
 
 - **An id of its own.** Garmin says that a beta never becomes public, and an id that was used for one is refused. The
   manifest's id is on Chris's watch and for the private beta, so the public one is in `listing.json`, and
@@ -3742,8 +3775,8 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
   Garmin, is on the privacy page and stays.
 - **`WATCH_APP` in `apps/shared/watch-app.js` is the store's address,** and the settings, browse and the board read it.
   Empty, no page says a word about a store. *It was to stay empty until Garmin approved the app.* Chris, on the day it was
-  submitted: "Put the app links in now". *The cost:* until the approval whoever presses gets Garmin's "not found". So all
-  four say that Garmin may still be reviewing it, and that sentence goes afterwards.
+  submitted: "Put the app links in now". *The cost:* until the approval, less than a day later, whoever pressed got Garmin's "not
+  found". So all four said that Garmin may still be reviewing it. That sentence is gone since 2026-12-31.
 - **The privacy page says what happens and not what is planned,** also that a deleted workout is only hidden. What
   Garmin's agreement asks for came of it: DEC-079, and [a second part](../../deletion_plan.md) for Chris to decide.
 - **GitHub packs it and stops there.** Uploading, the agreement and the account are Chris's. *Rejected: GitHub uploads it

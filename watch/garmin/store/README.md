@@ -39,20 +39,19 @@ All of it is Chris's: the account, the agreement and the upload.
    - **Privacy policy:** `https://wex.androidempathy.com/apps/privacy/`. Open it first: it has to be there.
    - **Contact:** the same address as on that page.
    - **Payment:** none. The app is free and asks for no tips.
-5. Submit it. Garmin says up to three days, and in October 2026 people reported up to two weeks. A refusal comes by
+5. Submit it. Garmin says up to three days, and in October 2026 people reported up to two weeks. Version 1.0.0 took less than a day. A refusal comes by
    mail with the reasons. You can install it yourself while it waits.
 
 **To be seen in Europe** a new developer has to register with Garmin too. Signed-in people there then see the support address
 and your city, state and country.
 
-## When Garmin has approved it
+## The links in WEX
 
-The links are in WEX already: `WATCH_APP` in `apps/shared/watch-app.js` is the address, for *Your watch* in the settings and
+[The app's page](https://apps.garmin.com/apps/dfa38503-06b5-4a5f-a8a2-185a27a8adc3) is open to everybody since 2026-12-31.
+`WATCH_APP` in `apps/shared/watch-app.js` is the address, for *Your watch* in the settings and
 for **Send to watch** in browse and on the board, when no watch is connected. The front page has it in its own text.
-Two things go, once the page opens for somebody who isn't signed in:
-
-- the sentence about Garmin still reviewing it, in `WATCH_APP_FOR` and in `apps/home/index.html`;
-- the same in `../README.md`.
+Both name the watches it is for: `WATCH_APP_FOR` beside the address, and `apps/home/index.html`. Change them with
+`listing.json`.
 
 ## An update
 

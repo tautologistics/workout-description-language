@@ -1378,6 +1378,7 @@ workout's `wdlId` if it has one, else its record id — `openHitOnBoard`'s choic
 in reverse). It is `hidden` unless the board is showing a workout resolved from
 `?w=` (a module-local `editKey`, cleared by every `load()`, re-set by a
 `loadShared` that got a record); a `#<source>` paste board shows no button.
+*Since 2026-12-31 it is **Edit this workout**, for every board, and changes the text in place (DEC-082).*
 `showEmpty()` was retired with its only caller. The builder side is in "##
 Accounts, IDs and layout" below (the last loose bullet of that thread, now
 struck).

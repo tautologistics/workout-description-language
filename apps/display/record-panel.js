@@ -495,6 +495,29 @@ export function recordPanel({
       return { all: list.length, set: list.filter((r) => recorded(record.loads, r, look)).length };
     },
     clear() { empty(); api.close(); },
+    /** The weights set before the start, each with what it was set for, to go along to a changed text. */
+    set() {
+      const weights = rows(record).flatMap((r) => {
+        const load = recorded(record.loads, r, look);
+        return load ? [{ key: r.key, asks: r.asks, value: load.value }] : [];
+      });
+      return { asked, weights };
+    },
+    /**
+     * Take them, for a movement that is still there and asks for the same: each time, where the
+     * weights were given by the round. Whoever was asked already isn't asked again.
+     */
+    keepSet(was) {
+      const all = rows(record);
+      for (const { key, asks, value } of was.weights) {
+        const row = all.find((r) => r.key === key);
+        const said = (list) => (loadsOf({ value }).length > 1 ? list : [...new Set(list)]).join('\n');
+        if (!row || said(row.asks) !== said(asks)) continue;
+        record = { ...record, loads: withLoad(record.loads, row, value, look) };
+      }
+      raw = undefined;
+      if (was.asked) { asked = true; api.close(); } else if (!panel.hidden) { draw(); weights(); }
+    },
     /** The record as text, for keeping. Broken text is not kept; the last that read is. */
     dump() { refresh(); return source(); },
     restore(kept) {
