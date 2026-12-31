@@ -7,7 +7,9 @@ import { describe, it, eq, ok } from './lib.ts';
 import { parse } from '../src/parse.ts';
 import { validate } from '../src/validate.ts';
 // @ts-ignore plain .js with no types
-import { EXAMPLES, example, boardLink } from '../../../apps/home/examples.js';
+import { EXAMPLES, example, boardLink, builderLink } from '../../../apps/home/examples.js';
+// @ts-ignore plain .js with no types
+import { handedOver } from '../../../apps/shared/edit-history.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../..');
 const page = readFileSync(join(root, 'apps/home/index.html'), 'utf8');
@@ -22,6 +24,12 @@ describe('home — the examples', () => {
     const link = new URL(boardLink('# A & B\n\n10 Push-Ups\n\n'), 'https://x');
     eq(link.search, '?try');
     eq(decodeURIComponent(link.hash.slice(1)), '# A & B\n\n10 Push-Ups');
+  });
+  it('the builder gets the same text, and reads it back', () => {
+    for (const source of [...EXAMPLES.map((e) => e.source), '# 50% & "more" #1\n\n10 Push-Ups @ 2x24kg']) {
+      const link = new URL(builderLink(`${source}\n\n`), 'https://x');
+      eq([link.pathname, handedOver(link.hash)], ['/apps/builder/', source]);
+    }
   });
   it('the card and the box on the page are the first example', () => {
     const card = /<pre[^>]*>([\s\S]*?)<\/pre>/.exec(page)![1].split(/<\/?(?:b|mark)>/).join('');

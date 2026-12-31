@@ -116,6 +116,19 @@ away and offers it back.
 (`account.js`), and a save that fails waits on the device. What was saved is on the
 [sessions page](../sessions/README.md).
 
+## Changing the text
+
+**Edit this workout** is there for every workout, wherever it came from: in the footer, and on a phone under
+the workout before the start and under More after it. The text takes the screen (`edit-text.js`), says which
+line can't be read, and Done puts it on the board. A session that has begun is paused, and Done puts it away
+like Reset does.
+
+It changes the board and nothing that is saved. The link under the text opens it in the builder, where it can
+be saved: over the saved workout, if it is one of yours and the link was used before Done, and else as a new one.
+
+Back closes the text, or after Done shows the workout as it was. Changes that weren't used can be gone on with,
+and a reload opens the text as it stood (DEC-082).
+
 ## On a phone
 
 A phone has no room for the whole workout at a size you can read from standing, so it is

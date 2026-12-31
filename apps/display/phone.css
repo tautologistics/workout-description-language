@@ -67,7 +67,7 @@ body[data-phase=ready] :is(header, #glance, #pad-work),
 body[data-phase=work] :is(.meta, #ready-links, #pad-ready),
 body[data-phase=done] :is(.meta, #ready-links, #pad-ready, #bars, #board),
 body:not([data-phase]) :is(#bars, #glance, #ready-links, #pad),
-body.recording :is(header, .meta, #glance, #ready-links, #pad) { display: none; }
+body:is(.recording, .editing) :is(header, .meta, #glance, #ready-links, #pad) { display: none; }
 
 .meta { --title-line: 2.43rem; display: block; padding: 1rem 1.25rem .4rem; border: 0; background: none; font-size: 1rem; }
 .meta .title { display: block; font-size: 2.25rem; line-height: 1.08; overflow-wrap: anywhere; }
@@ -75,9 +75,10 @@ body.recording :is(header, .meta, #glance, #ready-links, #pad) { display: none; 
 .meta .chips { margin-top: .5rem; gap: .4rem; }
 .meta .chip { font-size: .9375rem; }
 
-body[data-phase=ready]:not(.recording) main { display: block; overflow-y: auto; }
+body[data-phase=ready]:not(.recording, .editing) main { display: block; overflow-y: auto; }
 body[data-phase=ready] .board { overflow: visible; }
-#ready-links { display: flex; flex-wrap: wrap; gap: 0 1.4rem; margin: 0; padding: .3rem 1.25rem 1rem; }
+/* Under the workout, and in sight where the workout is longer than the screen. */
+#ready-links { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 0 1.4rem; margin: 0; padding: .3rem 1.25rem; background: var(--board); }
 #ready-links :is(a, button) {
   display: inline-flex;
   align-items: center;
@@ -209,7 +210,7 @@ body[data-phase=work] .row { padding-block: .38em; }
 
 /* A finger here is a press, however rough (`press.js`), so the browser is not to take it
    for a scroll, a zoom, a selection or a reload. Only the list has something to scroll. */
-body[data-phase=work]:not(.recording) :is(header, main, #then), #pad-work { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+body[data-phase=work]:not(.recording, .editing) :is(header, main, #then), #pad-work { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #pad-work button { touch-action: none; }
 body[data-phase=work] #board { touch-action: pan-y; }
 html:has(body[data-phase=work]) { overscroll-behavior: none; }
@@ -242,6 +243,13 @@ html:has(body[data-phase=work]) { overscroll-behavior: none; }
   .tight .row-of-four button { min-height: 3.25rem; }
 }
 
+/* --- changing the text -------------------------------------------------------- */
+
+.edit { gap: .6rem; padding: .7rem 1rem 1rem; }
+.edit-head button { font-weight: 600; }
+.edit p { font-size: 1rem; }
+#edit-text { padding: .8rem .9rem; border-color: var(--edge); font-size: 1.125rem; line-height: 1.5; }
+
 /* --- the strips under the workout ------------------------------------------- */
 
 .kept { padding: .6rem 1.1rem; font-size: 1rem; }
@@ -249,7 +257,7 @@ html:has(body[data-phase=work]) { overscroll-behavior: none; }
 /* Before the start the workout may be longer than the screen, and this is not to be under it. */
 body[data-phase=ready] .kept { position: sticky; bottom: 0; border-top: 1px solid var(--rule); background: var(--panel); }
 .problems { flex: none; max-height: 30dvh; overflow-y: auto; padding: .6rem 1.1rem; font-size: 1rem; overflow-wrap: anywhere; }
-#problems:not([hidden]) + #problems-hide { display: block; width: 100%; border-width: 0; border-radius: 0; background: #24140f; text-decoration: underline; text-underline-offset: .25em; }
+body:not(.editing) #problems:not([hidden]) + #problems-hide { display: block; width: 100%; border-width: 0; border-radius: 0; background: #24140f; text-decoration: underline; text-underline-offset: .25em; }
 
 /* --- More --------------------------------------------------------------------- */
 
@@ -359,7 +367,7 @@ body[data-phase=ready] .kept { position: sticky; bottom: 0; border-top: 1px soli
 /* --- on its side: the movement on the left, what you press on the right ---------- */
 
 @media (min-aspect-ratio: 5/4) {
-  body[data-phase]:not(.recording) {
+  body[data-phase]:not(.recording, .editing) {
     display: grid;
     grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) min(42vw, 24rem);
     column-gap: .5rem;

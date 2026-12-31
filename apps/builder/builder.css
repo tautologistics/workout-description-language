@@ -737,11 +737,14 @@ button:hover, .button:hover { border-color: var(--dim); }
   .toolbar-btn { margin-inline: .25rem; }
   #canon { order: 1; }
   .save > button { min-height: 2.5rem; }
+  header > #board { display: flex; align-items: center; min-height: 2.5rem; }
   header > .file-cluster, header > #browse { display: none; }
   .menu > summary { min-height: 2.5rem; display: flex; align-items: center; gap: .3rem; }
 }
 @media (max-width: 480px) {
   .mark { display: none; }
+  /* The buttons need the room first. The name is in the workout too. */
+  header .copy-link { min-width: 0; }
 }
 /* The keyboard is up, and the workout needs what room is left. */
 @media (max-width: 820px) and (max-height: 560px) and (orientation: portrait) {

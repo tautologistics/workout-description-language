@@ -1,12 +1,13 @@
-import { EXAMPLES, example, boardLink } from './examples.js';
+import { EXAMPLES, example, boardLink, builderLink } from './examples.js';
 
 const box = document.getElementById('wdl');
 const run = document.getElementById('run');
+const edit = document.getElementById('edit');
 const kinds = document.getElementById('kinds');
 
 for (const a of document.querySelectorAll('[data-example]')) a.href = boardLink(example(a.dataset.example));
 
-const follow = () => { run.href = boardLink(box.value); };
+const follow = () => { run.href = boardLink(box.value); edit.href = builderLink(box.value); };
 const press = (id) => { for (const b of kinds.children) b.setAttribute('aria-pressed', b.value === id); };
 
 for (const { id, kind, source } of EXAMPLES) {

@@ -362,6 +362,12 @@ natural key; `workouts.wdlId` is already non-unique. `equipment` / `patterns`
 deferred. D1–D6 implement it.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-029-soft-delete-is-a-nullable-deleted-timestamp-hidden-by-server-rules-hard-delete-is-retired)
 
+## DEC-082 — A workout's text can be changed wherever it is shown, and goes along as text
+Status: built 2026-12-31 on Chris's ask.
+The front page's box opens in the builder, and the board changes any workout's text in place: Done, and it is
+ready to run. Nothing saved is touched by either. The builder takes a text in its address, `#<source>`, as the board does.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-082-a-workouts-text-can-be-changed-wherever-it-is-shown-and-goes-along-as-text)
+
 ## DEC-081 — A Tabata is read into the blocks it stands for, one for each movement
 Status: built 2026-12-30 on Chris's ask, WDL 0.4.
 `Tabata` over movements, or `Tabata Row` on one line, is 8 rounds of `work 20s` and `rest 10s` for each

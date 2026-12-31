@@ -52,6 +52,7 @@ import { awake } from './awake.js';
 import { clock } from './clock.js';
 import { countdown } from './countdown.js';
 import { phone as onPhone } from './phone.js';
+import { editText } from './edit-text.js';
 import { sessionFrom } from './watch.js';
 import { toWatch } from './to-watch.js';
 import * as core from './core.js';
@@ -807,7 +808,7 @@ function reset() {
  * once it has begun: a session picked up after a reload was asked already. Nor for the
  * workout the front page opened, where Start is the first thing to see (`firstLook`).
  */
-const askWeights = () => { if (state.workout && state.at < 0 && !leading() && state.source !== firstLook) panel.ask(); };
+const askWeights = () => { if (state.workout && state.at < 0 && !leading() && !editor.isOpen && state.source !== firstLook) panel.ask(); };
 
 /** Reset, by the person. The session is put away first, because this is one stray press from an hour's work. */
 function startOver() {
@@ -1018,7 +1019,6 @@ const phone = onPhone({
     divisions: divisions(state.workout),
     division: state.division,
     weights: state.at < 0 && !leading() ? panel.tally() : undefined,
-    canEdit: !!editKey,
     canSend: canSend(),
   }),
   act: {
@@ -1028,7 +1028,7 @@ const phone = onPhone({
     result: () => panel.open(),
     weights: () => panel.open('weights-part'),
     watch: sendWorkout,
-    edit: () => el('edit').onclick(),
+    edit: () => editor.open(),
     division: chooseDivision,
     hideProblems: () => setProblems(),
     redraw() { paint(); tick(); panel.redraw(); },
@@ -1092,15 +1092,12 @@ function setProblems(text = '') {
 const sharedId = () => new URLSearchParams(location.search).get('w') || '';
 
 /**
- * The key the footer's **Edit in builder** button round-trips with — the
- * workout's `linkKey`: its `wdlId` (`<handle>:<slug>`) when it is public, else
- * its record id. The builder's `openHitOnBoard` uses the same key.
- * Empty unless the board is showing a workout resolved from `?w=` — a
- * `#<source>` paste/drop board has no saved record to open, so the button
- * stays hidden. Cleared by every `load()`, re-set only by a `loadShared`
- * that resolved a record.
+ * The saved workout on the board, as `?w=` gave it: its text, and the key the builder opens it by,
+ * which is its `linkKey` (its `wdlId` when it is public, else its record id). The builder can then
+ * save over it. Undefined for a board made from text, and from every `load()` until a `loadShared`
+ * has found its record.
  */
-let editKey = '';
+let saved;
 const here = () => location.href;
 /**
  * The button beside the title, for a workout that is in the address with its text: that opens it
@@ -1115,7 +1112,6 @@ function offerLink(inAddress) {
     if (state.source === source && rec.visibility !== 'private') boardLink.to(here);
   }).catch(() => { /* not to be had, so nothing to give */ });
 }
-const showEditLink = () => { el('edit').hidden = el('ready-edit').hidden = !editKey; };
 
 /**
  * Fetch a shared workout and run it, or show a "not found" line (never crash).
@@ -1129,12 +1125,10 @@ async function loadShared(id) {
     const rec = await pbGetByAnyId(id);
     if (!rec?.source) throw new Error('empty');
     load(rec.source, '', false);
-    // A resolved record is one the builder can open — light up Edit in builder,
-    // keyed the way the builder's board link is.
-    editKey = linkKey(rec);
-    showEditLink();
+    saved = { key: linkKey(rec), source: rec.source };
     // By its id, which outlives a changed `@id`. A division can only be given with the text, in the hash.
     if (rec.visibility !== 'private') boardLink.to(() => (state.division ? here() : shareUrl(rec.id)));
+    editor.takeUp();
   } catch (e) {
     // A `private` record 404s for a stranger; a bad id 404s too. Either way the
     // board stays on its empty drop-zone with a line saying why.
@@ -1215,10 +1209,8 @@ if (new URLSearchParams(location.search).has('try')) {
   history.replaceState(null, '', location.pathname + location.hash);
 }
 
-const writeHash = () => {
-  location.hash = encodeURIComponent(state.source)
-    + (state.division ? `&division=${encodeURIComponent(state.division)}` : '');
-};
+const hashOf = (source, division) => `#${encodeURIComponent(source)}${division ? `&division=${encodeURIComponent(division)}` : ''}`;
+const writeHash = () => { location.hash = hashOf(state.source, state.division); };
 
 /**
  * Offer what this workout offers, in the order `divisions()` gives them — which
@@ -1356,10 +1348,8 @@ function load(source, division = '', toUrl = true, pickUp = true) {
   state.source = source;
   state.division = division;
   state.lines = source.replace(/\n$/, '').split('\n');
-  // Any load starts from "no round-trippable record"; `loadShared` re-sets this
-  // afterwards when the `?w=` id resolved to one.
-  editKey = '';
-  showEditLink();
+  saved = undefined;
+  if (editor.isOpen) editor.close();
 
   const parsed = parse(source);
   state.workout = parsed.workout;
@@ -1401,6 +1391,38 @@ function chooseDivision(name) {
   panel.update();
 }
 
+// --- changing the text ---------------------------------------------------------
+
+const editor = editText({
+  source: () => state.source,
+  wrong(text) {
+    const [first, ...more] = parse(text).errors.map(where);
+    return first ? `${first[0].toUpperCase()}${first.slice(1)}${more.length ? `, and ${more.length} more` : ''}` : '';
+  },
+  opens() {
+    if (leading()) callOff();
+    if (state.running) toggle();
+    panel.close();
+    if (state.at < 0) return '';
+    return `${state.end ? 'You have a session of' : 'Your session is paused at'} ${clockText(totalElapsed())}. Done puts it away, where you can bring it back, and starts over with the new text.`;
+  },
+  // With its changes, a saved one is still that one, and its owner can save over it.
+  builder: (text) => `../builder/${saved ? `?w=${encodeURIComponent(saved.key)}` : ''}${text === saved?.source ? '' : hashOf(text)}`,
+  use(text) {
+    const was = state.at >= 0 && totalElapsed() >= 1 ? snapshot() : null;
+    const division = divisions(parse(text).workout).includes(state.division) ? state.division : '';
+    if (state.source === firstLook) firstLook = text;
+    // The entry the editor was in becomes the new workout's, so Back goes to the one before it.
+    history.replaceState(null, '', location.pathname + hashOf(text, division));
+    load(text, division);
+    if (was) offerKept(was, `The session you had, ${clockText(was.total)}, is put away.`, 'Bring it back');
+  },
+  left(text) {
+    if (text !== undefined) said('Your changes to the text were not used.', 'Go on editing', () => { said(); editor.open(text); });
+    askWeights();
+  },
+});
+
 // --- wiring -----------------------------------------------------------------
 
 el('start').onclick = toggle;
@@ -1412,20 +1434,12 @@ el('clear-notifs').onclick = () => setProblems();
 el('record-open').onclick = () => panel.open();
 el('weights-open').onclick = () => panel.open();
 el('watch-send').onclick = sendWorkout;
-// Round-trip the workout the board is showing back into the builder, in a new
-// tab. Only wired to fire when `editKey` is set (a `?w=` record); the button is
-// `hidden` otherwise. `../builder/?w=<key>` mirrors the builder's own
-// board link (`openHitOnBoard`) in reverse — the builder reads `?w=` on load
-// and decides attach vs detached copy from ownership.
-el('edit').onclick = () => {
-  if (!editKey) return;
-  window.open(`../builder/?w=${encodeURIComponent(editKey)}`, '_blank', 'noopener');
-};
-el('ready-edit').onclick = el('edit').onclick;
+el('edit').onclick = el('ready-edit').onclick = () => editor.open();
 picker.onchange = () => chooseDivision(picker.value);
 before.offer(el('countdown'), el('pad-countdown'));
 
 addEventListener('keydown', (e) => {
+  if (editor.isOpen) return;
   // A focused control owns these keys itself. The picker uses the arrows to
   // change division and space to open, and a board that also advanced the cue
   // would move two things with one press.
@@ -1469,19 +1483,28 @@ for (const [name, src] of Object.entries(SAMPLES)) {
   samples.append(b);
 }
 
+/** Back on a workout whose session was put away by a change to its text. */
+function offerItsOwn() {
+  const was = keep.aside();
+  if (state.at < 0 && was?.source === state.source) offerKept(was, `The session you had on this, ${clockText(was.total)}, is put away.`, 'Bring it back');
+}
+
 // The board writes the workout into the hash so the URL is the share link. That
 // only works if arriving at a different hash loads a different workout —
 // including by pasting one over the address bar of a board already running.
-addEventListener('hashchange', () => {
+function arrive() {
   const { source, division } = readHash();
-  if (!source.trim()) return;
-  if (source !== state.source) load(source, division);
+  // Back from a changed text to the saved workout it was made from, which has no text in its address.
+  if (!source.trim()) { if (sharedId() && !saved) loadShared(sharedId()).then(offerItsOwn); return; }
+  if (source !== state.source) { load(source, division); offerItsOwn(); }
   // A different division of the same workout is not a different workout: switch
   // where the reader stands rather than starting the session again. This is also
   // the path `writeHash` re-enters by, and `chooseDivision` returns on the spot
   // when nothing moved.
   else chooseDivision(division);
-});
+}
+addEventListener('hashchange', arrive);
+addEventListener('popstate', () => { arrive(); editor.moved(); });
 
 setInterval(tick, 100);
 saver.flush();
@@ -1507,7 +1530,7 @@ const curated = fetch(new URL(REGISTRY, location.href))
     // with no hash does `?w=<id>` fetch a saved one.
     const { source, division } = readHash();
     if (sentRun()) loadRun(sentRun());
-    else if (source.trim()) load(source, division);
+    else if (source.trim()) { load(source, division); editor.takeUp(); }
     else if (sharedId()) loadShared(sharedId());
     else {
       const kept = keep.current();
