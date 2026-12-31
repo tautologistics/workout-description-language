@@ -591,6 +591,12 @@ describe('sessions — a correction and the board that still has the session', (
     keep.putAway(going);
     eq(keep.aside().left, false);
   }));
+  it('one that came back to the board is not offered a second time', () => on(() => {
+    const going = { ...session('a'), record: 'typed' };
+    keep.putAway(going, true);
+    keep.save(going);
+    eq(keep.aside(), null);
+  }));
   it('one that has not reached the account is still to be saved there', () => on(() => {
     keep.save(session('a'));
     keep.correct('a', 'new', undefined);

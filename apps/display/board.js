@@ -40,6 +40,7 @@ import {
   currentUser, getByAnyId as pbGetByAnyId, linkKey, needWatch, shareUrl,
 } from '../shared/pocketbase.js';
 import { titleOf } from '../shared/session-model.js';
+import { markOf } from '../shared/edit-history.js';
 import { copyLink } from '../shared/copy-link.js';
 import { WATCH_APP_FOR, appFor } from '../shared/watch-app.js';
 import { levels, onPass, roundClock, slots } from './stats.js';
@@ -1140,7 +1141,7 @@ async function loadShared(id, show = showShared) {
 
 function showShared(rec) {
   load(rec.source, '', false);
-  saved = { key: linkKey(rec), source: rec.source, version: rec.updated };
+  saved = { key: linkKey(rec), source: rec.source, version: markOf(rec.source) };
   // By its id, which outlives a changed `@id`. A division can only be given with the text, in the hash.
   if (rec.visibility !== 'private') boardLink.to(() => (state.division ? here() : shareUrl(rec.id)));
 }
@@ -1429,8 +1430,7 @@ const editor = editText({
     history.replaceState(null, '', location.pathname + hashOf(text, division));
     load(text, division);
     if (weights) { panel.keepSet(weights); paint(); }
-    if (was) keep.putAway(was, true);
-    offerLeft();
+    if (was) { keep.putAway(was, true); offerPutAway(was); } else offerLeft();
   },
   left(text) {
     if (text !== undefined) said('Your changes to the text were not used.', 'Go on editing', () => { said(); editor.open(text); });
@@ -1500,16 +1500,19 @@ for (const [name, src] of Object.entries(SAMPLES)) {
   samples.append(b);
 }
 
-/** A session that a changed text took from the board, for as long as no other has begun. */
+const offerPutAway = (was) => offerKept(was, `The session you had, ${clockText(was.total)}, is put away.`, 'Bring it back');
+
+/** The session put away last, for as long as no other has begun. */
 function offerLeft() {
   const was = state.at < 0 && keep.aside();
-  if (was?.left) offerKept(was, `The session you had, ${clockText(was.total)}, is put away.`, 'Bring it back');
+  if (was) offerPutAway(was);
 }
 
 /**
  * Back or Forward to another text: `put` puts it on the board. The session it was left with comes
  * back with it, and the one on the board now is put away in its place. Only two are kept, so the one
- * that comes back is taken out of the way first.
+ * that comes back is taken out of the way first. Where the text has none, both are kept: an older one
+ * may be one more step back.
  */
 function swapTo(source, put) {
   const going = state.at >= 0 && totalElapsed() >= 1 ? snapshot() : null;
@@ -1519,9 +1522,10 @@ function swapTo(source, put) {
   if (back) keep.save(its);
   put();
   if (going) {
-    keep.putAway(going, true);
-    offerKept(going, `The session you had, ${clockText(going.total)}, is put away.`, 'Bring it back');
-  } else if (back && !its.end) said(`Your session is back, at ${clockText(its.total)}. The clock is stopped until you press Resume.`);
+    if (its?.left && !back) { keep.save({ ...going, left: true }); keep.putAway(its, true); } else keep.putAway(going, true);
+    offerPutAway(going);
+  } else if (!back) offerLeft();
+  else if (!its.end) said(`Your session is back, at ${clockText(its.total)}. The clock is stopped until you press Resume.`);
 }
 
 // The board writes the workout into the hash so the URL is the share link. That

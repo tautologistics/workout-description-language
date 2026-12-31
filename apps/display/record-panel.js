@@ -499,24 +499,24 @@ export function recordPanel({
     set() {
       const weights = rows(record).flatMap((r) => {
         const load = recorded(record.loads, r, look);
-        return load ? [{ key: r.key, written: asWritten(r), times: r.times.length, value: load.value }] : [];
+        return load ? [{ key: r.key, asks: r.asks, value: load.value }] : [];
       });
       return { asked, weights };
     },
     /**
-     * Take them, for a movement that is still there and asks for the same weight. One given by
-     * the round needs as many rounds. Whoever was asked already isn't asked again.
+     * Take them, for a movement that is still there and asks for the same: each time, where the
+     * weights were given by the round. Whoever was asked already isn't asked again.
      */
     keepSet(was) {
       const all = rows(record);
-      for (const { key, written, times, value } of was.weights) {
+      for (const { key, asks, value } of was.weights) {
         const row = all.find((r) => r.key === key);
-        if (!row || asWritten(row) !== written || (row.times.length !== times && loadsOf({ value }).length > 1)) continue;
+        const said = (list) => (loadsOf({ value }).length > 1 ? list : [...new Set(list)]).join('\n');
+        if (!row || said(row.asks) !== said(asks)) continue;
         record = { ...record, loads: withLoad(record.loads, row, value, look) };
       }
       raw = undefined;
-      asked = was.asked;
-      if (asked) api.close(); else if (!panel.hidden) { draw(); weights(); }
+      if (was.asked) { asked = true; api.close(); } else if (!panel.hidden) { draw(); weights(); }
     },
     /** The record as text, for keeping. Broken text is not kept; the last that read is. */
     dump() { refresh(); return source(); },
