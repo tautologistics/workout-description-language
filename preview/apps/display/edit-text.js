@@ -43,6 +43,7 @@ export function editText({ source, wrong, opens, builder, use, left }) {
   }
 
   function show(text) {
+    leaving = false;
     el('edit-note').textContent = opens();
     from = source();
     box.value = text ?? from;
@@ -61,7 +62,13 @@ export function editText({ source, wrong, opens, builder, use, left }) {
     try { sessionStorage.removeItem(DRAFT); } catch { /* refused */ }
   }
 
-  const cancel = () => history.back();
+  /** Once: a second press before the page has moved would go back out of the board. */
+  let leaving = false;
+  function cancel() {
+    if (leaving) return;
+    leaving = true;
+    history.back();
+  }
   function done() {
     if (el('edit-done').disabled) return;
     const text = box.value;

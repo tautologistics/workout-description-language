@@ -1439,10 +1439,11 @@ picker.onchange = () => chooseDivision(picker.value);
 before.offer(el('countdown'), el('pad-countdown'));
 
 addEventListener('keydown', (e) => {
+  if (editor.isOpen) return;
   // A focused control owns these keys itself. The picker uses the arrows to
   // change division and space to open, and a board that also advanced the cue
   // would move two things with one press.
-  if (/^(TEXTAREA|SELECT|INPUT|SUMMARY)$/.test(e.target.tagName) || e.target.closest?.('#record, #kept, #edit-panel')) return;
+  if (/^(TEXTAREA|SELECT|INPUT|SUMMARY)$/.test(e.target.tagName) || e.target.closest?.('#record, #kept')) return;
   const keys = {
     ' ': () => (leading() || (state.running && holding()) ? advance(1)
       : state.cues[state.at]?.pacing === 'timed' || !state.running ? toggle() : advance(1)),
@@ -1482,14 +1483,15 @@ for (const [name, src] of Object.entries(SAMPLES)) {
   samples.append(b);
 }
 
-// The board writes the workout into the hash so the URL is the share link. That
-// only works if arriving at a different hash loads a different workout —
-// including by pasting one over the address bar of a board already running.
 /** Back on a workout whose session was put away by a change to its text. */
 function offerItsOwn() {
   const was = keep.aside();
   if (state.at < 0 && was?.source === state.source) offerKept(was, `The session you had on this, ${clockText(was.total)}, is put away.`, 'Bring it back');
 }
+
+// The board writes the workout into the hash so the URL is the share link. That
+// only works if arriving at a different hash loads a different workout —
+// including by pasting one over the address bar of a board already running.
 function arrive() {
   const { source, division } = readHash();
   // Back from a changed text to the saved workout it was made from, which has no text in its address.

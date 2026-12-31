@@ -1319,7 +1319,6 @@ function fitHeader() {
 }
 fitHeader();
 addEventListener('resize', fitHeader);
-
 el('more').addEventListener('click', (e) => { if (e.target.closest('.file-cluster, #browse')) el('more').open = false; });
 // The keyboard has opened or closed, and the row may be behind it.
 globalThis.visualViewport?.addEventListener('resize', () => { if (narrow.matches && picked != null) rowOf(picked)?.scrollIntoView({ block: 'nearest' }); });
