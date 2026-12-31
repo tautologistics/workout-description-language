@@ -15,7 +15,10 @@ name: Watch app
 # The same job packs what the listing in Garmin's store takes, from watch/garmin/store/. It
 # sends that nowhere: uploading it is Chris's.
 #
-# This repo is public. Garmin's files are never cached or uploaded: a fork's pull request
+# "Try it on every model" runs on main too, since it needs those files as well. It compiles the app for each model and
+# draws its screens in Garmin's simulator (scripts/watch-models.mjs), with a key made for the run and not Chris's.
+#
+# This repo is public. Garmin's files, the fonts among them, are never cached or uploaded: a fork's pull request
 # can read the caches of main, and Garmin's agreement forbids passing them on.
 #
 # Not a required check: it doesn't run on most pull requests, and would hold those up.
@@ -26,6 +29,7 @@ on:
       - watch/garmin/**
       - '!watch/garmin/**/README.md'
       - scripts/watch-build.mjs
+      - scripts/watch-models.mjs
       - .github/workflows/watch.yaml
   push:
     branches: [main]
@@ -56,6 +60,11 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Set up Node 22, as on the VPS
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+
       # Where SDK Manager would put it, so that make finds it as it does on a Mac.
       - name: Get Garmin's SDK
         run: &get-sdk |
@@ -70,7 +79,9 @@ jobs:
         run: |
           umask 077
           openssl genrsa 4096 | openssl pkcs8 -topk8 -nocrypt -outform DER -out "$RUNNER_TEMP/throwaway.der"
-          WDL_WATCH_KEY="$RUNNER_TEMP/throwaway.der" make watch:build DEVICE=none
+          export WDL_WATCH_KEY="$RUNNER_TEMP/throwaway.der"
+          make watch:build DEVICE=none
+          make watch:models DEVICE=none
 
   watch:
     name: Build it for the watch
@@ -110,7 +121,8 @@ jobs:
           GARMIN_USERNAME: ${{ secrets.GARMIN_USERNAME }}
           GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
           AGREEMENT: ${{ vars.GARMIN_AGREEMENT }}
-        run: |
+          MUST: ${{ env.DEVICE }}
+        run: &get-models |
           trap 'rm -f "$HOME/.Garmin/ConnectIQ/token.json"' EXIT
           (unset GARMIN_USERNAME GARMIN_PASSWORD; GOBIN="$RUNNER_TEMP/bin" go install github.com/lindell/connect-iq-sdk-manager-cli@v0.8.4)
           manager="$RUNNER_TEMP/bin/connect-iq-sdk-manager-cli"
@@ -118,8 +130,10 @@ jobs:
             echo "::error::Garmin has a new developer agreement, or couldn't be reached. Open SDK Manager, read and accept it there, then run make watch:secrets again."; exit 1; }
           timeout 120 "$manager" login < /dev/null || {
             echo "::error::Garmin didn't let the account in. Check it at Garmin (no two-step verification), then run make watch:secrets again."; exit 1; }
-          "$manager" device download --device "$DEVICE"
-          "$manager" device download --device "$(jq -r '.models | join(",")' watch/garmin/store/listing.json)" || echo "::warning::Garmin didn't give the files of every model that the listing is for."
+          for model in $MUST; do "$manager" device download --device "$model"; done
+          for model in ${MODELS:-$(jq -r '.models | join(" ")' watch/garmin/store/listing.json)}; do
+            "$manager" device download ${FONTS:+--include-fonts} --device "$model" || echo "::warning::Garmin didn't give the files of $model."
+          done
 
       - name: Build and sign it
         if: steps.have.outputs.all == 'true'
@@ -158,3 +172,56 @@ jobs:
           path: watch/garmin/bin/store/
           if-no-files-found: error
           retention-days: 30
+
+  models:
+    name: Try it on every model
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    environment: watch
+    steps:
+      - name: See whether there is an account
+        id: have
+        env:
+          READY: ${{ secrets.GARMIN_USERNAME != '' && secrets.GARMIN_PASSWORD != '' && vars.GARMIN_AGREEMENT != '' }}
+        run: echo "all=$READY" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout source
+        if: steps.have.outputs.all == 'true'
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          persist-credentials: false
+
+      - name: Set up Node 22, as on the VPS
+        if: steps.have.outputs.all == 'true'
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: 22
+
+      - name: Get Garmin's SDK
+        if: steps.have.outputs.all == 'true'
+        run: *get-sdk
+
+      - name: Say which models
+        if: steps.have.outputs.all == 'true'
+        run: echo "MODELS=$(node scripts/watch-models.mjs names)" >> "$GITHUB_ENV"
+
+      - name: Get the files and fonts of the models from Garmin
+        if: steps.have.outputs.all == 'true'
+        env:
+          GARMIN_USERNAME: ${{ secrets.GARMIN_USERNAME }}
+          GARMIN_PASSWORD: ${{ secrets.GARMIN_PASSWORD }}
+          AGREEMENT: ${{ vars.GARMIN_AGREEMENT }}
+          FONTS: 'yes'
+        run: *get-models
+
+      # The simulator is a program with a window, so it gets a screen that nobody sees.
+      - name: Compile it and draw its screens
+        if: steps.have.outputs.all == 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb dbus-x11 libwebkit2gtk-4.1-0 libsecret-1-0 libusb-1.0-0 > /dev/null
+          umask 077
+          openssl genrsa 4096 | openssl pkcs8 -topk8 -nocrypt -outform DER -out "$RUNNER_TEMP/throwaway.der"
+          export WDL_WATCH_KEY="$RUNNER_TEMP/throwaway.der"
+          xvfb-run -a -s '-screen 0 1280x1024x24' dbus-run-session make watch:models

@@ -11,6 +11,8 @@ import { fileURLToPath } from 'node:url';
 import { describe, it, eq, ok } from './lib.ts';
 // @ts-ignore a plain .mjs with no types
 import { garminFolder, listing } from '../../../scripts/watch-build.mjs';
+// @ts-ignore a plain .mjs with no types
+import { MAYBE, facts, told } from '../../../scripts/watch-models.mjs';
 // @ts-ignore plain .js with no types
 import { WATCH_APP, appFor } from '../../../apps/shared/watch-app.js';
 
@@ -122,6 +124,28 @@ describe('the listing in Garmin\'s store', () => {
       const [w, h, bytes] = picture(name);
       ok(w === wide && h === high && bytes <= most * 1000, `${name}: ${w} by ${h}, ${bytes} bytes`);
     }
+  });
+});
+
+describe('make watch:models', () => {
+  it('reads what the test on the watch prints', () => {
+    const { wide, touch, burns, version, memory, of, fonts, passes } = told('Running test: letters...\nWEX glass 454 454 true 31 5.2.0 true\r\nWEX font XTINY 40 31 210 [9, 10, 11]\nWEX memory start 90112 786432\nWEX memory largest 151552 786432\nPASSED');
+    eq([wide, touch, burns, version, of, passes], [454, true, true, '5.2.0', 786432, undefined]);
+    eq(memory, { start: 90112, largest: 151552 });
+    eq(fonts, { XTINY: { high: 40, up: 31, sample: 210, wide: [9, 10, 11] } });
+  });
+  it('reads what Garmin says about a model', () => {
+    const folder = join(garmin, 'Devices/made-up');
+    mkdirSync(folder, { recursive: true });
+    eq(facts(folder).glass, undefined);
+    writeFileSync(join(folder, 'compiler.json'), JSON.stringify({ displayName: 'Made up', resolution: { width: 260, height: 260 }, launcherIcon: { width: 40 }, appTypes: [{ type: 'watchApp', memoryLimit: 131072 }], partNumbers: [{ connectIQVersion: '3.4.0' }, { connectIQVersion: '3.4.0' }] }));
+    writeFileSync(join(folder, 'simulator.json'), JSON.stringify({ keys: [{ id: 'enter' }, { id: 'esc' }], display: { isTouch: false } }));
+    const { glass, icon, memory, api, buttons, touch } = facts(folder);
+    eq([glass, icon, memory, api, buttons, touch], ['260x260', 40, 131072, '3.4.0', 'enter esc', false]);
+  });
+  it('tries every model of the manifest, and the ones that may be next', () => {
+    const named = readFileSync(join(root, 'watch/garmin/manifest.xml'), 'utf8');
+    eq(MAYBE.filter((id: string) => named.includes(`"${id}"`)), [], 'in the manifest already');
   });
 });
 

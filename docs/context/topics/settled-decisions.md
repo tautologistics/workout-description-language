@@ -3785,6 +3785,10 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
   SDK Manager wrote down on Chris's computer, so a new one stops the build.
 - **Garmin's files are never cached or uploaded.** A fork's pull request can read `main`'s caches, and the agreement
   says not to redistribute them or host them on a server. *The cost:* 215 MB downloaded for each job.
+- **Every model is tried after a merge, and not before** (2026-12-31). `scripts/watch-models.mjs` compiles the app for each
+  and draws its screens in Garmin's simulator, on a screen that nobody sees. The files and fonts are behind the same login, so
+  it runs on `main` only. *The cost:* a fault of one model shows after the merge, but before anything is uploaded to
+  Garmin's store, which Chris does by hand.
 - *Rejected:* a public image with the device files in it, which the agreement forbids and whose files get old;
   keeping the files ourselves in a private place, for the same reason; a runner on Chris's Mac, which GitHub says to
   almost never do for a public repository; a saved sign-in in place of a password, which runs out after a time

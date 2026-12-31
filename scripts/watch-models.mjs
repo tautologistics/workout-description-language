@@ -1,17 +1,21 @@
 #!/usr/bin/env node
 /**
- * Tries the Garmin app on every model in its manifest: `make watch:models`, or for some
- * `make watch:models DEVICE="fr965 fenix6pro"`. For each it compiles the app, and with Garmin's simulator
+ * Tries the Garmin app on every model in its manifest, and on those that may be next: `make watch:models`, or for
+ * some `make watch:models DEVICE="fr965 fenix6pro"`. For each it compiles the app, and in Garmin's simulator
  * it draws every screen (watch/garmin/test/Screens.mc) and says how much memory the largest workout takes.
  *
- * A model whose files aren't on this computer is left out and named. It stops with an error when a model that the
+ * A model whose files aren't on this computer is named and left out. It ends with an error when a model that the
  * listing in Garmin's store has (watch/garmin/store/listing.json) doesn't pass.
  *
- * The simulator needs a screen. Without one, or with SIMULATOR=no, it only compiles. What it found
- * is in watch/garmin/bin/models.json too.
+ * The simulator needs a screen and the models' fonts. Without a screen, or with SIMULATOR=no, this only compiles.
+ * What it found is in watch/garmin/bin/models.json too.
+ *
+ * `DEVICE=none` compiles the test for no watch in particular, with no files of a model. `DEVICE=names` only
+ * says which models it would try.
  */
 import { spawn, spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { connect } from 'node:net';
 import { cpus } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -20,6 +24,12 @@ import { plansFrom } from './watch-plans.mjs';
 
 /** The most that the watch is given to hold at once: of all the workouts in this repository the longest plan. */
 export const LARGEST = 'examples/workouts/crossfit/chelsea.wdl';
+
+/** Not in the manifest: watches that by their names have five buttons too. What comes of them says whether they belong there. */
+export const MAYBE = ['d2mach1', 'd2mach2', 'd2mach2pro', 'descentg2', 'descentmk2', 'descentmk2s', 'descentmk343mm', 'descentmk351mm',
+  'fenix5plus', 'fenix5splus', 'fenix5xplus', 'fr55', 'fr70', 'fr165', 'fr165m', 'fr170', 'fr170m', 'fr245', 'fr245m', 'fr745',
+  'instinct3amoled45mm', 'instinct3amoled50mm', 'instinctcrossoveramoled', 'marqadventurer', 'marqathlete', 'marqaviator',
+  'marqcaptain', 'marqcommander', 'marqdriver', 'marqexpedition', 'marqgolfer'];
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
@@ -65,39 +75,61 @@ const runs = (program, args, seconds) => new Promise((done) => {
   child.on('close', (code) => { clearTimeout(late); done({ code, out }); });
 });
 
+/** Garmin's simulator takes the app at a port of its own, and takes some seconds to open it. */
+async function listens(port, seconds) {
+  for (let i = 0; i < seconds; i++) {
+    if (await new Promise((is) => { const s = connect(port, '127.0.0.1', () => { s.destroy(); is(true); }).on('error', () => is(false)); })) return;
+    await new Promise((r) => { setTimeout(r, 1000); });
+  }
+  throw new Error(`Garmin's simulator didn't start in ${seconds} seconds`);
+}
+
 async function check(asked) {
+  const app = join(root, 'watch/garmin'), manifest = readFileSync(join(app, 'manifest.xml'), 'utf8');
+  const named = [...manifest.matchAll(/iq:product id="([^"]+)"/g)].map((m) => m[1]);
+  const all = asked.length ? asked : [...named, ...MAYBE.filter((id) => !named.includes(id))];
+  if (asked[0] === 'names') return console.log([...new Set([...named, ...MAYBE])].join(' '));
+
   const garmin = garminFolder();
   const bin = join(readFileSync(join(garmin, 'current-sdk.cfg'), 'utf8').trim(), 'bin');
-  const app = join(root, 'watch/garmin'), work = join(app, 'bin/models');
+  const work = join(app, 'bin/models');
   rmSync(work, { recursive: true, force: true });
   mkdirSync(join(work, 'resources'), { recursive: true });
   writeFileSync(join(work, 'resources/largest.json'), plansFrom([join(root, LARGEST)])[0][1]);
   writeFileSync(join(work, 'resources/largest.xml'), '<resources><jsonData id="largest" filename="largest.json"/></resources>\n');
-  const jungle = join(app, 'models.jungle');
-  writeFileSync(jungle, 'project.manifest = manifest.xml\nbase.sourcePath = source;test\nbase.resourcePath = resources;bin/models/resources\n');
+  const [jungle, products] = ['models.jungle', 'models.xml'].map((name) => join(app, name));
+  writeFileSync(products, manifest.replace(/( *)<iq:product id="[^"]+"\/>\n/, (line, space) => line + all.filter((id) => !named.includes(id) && id !== 'none').map((id) => `${space}<iq:product id="${id}"/>\n`).join('')));
+  writeFileSync(jungle, 'project.manifest = models.xml\nbase.sourcePath = source;test\nbase.resourcePath = resources;bin/models/resources\n');
+  const clean = () => { for (const file of [jungle, products]) rmSync(file, { force: true }); };
+  const compile = async (id) => {
+    const made = join(work, `${id}.prg`);
+    const { code, out } = await runs(join(bin, 'monkeyc'), ['-f', jungle, ...(id === 'none' ? [] : ['-d', id]), '-o', made, '-y', keyFile(), '-w', '-t'], 180);
+    return { compiles: code === 0 && existsSync(made), says: out.split('\n').filter((l) => /^(WARNING|ERROR)|No end after/.test(l) && !/invalid device id/i.test(l)) };
+  };
+  if (asked[0] === 'none') {
+    const { compiles, says } = await compile('none');
+    clean();
+    console.log([...says, compiles ? 'The test compiles.' : 'The test doesn\'t compile.'].join('\n'));
+    process.exitCode = compiles ? 0 : 1;
+    return;
+  }
 
-  const all = asked.length ? asked : [...readFileSync(join(app, 'manifest.xml'), 'utf8').matchAll(/iq:product id="([^"]+)"/g)].map((m) => m[1]);
   const listed = JSON.parse(readFileSync(join(app, 'store/listing.json'), 'utf8')).models;
   const found = all.map((id) => ({ id, listed: listed.includes(id), here: existsSync(join(garmin, 'Devices', id, 'compiler.json')) }));
   const here = found.filter((m) => m.here);
   for (const m of here) Object.assign(m, facts(join(garmin, 'Devices', m.id)));
 
   const waiting = [...here];
-  await Promise.all(cpus().map(async () => {
-    for (let m; (m = waiting.shift());) {
-      const { code, out } = await runs(join(bin, 'monkeyc'), ['-f', jungle, '-d', m.id, '-o', join(work, `${m.id}.prg`), '-y', keyFile(), '-w', '-t'], 180);
-      m.says = out.split('\n').filter((l) => /^(WARNING|ERROR)/.test(l) && !/invalid device id/i.test(l));
-      m.compiles = code === 0 && existsSync(join(work, `${m.id}.prg`));
-    }
-  }));
-  rmSync(jungle, { force: true });
+  await Promise.all(cpus().map(async () => { for (let m; (m = waiting.shift());) Object.assign(m, await compile(m.id)); }));
+  clean();
 
   if (process.env.SIMULATOR !== 'no' && (process.env.DISPLAY || process.platform === 'darwin')) {
     const simulator = spawn(join(bin, 'connectiq'), { stdio: 'ignore', detached: true });
-    await new Promise((r) => { setTimeout(r, 8000); });
+    await listens(1234, 60);
     for (const m of here.filter((one) => one.compiles)) {
       const { out } = await runs(join(bin, 'monkeydo'), [join(work, `${m.id}.prg`), m.id, '-t'], 60);
-      Object.assign(m, { ran: told(out), passes: /PASSED \(passed=2/.test(out), last: /PASSED \(passed=2/.test(out) ? '' : out.replace(/^WEX font.*$/gm, '').slice(-1500) });
+      const passes = /PASSED \(passed=2, failed=0, errors=0\)/.test(out);
+      Object.assign(m, { ran: told(out), passes, last: passes ? '' : out.replace(/^WEX font.*$/gm, '').trim().slice(-1500) });
     }
     try { process.kill(-simulator.pid); } catch { /* it went by itself */ }
   }
@@ -109,6 +141,7 @@ async function check(asked) {
   const table = [['Model', 'In the store', 'Glass', 'Kind', 'Touch', 'API', 'Icon', 'Memory, KB', 'Compiles', 'Draws every screen', 'Uses, KB'], [...'-----------'], ...found.map(row)].map((r) => `| ${r.join(' | ')} |`).join('\n');
   console.log(table);
   for (const m of here) {
+    if (!m.glass || !m.memory) console.log(`${m.id}: Garmin's files aren't as this script knows them`);
     for (const line of new Set(m.says)) console.log(`${m.id}: ${line}`);
     if (m.last) console.log(`${m.id}, the last it said:\n${m.last}`);
   }
