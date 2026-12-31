@@ -21,8 +21,9 @@ model may be in `listing.json` when it compiles there, draws every screen, has t
 **Send a version in only when that run is green.** Only a fēnix 7 has run the app on a wrist.
 
 That run fails on an error, and not on letters that run over the edge. For those it prints the size of each model's letters, in the
-lines with `FOR HOME-WATCH`. The first 30 were laid over the round glass by a script on 2026-12-31, on 25 screens each, and one small
-clock was moved for it. The others have to be done the same way before 1.1.0 is sent in.
+lines with `FOR HOME-WATCH`. A script laid all 74 over the round glass on 2026-12-31, on 25 screens each. One small
+clock was moved for it. What is left is on the three fēnix 5 Plus models: late in a long round a clock goes 2 dots over the edge, and
+the connect screen cuts off the word "number".
 
 | Left out | Why |
 |---|---|
@@ -74,7 +75,8 @@ Raise `version` in `listing.json`, say what is new in `listing.md`, and merge. T
    shows the version, the texts and the models. Press **Review deployments**, tick *garmin-store*, then **Approve and deploy**. GitHub makes
    [a release](https://github.com/tautologistics/workout-description-language/releases) with the app and the texts to paste.
 2. Download `WEX.iq` from the release. On the [developer dashboard](https://apps.garmin.com/developer/dashboard) open WEX and upload it as its next version.
-3. Type the version, paste what's new, and paste the description over the old one. Submit. New pictures aren't in the release: they are in this folder.
+3. Type the version. Right after the upload, paste what's new, and the description over the old one, and submit: other developers say that the
+   new version is up from the first page on, before the texts. New pictures aren't in the release: they are in this folder.
 
 **You are asked once for each version.** With **Reject** nothing is made, and the run turns red. The next build of that version asks again.
 A new build also takes the place of one that still waits, so the one you approve is the newest. After 30 days without an answer GitHub
