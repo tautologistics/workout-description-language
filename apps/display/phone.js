@@ -262,7 +262,7 @@ export function phone({ view, act }) {
   // the steps are still text to a screen reader and Next is the button.
   const steps = [el('bar'), document.querySelector('main'), el('then')];
   const button = el('pad-next');
-  const during = () => query.matches && ['lead', 'work', 'done'].includes(v?.phase) && !body.classList.contains('recording');
+  const during = () => query.matches && ['lead', 'work', 'done'].includes(v?.phase) && !body.matches('.recording, .editing');
   const onSteps = (target) => during() && v.phase === 'work'
     && steps.some((s) => s.contains(target)) && !target.closest('a, button, .kept, .problems');
   const justTurned = () => performance.now() - turned <= 400;
@@ -361,7 +361,6 @@ export function phone({ view, act }) {
     choice('more-division');
     el('more-full').hidden = !document.fullscreenEnabled;
     el('more-full').textContent = whole() ? 'Leave full screen' : 'Full screen';
-    el('more-edit').hidden = !v.canEdit;
     more.showModal();
   });
   on('more-close', () => more.close());

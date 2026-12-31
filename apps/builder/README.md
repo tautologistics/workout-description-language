@@ -14,6 +14,11 @@ goals you picked in tabs next to the text. On a phone the blocks and the text ta
 turns, and the rest is in a drawer behind the small body map in the corner. See
 DEC-060.
 
+**A text in the address** is opened, `/apps/builder/#<source>`, written as the board writes its own. The front
+page's *Edit this workout* and the board's link come that way. With `?w=<id>` before it, it is that saved
+workout with changes, and Save updates it if it is yours. It is an unsaved draft like any other from then on,
+and out of the address. See DEC-082.
+
 ## What is deliberately not here
 
 **A field per property.** Reps here, load there, a dropdown for laterality. It

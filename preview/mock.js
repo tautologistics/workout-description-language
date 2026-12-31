@@ -15,7 +15,7 @@
     const all = get();
     if (o.method === 'POST') { const r = { id: 'new' + Date.now(), owner: 'me', visibility: 'private', created: '', updated: '', ...JSON.parse(o.body) }; put([...all, r]); return json(r); }
     if (at[1]) { const r = all.find((x) => x.id === at[1] && sees(x)); if (!r) return json({}, 404);
-      if (o.method === 'PATCH') { Object.assign(r, JSON.parse(o.body)); put(all); } return json(r); }
+      if (o.method === 'PATCH') { Object.assign(r, JSON.parse(o.body), { updated: new Date().toISOString() }); put(all); } return json(r); }
     const id = /wdlId ?= ?"([^"]*)"/.exec(u.searchParams.get('filter') ?? '')?.[1];
     const items = all.filter((r) => sees(r) && (id ? r.wdlId === id : r.owner === 'me'));
     return json({ items, page: 1, totalPages: 1, totalItems: items.length });

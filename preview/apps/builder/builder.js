@@ -104,8 +104,9 @@ const history = editHistory(START);
 const docLink = copyLink(el('doc-title'));
 const drafts = draftStore({ tab: () => sessionStorage, device: () => localStorage, owner: () => currentUser()?.id });
 
-/** The workout this page's address names, if it does. */
+/** The workout this page's address names, if it does, and which version of it the board had changed. */
 const wParam = new URLSearchParams(location.search).get('w');
+const wVersion = new URLSearchParams(location.search).get('v');
 
 /**
  * The text it carries, if it does. Out of the address at once: from here on it is a draft like any
@@ -113,7 +114,7 @@ const wParam = new URLSearchParams(location.search).get('w');
  */
 function takeHanded() {
   const source = handedOver(location.hash);
-  if (location.hash) globalThis.history.replaceState(globalThis.history.state, '', location.pathname + location.search);
+  if (location.hash) globalThis.history.replaceState(globalThis.history.state, '', location.pathname + (wParam ? `?w=${encodeURIComponent(wParam)}` : ''));
   return source;
 }
 const handed = takeHanded();
@@ -4743,9 +4744,11 @@ refreshAuth().then(async (user) => {
     goalsStore.loadMine().then(() => { renderGoalPicker(); restoreWantedGoal(); }).catch(() => {});
   }
   if (wParam && handed) {
-    // A saved workout with changes made on the board: Save may go on updating it, if it is theirs.
+    // A saved workout with changes made on the board. Save may go on updating it if it is theirs, and
+    // nobody has changed it since the board got it (`checkSaved` has the same rule).
     try {
       const rec = await getByAnyId(wParam);
+      if (rec.updated !== wVersion) { handedDoc.open = null; stepsChanged(); notice('This workout was changed somewhere else since. Saving makes a new one.'); return; }
       Object.assign(handedDoc, about(rec, rec.owner === currentUser()?.id), { saved: `${toLines(rec.source).join('\n')}\n` });
       stepsChanged();
       renderMinePanel();

@@ -138,6 +138,15 @@ export function changedAt(before, after) {
   return { line: after.slice(0, a).split('\n').length, end: after.length - z };
 }
 
+/**
+ * The workout an address carries as text, `#<source>`, as on a board's: from the front page's box,
+ * or from the board with changes. Empty when there is none, or it was cut short on the way.
+ */
+export function handedOver(hash) {
+  // A board's may end in `&division=`, and `&` in the text is escaped.
+  try { return decodeURIComponent(hash.slice(1).split('&')[0]).trimEnd(); } catch { return ''; }
+}
+
 const TAB = 'wdl.edit';
 const DRAFTS = 'wdl.drafts';
 const MOST_DRAFTS = 10;

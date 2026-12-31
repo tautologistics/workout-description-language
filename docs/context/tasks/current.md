@@ -1560,6 +1560,8 @@ drop the hash/query and reload the board to its empty paste-box — now opens th
 builder on the workout the board is showing, in a new tab. Last piece of the
 post-redesign account thread; the rest shipped in the L-series. `make test`
 2064/2064, 1 pending — unchanged (app code; the core suite does not cover it).
+*Replaced 2026-12-31: the button is there for every workout and changes the text on the board itself
+([DEC-082](../topics/settled-decisions.md#dec-082-a-workouts-text-can-be-changed-wherever-it-is-shown-and-goes-along-as-text)).*
 
 Drove `make serve`, signed in as the mock `admin: true` user:
 - **Owned workout** (`?w=wk_mock_gtg_000001`): board shows the button →
