@@ -4754,14 +4754,14 @@ refreshAuth().then(async (user) => {
       renderMinePanel();
       if (history.doc === handedDoc && history.dirty) notice(`This is ${rec.title ? `“${rec.title}”` : 'the saved workout'} with your changes from the board. They are not saved yet.`);
     } catch (e) {
-      console.warn(`?w=${wParam}: could not load that workout, so Save makes a new one —`, e.message);
+      console.warn('could not load that workout, so Save makes a new one —', wParam, e.message);
     }
   } else if (wParam && !keepsPlace) {
     try {
       const rec = await getByAnyId(wParam);
       openRecord(rec, rec.owner === currentUser()?.id);
     } catch (e) {
-      console.warn(`?w=${wParam}: could not load that workout —`, e.message);
+      console.warn('could not load that workout —', wParam, e.message);
     }
   } else {
     await checkSaved();
