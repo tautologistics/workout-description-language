@@ -21,6 +21,14 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const secret = /pass|pwd|secret|token|auth|csrf|xsrf|session|cookie|credential|otp|mfa|pin$|code$|key$|sig|ticket|jwt|nonce|mail|phone|user|account|login|(first|last|full|given|family|nick|screen|display|developer|company|legal|real|contact)[-_ ]?name|address|city|country|region|province|postal|zip|birth|gender|bank|card|iban|tax/i;
 /** Fields that say who somebody is. Their value is taken out of everything, the names of fields too. */
 const person = /mail|(user|full|first|last|given|family|nick|screen|display|real|legal|contact)[-_ ]?name|^login$|phone|address|city|postal|zip|birth/i;
+/** Parts of an address that are routes and not somebody's. Any other one is shown only when Garmin's scripts have it as a route. */
+const routes = new Set(`api apis app apps rest graphql v1 v2 v3 v4 developer developers user users account accounts profile profiles member members me dashboard
+  store stores version versions upload uploads file files iqfile iqfiles iqFile iqFiles validate validation submit submission submissions publish review reviews update updates edit new create
+  beta image images icon icons screenshot screenshots hero media listing listings details detail info settings locale locales language languages category categories device devices product products
+  permission permissions status config session sessions token tokens auth oauth oauth2 authorize callback login logout signin signout sso mobile embed portal web gateway service services proxy
+  cdn-cgi challenge-platform rum _next data actions x en en-us en-gb en-US en-GB`.split(/\s+/));
+/** Words that somebody's name or number follows. */
+const owner = /^(users?|accounts?|profiles?|developers?|members?|people|persons?|authors?|owners?|customers?|u|by|~)$/i;
 const signIn = (url) => /^(sso|auth|login|id|connectapi-sso)\./i.test(url.hostname) || /\/(sso|sign-?in|log-?in|oauth[^/]*|mfa|token)(\/|$)/i.test(url.pathname);
 const trackers = /google|gstatic|doubleclick|facebook|onetrust|cookielaw|cookiepro|newrelic|nr-data|sentry|datadog|segment|hotjar|adobe|demdex|omtrdc|bing|clarity|qualtrics|optimizely|tealium|fullstory|dynatrace|trustarc|tiktok|linkedin|twitter|pinterest|amplitude|mixpanel/i;
 const plainHeader = /^(:|sec-|accept|user-agent$|connection$|host$|content-length$|content-type$|cookie$|referer$|origin$|cache-control$|pragma$|dnt$|te$|priority$|upgrade-insecure|if-|traceparent$|tracestate$|newrelic$|range$)/i;
@@ -70,9 +78,13 @@ export function outline(har, known = []) {
 
   // What Garmin's scripts contain is the same for everybody. Any two of the same quote mark count, so it doesn't matter where one starts.
   const publicWords = new Set();
+  const publicRoutes = new Set(); // `apps`, and `developer/dashboard` for what may follow an owner
+  const identifiers = new Set();
   for (const entry of entries) {
     if (!/javascript/.test(typeOf(entry.response?.content?.mimeType)) || !/\.m?js$/i.test(at(entry).pathname)) continue;
     for (const [, , word] of answer(entry).matchAll(/(?=(["'`])([\w .\-/]{1,60})\1)/g)) publicWords.add(word);
+    for (const [, before, part] of answer(entry).matchAll(/(?=(?:([\w-]+))?\/([A-Za-z][\w-]{1,40})(?=[/"'`?$#]))/g)) publicRoutes.add(part).add(`${before}/${part}`);
+    for (const [word] of answer(entry).matchAll(/[A-Za-z_$][\w$]*/g)) identifiers.add(word);
   }
 
   const out = new Set(); // what the last look takes out of the text
@@ -98,7 +110,18 @@ export function outline(har, known = []) {
     return ` #${numbers.get(text)}`;
   };
 
-  /** A name of a field, a header, a cookie or a part of an address. */
+  /** A part of an address. */
+  const route = (text, before) => {
+    if (names.has(text)) return names.get(text);
+    const known = routes.has(text) || publicRoutes.has(owner.test(before) ? `${before}/${text}` : text);
+    if (known && !people.has(text.toLowerCase())) return text;
+    if (owner.test(before)) people.add(text.toLowerCase());
+    hide(text, random(text) || /\d/.test(text) ? 'secret' : '');
+    return `<text${tag(text)}>`;
+  };
+  /** A key in data, which can be somebody's name. */
+  const key = (text, parent) => (identifiers.has(text) || (!/\d/.test(text) && !/^(users|accounts|profiles|developers|members|people|authors|owners|by[A-Z]\w*)$/i.test(parent)) ? name(text) : (hide(text, 'secret'), `<text${tag(text)}>`));
+  /** A name of a field in a form, a header or a cookie. */
   const name = (text, field = '') => {
     if (names.has(text)) return names.get(text);
     const plain = /^[A-Za-z_$@.~-][\w$.:[\]~-]{0,59}$/.test(text) && !/@./.test(text) && !random(text);
@@ -127,13 +150,13 @@ export function outline(har, known = []) {
     return `<${kind(text)}${tag(text)}>`;
   };
   function address(url, closed = false) {
-    const path = url.pathname.split('/').map((part) => {
+    const path = url.pathname.split('/').map((part, index, all) => {
       if (!part) return '';
       let text = part;
       try { text = decodeURIComponent(part); } catch { /* as it stands */ }
-      return kind(text) === 'text' ? name(text) : value(text, '', false, closed);
+      return kind(text) === 'text' ? route(text, all[index - 1] ?? '') : value(text, '', false, closed);
     }).join('/');
-    const query = [...url.searchParams].map(([key, text]) => `${name(key)}=${value(text, key, true, closed)}`).join('&');
+    const query = [...url.searchParams].map(([field, text]) => `${name(field)}=${value(text, field, true, closed)}`).join('&');
     return `${url.protocol}//${url.host}${path}${query && `?${query}`}`;
   }
 
@@ -155,7 +178,7 @@ export function outline(har, known = []) {
       const some = shapes.slice(0, sent ? 20 : 3);
       return `[${data.length}: ${some.join(' | ')}${shapes.length > some.length ? ' | …' : ''}]`;
     }
-    const lines = [...new Set(Object.entries(data).map(([key, item]) => `${pad}${name(key)}: ${shape(item, key, sent, closed || (secret.test(key) && typeof item === 'object' && /token|session|credential|auth/i.test(key)), depth + 1)}`))];
+    const lines = [...new Set(Object.entries(data).map(([one, item]) => `${pad}${key(one, field)}: ${shape(item, one, sent, closed || (typeof item === 'object' && /token|session|credential|auth(?!or)/i.test(one)), depth + 1)}`))];
     return lines.length ? `{\n${lines.join('\n')}\n${pad.slice(2)}}` : '{}';
   };
 
@@ -183,7 +206,7 @@ export function outline(har, known = []) {
     for (const [, tagName, rest] of clean.matchAll(/<(form|input|textarea|select|button)\b([^>]*)>/gi)) {
       const all = ` ${rest}`;
       const of = tagName.toLowerCase();
-      const get = (key) => attribute(all, key);
+      const get = (one) => attribute(all, one);
       if (of === 'form') { const to = tryUrl(get('action') ?? '', 'https://this.page/'); lines.push(`form, ${name((get('method') ?? 'get').toLowerCase())} to ${to ? address(to) : '?'}`); continue; }
       if (get('value')) { hide(get('value'), get('name') ?? ''); }
       const flags = ['checked', 'required', 'disabled', 'multiple'].filter((flag) => new RegExp(`\\s${flag}(\\s|=|/|$)`, 'i').test(all.replace(/"[^"]*"/g, '""')));
@@ -270,10 +293,12 @@ async function ownWords() {
   // This may be a copy that isn't in scripts/, so go by where it is run.
   let root = process.cwd();
   while (!existsSync(join(root, 'watch/garmin/store/listing.md'))) {
-    if (dirname(root) === root) throw new Error('Run this in the working copy of the repository. Nothing was written.');
+    if (dirname(root) === root) throw new Error('This isn\'t run in a working copy that has the listing');
     root = dirname(root);
   }
-  const { listing } = await import(pathToFileURL(join(root, 'scripts/watch-build.mjs')));
+  // An older working copy may not have it. Then the texts are hidden like any others.
+  const listing = (await import(pathToFileURL(join(root, 'scripts/watch-build.mjs'))).catch(() => ({}))).listing;
+  if (!listing) throw new Error('Your working copy is older than the listing');
   const own = listing(join(root, 'watch/garmin'));
   const page = /[0-9a-f-]{36}/.exec(readFileSync(join(root, 'apps/shared/watch-app.js'), 'utf8'))?.[0];
   return [[own.version, 'our version'], [own.parts.Title, 'our title'], [own.parts.Description, 'our description'], [own.parts["What's new"], 'our what\'s new'], [own.id, 'our app id'], [page, 'our page in the store']];
@@ -284,7 +309,8 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
   if (!file || !existsSync(file)) { console.error(file ? `No such file: ${file}` : 'Say which recording: node scripts/store-recording.mjs watch/garmin/bin/recording/upload.har'); process.exit(1); }
   const har = json(readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
   if (!har?.log?.entries) { console.error('That is not a recording of a browser (HAR). Nothing was written.'); process.exit(1); }
-  const text = outline(har, await ownWords().catch((error) => { console.error(error.message); process.exit(1); }));
+  const own = await ownWords().catch((error) => { console.error(`${error.message.split('\n')[0]}, so our own texts are hidden like the others. That does no harm.\n`); return []; });
+  const text = outline(har, own);
   const to = join(dirname(file), 'outline.txt');
   writeFileSync(to, text);
   console.log(`${text}\nWritten to ${to}. Read it before you pass it on. The recording itself stays here.`);

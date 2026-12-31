@@ -10,7 +10,7 @@ const secrets = {
   password: 'correct-horse 9!', mail: 'pat.example@mail.test', person: 'Pat Exampleton', nick: 'patlifts', member: '88213377',
   account: '0f8fad5b-d9cb-469f-a165-70867728950e', cookie: 'c00kieValueABCDEF123', session: 'Fe26.2**sessionvalue', bearer: 'eyJhbGciOi.payloadpart.signaturepart',
   csrf: 'csrf-7f3a9b1c22', refresh: 'refreshme0987654321', ticket: 'ST-0123456-abcdef-cas', signed: 'AWSsignature%2Fzz99', letters: 'QwErTyUiOpAsDfGhJkLzXcVb',
-  app: 'PK\u0003\u0004the-whole-app-is-here', filename: 'Pats private build 7.iq', phone: '+1 555 010 9999', city: 'Exampleville', upload: 'up_55aa66bb77cc',
+  app: 'PK\u0003\u0004the-whole-app-is-here', filename: 'Pats private build 7.iq', phone: '+1 555 010 9999', city: 'Exampleville', upload: 'up_55aa66bb77cc', user: 'SECRETabc99', plain: 'justletters', owner: 'onlyinpath', keyed: 'keyedname', digits: 'abc7',
 };
 const headers = (all) => Object.entries(all).map(([name, value]) => ({ name, value }));
 let second = 0;
@@ -29,7 +29,7 @@ const recording = { log: { pages: [{ title: `${secrets.person} | dashboard` }], 
     head: { Cookie: jar }, status: 302, mime: 'text/html', back: `<html>${secrets.person}</html>`,
     answered: { Location: `${store}/callback?ticket=${secrets.ticket}`, 'Set-Cookie': `SESSIONID=${secrets.session}; Path=/; HttpOnly\nGARMIN-SSO=1; Path=/` } }),
   entry('POST', 'https://sso.garmin.com/mobile/api/login', { type: 'application/json', send: JSON.stringify({ username: secrets.mail, password: secrets.password, note: 'plainword' }), back: JSON.stringify({ refresh_token: secrets.refresh, expires_in: 3600 }) }),
-  entry('GET', `${store}/_next/static/app.js`, { mime: 'application/javascript', back: 'let a="PUBLISHED",b="STRENGTH_TRAINING",c=\'en\',d="password",e="patlifts"' }),
+  entry('GET', `${store}/_next/static/app.js`, { mime: 'application/javascript', back: 'let a="PUBLISHED",b="STRENGTH_TRAINING",c=\'en\',d="password",e="patlifts",f="/developer/dashboard",g=`/manage/${x}/stats`' }),
   entry('GET', `${store}/icons/${secrets.member}.png`, { mime: 'image/png' }),
   entry('GET', 'https://www.google-analytics.com/collect?uid=1', {}),
   entry('POST', `https://www.google-analytics.com/collect?email=${secrets.mail}`, { type: 'text/plain', send: secrets.mail }),
@@ -46,6 +46,9 @@ const recording = { log: { pages: [{ title: `${secrets.person} | dashboard` }], 
     back: JSON.stringify({ versionId: secrets.member, errors: [] }) }),
   entry('PUT', `https://bucket.s3.amazonaws.com/${secrets.letters}/x?X-Amz-Signature=${secrets.signed}`, { type: 'application/octet-stream', send: secrets.app, mime: '' }),
   entry('POST', `${store}/api/pictures`, { type: 'multipart/form-data', params: [{ name: 'icon', fileName: secrets.filename, contentType: 'image/png' }, { name: 'who', value: secrets.person }], status: 403, mime: 'text/html', answered: { Server: 'cloudflare', 'cf-mitigated': 'challenge' } }),
+  entry('GET', `${store}/api/users/${secrets.user}/apps`, { back: JSON.stringify({ users: { [secrets.keyed]: { apps: 1 } }, seen: { [secrets.digits]: 1 }, note: secrets.user, users2: [] }) }),
+  entry('GET', `${store}/en-US/developer/${secrets.owner}/apps`, { back: JSON.stringify({ label: `By ${secrets.owner}`, [secrets.owner]: true }) }),
+  entry('GET', `${store}/${secrets.plain}/dashboard/manage/stats`, { back: '{}' }),
   entry('GET', `${store}/api/versions/${secrets.member}`, { back: '{}' }),
   entry('GET', `${store}/api/versions/${secrets.member}`, { back: '{}' }),
 ] } };
@@ -63,7 +66,7 @@ test('what a program needs to know is there', () => {
   for (const part of [
     'POST https://sso.garmin.com/sso/signin?', 'sets cookies: SESSIONID, GARMIN-SSO', 'expires_in: 3600', '/api/developers/<text', '/apps/<our page in the store>/update',
     'status: "PUBLISHED"', 'x-app-language: "en"', 'appVersion = <our version>', 'title = <our title>', 'description = <our description>', 'category = 12', 'agreement = true', 'kind: "STRENGTH_TRAINING"',
-    'input checkbox agreement, checked, required', 'accept the developer agreement', 'input file appFile, accept .iq', 'beta: false', '<file.iq>, application/octet-stream', '<file.iq>, image/png', 'cookies: SESSIONID #',
+    'input checkbox agreement, checked, required', 'accept the developer agreement', 'input file appFile, accept .iq', 'beta: false', '<file.iq>, application/octet-stream', '<file.iq>, image/png', 'cookies: SESSIONID #', '/api/users/<text', '/en-US/developer/<text', '/<text>/dashboard/manage/stats',
     'PUT https://bucket.s3.amazonaws.com/', 'X-Amz-Signature=<hidden>', '-> 403 text/html, Cloudflare checks the browser here', ', and 1 more like it',
   ]) assert.ok(text.includes(part), `missing: ${part}\n\n${text}`);
 });
@@ -77,5 +80,5 @@ test('a value that is handed on can be followed', () => {
 
 test('an empty recording, and entries with next to nothing in them', () => {
   assert.match(outline({ log: { entries: [] } }), /0 requests/);
-  assert.match(outline({ log: { entries: [{ request: { method: 'POST', url: `${store}/a` } }, { request: { url: 'data:x' } }, {}] } }), /POST https:\/\/apps\.garmin\.com\/a/);
+  assert.match(outline({ log: { entries: [{ request: { method: 'POST', url: `${store}/a` } }, { request: { url: 'data:x' } }, {}] } }), /POST https:\/\/apps\.garmin\.com\/<text>/);
 });
