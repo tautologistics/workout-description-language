@@ -77,7 +77,8 @@ body:is(.recording, .editing) :is(header, .meta, #glance, #ready-links, #pad) { 
 
 body[data-phase=ready]:not(.recording, .editing) main { display: block; overflow-y: auto; }
 body[data-phase=ready] .board { overflow: visible; }
-#ready-links { display: flex; flex-wrap: wrap; gap: 0 1.4rem; margin: 0; padding: .3rem 1.25rem 1rem; }
+/* Under the workout, and in sight where the workout is longer than the screen. */
+#ready-links { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 0 1.4rem; margin: 0; padding: .3rem 1.25rem; background: var(--board); }
 #ready-links :is(a, button) {
   display: inline-flex;
   align-items: center;
