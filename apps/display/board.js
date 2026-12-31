@@ -1098,6 +1098,8 @@ const sharedId = () => new URLSearchParams(location.search).get('w') || '';
  * has found its record.
  */
 let saved;
+/** The last one that was fetched, and for which `?w=`: Back to it needs no network. */
+let fetched;
 const here = () => location.href;
 /**
  * The button beside the title, for a workout that is in the address with its text: that opens it
@@ -1120,14 +1122,12 @@ function offerLink(inAddress) {
  * `load(..., false)` keeps `?w=` clean in the address bar rather than expanding
  * the source into the hash.
  */
-async function loadShared(id) {
+async function loadShared(id, show = showShared) {
   try {
-    const rec = await pbGetByAnyId(id);
+    const rec = fetched?.id === id ? fetched.rec : await pbGetByAnyId(id);
     if (!rec?.source) throw new Error('empty');
-    load(rec.source, '', false);
-    saved = { key: linkKey(rec), source: rec.source };
-    // By its id, which outlives a changed `@id`. A division can only be given with the text, in the hash.
-    if (rec.visibility !== 'private') boardLink.to(() => (state.division ? here() : shareUrl(rec.id)));
+    fetched = { id, rec };
+    show(rec);
     editor.takeUp();
   } catch (e) {
     // A `private` record 404s for a stranger; a bad id 404s too. Either way the
@@ -1136,6 +1136,13 @@ async function loadShared(id) {
       ? 'That workout could not be found — the link may be wrong, or it may be private.'
       : `Could not load that workout: ${e.message}`);
   }
+}
+
+function showShared(rec) {
+  load(rec.source, '', false);
+  saved = { key: linkKey(rec), source: rec.source, version: rec.updated };
+  // By its id, which outlives a changed `@id`. A division can only be given with the text, in the hash.
+  if (rec.visibility !== 'private') boardLink.to(() => (state.division ? here() : shareUrl(rec.id)));
 }
 
 /** A session from a watch: `/apps/display/?run=<run>`, opened by the watch on the phone. */
@@ -1403,22 +1410,31 @@ const editor = editText({
     if (leading()) callOff();
     if (state.running) toggle();
     panel.close();
-    if (state.at < 0) return '';
+    if (state.at < 0 || totalElapsed() < 1) return '';
     return `${state.end ? 'You have a session of' : 'Your session is paused at'} ${clockText(totalElapsed())}. Done puts it away, where you can bring it back, and starts over with the new text.`;
   },
-  // With its changes, a saved one is still that one, and its owner can save over it.
-  builder: (text) => `../builder/${saved ? `?w=${encodeURIComponent(saved.key)}` : ''}${text === saved?.source ? '' : hashOf(text)}`,
+  // With its changes, a saved one is still that one, and its owner can save over it: unless it was
+  // changed since, so the builder is told which version this is.
+  builder(text) {
+    if (!saved) return `../builder/${hashOf(text)}`;
+    const its = `../builder/?w=${encodeURIComponent(saved.key)}`;
+    return text === saved.source ? its : `${its}&v=${encodeURIComponent(saved.version ?? '')}${hashOf(text)}`;
+  },
   use(text) {
     const was = state.at >= 0 && totalElapsed() >= 1 ? snapshot() : null;
     const division = divisions(parse(text).workout).includes(state.division) ? state.division : '';
+    const weights = state.at < 0 ? panel.set() : null;
     if (state.source === firstLook) firstLook = text;
     // The entry the editor was in becomes the new workout's, so Back goes to the one before it.
     history.replaceState(null, '', location.pathname + hashOf(text, division));
     load(text, division);
-    if (was) offerKept(was, `The session you had, ${clockText(was.total)}, is put away.`, 'Bring it back');
+    if (weights) { panel.keepSet(weights); paint(); }
+    if (was) keep.putAway(was, true);
+    offerLeft();
   },
   left(text) {
     if (text !== undefined) said('Your changes to the text were not used.', 'Go on editing', () => { said(); editor.open(text); });
+    else offerLeft();
     askWeights();
   },
 });
@@ -1439,7 +1455,8 @@ picker.onchange = () => chooseDivision(picker.value);
 before.offer(el('countdown'), el('pad-countdown'));
 
 addEventListener('keydown', (e) => {
-  if (editor.isOpen) return;
+  // With Alt, Ctrl or ⌘ they are the browser's: Alt and an arrow is Back or Forward.
+  if (editor.isOpen || e.altKey || e.ctrlKey || e.metaKey) return;
   // A focused control owns these keys itself. The picker uses the arrows to
   // change division and space to open, and a board that also advanced the cue
   // would move two things with one press.
@@ -1483,10 +1500,28 @@ for (const [name, src] of Object.entries(SAMPLES)) {
   samples.append(b);
 }
 
-/** Back on a workout whose session was put away by a change to its text. */
-function offerItsOwn() {
-  const was = keep.aside();
-  if (state.at < 0 && was?.source === state.source) offerKept(was, `The session you had on this, ${clockText(was.total)}, is put away.`, 'Bring it back');
+/** A session that a changed text took from the board, for as long as no other has begun. */
+function offerLeft() {
+  const was = state.at < 0 && keep.aside();
+  if (was?.left) offerKept(was, `The session you had, ${clockText(was.total)}, is put away.`, 'Bring it back');
+}
+
+/**
+ * Back or Forward to another text: `put` puts it on the board. The session it was left with comes
+ * back with it, and the one on the board now is put away in its place. Only two are kept, so the one
+ * that comes back is taken out of the way first.
+ */
+function swapTo(source, put) {
+  const going = state.at >= 0 && totalElapsed() >= 1 ? snapshot() : null;
+  const its = keep.aside(going?.id);
+  const back = its?.left && its.source === source;
+  if (going) persist();
+  if (back) keep.save(its);
+  put();
+  if (going) {
+    keep.putAway(going, true);
+    offerKept(going, `The session you had, ${clockText(going.total)}, is put away.`, 'Bring it back');
+  } else if (back && !its.end) said(`Your session is back, at ${clockText(its.total)}. The clock is stopped until you press Resume.`);
 }
 
 // The board writes the workout into the hash so the URL is the share link. That
@@ -1495,8 +1530,8 @@ function offerItsOwn() {
 function arrive() {
   const { source, division } = readHash();
   // Back from a changed text to the saved workout it was made from, which has no text in its address.
-  if (!source.trim()) { if (sharedId() && !saved) loadShared(sharedId()).then(offerItsOwn); return; }
-  if (source !== state.source) { load(source, division); offerItsOwn(); }
+  if (!source.trim()) { if (sharedId() && !saved) loadShared(sharedId(), (rec) => swapTo(rec.source, () => showShared(rec))); return; }
+  if (source !== state.source) swapTo(source, () => load(source, division));
   // A different division of the same workout is not a different workout: switch
   // where the reader stands rather than starting the session again. This is also
   // the path `writeHash` re-enters by, and `chooseDivision` returns on the spot

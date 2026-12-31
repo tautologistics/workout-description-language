@@ -24,13 +24,14 @@ export function editText({ source, wrong, opens, builder, use, left }) {
   const box = el('edit-text');
   const { body } = document;
   let from = '';
+  let was = '';   // the same as the box has it, which ends every line in one way
 
   const keep = () => { try { sessionStorage.setItem(DRAFT, JSON.stringify({ from, text: box.value })); } catch { /* full, or refused */ } };
   /** What was being typed over the text that is on the board now. */
   function kept() {
     try {
-      const was = JSON.parse(sessionStorage.getItem(DRAFT));
-      return was?.from === source() ? was.text : undefined;
+      const draft = JSON.parse(sessionStorage.getItem(DRAFT));
+      return draft?.from === source() ? draft.text : undefined;
     } catch { return undefined; }
   }
 
@@ -46,7 +47,9 @@ export function editText({ source, wrong, opens, builder, use, left }) {
     leaving = false;
     el('edit-note').textContent = opens();
     from = source();
-    box.value = text ?? from;
+    box.value = from;
+    was = box.value;
+    if (text !== undefined) box.value = text;
     panel.hidden = false;
     body.classList.add('editing');
     box.scrollTop = 0;
@@ -72,7 +75,7 @@ export function editText({ source, wrong, opens, builder, use, left }) {
   function done() {
     if (el('edit-done').disabled) return;
     const text = box.value;
-    if (text === from) { cancel(); return; }
+    if (text === was) { cancel(); return; }
     close();
     use(text);
   }
@@ -98,7 +101,7 @@ export function editText({ source, wrong, opens, builder, use, left }) {
       const on = !!history.state?.editing;
       if (on === !panel.hidden) return;
       if (on) { show(kept()); return; }
-      const text = box.value === from ? undefined : box.value;
+      const text = box.value === was ? undefined : box.value;
       close();
       left(text);
     },

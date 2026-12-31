@@ -40,7 +40,7 @@ export function editText({ source, wrong, opens, builder, use, left }) {
     el('edit-done').disabled = !text.trim();
     const problem = text.trim() ? wrong(text) : '';
     if (el('edit-wrong').textContent !== problem) el('edit-wrong').textContent = problem;
-    el('edit-builder').href = builder(text);
+    el('edit-builder').href = builder(text === was ? from : text);
   }
 
   function show(text) {

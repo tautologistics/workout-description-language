@@ -58,6 +58,8 @@ export function movementRecords()       {
                                               
                                                                                     
                
+                                                                                                                   
+                 
                  
  
 
@@ -127,7 +129,7 @@ export function weightRows(steps                               , look      )    
       const key = movementKey(name, look);
       if (!rows.has(key)) {
         const entries = look(name);
-        rows.set(key, { key, movement: entries[0]?.title ?? name, sizes: sizesOf(name, entries), times: [], hint: '' });
+        rows.set(key, { key, movement: entries[0]?.title ?? name, sizes: sizesOf(name, entries), times: [], hint: '', asks: [] });
       }
       const row = rows.get(key) ;
       const targets = name === cue.movement ? cue.targets ?? [] : [];
@@ -139,10 +141,11 @@ export function weightRows(steps                               , look      )    
       if (height) row.sizes.height = true;
       if (load?.kind === 'absolute' && (load.implements ?? 1) > 1) row.sizes.pair = row.sizes.pairs = true;
       if (load && load.kind !== 'absolute') row.hint ||= formatLoad(load);
+      const high = height ? `${height.value}${height.unit}` : '';
+      row.asks.push([load ? formatLoad(load) : '', high].filter(Boolean).join(' to '));
       row.times.push({
         where,
-        written: [load?.kind === 'absolute' ? formatLoad(load) : '', height ? `${height.value}${height.unit}` : '']
-          .filter(Boolean).join(' to '),
+        written: [load?.kind === 'absolute' ? formatLoad(load) : '', high].filter(Boolean).join(' to '),
       });
     }
   }
