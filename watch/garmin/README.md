@@ -56,8 +56,8 @@ Support/Garmin/ConnectIQ`). For one kept elsewhere, put `WDL_WATCH_KEY=` and its
 - **After a merge:** the file for the fēnix 7, signed with your key, under **Artifacts** on the run's page for
   30 days. Anybody signed in to GitHub can download it. It needs the setup below, and until then the run says so.
   Beside it is **for-garmins-store**, what [the public listing](store/README.md) takes.
-- **After a merge, too: every model.** The app is compiled for each, and draws its screens in Garmin's simulator with the
-  largest workout. A table on the run's page says which models pass, and how much memory it takes. The run is
+- **After a merge, too: every model.** The app is compiled for each, and draws its screens in Garmin's simulator. A table
+  on the run's page says which models pass, and how much memory a large workout takes. The run is
   red when one that the store lists doesn't pass. What it can't show is a real watch: the buttons, the buzz, the phone, and how
   a screen dims.
 

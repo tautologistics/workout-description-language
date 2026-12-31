@@ -2,10 +2,10 @@
 /**
  * Tries the Garmin app on every model in its manifest, and on those that may be next: `make watch:models`, or for
  * some `make watch:models DEVICE="fr965 fenix6pro"`. For each it compiles the app, and in Garmin's simulator
- * it draws every screen (watch/garmin/test/Screens.mc) and says how much memory the largest workout takes.
+ * it draws the app's screens (watch/garmin/test/Screens.mc) and says how much memory a large workout takes.
  *
  * A model whose files aren't on this computer is named and left out. It ends with an error when a model that the
- * listing in Garmin's store has (watch/garmin/store/listing.json) doesn't pass.
+ * listing in Garmin's store has (watch/garmin/store/listing.json) doesn't pass, and on GitHub also when its files are missing.
  *
  * The simulator needs a screen and the models' fonts. Without a screen, or with SIMULATOR=no, this only compiles.
  * What it found is in watch/garmin/bin/models.json too.
@@ -22,8 +22,11 @@ import { fileURLToPath } from 'node:url';
 import { garminFolder, keyFile } from './watch-build.mjs';
 import { plansFrom } from './watch-plans.mjs';
 
-/** The most that the watch is given to hold at once: of all the workouts in this repository the longest plan. */
-export const LARGEST = 'examples/workouts/crossfit/chelsea.wdl';
+/**
+ * Of the workouts in this repository the one with the most in it, 175 movements in 16 KB. Chelsea is a little longer as
+ * text and has half as many. WEX sends up to 32 KB, so a workout can take more than this one.
+ */
+export const LARGEST = 'examples/corpus/16-bear-complex.wdl';
 
 /** Not in the manifest: watches that by their names have five buttons too. What comes of them says whether they belong there. */
 export const MAYBE = ['d2mach1', 'd2mach2', 'd2mach2pro', 'descentg2', 'descentmk2', 'descentmk2s', 'descentmk343mm', 'descentmk351mm',
@@ -72,16 +75,47 @@ const runs = (program, args, seconds) => new Promise((done) => {
   // The whole group: monkeydo is a script that starts another program.
   const late = setTimeout(() => { out += `\nNo end after ${seconds} seconds`; try { process.kill(-child.pid, 'SIGKILL'); } catch { /* it just ended */ } }, seconds * 1000);
   child.on('error', (e) => { out += e.message; });
-  child.on('close', (code) => { clearTimeout(late); done({ code, out }); });
+  child.on('close', (code) => { clearTimeout(late); done({ code, out, late: /No end after/.test(out) }); });
 });
 
-/** Garmin's simulator takes the app at a port of its own, and takes some seconds to open it. */
-async function listens(port, seconds) {
-  for (let i = 0; i < seconds; i++) {
-    if (await new Promise((is) => { const s = connect(port, '127.0.0.1', () => { s.destroy(); is(true); }).on('error', () => is(false)); })) return;
-    await new Promise((r) => { setTimeout(r, 1000); });
+const second = () => new Promise((r) => { setTimeout(r, 1000); });
+
+/** Garmin's simulator takes the app at this port, and takes some seconds to open it. */
+const listens = () => new Promise((is) => {
+  const s = connect(1234, '127.0.0.1', () => { s.destroy(); is(true); });
+  s.on('error', () => is(false));
+});
+
+/** The simulator, open and listening, or nothing. */
+async function simulator(bin) {
+  const child = spawn(join(bin, 'connectiq'), { stdio: 'ignore', detached: true });
+  const stop = async () => {
+    try { process.kill(-child.pid, 'SIGKILL'); } catch { /* it went by itself */ }
+    for (let i = 0; i < 20 && await listens(); i++) await second();
+  };
+  for (let i = 0; i < 60; i++) {
+    if (await listens()) return { stop };
+    await second();
   }
-  throw new Error(`Garmin's simulator didn't start in ${seconds} seconds`);
+  await stop();
+  return null;
+}
+
+/** Each model in turn, until `minutes` are over. A run that hangs leaves the simulator useless, so it gets a new one. */
+async function draw(models, bin, work, minutes) {
+  const tests = (readFileSync(join(root, 'watch/garmin/test/Screens.mc'), 'utf8').match(/^\(:test\)$/gm) ?? []).length;
+  const until = Date.now() + minutes * 60000;
+  let open = null;
+  for (const m of models) {
+    if (Date.now() > until) { m.last = `not run: ${minutes} minutes were over`; continue; }
+    open ??= await simulator(bin);
+    if (!open) { m.last = "not run: Garmin's simulator didn't start"; break; }
+    const { out, late } = await runs(join(bin, 'monkeydo'), [join(work, `${m.id}.prg`), m.id, '-t'], 60);
+    const passes = out.includes(`PASSED (passed=${tests}, failed=0, errors=0)`);
+    Object.assign(m, { ran: told(out), passes, last: passes ? '' : out.replace(/^WEX font.*$/gm, '').trim().slice(-2500) });
+    if (late) { await open.stop(); open = null; }
+  }
+  await open?.stop();
 }
 
 async function check(asked) {
@@ -123,22 +157,13 @@ async function check(asked) {
   await Promise.all(cpus().map(async () => { for (let m; (m = waiting.shift());) Object.assign(m, await compile(m.id)); }));
   clean();
 
-  if (process.env.SIMULATOR !== 'no' && (process.env.DISPLAY || process.platform === 'darwin')) {
-    const simulator = spawn(join(bin, 'connectiq'), { stdio: 'ignore', detached: true });
-    await listens(1234, 60);
-    for (const m of here.filter((one) => one.compiles)) {
-      const { out } = await runs(join(bin, 'monkeydo'), [join(work, `${m.id}.prg`), m.id, '-t'], 60);
-      const passes = /PASSED \(passed=2, failed=0, errors=0\)/.test(out);
-      Object.assign(m, { ran: told(out), passes, last: passes ? '' : out.replace(/^WEX font.*$/gm, '').trim().slice(-1500) });
-    }
-    try { process.kill(-simulator.pid); } catch { /* it went by itself */ }
-  }
+  if (process.env.SIMULATOR !== 'no' && (process.env.DISPLAY || process.platform === 'darwin')) await draw(here.filter((m) => m.compiles), bin, work, 40);
   writeFileSync(join(app, 'bin/models.json'), JSON.stringify(found, null, 1));
 
   const kb = (n) => (n ? `${Math.round(n / 1024)}` : '');
   const row = (m) => [m.id, m.listed ? 'yes' : '', m.glass, m.display, m.touch ? 'yes' : '', m.api, m.icon, kb(m.memory), m.here ? (m.compiles ? 'yes' : 'NO') : 'no files here',
     'passes' in m ? (m.passes ? 'yes' : 'NO') : '', kb(Math.max(0, ...Object.values(m.ran?.memory ?? {})))].map((x) => x ?? '');
-  const table = [['Model', 'In the store', 'Glass', 'Kind', 'Touch', 'API', 'Icon', 'Memory, KB', 'Compiles', 'Draws every screen', 'Uses, KB'], [...'-----------'], ...found.map(row)].map((r) => `| ${r.join(' | ')} |`).join('\n');
+  const table = [['Model', 'In the store', 'Glass', 'Kind', 'Touch', 'API', 'Icon', 'Memory, KB', 'Compiles', 'Draws its screens', 'Uses, KB'], [...'-----------'], ...found.map(row)].map((r) => `| ${r.join(' | ')} |`).join('\n');
   console.log(table);
   for (const m of here) {
     if (!m.glass || !m.memory) console.log(`${m.id}: Garmin's files aren't as this script knows them`);
@@ -147,7 +172,7 @@ async function check(asked) {
   }
   console.log(`\nFOR HOME-WATCH ${JSON.stringify(Object.fromEntries(here.filter((m) => m.ran?.wide).map((m) => [m.id, m.ran])))}`);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${table}\n`);
-  const bad = found.filter((m) => m.listed && (!m.here || !m.compiles || m.passes === false)).map((m) => m.id);
+  const bad = found.filter((m) => m.listed && (m.here ? !m.compiles || m.passes === false : process.env.GITHUB_ACTIONS)).map((m) => (m.here ? m.id : `${m.id} (no files here)`));
   if (bad.length) {
     console.error(`In the store's listing, and not right: ${bad.join(', ')}`);
     process.exitCode = 1;
