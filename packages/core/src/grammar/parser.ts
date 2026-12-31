@@ -91,11 +91,13 @@ export interface WdlParser {
 /**
  * Whether the pair after a Tabata's movement is what it weighs: `Wall Ball (20/14)`, and
  * not `Burpee (40/20)`. With a unit, a colon or an `on` it is times. A bare pair is a
- * weight for men and for women when the second is over half of the first, which that is
- * and the rest of an interval seldom is, unless it is as long as the work (`30/30`).
+ * weight where the times were said before it (`Tabata 20/10 KB Swing (24/12)`). Alone it
+ * is a weight for men and for women when the second is over half of the first or over 60,
+ * as the rest of an interval seldom is, unless it is as long as the work (`30/30`).
  */
-const isWeight = (text: string, { work, rest }: TabataSaid): boolean =>
-  /(?<![:\d])\d+\s*\/\s*\d+(?!\s*(?:\d|s|m|h|off|rest))/i.test(text) && work !== rest && rest! * 2 > work!;
+const isWeight = (text: string, { work, rest }: TabataSaid, before: TabataSaid): boolean =>
+  /(?<![:\d])\d+\s*\/\s*\d+(?!\s*(?:\d|s|m|h|off|rest))/i.test(text)
+  && (before.work !== undefined || (work !== rest && (rest! * 2 > work! || rest! > 60)));
 
 export function makeParser(grammarSource: string): WdlParser {
   const grammar = ohm.grammar(grammarSource);
@@ -151,7 +153,7 @@ export function makeParser(grammarSource: string): WdlParser {
     const step = line.tabataStepText();
     const after = line.tabataAfterStep();
     if (!after) return { said, step, after: '' };
-    return isWeight(after.text, after.said) ? { said, step: step + after.text, after: '' } : { said: { ...said, ...after.said, name: said.name }, step, after: after.text };
+    return isWeight(after.text, after.said, said) ? { said, step: step + after.text, after: '' } : { said: { ...said, ...after.said, name: said.name }, step, after: after.text };
   });
   const tryTabataFacts = at<TabataSaid>('tabataFacts', saidOf);
 

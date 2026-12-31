@@ -797,7 +797,7 @@ WDL {
   tabataSaid = spaces ("," | ":" | dash)? spaces tabataFact
   tabataFact = "(" spaces tabataFactBare spaces ")"  -- parens
              | tabataFactBare                        -- plain
-  tabataFactBare = tabataTimes | tabataRounds | tabataTurn | tabataWhole
+  tabataFactBare = tabataTimes | tabataRoundsOf | tabataRounds | tabataTurn | tabataWhole
   // Before a movement it is the movement's: `Tabata Alternating DB Snatch`.
   tabataTurn = altWord ~wordChar &(spaces (end | "," | "@" | ":" | "(" | digit))
 
@@ -830,6 +830,11 @@ WDL {
   tabataRounds = timesSign spaces integer (unitGap tabataRoundWord)? ofEach? ~wordChar  -- times
                | (caseInsensitive<"for"> space+)? integer unitGap tabataRoundWord ofEach? ~wordChar  -- word
                | integer timesSign ~wordChar                                    -- tight
+  // The rounds joined to the times after them: `6 x 40/20`, `6 rounds of 40s on, 20s off`.
+  tabataRoundsOf = integer (tabataSign | tabataOf) &(spaces tabataOnOff)
+  tabataSign = spaces timesSign
+  tabataOf = unitGap tabataRoundWord space+ ofWord
+  tabataOnOff = tabataAfterParens | tabataTimes
   tabataRoundWord = roundWord | caseInsensitive<"intervals"> | caseInsensitive<"interval">
   ofEach = space+ (caseInsensitive<"of"> space+)? caseInsensitive<"each"> ~wordChar ~(spaces limbWord)
 
@@ -840,7 +845,7 @@ WDL {
   // `Tabata Row`, `Tabata: Air Squat`, `Tabata 40/20 x 6 - Burpee`.
   tabataLine = tabataTurns? tabataWord tabataNamed? tabataSaid* tabataTo tabataStep tabataAfter?
   tabataNamed = tabataName &(spaces ":")
-  tabataTo = spaces (":" | dash) spaces (ofWord space+)?  -- mark
+  tabataTo = spaces (":" | "," | dash) spaces (ofWord space+)?  -- mark
            | space+ (ofWord space+)?                     -- space
   tabataStep = &(alnum | "?") (~(tabataAfter end) tabataStepPart)+
   // What a weight says is the weight's: `@ 50/25`.
@@ -848,13 +853,16 @@ WDL {
                  | any             -- plain
   // The times may come after the movement too: `Tabata Row, 40s on, 20s off`. With no
   // unit (`Burpee (40/20)`) they look like a weight, and the parser tells them apart.
-  // Rounds alone (`Row x 6`) the step reads.
-  tabataAfter = tabataAfterRounds* tabataAfterTimes tabataAfterRounds* spaces
-  tabataAfterTimes = tabataAfterGap (tabataAfterParens | tabataTimes)
+  // Rounds alone (`Row x 6`) the step reads, but not after a colon (`Row: 6 rounds`).
+  tabataAfter = (tabataAfterTimed | tabataAfterColon) tabataAfterRounds* spaces
+  tabataAfterTimed = tabataAfterRounds* tabataAfterTimes
+  tabataAfterColon = tabataColon (tabataRounds | tabataWhole)
+  tabataColon = spaces ":" spaces
+  tabataAfterTimes = tabataAfterGap (tabataRoundsOf spaces)? tabataOnOff
   tabataAfterParens = "(" spaces tabataTimes spaces ")"
-  tabataAfterRounds = tabataAfterGap tabataRounds
-  tabataAfterGap = spaces ("," | dash) spaces -- mark
-                 | space+                     -- space
+  tabataAfterRounds = tabataAfterGap tabataRounds ~(space+ ofWord)
+  tabataAfterGap = spaces ("," | ":" | dash) spaces -- mark
+                 | space+                           -- space
 
   tabataFacts = spaces tabataFact tabataSaid*
 

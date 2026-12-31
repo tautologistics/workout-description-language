@@ -230,7 +230,7 @@ class Line {
     if (one) {
       this.add('mark', dash);
       const step = said.slice(one);
-      const after = tabataAfter(step);
+      const after = tabataAfter(step, said.slice(0, one));
       this.add('clock', said.slice(0, one));
       this.step(step.slice(0, after));
       this.add('clock', step.slice(after));
@@ -296,18 +296,21 @@ const PAIR_ELSE = String.raw`\d+\s*/\s*(?:\d+\s*(?:calories|calorie|cals?|c|lbs?
 const TABATA_TIMES = String.raw`(?:${SECS}\s*(?:on|work)\b\s*(?:[/,&–-]|and\b)?\s*${SECS}\s*(?:off|rest)\b`
   + String.raw`|(?:on|work)\s+${SECS}\s*(?:[/,&–-]|and\b)?\s*(?:off|rest)\s+${SECS}`
   + String.raw`|(?!${PAIR_ELSE})${SECS}(?:\s*(?:on|work)\b)?\s*/\s*${SECS}(?:\s*(?:off|rest)\b)?|\d\d:(?!00)\d\d(?!\w))`;
-const TABATA_FACT = String.raw`(?:${TABATA_TIMES}|${TABATA_ROUNDS}|(?!\d+m\b)${TIME}|alt(?:ernating)?\b(?=\s*(?:$|[,@:(\d])))`;
 const inParens = (one) => String.raw`(?:\(\s*${one}\s*\)|${one})`;
+const ROUNDS_OF = String.raw`(?:\d+(?:\s*[x×]|(?:-|\s*)(?:rounds?|sets?|intervals?)\s+of\b)(?=\s*${inParens(TABATA_TIMES)}))`;
+const TABATA_FACT = String.raw`(?:${TABATA_TIMES}|${ROUNDS_OF}|${TABATA_ROUNDS}|(?!\d+m\b)${TIME}|alt(?:ernating)?\b(?=\s*(?:$|[,@:(\d])))`;
 const TABATA_HEAD = String.raw`^(?:alt(?:ernating)?\s+)?tabatas?\b!?`;
 const TABATA_NAME = String.raw`(?:\s+(?:something\s+else|this|intervals?|workout|wod|metcon|finisher|core|abs)\b!?)`;
 const FIRST_FACT = sticky(inParens(TABATA_FACT));
 const NEXT_FACT = sticky(String.raw`\s*(?:[,:–-]\s*)?${inParens(TABATA_FACT)}`);
-const AFTER_GAP = String.raw`(?:\s*[,–-]\s*|\s+)`;
-const AFTER_TIMES = sticky(AFTER_GAP + inParens(TABATA_TIMES));
-const AFTER_ROUNDS = sticky(AFTER_GAP + TABATA_ROUNDS);
+const AFTER_GAP = String.raw`(?:\s*[,:–-]\s*|\s+)`;
+const HAS_TIMES = new RegExp(TABATA_TIMES, 'i');
+const AFTER_TIMES = sticky(String.raw`${AFTER_GAP}(?:${ROUNDS_OF}\s*)?${inParens(TABATA_TIMES)}`);
+const AFTER_COLON = sticky(String.raw`\s*:\s*(?:${TABATA_ROUNDS}|(?!\d+m\b)${TIME})`);
+const AFTER_ROUNDS = sticky(String.raw`${AFTER_GAP}${TABATA_ROUNDS}(?!\s+of\b)`);
 const TABATA_OPENS = new RegExp(`${TABATA_HEAD}${TABATA_NAME}?`, 'i');
 const TABATA_LINE_OPENS = new RegExp(String.raw`${TABATA_HEAD}(?:${TABATA_NAME}(?=\s*:))?`, 'i');
-const TABATA_TO = sticky(String.raw`(?:\s*[:–-]\s*|\s+)(?:of\s+)?(?=[a-z\d?])`);
+const TABATA_TO = sticky(String.raw`(?:\s*[,:–-]\s*|\s+)(?:of\s+)?(?=[a-z\d?])`);
 
 /** Where `re` stops in `text` when it starts at `at`, or -1. */
 function past(re, text, at) {
@@ -339,14 +342,16 @@ const isTabataFacts = (text) => {
   return at > 0 && pastAll(NEXT_FACT, text, at) === text.length;
 };
 
-/** Where the times after a Tabata's movement begin, as `tabataAfter` has it; the whole length where there are none. */
-function tabataAfter(text) {
-  for (const { index, 0: gap } of text.matchAll(/\s*[,–-]|\s+/g)) {
+/** Where the times after a Tabata's movement begin, as `isWeight` has it in the core; the whole length where there are none. */
+function tabataAfter(text, before) {
+  for (const { index, 0: gap } of text.matchAll(/\s*[,:–-]|\s+/g)) {
     if (/@[^,]*$/.test(text.slice(0, index)) && !gap.includes(',')) continue;
-    const times = past(AFTER_TIMES, text, pastAll(AFTER_ROUNDS, text, index));
+    const timed = past(AFTER_TIMES, text, pastAll(AFTER_ROUNDS, text, index));
+    const times = timed < 0 ? past(AFTER_COLON, text, index) : timed;
     if (times < 0 || pastAll(AFTER_ROUNDS, text, times) !== text.length) continue;
     const pair = text.slice(index).match(/(?<![:\d])(\d+)\s*\/\s*(\d+)(?!\s*(?:\d|s|m|h|off|rest))/i);
-    return pair && pair[1] !== pair[2] && pair[2] * 2 > pair[1] ? text.length : index;
+    const isWeight = pair && (HAS_TIMES.test(before) || (pair[1] !== pair[2] && (pair[2] * 2 > pair[1] || pair[2] > 60)));
+    return isWeight ? text.length : index;
   }
   return text.length;
 }

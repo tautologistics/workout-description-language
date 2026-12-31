@@ -540,7 +540,7 @@ Tabata Air Squat
 
 A bare number is **seconds** here, the one place where it isn't minutes. A movement may say its own: `Row x4` is four rounds, and `30s Row` with a `rest 15s` right after it is that interval. A time of two minutes or more is how long it all takes (`4min Row`), and a shorter one is the work.
 
-**On one line the times may come after the movement as well:** `Tabata Row, 40s on, 20s off`, `Tabata Burpee 40/20`. Two bare numbers can also be a weight for men and for women, so there they are times only where the first is at least twice the second, or the same: `Burpee (40/20)`, and not `Wall Ball (20/14)`. A unit or an `on` settles it. In front of the movement, `20/16 cal Row` is an amount, and `95/65 Thruster` isn't read as times either.
+**On one line the times may come after the movement as well:** `Tabata Row, 40s on, 20s off`, `Tabata Burpee 40/20`. Two bare numbers can also be a weight for men and for women, so there they are times only where the first is at least twice the second, or the same, the second is not over 60, and the line says no times before: `Burpee (40/20)`, and not `Wall Ball (20/14)` or `Deadlift (225/95)`. A unit or an `on` settles it. In front of the movement, `20/16 cal Row` is an amount, and `95/65 Thruster` isn't read as times either.
 
 **`Alternating Tabata`** (or `Tabata, alternating`) has the movements take turns and share the 8 intervals, four each for two of them. Where they don't share out it is an error that asks for the rounds.
 

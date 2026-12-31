@@ -356,9 +356,10 @@ export function exportGarminConnect(t: Timeline, opts: ConnectExportOptions = {}
     return g.items.flatMap(build);
   };
 
-  // The repeat that ends the workout, with nothing after it.
+  // The block that ends the workout, with nothing after it. One that is in another that
+  // comes round again (`3 attempts`, `every 5min x 3`) isn't.
   let closing = t.root;
-  for (let end = closing.items.at(-1); closing.type !== 'repeat' && end?.kind === 'group'; end = closing.items.at(-1)) closing = end;
+  for (let end = closing.items.at(-1); closing.type === 'sequence' && end?.kind === 'group'; end = closing.items.at(-1)) closing = end;
 
   const workoutSteps = build(t.root);
 

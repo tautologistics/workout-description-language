@@ -26289,6 +26289,155 @@
   },
   "fixpoint": true
  },
+ "tabata :: rounds of the times": {
+  "canonical": "Tabata:\n  6 rounds:\n    work 40s: Row\n    rest 20s\nTabata:\n  6 rounds:\n    work 40s: Bike\n    rest 20s\nTabata:\n  4 rounds:\n    work 20s: Bike\n    rest 10s",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Row",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 40
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "rest"
+        }
+       ],
+       "count": 6,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      }
+     ],
+     "made": true,
+     "name": "Tabata",
+     "node": "block",
+     "type": "section"
+    },
+    {
+     "children": [
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Bike",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 40
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "rest"
+        }
+       ],
+       "count": 6,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      }
+     ],
+     "made": true,
+     "name": "Tabata",
+     "node": "block",
+     "type": "section"
+    },
+    {
+     "children": [
+      {
+       "children": [
+        {
+         "children": [
+          {
+           "movement": "Bike",
+           "node": "step",
+           "quantity": {
+            "kind": "open"
+           }
+          }
+         ],
+         "duration": {
+          "kind": "duration",
+          "seconds": 20
+         },
+         "made": true,
+         "node": "block",
+         "type": "work"
+        },
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 10
+         },
+         "made": true,
+         "node": "rest"
+        }
+       ],
+       "count": 4,
+       "flags": [
+        "rounds"
+       ],
+       "made": true,
+       "node": "block",
+       "type": "repeat"
+      }
+     ],
+     "made": true,
+     "name": "Tabata",
+     "node": "block",
+     "type": "section"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
  "tabata :: a weight after the movement": {
   "canonical": "Tabata:\n  8 rounds:\n    work 20s: Wall Ball (women 14 / men 20)\n    rest 10s\nTabata:\n  8 rounds:\n    work 20s: Thruster @ 95/65lb\n    rest 10s",
   "errors": [],

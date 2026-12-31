@@ -49,7 +49,7 @@ describe('Tabata — what it is', () => {
   it('on one line, as CrossFit writes "Tabata This"', () => {
     eq(reads('Tabata Row\nRest 1 minute\nTabata Squat\nRest 1 minute\nTabata Pull-Up'),
       ['8x 20/10 Row', 'rest 60', '8x 20/10 Squat', 'rest 60', '8x 20/10 Pull-Up']);
-    for (const one of ['Tabata: Row', 'Tabata - Row', '- Tabata Row', 'Tabata of Row', 'Tabata: { Row }', 'Tabata 4 min Row']) eq(reads(one), ['8x 20/10 Row'], one);
+    for (const one of ['Tabata: Row', 'Tabata - Row', 'Tabata, Row', 'Tabata, 8 rounds, Row', '- Tabata Row', 'Tabata of Row', 'Tabata: { Row }', 'Tabata 4 min Row']) eq(reads(one), ['8x 20/10 Row'], one);
   });
   it('keeps what else the line says', () => {
     eq(fmt('Tabata 10 KB Swings @ 53lb, unbroken'), 'Tabata:\n  8 rounds:\n    work 20s: 10 KB Swings @ 53lb, unbroken\n    rest 10s');
@@ -68,6 +68,7 @@ describe('Tabata — other times and rounds', () => {
       eq(reads(`Tabata ${t}:\n  - Row`), ['8x 40/20 Row'], `${t}:`);
     }
     eq(reads('Tabata 1 min on, 30 sec off\nRow'), ['8x 60/30 Row']);
+    for (const t of ['6 x 40/20', '6 rounds of 40s on, 20s off']) for (const s of [`Tabata ${t}\nRow`, `Tabata\n${t}\nRow`, `Tabata ${t} Row`]) eq(reads(s), ['6x 40/20 Row'], s);
     for (const t of ['40/20', '40 sec on / 20 sec off', '(:40/:20)', '- 40s on, 20s off']) eq(reads(`Tabata\n${t}\nRow\nBike`), ['8x 40/20 Row', '8x 40/20 Bike'], t);
   });
   it('and the rounds', () => {
@@ -86,10 +87,11 @@ describe('Tabata — other times and rounds', () => {
     eq(fmt('Tabata\n20s max cal Row'), 'Tabata:\n  8 rounds:\n    work 20s: max Row, count cal\n    rest 10s');
   });
   it('after the movement too', () => {
-    for (const t of [' 40/20', ' (40/20)', ', 40/20', ' - 40/20', ' :40/:20', ' 40s/20s', ' 40 sec on 20 sec off', ', 40s on, 20s off']) {
+    for (const t of [' 40/20', ' (40/20)', ', 40/20', ' - 40/20', ': 40/20', ' :40/:20', ' 40s/20s', ' 40 sec on 20 sec off', ', 40s on, 20s off']) {
       eq(reads(`Tabata Air Squat${t}`), ['8x 40/20 Air Squat'], t);
     }
-    for (const t of [' 40/20 x 6', ' x 6, 40/20', ', 6 rounds, 40/20']) eq(reads(`Tabata Row${t}`), ['6x 40/20 Row'], t);
+    for (const t of [' 40/20 x 6', ' x 6, 40/20', ', 6 rounds, 40/20', ', 6 x 40/20', ' 6x40/20', ', 6 rounds of 40/20', ' 6 sets of (40/20)']) eq(reads(`Tabata Row${t}`), ['6x 40/20 Row'], t);
+    for (const t of [': 6 rounds', ': x 6', ': 3 min', ' x 6']) eq(reads(`Tabata Row${t}`), ['6x 20/10 Row'], t);
     eq(reads('Tabata Row 30/30'), ['8x 30/30 Row']);
     eq(fmt('Tabata Thruster @ 95lb, 40/20').split('\n')[2], '    work 40s: Thruster @ 95lb');
   });
@@ -97,6 +99,8 @@ describe('Tabata — other times and rounds', () => {
     eq(fmt('Tabata Wall Ball (20/14)').split('\n')[2], fmt('Tabata\nWall Ball (20/14)').split('\n')[2]);
     eq(reads('Tabata Wall Ball (20/14)'), ['8x 20/10 Wall Ball']);
     eq(fmt('Tabata Thruster @ 50/25').split('\n')[2], '    work 20s: Thruster @ 50/25');
+    eq(reads('Tabata Deadlift (225/95)'), ['8x 20/10 Deadlift']);
+    eq(fmt('Tabata 30/15 KB Swing (24/12)').split('\n').slice(2), ['    work 30s: KB Swing (women 12 / men 24)', '    rest 15s'], 'the times are there already');
   });
   it('nor are calories, or a weight in front, its times', () => {
     for (const n of ['20/16 cal Row', '24/16 kg KB Swing']) eq(fmt(`Tabata ${n}`), fmt(`Tabata\n${n}`));
@@ -176,6 +180,8 @@ describe('Tabata — the clock runs', () => {
   it('Connect rests between the movements as well', () => {
     const { output } = exportGarminConnect(compile(parse('Tabata\nRow\nBike').workout));
     eq([...output.matchAll(/"skipLastRestStep": ?(\w+)/g)].map((m) => m[1]), ['false', 'true']);
+    const again = exportGarminConnect(compile(parse('3 attempts:\n  Tabata Row').workout)).output;
+    ok(!/"skipLastRestStep": ?true/.test(again), 'where it comes round again');
   });
   it('rests between one movement and the next, and not after the last', () => {
     const list = cues('Tabata\nPull-Up\nPush-Up');
@@ -229,6 +235,8 @@ describe('Tabata — with the app\'s help', () => {
     eq(said('Tabata\n20s on, 10s off\n8 rounds\nRow @ easy'), ['clock:Tabata', 'clock:20s on, 10s off', 'repeat:8 rounds', 'movement:Row load:@ easy']);
     eq(said('Tabata x 6 - 10 Burpee'), ['clock:Tabata x 6 - amount:10 movement:Burpee']);
     eq(said('Tabata Row, 40s on, 20s off'), ['clock:Tabata movement:Row clock:, 40s on, 20s off']);
+    eq(said('Tabata 20/10 KB Swing (24/12)'), ['clock:Tabata 20/10 movement:KB Swing load:(24/12)']);
+    eq(said('Tabata Row, 6 rounds of 40/20'), ['clock:Tabata movement:Row clock:, 6 rounds of 40/20']);
     eq(said('RFT 4\n10 Burpee')[0], 'clock:RFT repeat:4');
   });
 });

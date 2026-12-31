@@ -2987,8 +2987,8 @@ is queued as C1 (tasks/current.md).
 - **A one-line Tabata needs no registry:** `Tabata` and then anything that is no time, count or name on the list is
   the movement. None of the registry's 3,537 names begins that way (`tabata.test.ts`).
 - **Times after the movement count too** (*found by the review of #73: `Tabata Burpee (40/20)` ran 20/10 and called
-  40/20 a weight for men and women*). A bare pair there is a guess: times when the first is at least twice the second,
-  or the same, and otherwise the weight that `(20/14)` is on any other line. Weights
+  40/20 a weight for men and women*). A bare pair there is a guess: times when no times were said before
+  it, and the first is at least twice the second (and that is no more than 60), or the same, and otherwise the weight that `(20/14)` is on any other line. Weights
   for two are seldom that far apart; a `(50/25)` would be read wrong, and `@ 50/25` says it. Not on a movement's own line under a header.
 - **The colors read a Tabata's facts one at a time** (`pastAll` in `workout-parts.js`), and never as `(…)*` in one
   regular expression, which froze the page on a line of 100 characters (*same review*).

@@ -28,7 +28,7 @@ Before 1.0 any of the three makes the next minor version. From 1.0 a change make
 - `Tabata:` gives each movement under it 8 rounds of 20 seconds on and 10 off, where it was only a name (§5.5.1, DEC-081)
 
 <details>
-<summary>Forms it is the first to read: 23</summary>
+<summary>Forms it is the first to read: 24</summary>
 
 - `rft with its count after it`
 - `rft times its count`
@@ -48,6 +48,7 @@ Before 1.0 any of the three makes the next minor version. From 1.0 a change make
 - `rounds written out go round`
 - `the intervals written out`
 - `times after the movement`
+- `rounds of the times`
 - `a weight after the movement`
 - `calories, not times`
 - `a break between two`
@@ -389,4 +390,4 @@ Before 1.0 any of the three makes the next minor version. From 1.0 a change make
 
 2026-08-30.
 
-The first version with a number. It reads 448 of the 734 forms the tests hold.
+The first version with a number. It reads 448 of the 735 forms the tests hold.

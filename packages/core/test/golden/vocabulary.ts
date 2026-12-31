@@ -1230,6 +1230,7 @@ export const SOURCES: { group: string; name: string; src: string }[] = [
   { group: 'tabata', name: 'rounds written out go round', src: 'Tabata\n8 rounds\nBurpee\nPlank' },
   { group: 'tabata', name: 'the intervals written out', src: 'Tabata:\n  - 20s max Burpee\n  rest 10s\n  - 20s Plank\n  - 10s rest' },
   { group: 'tabata', name: 'times after the movement', src: 'Tabata Air Squat, 40s on, 20s off\nTabata Burpee (40/20) x 6' },
+  { group: 'tabata', name: 'rounds of the times', src: 'Tabata Row: 6 rounds of 40/20\nTabata 6 x (40/20) Bike\nTabata Bike: 4 rounds' },
   { group: 'tabata', name: 'a weight after the movement', src: 'Tabata Wall Ball (20/14)\nTabata Thruster @ 95/65lb' },
   { group: 'tabata', name: 'calories, not times', src: 'Tabata 20/16 cal Row' },
   { group: 'tabata', name: 'a break between two', src: 'Tabata\nBurpee\nRest 1 min\nPlank' },

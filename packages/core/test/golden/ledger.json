@@ -3581,6 +3581,11 @@
   "text": "8cd80426cbf6",
   "meaning": "1deb63fcd9cb"
  },
+ "tabata :: rounds of the times": {
+  "since": "0.4",
+  "text": "17b09755569d",
+  "meaning": "d4de0b6562e0"
+ },
  "tabata :: a weight after the movement": {
   "since": "0.4",
   "text": "8b4b0fd44f8c",
