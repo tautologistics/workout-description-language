@@ -70,7 +70,7 @@ None of them names a watch: they say that the store's page lists them, so nothin
 
 Raise `version` in `listing.json`, say what is new in `listing.md`, and merge. Then:
 
-1. GitHub builds the app and tries every model, and asks you by mail to approve the release. The run's page, under Actions, *Watch app*,
+1. GitHub builds the app and tries every model, and then the run waits for you to approve the release. GitHub mails you about that, if your notifications there are on. The run's page, under Actions, *Watch app*,
    shows the version, the texts and the models. Press **Review deployments**, tick *garmin-store*, then **Approve and deploy**. GitHub makes
    [a release](https://github.com/tautologistics/workout-description-language/releases) with the app and the texts to paste.
 2. Download `WEX.iq` from the release. On the [developer dashboard](https://apps.garmin.com/developer/dashboard) open WEX and upload it as its next version.
