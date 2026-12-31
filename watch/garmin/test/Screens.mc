@@ -30,7 +30,8 @@ function letters(logger as Test.Logger) as Boolean {
     var burns = set has :requiresBurnInProtection && set.requiresBurnInProtection;
     var version = set.monkeyVersion as Array;
     tell("glass", [set.screenWidth, set.screenHeight, set.isTouchScreen, set.inputButtons, version[0] + "." + version[1] + "." + version[2], burns]);
-    var dc = paper().getDc();
+    var glass = paper();
+    var dc = glass.getDc();
     var fonts = {
         "XTINY" => Graphics.FONT_XTINY, "TINY" => Graphics.FONT_TINY, "SMALL" => Graphics.FONT_SMALL,
         "MEDIUM" => Graphics.FONT_MEDIUM, "LARGE" => Graphics.FONT_LARGE, "NUMBER_MILD" => Graphics.FONT_NUMBER_MILD
@@ -44,7 +45,7 @@ function letters(logger as Test.Logger) as Boolean {
         }
         tell("font", [names[i], Graphics.getFontHeight(font), Graphics.getFontAscent(font), dc.getTextWidthInPixels("15 Thrusters @ 95lb", font), wide]);
     }
-    return true;
+    return glass != null;
 }
 
 // What the workout with the most in it takes, the way it comes from the phone: read, kept, walked. No picture yet,
@@ -67,6 +68,7 @@ function room(logger as Test.Logger) as Boolean {
     memory("begun");
     standing(board, plan, 40, 20, 5);
     memory("walked");
+    board.discard();
     return view != null;
 }
 
@@ -75,7 +77,8 @@ function room(logger as Test.Logger) as Boolean {
 function around(logger as Test.Logger) as Boolean {
     var board = new Board();
     var view = new BoardView(board);
-    var dc = paper().getDc();
+    var glass = paper();
+    var dc = glass.getDc();
     board.title = "The longest name that a workout has here";
     for (var i = 0; i < board.choices(); i++) {
         view.onUpdate(dc);
@@ -96,7 +99,7 @@ function around(logger as Test.Logger) as Boolean {
         board.sent = i;
         view.onUpdate(dc);
     }
-    return true;
+    return glass != null;
 }
 
 // For time, with rounds.
@@ -108,7 +111,7 @@ function fran(logger as Test.Logger) as Boolean {
 // An AMRAP: what is left of it, and full rounds when it is over.
 (:test)
 function cindy(logger as Test.Logger) as Boolean {
-    return drawn(Rez.JsonData.cindy, [4, 70], 5);
+    return drawn(Rez.JsonData.cindy, [4], 5) && drawn(Rez.JsonData.cindy, [10], 1200);
 }
 
 // Rests with a clock.
@@ -127,7 +130,8 @@ function tabata(logger as Test.Logger) as Boolean {
 function drawn(plan as ResourceId, presses as Array<Number>, wait as Number) as Boolean {
     var board = new Board();
     var view = new BoardView(board);
-    var dc = paper().getDc();
+    var glass = paper();
+    var dc = glass.getDc();
     var read = WatchUi.loadResource(plan) as Dictionary;
     board.title = "The longest name that a workout has here";
     for (var i = 0; i < presses.size(); i++) {
@@ -145,7 +149,8 @@ function drawn(plan as ResourceId, presses as Array<Number>, wait as Number) as 
     board.page = LEAD;
     board.leadAt = System.getTimer() + 7000;
     view.onUpdate(dc);
-    return true;
+    board.walk = null;
+    return glass != null;
 }
 
 // A workout as it stands now, with presses that were so many seconds apart. Made-up times, since the app takes no

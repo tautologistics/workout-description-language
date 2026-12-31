@@ -75,7 +75,7 @@ const runs = (program, args, seconds) => new Promise((done) => {
   // The whole group: monkeydo is a script that starts another program.
   const late = setTimeout(() => { out += `\nNo end after ${seconds} seconds`; try { process.kill(-child.pid, 'SIGKILL'); } catch { /* it just ended */ } }, seconds * 1000);
   child.on('error', (e) => { out += e.message; });
-  child.on('close', (code) => { clearTimeout(late); done({ code, out, late: /No end after/.test(out) }); });
+  child.on('close', (code) => { clearTimeout(late); done({ code, out }); });
 });
 
 const second = () => new Promise((r) => { setTimeout(r, 1000); });
@@ -101,19 +101,19 @@ async function simulator(bin) {
   return null;
 }
 
-/** Each model in turn, until `minutes` are over. A run that hangs leaves the simulator useless, so it gets a new one. */
+/** Each model in turn, until `minutes` are over. After one that hung or went wrong the simulator may be no good, so the next gets a new one. */
 async function draw(models, bin, work, minutes) {
   const tests = (readFileSync(join(root, 'watch/garmin/test/Screens.mc'), 'utf8').match(/^\(:test\)$/gm) ?? []).length;
   const until = Date.now() + minutes * 60000;
   let open = null;
   for (const m of models) {
-    if (Date.now() > until) { m.last = `not run: ${minutes} minutes were over`; continue; }
+    if (Date.now() > until) { Object.assign(m, { passes: false, last: `not run: ${minutes} minutes were over` }); continue; }
     open ??= await simulator(bin);
-    if (!open) { m.last = "not run: Garmin's simulator didn't start"; break; }
-    const { out, late } = await runs(join(bin, 'monkeydo'), [join(work, `${m.id}.prg`), m.id, '-t'], 60);
+    if (!open) { for (const left of models.slice(models.indexOf(m))) Object.assign(left, { passes: false, last: "not run: Garmin's simulator didn't start" }); break; }
+    const { out } = await runs(join(bin, 'monkeydo'), [join(work, `${m.id}.prg`), m.id, '-t'], 60);
     const passes = out.includes(`PASSED (passed=${tests}, failed=0, errors=0)`);
     Object.assign(m, { ran: told(out), passes, last: passes ? '' : out.replace(/^WEX font.*$/gm, '').trim().slice(-2500) });
-    if (late) { await open.stop(); open = null; }
+    if (!passes) { await open.stop(); open = null; }
   }
   await open?.stop();
 }
