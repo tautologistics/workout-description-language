@@ -76,12 +76,16 @@ export function blockRows({ cues, cycles, levels }, done, times) {
   const marks = times.flatMap((t) => {
     const at = done.filter((d) => d.work.outOfOrder && t.work.includes(d.work));
     if (!at.length) return [];
-    // The block that holds just this. One that was marked with others has no name but its ends.
-    const whole = could.find((b) => done.every((d) => covers(b, d) === at.includes(d)));
-    if (whole) return [whole];
-    const places = at.map((d) => d.cue);
-    const one = at.every((d) => d.lap === at[0].lap) && cycles.some((c) => places.every((i) => i >= c.from && i < (c.to ?? cues.length)));
-    return [{ from: Math.min(...places), to: Math.max(...places) + 1, ...(one ? { lap: at[0].lap } : {}) }];
+    // The blocks it is made of: one, or two that were caught up with in one time.
+    const all = could.filter((b) => done.every((d) => !covers(b, d) || at.includes(d)));
+    const made = all.filter((b) => !all.some((x) => x !== b && within(b, x)));
+    if (at.every((d) => made.some((b) => covers(b, d)))) return made;
+    // None are, where the outer block was marked and only inner ones were to be found. Then it is its ends.
+    return [...new Set(at.map((d) => d.lap))].map((lap) => {
+      const places = at.filter((d) => d.lap === lap).map((d) => d.cue);
+      const one = cycles.some((c) => places.every((i) => i >= c.from && i < (c.to ?? cues.length)));
+      return { from: Math.min(...places), to: Math.max(...places) + 1, ...(one ? { lap } : {}) };
+    });
   });
   const first = (b) => done.findIndex((d) => covers(b, d));
   const rows = [

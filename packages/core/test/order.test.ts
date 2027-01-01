@@ -108,6 +108,12 @@ describe('out of order: the times', () => {
       'Round 1, 10 Curls to 10 Dips', 'Round 2, 10 Curls to 10 Dips']);
     eq(rows('2 rounds:\n  - 10 Dip\n  - 10 Curl\n2 rounds:\n  - 10 Dip\n  - 10 Curl', [30, 30, 30, 30, 30, 30, 30, 30], [])[2], 'Round 1, 10 Dips to 10 Curls (2 of 2)');
   });
+  it('two rounds caught up with in one time are two marks, each of its own pass', () => {
+    const amrap = session('AMRAP 10min:\n  - 5 Dip\n  - 10 Curl', [124, 0.2, 0.2, 0.2, 30, 31, 30, 31], [[0, 0], [0, 1]], 'cut');
+    ok(amrap.text.startsWith('together in 2:04:'), amrap.text);
+    const rows = orderRows(amrap.laid, amrap.record.times);
+    eq(rows.map((r: any) => [r.name, r.on, r.block.lap]), [['Round 1', true, 0], ['Round 2', true, 1], ['Round 3', false, 2], ['Round 4', false, 3]]);
+  });
   it('a saved record can be marked too, and the mark taken off', () => {
     const plain = session(DT, SECONDS, []).record.times;
     const block = blockAt(laid.cues, laid.cycles, 3, 0);

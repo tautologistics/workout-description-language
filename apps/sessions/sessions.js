@@ -356,11 +356,12 @@ function choose(line, list) {
 function typed(record) {
   // With the times as they are, what was marked here can still be taken back.
   const bare = (times) => JSON.stringify(times.map((t) => ({ ...t, work: t.work.map(({ about, ...w }) => w) })));
-  const same = editor.blocks.length && bare(timesNow()) === bare(record.times);
+  const same = () => bare(timesNow()) === bare(record.times);
+  const before = editor.blocks.length > 0 && same();
   editor.workout = workoutOf(record);
   editor.said = record.choices;
   editor.picks = picksOf(editor.workout, record.choices, byName);
-  if (same) return;
+  if (before && same()) return;
   editor.times = record.times;
   editor.blocks = [];
 }
