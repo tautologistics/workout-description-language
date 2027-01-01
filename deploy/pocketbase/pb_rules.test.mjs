@@ -564,12 +564,35 @@ test('what is reported reaches an admin, by email too, and nobody else; hiding a
     // Shown again, and left alone: then somebody else's report starts anew, with an email.
     assert.equal((await report(boss.token, on(link), 'show'))[0], 200);
     assert.equal(await opens(link, null), 200);
-    assert.equal((await report(ann.token, on(link)))[0], 200);
-    assert.deepEqual((await seen()).reported, []);
-    assert.equal(box.mails.length, 3);
     assert.equal((await report(bob.token, on(link)))[0], 200);
     assert.deepEqual((await seen()).reported.map((t) => [t.item, t.before, t.reports.length]), [[link.id, 1, 1]]);
     assert.equal(box.mails.length, 4);
+    // The same person again, with something else to say, and one line for them on the page.
+    assert.equal((await report(ann.token, on(link, 'unsafe', 'changed since')))[0], 200);
+    assert.deepEqual((await seen()).reported[0].reports.map((r) => [r.handle, r.reason, r.note]).sort(), [['ann-lee', 'unsafe', 'changed since'], ['bob', 'spam', '']]);
+    assert.equal(box.mails.length, 4);
+    // Made private so that the admin finds nothing: the page says so, and a day later a report sends an email again.
+    await send('PATCH', `workouts/records/${link.id}`, eve.token, { visibility: 'private' });
+    all = await seen();
+    assert.deepEqual([all.reported, all.gone], [[], 1]);
+    await send('PATCH', `workouts/records/${link.id}`, eve.token, { visibility: 'unlisted' });
+    const cat = await person('cat', false), dan = await person('dan', false);
+    await report(cat.token, on(link));
+    assert.equal(box.mails.length, 4);
+    sql("UPDATE reports SET mailed = '2026-01-01 00:00:00.000Z' WHERE mailed != ''");
+    await report(dan.token, on(link));
+    assert.equal(box.mails.length, 5);
+    sql("UPDATE reports SET mailed = '2026-01-01 00:00:00.000Z' WHERE mailed != ''");
+    // What is wrong reaches a person in the words of these routes, through the apps' own client.
+    const kept = globalThis.fetch;
+    Object.assign(globalThis, { location: { origin: base }, localStorage: { getItem: () => JSON.stringify({ token: ann.token, record: { id: ann.id } }), setItem() {}, removeItem() {} } });
+    globalThis.fetch = (u, o) => kept(String(u).startsWith('/') ? base + u : u, o);
+    try {
+      const pb = await import('../../apps/shared/pocketbase.js?report');
+      assert.equal(await pb.takesReports(), true);
+      const why = (go) => go.then(() => 'done', (e) => e.message);
+      assert.deepEqual([await why(pb.sendReport(on(own))), await why(pb.listReports()), await why(pb.sendReport(on(link)))], ["It isn't shared any more.", 'Only an admin can do this.', 'done']);
+    } finally { globalThis.fetch = kept; delete globalThis.location; delete globalThis.localStorage; }
     assert.equal((await report(boss.token, on(link), 'leave'))[0], 200);
     assert.deepEqual((await seen()).reported, []);
     assert.equal(await opens(link, null), 200);
@@ -601,20 +624,23 @@ test('what is reported reaches an admin, by email too, and nobody else; hiding a
     const said = [];
     for (const row of many) said.push((await report(bob.token, on(row)))[0]);
     assert.deepEqual(said, [...Array(8).fill(200), ...Array(4).fill(429)]);
-    assert.equal(box.mails.length, 10);
-    assert.match(box.mails[9], /10th email/);
-    assert.deepEqual((await seen()).reported.map((t) => t.mailed).sort(), [...Array(2).fill(false), ...Array(6).fill(true)]);
-    sql("UPDATE reports SET created = '2026-01-01 00:00:00.000Z'");
+    assert.equal(box.mails.length, 13);
+    for (const row of many.slice(8)) assert.equal((await report(ann.token, on(row)))[0], 200);
+    assert.equal(box.mails.length, 15);
+    assert.match(box.mails[14], /10th email/);
+    assert.doesNotMatch(box.mails[13], /10th email/);
+    assert.deepEqual((await seen()).reported.map((t) => t.mailed).sort(), [...Array(2).fill(false), ...Array(10).fill(true)]);
+    sql("UPDATE reports SET at = '2026-01-01 00:00:00.000Z', mailed = ''");
     assert.equal((await report(bob.token, on(many[8])))[0], 200);
-    assert.equal(box.mails.length, 11);
+    assert.equal(box.mails.length, 16);
 
     // A report is kept where no email can be sent, and the next one about it tries again.
     assert.equal(await settings({ enabled: true, host: '127.0.0.1', port: 1, tls: false }), 200);
     assert.equal((await report(bob.token, on(many[9])))[0], 200);
     assert.equal((await seen()).reported.find((t) => t.item === many[9].id).mailed, false);
     assert.equal(await settings({ enabled: true, host: '127.0.0.1', port: box.port, tls: false }), 200);
-    assert.equal((await report(ann.token, on(many[9])))[0], 200);
-    assert.equal(box.mails.length, 12);
+    assert.equal((await report(cat.token, on(many[9])))[0], 200);
+    assert.equal(box.mails.length, 17);
   } finally { await box.close(); }
 }));
 

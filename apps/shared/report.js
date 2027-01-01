@@ -8,7 +8,7 @@
  * ask, and so that one person can't report a thing ten times. Without one the dialog gives
  * the address to write to. The page also needs `report.css`.
  */
-import { beginGoogleSignIn, currentUser, sendReport } from './pocketbase.js';
+import { beginGoogleSignIn, currentUser, sendReport, takesReports } from './pocketbase.js';
 
 export const CONTACT = 'wex@androidempathy.com';
 /** The reasons, by what the server calls them. In step with pb_hooks/lib/reports.js. */
@@ -34,7 +34,8 @@ const mailLink = (name) => make('a', {
 });
 
 /** Opens the dialog, and takes it off the page again when it closes. */
-export function askReport({ kind, item, name }) {
+export async function askReport({ kind, item, name }) {
+  const canSend = await takesReports();
   const dialog = make('dialog', { className: 'report' });
   const title = make('h2', { id: 'report-title', textContent: `Report this ${kind}` });
   dialog.setAttribute('aria-labelledby', title.id);
@@ -44,7 +45,7 @@ export function askReport({ kind, item, name }) {
   close.onclick = () => dialog.close();
   const about = make('p', { className: 'report-about', textContent: name });
 
-  if (currentUser()) {
+  if (canSend) {
     const reasons = Object.entries(REASONS).map(([value, label]) =>
       make('label', {}, make('input', { type: 'radio', name: 'reason', value, required: true }), label));
     const note = make('textarea', { id: 'report-note', rows: 3, maxLength: NOTE_MAX });
@@ -70,6 +71,9 @@ export function askReport({ kind, item, name }) {
       }
     };
     dialog.append(title, about, form);
+  } else if (currentUser()) {
+    close.textContent = 'Close';
+    dialog.append(title, about, make('p', {}, 'To report it, write to ', mailLink(name), '.'), make('div', { className: 'report-acts' }, close));
   } else {
     const go = make('button', { type: 'button', className: 'primary', textContent: 'Sign in with Google' });
     go.onclick = async () => {

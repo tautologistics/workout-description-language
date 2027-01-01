@@ -32,7 +32,10 @@ function shared(kind, row) {
   return kind === "workout" ? row.getString("visibility") !== "private" : row.getString("shared") !== "";
 }
 
-/** The report that was added, or nothing where this person reported the same thing before. */
+/**
+ * The report that was added, or nothing where this person's is open already. Once an admin has dealt
+ * with it the same person may report the thing again, as it may have been changed since.
+ */
 function report(app, who, body) {
   const kind = text(body.kind), item = text(body.item), reason = text(body.reason);
   if (!has(KINDS, kind)) throw new BadRequestError("Say what it is about.");
@@ -45,37 +48,41 @@ function report(app, who, body) {
     // The same answer for what never was, what is private and what is hidden already.
     if (!shared(kind, it) || it.getBool("hidden") || about.getBool("blocked")) throw new BadRequestError("It isn't shared any more.");
     if (about.id === who.id) throw new BadRequestError("This is yours. You can change it or delete it.");
-    if (tx.findRecordsByFilter("reports", "by = {:by} && kind = {:kind} && item = {:item}", "", 1, 0, { by: who.id, kind, item }).length) return;
-    if (tx.countRecords("reports", $dbx.exp("`by` = {:by} AND created >= {:since}", { by: who.id, since: yesterday() })) >= PER_DAY) {
+    const [theirs] = tx.findRecordsByFilter("reports", "by = {:by} && kind = {:kind} && item = {:item}", "", 1, 0, { by: who.id, kind, item });
+    if (theirs && theirs.getString("settled") === "") return;
+    if (tx.countRecords("reports", $dbx.exp("`by` = {:by} AND at >= {:since}", { by: who.id, since: yesterday() })) >= PER_DAY) {
       throw new TooManyRequestsError(`You have reported ${PER_DAY} things since yesterday. Write to ${CONTACT} about the rest.`);
     }
-    const made = new Record(tx.findCollectionByNameOrId("reports"));
-    for (const [name, value] of Object.entries({ by: who.id, about: about.id, kind, item, reason, note: text(body.note).trim().slice(0, 500) })) made.set(name, value);
+    const made = theirs || new Record(tx.findCollectionByNameOrId("reports"));
+    const says = { by: who.id, about: about.id, kind, item, reason, note: text(body.note).trim().slice(0, 500), at: stamp(Date.now()), settled: "" };
+    for (const [name, value] of Object.entries(says)) made.set(name, value);
     tx.save(made);
     row = made;
   });
   return row;
 }
 
-const open = (app, kind, item) => app.findRecordsByFilter("reports", "kind = {:kind} && item = {:item} && settled = ''", "created", 0, 0, { kind, item });
+const open = (app, kind, item) => app.findRecordsByFilter("reports", "kind = {:kind} && item = {:item} && settled = ''", "at", 0, 0, { kind, item });
 
 /**
- * One email when something is reported, and no more about it until an admin dealt with that.
+ * One email when something is reported, and no more about it that day, unless an admin dealt with it
+ * and it is reported again. Not "until it is dealt with": its owner could make it private for a while,
+ * so that the admin finds nothing, and no report after that would say so.
  * Nothing in it was written by the reporter or by whoever shared it: a mail program makes a link
  * of any address it finds, and this one is trusted. They are on the page.
  */
 function tell(app, row) {
   const kind = row.getString("kind");
   try {
-    if (open(app, kind, row.getString("item")).some((r) => r.getBool("mailed"))) return;
-    const sent = app.countRecords("reports", $dbx.exp("mailed = TRUE AND created >= {:since}", { since: yesterday() }));
+    if (open(app, kind, row.getString("item")).some((r) => r.getString("mailed") >= yesterday())) return;
+    const sent = app.countRecords("reports", $dbx.exp("mailed >= {:since}", { since: yesterday() }));
     if (sent >= MAILS) return;
     const to = app.findRecordsByFilter("users", "admin = true && email != ''", "", 0, 0).map((who) => ({ address: who.email() }));
     if (!to.length) return;
     const last = sent === MAILS - 1 ? [`This is the ${MAILS}th email since yesterday, so no more are sent for now. The page has everything.`] : [];
     const says = [`Somebody reported a shared ${kind} on WEX. The reason: ${REASONS[row.getString("reason")].toLowerCase()}.`,
       "See who it was and what it is about, and hide it or leave it:", PAGE, ...last,
-      "If others report it too, no other email comes until you have dealt with it."];
+      "If others report it too, no other email about it comes today."];
     const { senderAddress } = app.settings().meta;
     app.newMailClient().send(new MailerMessage({
       // PocketBase comes with an address at example.com, which no mailbox takes mail from.
@@ -85,7 +92,7 @@ function tell(app, row) {
       text: says.join("\n\n"),
       html: says.map((line) => `<p>${line === PAGE ? `<a href="${PAGE}">${PAGE}</a>` : line}</p>`).join("\n"),
     }));
-    row.set("mailed", true);
+    row.set("mailed", stamp(Date.now()));
     app.save(row);
   } catch (err) {
     app.logger().error("no email about a report", "report", row.id, "error", String(err));
@@ -94,33 +101,37 @@ function tell(app, row) {
 
 const person = (user) => ({ id: user.id, handle: user.getString("handle"), org: user.getBool("org"), admin: user.getBool("admin"), blocked: user.getBool("blocked") });
 
-/** All an admin needs to see: what was reported, the newest first, and what is hidden and who is blocked. */
+/**
+ * All an admin needs to see: what was reported, the newest first, and what is hidden and who is
+ * blocked. `gone` is how many were reported this week and aren't shared now: an email may have come.
+ */
 function list(app) {
   const people = {};
   const who = (id) => { people[id] = people[id] || person(app.findRecordById("users", id)); return people[id]; };
   const show = (kind, row) => ({ kind, item: row.id, by: who(row.getString("owner")), title: kind === "workout" ? row.getString("title") : "", text: row.getString(KINDS[kind][1]), unlisted: row.getString("visibility") === "unlisted" });
 
   const things = {};
-  for (const r of app.findRecordsByFilter("reports", "id != ''", "-created", 0, 0)) {
+  for (const r of app.findRecordsByFilter("reports", "id != ''", "-at", 0, 0)) {
     const key = `${r.getString("kind")} ${r.getString("item")}`;
     things[key] = [...(things[key] || []), r];
   }
   const reported = [];
+  let gone = 0;
   for (const all of Object.values(things)) {
     const now = all.filter((r) => r.getString("settled") === "");
     if (!now.length) continue;
     const kind = now[0].getString("kind");
     const row = find(app, kind, now[0].getString("item"));
     // It comes back here if it is shared again.
-    if (!shared(kind, row)) continue;
+    if (!shared(kind, row)) { if (now[0].getString("at") >= stamp(Date.now() - 7 * 24 * 60 * 60000)) gone++; continue; }
     reported.push({
-      ...show(kind, row), before: all.length - now.length, mailed: now.some((r) => r.getBool("mailed")),
-      reports: now.map((r) => ({ handle: who(r.getString("by")).handle, reason: r.getString("reason"), note: r.getString("note"), created: r.getString("created") })),
+      ...show(kind, row), before: all.length - now.length, mailed: now.some((r) => r.getString("mailed") !== ""),
+      reports: now.map((r) => ({ handle: who(r.getString("by")).handle, reason: r.getString("reason"), note: r.getString("note"), at: r.getString("at") })),
     });
   }
   const hidden = Object.entries(KINDS).flatMap(([kind, [name]]) =>
     app.findRecordsByFilter(name, "hidden = true", "-updated", 0, 0).filter((row) => shared(kind, row)).map((row) => show(kind, row)));
-  return { reported, hidden, blocked: app.findRecordsByFilter("users", "blocked = true", "handle", 0, 0).map(person) };
+  return { reported, gone, hidden, blocked: app.findRecordsByFilter("users", "blocked = true", "handle", 0, 0).map(person) };
 }
 
 function act(app, what, body) {

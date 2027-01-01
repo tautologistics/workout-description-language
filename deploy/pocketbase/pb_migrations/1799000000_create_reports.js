@@ -6,8 +6,8 @@
 //                      pb_hooks/wdl_reports.pb.js add one, and show them to an admin. `by` is who
 //                      reported and `about` whose it is, and a report goes with either account.
 //                      `item` is the id of a row in `workouts` or `sessions`, as `kind` says.
-//                      `settled` is when an admin dealt with it. `mailed` is whether an email went
-//                      out about it.
+//                      `at` is when, the last time. `settled` is when an admin dealt with it, and
+//                      `mailed` when an email went out about it.
 //   workouts.hidden    an admin took it off: its owner still has it, and nobody else sees it,
 //   sessions.hidden    by its link either.
 //   users.blocked      nothing this person shares is seen by others, what they share later included.
@@ -104,8 +104,9 @@ migrate(
         { name: "item", type: "text", required: true, max: 15 },
         { name: "reason", type: "select", required: true, maxSelect: 1, values: ["offensive", "unsafe", "spam", "copied", "other"] },
         { name: "note", type: "text", required: false, max: 500 },
+        { name: "at", type: "date", required: true },
         { name: "settled", type: "date", required: false },
-        { name: "mailed", type: "bool" },
+        { name: "mailed", type: "date", required: false },
         { name: "created", type: "autodate", onCreate: true, onUpdate: false },
       ],
       indexes: [

@@ -1317,9 +1317,19 @@ export const removeRun = (id) => call(`${RUNS}/${encodeURIComponent(id)}`, { met
 // Anyone signed in may report what somebody shares, and an admin deals with it. The routes and
 // what they refuse are in deploy/pocketbase/pb_hooks/wdl_reports.pb.js.
 
+/** These routes say themselves what is wrong, except that a sign-in has run out. */
+const ask = (path, options) => call(path, { ...options, explain: false })
+  .catch(async (e) => { if (e.status === 401) await explainAuthFailure(e, true); throw e; });
+
+/** Whether the server takes reports: until its database step has run, an account has no `blocked`. */
+export async function takesReports() {
+  const there = () => typeof currentUser()?.blocked === 'boolean';
+  if (currentUser() && !there()) await refreshAuth();
+  return there();
+}
 /** Report `{ kind, item, reason, note }`, where `item` is a row's id. */
-export const sendReport = (what) => call(REPORTS, { method: 'POST', body: what });
-/** For an admin: `{ reported, hidden, blocked }`. */
-export const listReports = () => call(REPORTS);
+export const sendReport = (what) => ask(REPORTS, { method: 'POST', body: what });
+/** For an admin: `{ reported, gone, hidden, blocked }`. */
+export const listReports = () => ask(REPORTS);
 /** `hide`, `show` or `leave` a `{ kind, item }`, or `block` or `unblock` a `{ user }`. */
-export const dealWith = (act, what) => call(`${REPORTS}/${act}`, { method: 'POST', body: what });
+export const dealWith = (act, what) => ask(`${REPORTS}/${act}`, { method: 'POST', body: what });

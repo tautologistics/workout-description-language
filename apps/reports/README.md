@@ -9,8 +9,8 @@ open http://localhost:8081/apps/reports/
 
 - **A card is one workout or session,** with how many people reported it, who, why and when, and its text. The newest
   report is first.
-- **Hide it** takes it from everyone but its owner, by its link too. **Leave it** closes the reports. The next person
-  who reports it brings it back, and the same person can't. **Block** does for everything a person shares, later
+- **Hide it** takes it from everyone but its owner, by its link too. **Leave it** closes the reports. The next report
+  brings it back, from the same person too: it may have been changed since. **Block** does for everything a person shares, later
   things included. A library or an admin can't be blocked.
 - **Hidden and Blocked** are below, each with the way back.
 - **What is private or deleted isn't here.** It comes back with its reports when it is shared again.

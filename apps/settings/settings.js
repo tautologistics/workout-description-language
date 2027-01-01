@@ -23,7 +23,8 @@ function draw() {
   el('who').textContent = `Signed in as ${[user.name, user.email].filter(Boolean).join(', ') || 'yourself'}. Only you can see this page.`;
   el('blocked').hidden = !user.blocked;
   el('blocked').textContent = `Nobody else can see what you share, because of something that was reported. Your workouts and sessions are still yours. To ask about it, write to ${CONTACT}.`;
-  el('admin').hidden = !user.admin;
+  // Not until the server takes reports.
+  el('admin').hidden = !user.admin || typeof user.blocked !== 'boolean';
   if (document.activeElement !== el('handle')) el('handle').value = user.handle ?? '';
   // Not until the server has the setting to keep.
   el('sharing').hidden = !canShare();

@@ -190,6 +190,7 @@ export function createMockApi(root) {
   // The mock always signs everyone in as users[0] — see the module doc.
   const fixtureUser = users[0];
   fixtureUser.shareSessions ??= false;
+  fixtureUser.blocked ??= false;
 
   // The list and view rules `workouts` and `movement_sets` share (DEC-045).
   const ownerOf = (r) => users.find((u) => u.id === r.owner);
@@ -571,9 +572,11 @@ export function createMockApi(root) {
         if (!what && method === 'POST') {
           const { kind, item, reason, note = '' } = await readBody(req);
           const row = find(kind, item);
-          if (!shared(kind, row) || keptBack(row)) return json(res, 400, err(400, "It isn't shared any more.", { item: {} }));
-          if (row.owner === fixtureUser.id) return json(res, 400, err(400, 'This is yours. You can change it or delete it.', { item: {} }));
-          if (!reports.some((r) => r.item === item && r.by === fixtureUser.id)) reports.push({ by: fixtureUser.id, kind, item, reason, note, created: pbNow(), settled: false });
+          if (!shared(kind, row) || keptBack(row)) return json(res, 400, err(400, "It isn't shared any more."));
+          if (row.owner === fixtureUser.id) return json(res, 400, err(400, 'This is yours. You can change it or delete it.'));
+          let mine = reports.find((r) => r.item === item && r.by === fixtureUser.id);
+          if (!mine) reports.push(mine = { by: fixtureUser.id, kind, item, settled: true });
+          if (mine.settled) Object.assign(mine, { reason, note, at: pbNow(), settled: false });
           return json(res, 200, { reported: true });
         }
         if (!fixtureUser.admin) return json(res, 403, err(403, 'Only an admin can do this.'));
@@ -586,9 +589,10 @@ export function createMockApi(root) {
               const all = reports.filter((r) => r.item === item), now = all.filter((r) => !r.settled), row = find(now[0].kind, item);
               return shared(now[0].kind, row) ? [{
                 ...show(now[0].kind, row), before: all.length - now.length, mailed: false,
-                reports: now.map((r) => ({ handle: person(r.by).handle, reason: r.reason, note: r.note, created: r.created })),
+                reports: now.map((r) => ({ handle: person(r.by).handle, reason: r.reason, note: r.note, at: r.at })),
               }] : [];
             }),
+            gone: new Set(reports.filter((r) => !r.settled && !shared(r.kind, find(r.kind, r.item))).map((r) => r.item)).size,
             hidden: Object.entries(rows).flatMap(([kind, all]) => all.filter((r) => r.hidden && shared(kind, r)).map((r) => show(kind, r))),
             blocked: users.filter((u) => u.blocked).map((u) => person(u.id)),
           });
@@ -596,7 +600,7 @@ export function createMockApi(root) {
         const { kind, item, user } = await readBody(req);
         if (what === 'block' || what === 'unblock') {
           const who = users.find((u) => u.id === user && !u.org && !u.admin);
-          if (!who) return json(res, 400, err(400, "A library or an admin can't be blocked.", { user: {} }));
+          if (!who) return json(res, 400, err(400, "A library or an admin can't be blocked."));
           who.blocked = what === 'block';
           for (const r of reports) if (who.blocked && find(r.kind, r.item)?.owner === user) r.settled = true;
           persistUsers();

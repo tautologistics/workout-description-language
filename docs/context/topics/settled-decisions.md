@@ -3960,8 +3960,10 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
   organization's. They have no Report button, because nobody can share one.
 - **Reporting needs an account,** so that Chris sees who it was and one person counts once. Without one, the dialog offers the sign-in and
   the address. One report a person and thing, ten a day.
+  Once an admin has dealt with it the same person can report it again, as the text may have changed. *Corrected in review:*
+  that one was first dropped without a word.
 - **Nothing hides itself,** however many report it: else five friends could take anything down.
-- **One email for each thing,** until an admin has dealt with it, and ten a day in all, so a crowd can't fill the mailbox.
+- **One email a day for each thing,** unless it was dealt with and is reported again, and ten a day in all, so a crowd can't fill the mailbox.
   **It has no word that the reporter or the owner wrote,** the title and the handle included: a mail program makes links
   of addresses, and this mail is trusted. It says the reason and links to the page. It goes to every `users` row with
   `admin`, at the address they sign in with. From the sender set in PocketBase's mail settings, or the address on
@@ -3977,5 +3979,8 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
   cost:* somebody blocked can delete the account and sign up again. Stopping that means keeping something about a
   deleted account, which the privacy page says we don't.
 - **An admin sees what is shared and nothing else.** A reported thing that was made private or deleted isn't on the page.
+  The page says how many there were this week, since an email may have come.
   *Rejected:* keeping a copy of the text with the report, which would keep what its owner deleted.
+- **The apps work before the database step and after it.** Until it has run, an account has no `blocked`, and the
+  dialog gives the address to write to in place of the form. So it is one pull request, as DEC-045 was.
 - **Copies stay.** Somebody's own copy of a hidden workout, or their session of it, is theirs, and can be reported itself.

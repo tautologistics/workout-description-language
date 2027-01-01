@@ -61,7 +61,7 @@ function card(thing, acts, ...between) {
 function reported(thing) {
   const { kind, item, by, reports, before, mailed } = thing;
   const people = make('ul', 'who', ...reports.map((r) => make('li', '',
-    make('b', '', REASONS[r.reason] ?? r.reason), `, @${r.handle}, ${day(r.created)}`, ...(r.note ? [make('q', '', r.note)] : []))));
+    make('b', '', REASONS[r.reason] ?? r.reason), `, @${r.handle}, ${day(r.at)}`, ...(r.note ? [make('q', '', r.note)] : []))));
   const notes = [before && `Reported by ${plural(before, 'other person', 'other people')} before, and dealt with then.`, !mailed && 'No email was sent about this.'].filter(Boolean);
   return card(thing, (name) => [
     ['Hide it', name, ['hide', { kind, item }]],
@@ -75,12 +75,13 @@ async function load(done = '') {
   const user = currentUser();
   el('sign-in').hidden = !!user;
   el('retry').hidden = true;
-  let got = { reported: [], hidden: [], blocked: [] };
+  let got = { reported: [], gone: 0, hidden: [], blocked: [] };
   let said = 'Sign in with the account that looks after WEX.';
   if (user) {
     try {
       got = await listReports();
-      said = got.reported.length ? `${plural(got.reported.length, 'thing')} to look at` : 'Nothing to look at.';
+      said = got.reported.length ? `${plural(got.reported.length, 'thing')} to look at.` : 'Nothing to look at.';
+      if (got.gone) said += ` ${plural(got.gone, 'thing')} reported this week ${got.gone === 1 ? "isn't" : "aren't"} shared any more.`;
     } catch (e) {
       said = e.status === 403 ? 'This page is for whoever looks after WEX.' : `The reports could not be loaded: ${e.message}`;
       el('retry').hidden = e.status === 403;
