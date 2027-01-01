@@ -1,0 +1,12 @@
+/* The privacy page, over the browse page's stylesheet: words, at a width to read them. */
+
+main { max-width: 44rem; }
+.lead { margin: .6rem 0 1.5rem; color: var(--dim); }
+h2 { margin: 2.25rem 0 .5rem; font-size: 1.25rem; line-height: 1.25; }
+main p { margin: .5rem 0 0; }
+main a { color: var(--ink); text-underline-offset: .2em; }
+.short { margin: 0; padding: 1rem 1rem 1rem 2.25rem; border: 1px solid var(--rule); border-radius: .5rem; background: var(--panel); }
+.short li + li { margin-top: .35rem; }
+dl { margin: .75rem 0 0; }
+dt { font-weight: 650; }
+dd { margin: .15rem 0 1rem; }

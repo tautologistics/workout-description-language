@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head><meta name="robots" content="noindex"><script src="../../mock.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Shared sessions — WEX</title>
+<link rel="stylesheet" href="../browse/browse.css">
+<link rel="stylesheet" href="../shared/workout-text.css">
+<link rel="stylesheet" href="../shared/times.css">
+<link rel="stylesheet" href="../sessions/sessions.css">
+<link rel="stylesheet" href="../shared/copy-link.css">
+<link rel="stylesheet" href="../shared/report.css">
+</head>
+<body>
+
+<!--
+  What people have made public: `?u=<handle>` lists one person's sessions,
+  `?w=<workout>` everyone's of one workout, and `&s=<id>` opens one. No account needed. The server hands over only what the
+  person's own app wrote for others, so there is nothing here to hide.
+-->
+
+<header>
+  <a class="mark" href="/?home">WEX</a>
+  <nav aria-label="Main">
+    <a href="../browse/">Browse</a>
+    <a href="../builder/">Builder</a>
+    <a href="../sessions/">Sessions</a>
+  </nav>
+</header>
+
+<main>
+  <section id="list">
+    <a id="workout" class="back" hidden>See the workout</a>
+    <h1 id="who" tabindex="-1"></h1>
+    <p id="count" class="count" role="status">Loading…</p>
+    <ul id="cards" class="cards"></ul>
+    <div id="none" class="notice" hidden>
+      <p id="none-why"></p>
+      <a id="none-go" class="button"></a>
+    </div>
+    <div id="failed" class="notice" hidden>
+      <p>This couldn't be loaded. Check your connection, then try again.</p>
+      <button type="button" id="retry">Try again</button>
+    </div>
+    <noscript><p class="notice">This page needs JavaScript to load the sessions.</p></noscript>
+  </section>
+
+  <article id="session" class="session" hidden>
+    <a id="back" class="back"></a>
+    <h1 id="title" tabindex="-1"></h1>
+    <p id="when" class="from"></p>
+    <p id="source" class="from" hidden></p>
+    <div id="parts"></div>
+    <div class="actions">
+      <a id="again" class="button primary">Do it on the board</a>
+    </div>
+    <p class="report-open"><button id="report" type="button">Report this session</button></p>
+  </article>
+</main>
+
+<script type="module" src="people.js"></script>
+</body>
+</html>
