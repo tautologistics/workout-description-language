@@ -1,0 +1,45 @@
+/* The settings page, over the browse page's stylesheet. */
+
+main { max-width: 44rem; }
+#settings > form, #settings > section { margin: 0 0 2.25rem; }
+#signed-out { margin-top: 1.25rem; }
+#settings label { display: block; margin-bottom: .4rem; font-size: 1.2rem; font-weight: 600; }
+#settings :is(input, select) {
+  min-height: 3rem;
+  width: 100%;
+  max-width: 20rem;
+  padding: 0 .75rem;
+  border: 1px solid var(--edge);
+  border-radius: .5rem;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;   /* 16px or more, or iOS zooms the page on focus */
+}
+#settings > #leave { margin: 2.25rem 0 0; }
+#leave h2 { margin: 0 0 .4rem; font-size: 1.2rem; }
+#leave label { margin-top: 1.25rem; font-size: 1rem; }
+#leave-what { overflow-wrap: anywhere; }
+#leave-what::before { content: '“'; } #leave-what::after { content: '”'; }
+#leave .actions { max-width: 32rem; }
+#leave .danger { border-color: var(--danger); color: var(--danger); font-weight: 600; }
+:root { --danger: #b3261e; }
+@media (prefers-color-scheme: dark) { :root { --danger: #ff9b91; } }
+#handle-form { display: flex; flex-wrap: wrap; gap: 0 .6rem; }
+#handle-form > :is(label, p) { flex: 1 0 100%; }
+#handle-form input { flex: 1 1 12rem; }
+#settings p { max-width: 38rem; margin: .5rem 0 0; color: var(--dim); }
+#settings .lead { margin: .4rem 0 2rem; }
+#settings .said { color: var(--ink); font-weight: 600; }
+#settings .said:empty { display: none; }
+#settings p a { display: inline-block; padding: .5rem 0; color: var(--ink); text-underline-offset: .2em; }
+#pair { margin: 1.25rem 0 2.25rem; }
+#pair h2, #watches h2, #no-watch h2, #admin h2 { margin: 0 0 .4rem; font-size: 1.2rem; }
+#pair .check { margin: .5rem 0 1rem; font-size: 3rem; font-weight: 700; letter-spacing: .12em; font-variant-numeric: tabular-nums; }
+#watches h3 { margin: 1.75rem 0 0; font-size: 1.05rem; }
+#watches p a { padding: 0; }
+#watches ul { margin: .75rem 0 0; padding: 0; list-style: none; }
+#watches li > :first-child { flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+#watches small { display: block; color: var(--dim); font-size: .9rem; }
+#watches li { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; justify-content: space-between; max-width: 38rem; padding: .5rem 0; border-top: 1px solid var(--edge); }
+.privacy { margin: 2.25rem 0 0; }
+.privacy a { color: var(--dim); text-underline-offset: .2em; }
