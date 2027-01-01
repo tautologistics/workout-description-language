@@ -75,6 +75,7 @@
 .record-head, .part-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: .6rem 1rem; }
 .record-head > div { flex: 1 1 60%; }
 .record-part { margin-top: 1.75rem; }
+#choices:not(:empty) + .part-head { margin-top: 1.25rem; }
 
 .record :is(input, select, textarea) {
   min-height: 3rem;
@@ -104,6 +105,8 @@
 .pick-one.held button[aria-pressed=true] { background: none; color: var(--ink); }
 .weight-value { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem .75rem; }
 .weight-value .where { flex: 1; }
+.choice-of .weight-value { justify-content: flex-start; }
+.choice-of .where { flex: 0 0 auto; min-width: 4.5rem; }
 .value-fields { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
 .value-fields input { width: 5.5rem; text-align: center; font-variant-numeric: tabular-nums; }
 .value-fields input[size="8"] { width: 9rem; text-align: left; }
