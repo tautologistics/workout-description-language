@@ -77,8 +77,9 @@ function columns(rounds, choices = []) {
   const longest = rounds.reduce((a, b) => (b.movements.length > a.movements.length ? b : a)).movements;
   if (longest.length > 6) return undefined;
   const cols = longest.map((m) => ({ name: nameOf(m) }));
-  // "Run or Row" has one column, whichever it was that round.
-  const fits = (c, m) => c.name === nameOf(m) || choices.some(({ of }) => of.includes(c.name) && of.includes(nameOf(m)));
+  // "Run or Row" has one column, whichever it was that round, or where nobody said.
+  const offers = ({ of }, name) => of.includes(name) || name === of.join(' or ');
+  const fits = (c, m) => c.name === nameOf(m) || choices.some((x) => offers(x, c.name) && offers(x, nameOf(m)));
   const groups = new Map();
   for (const r of rounds) {
     let at = 0;
@@ -98,8 +99,8 @@ function columns(rounds, choices = []) {
   cols.forEach((c, i) => {
     const cells = rounds.map((r) => r.cells[i]).filter(Boolean);
     const texts = new Set(cells.map((m) => m.text));
-    const names = [...new Set(cells.map(nameOf))];
-    if (names.length > 1) { c.name = names.join(' or '); c.which = true; return; }
+    const names = new Set(cells.map(nameOf));
+    if (names.size > 1) { c.name = [...new Set([...names].flatMap((n) => n.split(' or ')))].join(' or '); c.which = true; return; }
     // `5 Pull-Ups` over a column where it never changes; the amount goes in the cell where it does.
     if (texts.size === 1) c.name = cap([...texts][0]); else c.varies = true;
   });
