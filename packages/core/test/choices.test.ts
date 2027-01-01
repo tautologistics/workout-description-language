@@ -174,6 +174,11 @@ describe('choices — the form', () => {
     eq(rows('- 800m Run or 25cal Bike')[0].options, ['800m Run', '25cal Bike']);
     eq(rows(AROUND).map((x: any) => x.place), [{ nth: 1, of: 2 }, undefined, { nth: 2, of: 2 }]);
   });
+  it('says what a pick can change between, and never offers it set by set where the sets differ', () => {
+    const between = (w: string) => rows(w)[0].switches;
+    eq([between(MACHINES), between('AMRAP 10:\n  - 200m Run or Row\n  - 5 Burpees'), between('- 5x5 Back Squat or Front Squat')], ['rounds', 'rounds', 'sets']);
+    eq([between('- 800m Run or Row'), between('- 5x5 Back Squat or 3x10 Front Squat')], [undefined, undefined]);
+  });
   it('an AMRAP has as many rounds as were picked for, or done', () => {
     eq(rows(AROUND, new Map([[3, [0, 1, 0]]]))[1].times.length, 3);
     eq(rows(AROUND, new Map([[3, [0, 1]]]), { laps: 5 })[1].times.length, 5);

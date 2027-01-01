@@ -70,7 +70,8 @@ function amountOf(labels) {
  *
  *   ->     for each line with one: what there is to pick, `times`, each time it comes
  *          round by name, and `list`, what was picked for them. `goesOn` is where nobody
- *          knows how many times that will be
+ *          knows how many times that will be, and `switches` what a pick can change
+ *          between, where it can
  */
 export function choiceRows(workout, picks, { begun, laps = 1 }, core) {
   const lines = core.choiceLines(workout);
@@ -91,6 +92,7 @@ export function choiceRows(workout, picks, { begun, laps = 1 }, core) {
       amount, place: same.length > 1 ? { nth: same.indexOf(l) + 1, of: same.length } : undefined,
       times: times.map((where, i) => where || `Time ${i + 1}`),
       goesOn: turn.each,
+      switches: l.whole || (times.length < 2 && !turn.each) ? undefined : times.every((t) => /^Set \d+$/.test(t)) ? 'sets' : 'rounds',
     };
   }).filter((r) => r.times.length);
 }

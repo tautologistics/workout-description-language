@@ -47,6 +47,8 @@ export interface ChoiceLine {
   names: string[];
   /** Each as it would read alone: `400m Run`. */
   labels: string[];
+  /** Whether they are so many sets each, and not as many: `5x5 … or 3x10 …`, where one is picked for all its sets. */
+  whole: boolean;
 }
 
 /** One way of asking whether two names are one movement. */
@@ -95,7 +97,11 @@ export function choiceLines(w: Workout): ChoiceLine[] {
     const alts = alternatives(s);
     if (alts.length < 2) return;
     const names = namesOf(alts);
-    out.push({ line: s.line, of: names.join(' or '), names, labels: alts.map((a) => (a.sets ? `${a.sets}x` : '') + aloneLabel(a)) });
+    out.push({
+      line: s.line, of: names.join(' or '), names,
+      labels: alts.map((a) => (a.sets ? `${a.sets}x` : '') + aloneLabel(a)),
+      whole: alts.some((a) => (a.sets ?? 1) !== (alts[0].sets ?? 1)),
+    });
   });
   return out;
 }

@@ -355,10 +355,10 @@ export function recordPanel({
       const box = node('div', { className: 'weight choice-of' },
         node('div', { className: 'weight-name' }, node('span', { textContent: name }), state), values);
       if (another) box.append(another);
-      if (times.length > 1 || row.goesOn) {
+      if (row.switches || each) {
         const b = node('button', {
           type: 'button', className: 'quiet',
-          textContent: each ? 'Same every time' : record.times.length ? 'Changed between rounds' : 'Changes between rounds',
+          textContent: each ? 'Same every time' : `${record.times.length ? 'Changed' : 'Changes'} between ${row.switches}`,
           onclick: () => {
             if (each) { apart.delete(line); if (list.length > 1) { set(is < 0 ? [] : [is]); return; } } else apart.add(line);
             picks();
