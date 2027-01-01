@@ -39,10 +39,6 @@
 .times-list .shared-box li:last-child { border-bottom: 0; }
 .times-list .untimed .time { color: var(--dim); font-weight: 400; }
 .times-table .guess { display: block; color: var(--dim); font-size: .9rem; }
-.out-of-order { display: block; color: var(--dim); font-size: .85rem; font-weight: 400; }
-.times-list .shared-time { text-align: center; }
-.times-table .out-of-order { display: inline; font-size: inherit; }
-.order-of { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .2rem 1rem; margin-top: .6rem; max-width: 34rem; }
 
 /* A forgotten press: what the shared time may split into, in `../display/estimates.js`. */
 .estimates { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--rule); max-width: 34rem; }
@@ -73,3 +69,4 @@ details.split { border-bottom: 1px solid var(--rule); padding-bottom: .5rem; }
 .time-of .guessed { border: 2px dashed currentColor; background: none; opacity: 1; }
 .split-acts { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
 #estimate-open { margin-top: 1rem; }
+.skip-of { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .2rem 1rem; margin: .6rem 0 0; max-width: 34rem; }

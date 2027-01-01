@@ -117,7 +117,8 @@ export const VERSIONS: Version[] = [
     version: '0.7',
     date: '2027-01-01',
     changes: [
-      { kind: 'changed', what: 'In a result: `, out of order` after a movement says it was done in another order than it is written, where it was read into the name', decision: 'DEC-086', about: /, out of order\b/ },
+      { kind: 'added', what: 'In a result: `- 15 Pull-Ups, skipped`, with no time, for a movement that was not done', decision: 'DEC-086' },
+      { kind: 'changed', what: 'In a result: `, skipped` after a movement under `together` says it was not done, where it was read into the name', decision: 'DEC-086', about: /^\s*- (?!.* in \d).*, skipped\s*$/m },
     ],
   },
 ];

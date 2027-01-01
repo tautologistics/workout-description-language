@@ -57,7 +57,7 @@ export function when(s, style = { dateStyle: 'medium', timeStyle: 'short' }) {
 
 export const numbers = (s) => {
   const total = s.total === undefined ? '' : clockText(s.total);
-  const rounds = roundsOf(s.result).filter((r) => !r.within.length && !r.unfinished);
+  const rounds = roundsOf(s.result).filter((r) => !r.within.length && !r.unfinished && !r.skipped);
   return [
     s.result.score && s.result.score !== total ? `Score ${s.result.score}` : '', total,
     rounds.length > 1 ? plural(rounds.length, rounds[0].is.word) : '',

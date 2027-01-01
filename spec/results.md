@@ -232,34 +232,29 @@ is the one that was measured and stays. No sum is made of it: a round that a sha
 runs across still has no time. Estimates that come to another time than the one over them
 are reported.
 
-**`out of order` is for work that was done in another order than it is written.** The board moves
-down the workout as written, so somebody who skipped around has times beside the wrong movements.
-Where they say so, the block they skipped around in is one time, with the mark on each movement of it:
-
-```
-  round 2 of 5:
-    together in 1:52:
-      - 12 Deadlifts, out of order
-      - 9 Hang Power Cleans, out of order
-      - 6 Push Jerks, out of order
-```
-
-They are listed as the workout has them, and what order they were done in isn't known. An estimate goes after
-the mark: `, out of order, about 0:47`. Where the block was left after its first movement the mark stands on that one,
-`- 5 Dips, out of order in 0:50, unfinished`, because what was done in that time may be another of them. It isn't
-`skipped`, which is for work the board was moved past. A reader from before 0.7 takes the mark into the movement's
-text, still finds the movement, and writes it back.
-
 | After the time | Means |
 |---|---|
 | `, unfinished` | the clock or the athlete stopped the session, or its section, partway through this |
-| `, skipped` | the board was moved past it sooner than it could be done, so that is not how long it took |
+| `, skipped` | it was not done: the athlete skipped it, or the board was moved past it sooner than it could be done. The time is what went by, mostly `0:00`, and not how long it took |
 
 **When the board joins them.** A stay shorter than one second is the marker being caught
 up (two seconds, for a rest or a timed step), and so is one too short for the work: under
 a third of a second a rep, or faster than 20 metres a second. Joined work goes with what came before it, whose own end was
 not observed either. It goes with what follows where nothing came before, or where what
 came before ended by the clock or was a rest that was really taken.
+
+**Skipped work joins nothing.** A round that was skipped is its movements, each with the mark:
+
+```
+  round 2 of 5:
+    - 12 Deadlifts in 0:03, skipped
+    - 9 Hang Power Cleans in 0:00, skipped
+    - 6 Push Jerks in 0:00, skipped
+```
+
+In the middle of a time that the work before and after it share, it is listed there and says so,
+`- 9 Hang Power Cleans, skipped`, and the time is of the others. `- 15 Pull-Ups, skipped` by itself, with
+no time, is read as `0:00` and written back with it. A rest in a skipped round is left out, unless it was taken.
 
 On a cadence, the time between finishing a round early and the start of the next one is
 a `rest`, and it is written in the round the board had already moved to.
@@ -298,12 +293,12 @@ file is a print of it.
 |---|---|
 | `workout`, `title`, `date`, `athlete`, `division`, `slot`, `score`, `notes`, `splits`, `wdl`, `snapshot` | the fields above. `date` is local time, `2026-12-27T18:05` |
 | `totalSeconds`, `pausedSeconds` | the sum of the times, and what was left out of it |
-| `movements` | one entry for each movement and rest, in order: `text`, `movement` by its registry name, `quantity`, the `rounds` it was in, `startsAt`, `seconds`, `estimatedSeconds`, `finished`, `skipped`, `outOfOrder`, and `used`, the weight or size of that round |
-| `rounds` | every round: `name`, `round`, `of`, the rounds it is `within`, `seconds`, `finished` |
+| `movements` | one entry for each movement and rest, in order: `text`, `movement` by its registry name, `quantity`, the `rounds` it was in, `startsAt`, `seconds`, `estimatedSeconds`, `finished`, `skipped`, and `used`, the weight or size of that round |
+| `rounds` | every round: `name`, `round`, `of`, the rounds it is `within`, `seconds`, `finished`, and `skipped` where none of it was done |
 | `choices` | the `choices:`, each with the alternatives it is `of` and what was `picked`, `null` where nobody said |
 | `used` | the `loads:`, each value with its `weight`, `unit`, `count` and total `kilograms`, or its `height` |
 
-**`seconds` is `null` wherever nobody timed it**: a movement in a `together` or done out of order, a round one
+**`seconds` is `null` wherever nobody timed it**: a movement in a `together`, a round one
 of those runs across, and work that was skipped. The time that is known is in the
 movement's `together`, `{ "group": 1, "startsAt": 95, "seconds": 256 }`, the same for
 everything that shares it. A program adding up `seconds` never adds a number that was

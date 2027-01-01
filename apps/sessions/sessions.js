@@ -16,7 +16,7 @@ import { copyLink } from '../shared/copy-link.js';
 import { CONTACT } from '../shared/report.js';
 import { sessionStore } from '../shared/session-store.js';
 import { collectRuns } from '../shared/watch-runs.js';
-import { begunWith, cuesDone, marked, merge, newestFirst, orderRows, overTime, renamed } from '../shared/session-model.js';
+import { begunWith, cuesDone, merge, newestFirst, overTime, renamed, stepsDone, whatWas } from '../shared/session-model.js';
 import {
   boardLink, make, plural, reading, sessionCard, sessionParts, sourceLine, summary, toSession, when,
 } from '../shared/session-view.js';
@@ -25,7 +25,8 @@ import { roundName } from '../shared/times-view.js';
 import { keep } from '../display/keep.js';
 import { recordPanel } from '../display/record-panel.js';
 import { choiceRows, layOut, stepsOf } from '../display/choices.js';
-import { within } from '../display/order.js';
+import { least } from '../display/session.js';
+import { placeOf, skipRows, withSkipped } from '../display/skip.js';
 import { fromWatch, sessionFrom } from '../display/watch.js';
 import * as core from '../display/core.js';
 
@@ -138,6 +139,7 @@ function drawOverTime(open) {
         ...(m.skipped ? [make('span', 'took', 'skipped')]
           : m.seconds || m.about ? [make('span', 'took', `${m.about ? 'about ' : ''}${clockText(m.seconds + m.about)}${m.shared ? ' +' : ''}`)]
           : m.shared ? [make('span', 'took', 'timed together')] : []),
+        ...(m.missed && !m.skipped ? [make('span', 'took', `${m.missed} skipped`)] : []),
       ]),
     ])),
   ));
@@ -319,10 +321,8 @@ async function discard(s) {
  * person was told of. `workout` is the one that was done, its choices open, with `picks`
  * what was picked there now, `begun` the ones its steps were laid out with, and `said` what
  * the record says of it. The `times` name the movements, so another pick is another name in them.
- * `blocks` is what was marked here as done out of order, and `times` are without that, so that it
- * can be taken back. What the record had marked already is in them.
  */
-const editor = { open: undefined, panel: undefined, busy: false, over: [], workout: undefined, picks: new Map(), said: [], begun: new Map(), times: [], blocks: [] };
+const editor = { open: undefined, panel: undefined, busy: false, over: [], workout: undefined, picks: new Map(), said: [], begun: new Map(), times: [] };
 const changed = () => editor.open && editor.panel.now.source !== editor.open.source;
 const mayLeave = () => !changed() || confirm('Leave without saving your changes?');
 
@@ -347,30 +347,24 @@ function choicesIn() {
   return choiceRows(editor.workout, editor.picks, { begun: editor.begun, laps }, core);
 }
 
-function choose(line, list) {
+function choose(line, list, { times }) {
   const was = laidOut(editor.picks);
   editor.picks = new Map([...editor.picks, [line, list]]);
-  editor.times = renamed(editor.times, was, laidOut(editor.picks));
+  editor.times = renamed(times, was, laidOut(editor.picks));
+}
+/** What was skipped, or done after all. */
+function skip({ places }, on, { times }) {
+  const { cues, levels } = laidOut(editor.picks);
+  const at = new Map(stepsDone(cues, levels, times).map((d) => [d.work.text === 'rest' ? undefined : d.work, d]));
+  const is = new Set([...at].filter(([, d]) => places.includes(placeOf(d))).map(([w]) => w));
+  editor.times = withSkipped(times, on, (w) => is.has(w), (w) => (at.has(w) ? least(cues[at.get(w).cue]) : 0));
 }
 /** What a record says by itself: one that was opened, or that was changed as text. */
 function typed(record) {
-  // With the times as they are, what was marked here can still be taken back.
-  const bare = (times) => JSON.stringify(times.map((t) => ({ ...t, work: t.work.map(({ about, ...w }) => w) })));
-  const same = () => bare(timesNow()) === bare(record.times);
-  const before = editor.blocks.length > 0 && same();
   editor.workout = workoutOf(record);
   editor.said = record.choices;
   editor.picks = picksOf(editor.workout, record.choices, byName);
-  if (before && same()) return;
   editor.times = record.times;
-  editor.blocks = [];
-}
-const timesNow = () => marked(laidOut(editor.picks), editor.times, editor.blocks);
-/** Marked as done out of order, or not after all. */
-function order(block, on) {
-  editor.blocks = editor.blocks.filter((b) => !within(b, block) && !within(block, b));
-  if (on) editor.blocks.push(block);
-  else editor.times = marked(laidOut(editor.picks), editor.times, [], block);
 }
 let look;
 /** A name as the record reads it, so `Rower` is the `Row` that was offered. */
@@ -383,13 +377,16 @@ function form() {
     title: () => `Edit ${editor.open.title}`,
     measured: () => {
       const { paused, division, score, snapshot } = editor.open.result;
-      return { fields: { times: timesNow(), paused, division, score, choices: choicesOf(editor.workout, editor.picks, editor.said, byName) }, scoredBy: declaredScore(parse(snapshot ?? '').workout) };
+      return { fields: { times: editor.times, paused, division, score, choices: choicesOf(editor.workout, editor.picks, editor.said, byName) }, scoredBy: declaredScore(parse(snapshot ?? '').workout) };
     },
     rows: rowsOf,
     choices: choicesIn,
     choose,
-    orders: (record) => orderRows(laidOut(editor.picks), record.times),
-    order,
+    skips({ times }) {
+      const laid = laidOut(editor.picks);
+      return skipRows(laid, stepsDone(laid.cues, laid.levels, times).map(whatWas(times)));
+    },
+    skip,
     typed,
     look,
     live: () => false,
@@ -413,7 +410,6 @@ function openEditor(s) {
   editor.panel ??= form();
   editor.open = s;
   editor.over = [s.source];
-  editor.blocks = [];
   typed(s.result);
   editor.begun = begunWith(editor.workout, editor.picks, editor.times, core);
   editor.panel.clear();

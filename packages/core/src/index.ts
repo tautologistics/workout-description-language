@@ -24,7 +24,7 @@ export {
 } from './variants.ts';
 export {
   parseResult, formatResult, instantiate, checkResult, resultSeries, declaredScore,
-  resultData, roundsOf, totalOf, roundText, clockText, loadsOf, loadAt, readLoad,
+  resultData, roundsOf, isSkipped, totalOf, roundText, clockText, loadsOf, loadAt, readLoad,
   type Result, type ResultLoad, type ResultTime, type ResultWork, type ResultRound, type RoundTotal,
   type Instantiated, type ResultCheck,
 } from './result.ts';

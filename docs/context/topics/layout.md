@@ -24,7 +24,7 @@ apps/builder/          write a workout: palette, outline, text, live goal feedba
 apps/display/          the board: a workout as written, with a marker for where you are,
                        and the result it writes down when the session ends. `phone.css`,
                        `phone.js`, `glance.js` and `press.js` are the same board on a phone.
-                       `order.js` is for who skips around: what a mark covers, and the times with it.
+                       `skip.js` is for what wasn't done: what one press skips, and the times with it.
 apps/sessions/         what you did: the sessions saved to your account, and each time a
                        workout was done side by side.
 apps/people/           what people share: public sessions, by person or by workout, no account needed.

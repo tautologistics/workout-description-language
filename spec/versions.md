@@ -18,14 +18,18 @@ Before 1.0 any of the three makes the next minor version. From 1.0 a change make
 
 2027-01-01.
 
+**Added**
+
+- In a result: `- 15 Pull-Ups, skipped`, with no time, for a movement that was not done (DEC-086)
+
 **Changed**
 
-- In a result: `, out of order` after a movement says it was done in another order than it is written, where it was read into the name (DEC-086)
+- In a result: `, skipped` after a movement under `together` says it was not done, where it was read into the name (DEC-086)
 
 <details>
-<summary>Forms that changed: 1</summary>
+<summary>Forms it is the first to read: 1</summary>
 
-- `times of work done out of order`
+- `times skipped, with no time and under a shared one`
 
 </details>
 
@@ -187,7 +191,7 @@ Before 1.0 any of the three makes the next minor version. From 1.0 a change make
 - `@tiebreak` goes before the commas (DEC-066)
 
 <details>
-<summary>Forms it is the first to read: 173</summary>
+<summary>Forms it is the first to read: 172</summary>
 
 - `10 Pull-Up unscored`
 - `10 Pull-Up, unscored`
@@ -360,7 +364,6 @@ Before 1.0 any of the three makes the next minor version. From 1.0 a change make
 - `times in rounds inside rounds`
 - `times shared across a round`
 - `times shared, with estimates`
-- `times of work done out of order`
 - `times unfinished and skipped`
 
 </details>

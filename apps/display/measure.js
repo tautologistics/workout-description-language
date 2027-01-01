@@ -31,9 +31,11 @@ function stamp(d) {
  */
 function scoreOf({ marks, end, total, timeUp }, { cues, cycles }, declared, clockText) {
   const primary = declared ?? '';
+  const skipped = marks.some((m) => m.skipped && cues[m.cue].kind === 'step');
   if (/time/.test(primary) || !primary) {
     return { score: clockText(total), note: timeUp ? 'The cap ended this one, so it is not a finishing time.'
       : !end ? 'Not finished yet, so this is the time so far.'
+      : skipped ? 'Some of the workout was skipped, so this is not a time for all of it.'
       : primary ? undefined
       : 'This workout says nothing about scoring, so this is the time it took.' };
   }
@@ -56,12 +58,12 @@ function scoreOf({ marks, end, total, timeUp }, { cues, cycles }, declared, cloc
 /**
  * The half of the record the board can write, and what it has to leave open.
  *
- *   session  `{ source, division, choices, began, marks, blocks, end, timeUp, total, paused }`, as the board
+ *   session  `{ source, division, choices, began, marks, end, timeUp, total, paused }`, as the board
  *            keeps it. `marks` is empty before the start
  *   laid     the workout as it was done: `{ workout, cues, cycles, levels }`
  */
 export function measuredOf(session, { workout, cues, cycles, levels }, { clockText, declaredScore, WDL_VERSION }) {
-  const { source, division, choices = [], began, marks, blocks, end, total, paused } = session;
+  const { source, division, choices = [], began, marks, end, total, paused } = session;
   const scoredBy = declaredScore(workout);
   const { score, note } = marks.length ? scoreOf(session, { cues, cycles }, scoredBy, clockText) : {};
   const { cue: last, lap } = marks[marks.length - 1] ?? {};
@@ -77,7 +79,7 @@ export function measuredOf(session, { workout, cues, cycles, levels }, { clockTe
       division: division || undefined,
       choices,
       score,
-      times: marks.length ? timesOf({ marks, end: end ?? { at: total, how: 'cut' }, cues, levels, blocks }) : [],
+      times: marks.length ? timesOf({ marks, end: end ?? { at: total, how: 'cut' }, cues, levels }) : [],
       paused: Math.round(paused) || undefined,
       wdl: WDL_VERSION,
       snapshot: source.replace(/\n+$/, ''),

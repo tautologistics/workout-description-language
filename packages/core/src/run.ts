@@ -82,12 +82,6 @@ export interface Cue {
    */
   atLap?: (lap: number) => Cue;
   rounds: RoundContext[];
-  /**
-   * Every block it is in, and which time through each, as numbers, outermost first: cues
-   * with one of them in common were written in one block and done in one pass of it. The
-   * rounds above name only what repeats, and `any order:` does not.
-   */
-  within: number[];
 }
 
 export interface Run {
@@ -184,28 +178,27 @@ export function run(t: Timeline, opts: RunOptions = {}): Run {
    */
   /** How many cues there were after the rest of an interval's last round. */
   let closing = 0;
-  const rest = (item: TimelineRest, rounds: RoundContext[], within: number[]) => cues.push({
+  const rest = (item: TimelineRest, rounds: RoundContext[]) => cues.push({
     index: cues.length, kind: 'rest', label: item.label, line: item.line,
-    pacing: item.pacing, seconds: item.seconds, work: 'rest', rounds, within,
+    pacing: item.pacing, seconds: item.seconds, work: 'rest', rounds,
   });
-  let blocks = 0;
 
-  const stepCue = (item: TimelineStep, index: number, rounds: RoundContext[], within: number[]): Cue => ({
+  const stepCue = (item: TimelineStep, index: number, rounds: RoundContext[]): Cue => ({
     index, kind: 'step', label: item.label, line: item.line,
     pacing: item.pacing, seconds: item.seconds,
     movement: item.movement, quantity: item.quantity, work: workOf(item), targets: item.targets,
     ...(item.perRound ? { workAt: (n: number) => workOf(item, n) } : {}),
-    choices: item.options?.map((o) => o.movement), rounds, within,
+    choices: item.options?.map((o) => o.movement), rounds,
   });
   /** How often each line with a choice has come round, and the cues it made with what each may be. */
   const met = new Map<number, number>();
   const choosing: { cue: Cue; each: TimelineStep[] }[] = [];
 
-  const walk = (item: TimelineItem, rounds: RoundContext[], spine: boolean, outside: number[] = []) => {
+  const walk = (item: TimelineItem, rounds: RoundContext[], spine: boolean) => {
     if (cues.length >= maxCues) { truncated = true; return; }
 
     if (item.kind === 'step') {
-      const cue = stepCue(item, cues.length, rounds, outside);
+      const cue = stepCue(item, cues.length, rounds);
       if (item.each && item.line !== undefined) {
         const nth = met.get(item.line) ?? 0;
         met.set(item.line, nth + 1);
@@ -221,12 +214,11 @@ export function run(t: Timeline, opts: RunOptions = {}): Run {
       // as `estimate` counts it (known-debts.md).
       const last = rounds.findLast((r) => r.type !== 'ladder');
       if (!item.afterLast && last?.of !== undefined && last.round === last.of) return;
-      rest(item, rounds, outside);
+      rest(item, rounds);
       return;
     }
 
     if (spine && item.window !== undefined) window ??= item.window;
-    const within = [...outside, blocks++];
 
     // A block written out round by round: each item is a round of the original,
     // so it carries that block's round context and not one of its own.
@@ -235,8 +227,7 @@ export function run(t: Timeline, opts: RunOptions = {}): Run {
       item.items.forEach((one, i) => {
         if (one.kind !== 'group') return;
         const inner = [...rounds, { label: item.label, type: item.unrolled!, round: i + 1, of, every: one.every }];
-        const pass = [...within, blocks++];
-        for (const child of one.items) walk(child, inner, false, pass);
+        for (const child of one.items) walk(child, inner, false);
       });
       return;
     }
@@ -262,18 +253,17 @@ export function run(t: Timeline, opts: RunOptions = {}): Run {
       const inner = repeats
         ? [...rounds, { label: item.label, type: item.type, round: r, of: bounded ? item.rounds : undefined, every }]
         : rounds;
-      const pass = repeats ? [...within, blocks++] : within;
       const onSpine = spine && item.items.length === 1;
       const children = bounded ? itemsInRound(item, r) : item.items;
       const interval = isInterval(item);
       for (const child of children) {
-        if (interval && child.kind === 'rest') { rest(child, inner, pass); closing = r === passes && !child.afterLast ? cues.length : 0; }
-        else walk(child, inner, onSpine, pass);
+        if (interval && child.kind === 'rest') { rest(child, inner); closing = r === passes && !child.afterLast ? cues.length : 0; }
+        else walk(child, inner, onSpine);
       }
       // An interrupt is a periodic overlay rather than a position in the order;
       // it is emitted after the round's contents so it appears at all, and the
       // warning from compilation already says an ordered list misrepresents it.
-      for (const child of item.interrupt?.items ?? []) walk(child, inner, false, pass);
+      for (const child of item.interrupt?.items ?? []) walk(child, inner, false);
       if (cues.length >= maxCues) { truncated = true; return; }
     }
     if (cycle) cycle.to = cues.length;
@@ -287,7 +277,7 @@ export function run(t: Timeline, opts: RunOptions = {}): Run {
   const sections = new Map<number, Set<unknown>>();
   for (const { cue } of choosing) sections.set(cue.line!, (sections.get(cue.line!) ?? new Set()).add(around(cue)));
   for (const { cue, each } of choosing) {
-    const { index, line, rounds, within } = cue;
+    const { index, line, rounds } = cue;
     const turn = { nth: cue.turn!.nth, ...(around(cue) && sections.get(line!)!.size === 1 ? { each: met.get(line!)! } : {}) };
     cue.turn = turn;
     const list = opts.picks?.get(line!);
@@ -295,7 +285,7 @@ export function run(t: Timeline, opts: RunOptions = {}): Run {
     /** The cue as the alternative picked that time, or the choice where nobody said. */
     const on = (n: number): Cue => {
       const one = each[pickAt(list, n)];
-      return one ? { ...stepCue(one, index, rounds, within), turn } : cue;
+      return one ? { ...stepCue(one, index, rounds), turn } : cue;
     };
     if (turn.each) cue.atLap = (lap) => on(turn.nth + lap * turn.each!);
     else cues[index] = on(turn.nth);

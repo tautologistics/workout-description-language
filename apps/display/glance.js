@@ -85,6 +85,8 @@ const MOST = 20;
  *           it: that has no number of rounds, and what takes their place is the time left
  *   step    `{ at, of }`, from 0
  *
+ * Either has `not`, the places in it that were skipped, where any were: `skipped` has the cues.
+ *
  * A row that has nothing to say is left out: the rounds of a workout without any, and the
  * movements of a round that is one movement, with a rest after it or not.
  *
@@ -92,7 +94,7 @@ const MOST = 20;
  * from outside them, a block with rounds of its own is one bar. That goes for the whole
  * workout too, so a run before an AMRAP is the first of its parts.
  */
-export function bars({ cues, levels, at }) {
+export function bars({ cues, levels, at, skipped = new Set() }) {
   const here = levels[at] ?? [];
   const depth = here.length;
   const level = here[depth - 1];
@@ -104,16 +106,24 @@ export function bars({ cues, levels, at }) {
     const step = steps[steps.length - 1];
     step.works ||= cues[i].kind !== 'rest';
     step.on ||= i === at;
+    if (cues[i].kind !== 'rest') step.done ||= !skipped.has(i);
   }
+  /** The places of the parts with nothing done in them, of a list that says whether anything was. */
+  const not = (parts) => { const out = parts.flatMap((done, i) => (done ? [] : [i])); return skipped.size && out.length ? { not: out } : {}; };
+  const rounds = level && !level.loops ? Array.from({ length: level.of }, (_, n) => {
+    const inIt = levels.map((_, i) => i).filter((i) => cues[i].kind !== 'rest' && levels[i].some((l) => l.block === level.block && l.round === n + 1));
+    return !inIt.length || inIt.some((i) => !skipped.has(i));
+  }) : [];
   return {
-    round: level?.loops ? 'left' : level && { at: level.round - 1, of: level.of },
-    step: steps.filter((s) => s.works).length > 1 ? { at: steps.findIndex((s) => s.on), of: steps.length } : undefined,
+    round: level?.loops ? 'left' : level && { at: level.round - 1, of: level.of, ...not(rounds) },
+    step: steps.filter((s) => s.works).length > 1
+      ? { at: steps.findIndex((s) => s.on), of: steps.length, ...not(steps.map((s) => s.done || !s.works)) } : undefined,
   };
 }
 
-/** A row as its bars, `done`, `now` or `ahead`; nothing when there are too many to count. */
-export const row = ({ at, of }) => (of > MOST ? undefined
-  : Array.from({ length: of }, (_, i) => (i < at ? 'done' : i === at ? 'now' : 'ahead')));
+/** A row as its bars, `done`, `skipped`, `now` or `ahead`; nothing when there are too many to count. */
+export const row = ({ at, of, not = [] }) => (of > MOST ? undefined
+  : Array.from({ length: of }, (_, i) => (i === at ? 'now' : i > at ? 'ahead' : not.includes(i) ? 'skipped' : 'done')));
 
 /**
  * Which of the board's numbers is the large one, by its id in `slots`.

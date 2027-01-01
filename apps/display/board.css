@@ -363,7 +363,7 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .value-fields .of-what { color: var(--dim); font-size: .9rem; }
 button.quiet { border-color: transparent; color: var(--dim); text-decoration: underline; text-underline-offset: .2em; padding-inline: .2rem; }
 #weight-add { margin: .8rem 0 1.4rem; }
-#order-add { margin-top: .8rem; }
+#skip-add { margin-top: .8rem; }
 
 .record-problem { margin: 1rem 0 0; color: var(--warn); }
 /* Always in reach: a long session's times would otherwise push saving out of sight. */
@@ -523,8 +523,6 @@ button {
 
 button:hover { border-color: var(--dim); }
 button.primary { background: var(--now); border-color: var(--now); color: #14161a; font-weight: 600; }
-.order-said { color: var(--ink); font-size: .85rem; }
-#order[aria-pressed=true] { border-color: var(--ink); background: var(--ink); color: #14161a; }
 button[disabled] { opacity: .35; cursor: default; }
 
 kbd {

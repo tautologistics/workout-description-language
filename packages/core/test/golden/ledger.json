@@ -3850,18 +3850,15 @@
   "text": "fdc0c0496569",
   "meaning": "ff3b5780d3b8"
  },
- "result :: times of work done out of order": {
-  "since": "0.2",
-  "changed": [
-   "0.7"
-  ],
-  "text": "5f0ac1ef85bb",
-  "meaning": "4867d9175ae1"
- },
  "result :: times unfinished and skipped": {
   "since": "0.2",
   "text": "40c20d4304c5",
   "meaning": "733b8492e7e9"
+ },
+ "result :: times skipped, with no time and under a shared one": {
+  "since": "0.7",
+  "text": "3624da872808",
+  "meaning": "0dec0955b509"
  },
  "result :: refused: a time with no amount": {
   "since": null,

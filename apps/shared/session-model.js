@@ -4,7 +4,6 @@
  * made of each record, so `packages/core/test/sessions.test.ts` can run it.
  */
 import { layOut } from '../display/choices.js';
-import { blockRows, inOrder, outOfOrder } from '../display/order.js';
 import { cueOn } from '../display/stats.js';
 import { board, time, toEntries, writeView } from './browse-model.js';
 
@@ -71,15 +70,11 @@ export function stepsDone(cues, levels, times) {
   return done;
 }
 
-/** What can be marked as done out of order in a record, and is: the rows of `blockRows`. */
-export const orderRows = (laid, times) => blockRows(laid, stepsDone(laid.cues, laid.levels, times), times);
-
-/** The times of a record with these blocks marked, or with the mark of one (`off`) taken out. */
-export function marked(laid, times, blocks, off) {
-  const at = new Map(stepsDone(laid.cues, laid.levels, times).map((d) => [d.work, d]));
-  const place = (w) => at.get(w);
-  return off ? inOrder(times, off, place) : blocks.length ? outOfOrder(times, blocks, place) : times;
-}
+/** What was done of these, for `skipRows`: `{ cue, lap, text, skipped }` each. */
+export const whatWas = (times) => {
+  const not = new Set(times.flatMap((t) => t.work.filter((w) => t.skipped || w.skipped)));
+  return ({ cue, lap, work }) => ({ cue, lap, text: work.text, skipped: not.has(work) });
+};
 
 /**
  * The picks a session was laid out with when it was done, as far as they still matter: of
@@ -166,15 +161,15 @@ export const newestFirst = (a, b) => time(b.at) - time(a.at) || (a.sessionId < b
 /**
  * How long each movement took over the whole session. `about` is what was estimated of
  * it, apart from the seconds that were measured. Where part of it was only timed
- * together with others, `shared` says that these are not all of it, and `skipped` that
- * the board was moved past it every time.
+ * together with others, `shared` says that these are not all of it, `missed` how many times it
+ * was skipped, and `skipped` that it was every time.
  */
 function perMovement(data) {
   const out = new Map();
   for (const m of data.movements) {
     if (m.kind === 'rest') continue;
-    const e = out.get(m.movement) ?? { seconds: 0, about: 0, shared: false, skipped: true };
-    if (!m.skipped) e.skipped = false;
+    const e = out.get(m.movement) ?? { seconds: 0, about: 0, shared: false, skipped: true, missed: 0 };
+    if (m.skipped) e.missed++; else e.skipped = false;
     if (m.together && !m.skipped && m.estimatedSeconds == null) e.shared = true;
     e.seconds += m.seconds ?? 0;
     e.about += m.estimatedSeconds ?? 0;
@@ -195,9 +190,7 @@ export function overTime(list) {
     total: data.totalSeconds,
     times: perMovement(data),
     used: new Map(data.used.map((u) => [u.movement, u.each.map((e) => e.text).join(', ')])),
-    rounds: data.rounds
-      .map((r, i) => ({ ...r, skipped: data.movements.filter((m) => m.rounds.some((x) => x.index === i)).every((m) => m.skipped) }))
-      .filter((r) => !r.within.length),
+    rounds: data.rounds.filter((r) => !r.within.length),
   }));
   const movements = [...new Set(rows.flatMap((r) => [...r.times.keys(), ...r.used.keys()]))];
   // Rounds line up by number only where there is one run of them.
@@ -209,7 +202,7 @@ export function overTime(list) {
     word: rows.find((r) => r.rounds.length)?.rounds[0].name ?? 'round',
     rows: rows.map((r) => ({
       ...r,
-      movements: movements.map((name) => ({ used: r.used.get(name) ?? '', ...(r.times.get(name) ?? { seconds: null, about: 0, shared: false, skipped: false }) })),
+      movements: movements.map((name) => ({ used: r.used.get(name) ?? '', ...(r.times.get(name) ?? { seconds: null, about: 0, shared: false, skipped: false, missed: 0 }) })),
     })),
   };
 }
