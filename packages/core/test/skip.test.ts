@@ -155,6 +155,11 @@ describe('skip: the record', () => {
     const at = (skipped?: boolean) => [{ cue: 2, at: 60, skipped }, { cue: 3, at: 67, skipped }, { cue: 4, at: 67 }].map((m) => ({ ...m, lap: 0, by: 'press' }));
     eq([startsBy({ marks: at(), cues, levels: lv }), startsBy({ marks: at(true), cues, levels: lv })], [undefined, 'press']);
   });
+  it('also where the clock of what was skipped had been started', () => {
+    const { cues, levels: lv } = lay('for time:\n  - 1min Row\n  - 1min Bike\n  - 1min Ski');
+    const marks = [{ cue: 0, at: 0, by: 'start', skipped: true }, { cue: 1, at: 9, by: 'press', skipped: true }, { cue: 1, at: 12, by: 'go' }, { cue: 2, at: 20, by: 'press' }].map((m) => ({ ...m, lap: 0 }));
+    eq(startsBy({ marks, cues, levels: lv }), 'press');
+  });
   it('a round with something skipped is not a round of the score', () => {
     const s = session(TWO, [40, 30, 42, 'skip', 45, 35]);
     eq(roundsClosed(s.log.marks, s.laid.cues, true), 2);

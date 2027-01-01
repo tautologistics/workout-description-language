@@ -87,11 +87,14 @@ export function startsBy({ marks, cues, levels }) {
   }
   const was = marks[i - 1].cue;
   // Somebody who skipped a round may be anywhere, and a clock that would have gone on by itself was of that round.
-  if (marks[i - 1].skipped === true) return 'press';
+  if (skippedBefore(marks, i)) return 'press';
   if (cues[was].kind === 'rest') return undefined;
   if (cues[was].line === cues[cue].line && cues[was].label === cues[cue].label) return 'press';
   return allClocked(was, cue, cues, levels) ? undefined : 'press';
 }
+
+/** Whether what stood before this mark was skipped. Where its clock had been started, the mark that says so is the one before that start. */
+const skippedBefore = (marks, i) => marks[i - 1]?.by === 'go' ? marks[i - 2].skipped === true : marks[i - 1]?.skipped === true;
 
 /** Whether a clock ends every cue of the smallest block that holds both of these. */
 function allClocked(a, b, cues, levels) {
@@ -246,7 +249,7 @@ export function timesOf({ marks, end, cues, levels }) {
     if (cue.workAt) gap.work.text = cue.workAt(gap.work.rounds[gap.work.rounds.length - 1]?.round ?? 1);
     const rest = gap.work.text === 'rest';
     // Nor was there a rest from it.
-    const past = mark.skipped === true || (rest && marks[i - 1]?.skipped === true && gap.to - gap.from < SETTLE.rest);
+    const past = mark.skipped === true || (rest && skippedBefore(marks, i) && gap.to - gap.from < SETTLE.rest);
     if (past) return rest && seen(gap.to) === seen(gap.from) ? [] : [{ ...gap, past, work: { ...gap.work, skipped: true } }];
     if (mark.skipped) gap.work.skipped = true;
     if (mark.skipped === false) gap.was = 'done';

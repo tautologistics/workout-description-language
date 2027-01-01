@@ -352,6 +352,13 @@ describe('watch: skipping', () => {
     w.wait(20).press().wait(61).stop();
     eq(w.times().split('\n').slice(0, 8), ['round 1 of 5:  // 1:03', '  - 1:00 Row in 1:00', '  - rest in 0:03', 'round 2 of 5:  // 0:00', '  - 1:00 Row in 0:00, skipped', 'round 3 of 5:  // 1:21', '  - rest in 0:20', '  - 1:00 Row in 1:00']);
   });
+  it('and so does one after a movement whose clock was going, there and back', () => {
+    const three = watch('for time:\n  - 1min Row\n  - 1min Bike\n  - 1min Ski').start().wait(10).skip().wait(5).press().wait(10).skip();
+    eq(three.walk.holding(), true);
+    eq(three.wait(5).press().wait(9).stop().session().marks.map((m: any) => m.starts), [undefined, 'press', undefined, 'press', undefined]);
+    const emom = watch('EMOM 3min:\n  - 30s Plank\n- 1min Row').start().wait(130).skip().wait(9).press().wait(9).stop();
+    eq(emom.session().marks.at(-1).by, 'go');
+  });
   it('on a cadence it waits for the interval', () => {
     const w = watch('EMOM 4min:\n  - 30s Plank').start().wait(40).skip();
     eq([w.walk.last().cue, w.walk.untilRound(w.now())], [2, 80000]);

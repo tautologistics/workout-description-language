@@ -2764,6 +2764,8 @@ block. Chris did not accept losing the labels.
   result says how many movements were skipped beside its time. One that was skipped is an outline.
 - **The next round's clock waits for a press,** also in intervals, where everything goes on by itself otherwise. Skipping the round after this rest mustn't cut
   the rest short and start the work (found in the review: it did). On a cadence it starts with its interval, as always.
+  *Until the watch could skip, it didn't wait where the clock of what was skipped had been started,* because its last mark is that start and not the one that
+  says skipped. The watch did wait, so WEX couldn't read such a session (found in that review).
 - **On the watch since version 1.2.0,** built 2027-01-01. Chris, the same day: "Add it to the watch". The rest is ours:
   - *It is a line in the list that the pause button opens,* under Resume: DOWN, DOWN, START, and then the clock runs again. All five buttons have a job in a
     workout, and touch is refused. *Rejected:* holding a button, which nothing on the screen would say, and Garmin promises an app only UP held; and a second press of Next, which is how a double press
