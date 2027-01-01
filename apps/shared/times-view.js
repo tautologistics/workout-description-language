@@ -136,8 +136,8 @@ function table(rounds, cols, data) {
       const cell = row.insertCell();
       if (!m) { cell.textContent = ''; continue; }
       if (m.together) {
-        let end = i;
-        while (r.cells[end + 1]?.together?.group === m.together.group) end++;
+        // To the last one of them, over a movement that this round leaves out.
+        const end = cols.findLastIndex((_, k) => r.cells[k]?.together?.group === m.together.group);
         cell.colSpan = end - i + 1;
         i = end;
         if (!m.skipped) {

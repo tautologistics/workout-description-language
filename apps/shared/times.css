@@ -2,7 +2,8 @@
  * The times of a session, as `times-view.js` draws them. `--rule` and `--dim` are
  * the host page's.
  */
-.times-scroll { margin-top: .6rem; overflow-x: auto; }
+/* Positioned, so that what is only for a screen reader (`.unseen`) is clipped with the rest. */
+.times-scroll { position: relative; margin-top: .6rem; overflow-x: auto; }
 .times-table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .times-table th, .times-table td {
   padding: .45rem .9rem .45rem 0;
