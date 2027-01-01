@@ -17,8 +17,15 @@
  */
 import { cueOn, onPass } from './stats.js';
 
-/** The mark for where the marker stands, or nothing where there is only one movement to do. */
+/**
+ * The mark for where the marker stands, or nothing where there is only one movement to do. A
+ * rest goes with the work before it, also one that is written between two blocks.
+ */
 export function blockAt(cues, cycles, at, lap) {
+  if (cues[at]?.kind === 'rest') {
+    const work = cues.slice(0, at).findLastIndex((c) => c.kind === 'step');
+    return blockAt(cues, cycles, work < 0 ? cues.findIndex((c) => c.kind === 'step') : work, lap);
+  }
   for (const id of [...cues[at]?.within ?? []].reverse()) {
     const inside = cues.map((_, i) => i).filter((i) => cues[i].within.includes(id));
     if (new Set(inside.filter((i) => cues[i].kind === 'step').map((i) => cues[i].line)).size < 2) continue;
@@ -29,7 +36,7 @@ export function blockAt(cues, cycles, at, lap) {
   return undefined;
 }
 
-export const sameBlock = (a, b) => a.from === b.from && a.to === b.to && a.lap === b.lap;
+const sameBlock = (a, b) => a.from === b.from && a.to === b.to && a.lap === b.lap;
 /** Whether a place in the workout is in it. */
 export const covers = (block, { cue, lap }) => cue >= block.from && cue < block.to && (block.lap === undefined || block.lap === lap);
 
@@ -43,26 +50,50 @@ export function blockName({ from, to, lap = 0 }, cues, levels) {
   const inner = shared[shared.length - 1];
   const goesOn = (i) => !inner || (levels[i] ? onPass(levels[i], lap) : []).some((l) => l.key === inner.key);
   if (!goesOn(from - 1) && !goesOn(to)) return rounds;
+  return `${rounds ? `${rounds}, ` : ''}${fromTo({ from, to, lap }, cues)}`;
+}
+
+/** Its first movement and its last. */
+function fromTo({ from, to, lap = 0 }, cues) {
   const steps = cues.slice(from, to).filter((c) => c.kind === 'step').map((c) => cueOn(c, lap).work);
-  return `${rounds ? `${rounds}, ` : ''}${steps[0]} to ${steps[steps.length - 1]}`;
+  return steps.length > 1 ? `${steps[0]} to ${steps[steps.length - 1]}` : steps[0];
 }
 
 /**
- * Every block of a session that could be marked, by name, in the order they were done, and
- * whether it is. One in another that is marked goes without saying.
+ * What is marked in a record, and the blocks that could be, by name, in the order they were done:
+ * `{ block, name, on }`. Every mark is one time in it, so that is how they are told apart.
  *
- *   laid   the workout as it was done: `{ cues, cycles, levels }`
- *   done   the work of its record, `{ work, cue, lap }` each
+ *   laid    the workout as it was done: `{ cues, cycles, levels }`
+ *   done    the work of its record, `{ work, cue, lap }` each
+ *   times   and its times
  */
-export function blockRows({ cues, cycles, levels }, done) {
-  const rows = [];
+export function blockRows({ cues, cycles, levels }, done, times) {
+  const could = [];
   for (const { cue, lap } of done) {
     const block = blockAt(cues, cycles, cue, lap);
-    if (!block || rows.some((r) => sameBlock(r.block, block))) continue;
-    const inside = done.filter((d) => covers(block, d));
-    rows.push({ block, name: blockName(block, cues, levels), on: inside.every((d) => d.work.outOfOrder) });
+    if (block && !could.some((b) => sameBlock(b, block))) could.push(block);
   }
-  return rows.filter((r) => !rows.some((x) => x !== r && x.on && within(r.block, x.block)));
+  const marks = times.flatMap((t) => {
+    const at = done.filter((d) => d.work.outOfOrder && t.work.includes(d.work));
+    if (!at.length) return [];
+    // The block that holds just this. One that was marked with others has no name but its ends.
+    const whole = could.find((b) => done.every((d) => covers(b, d) === at.includes(d)));
+    if (whole) return [whole];
+    const places = at.map((d) => d.cue);
+    const one = at.every((d) => d.lap === at[0].lap) && cycles.some((c) => places.every((i) => i >= c.from && i < (c.to ?? cues.length)));
+    return [{ from: Math.min(...places), to: Math.max(...places) + 1, ...(one ? { lap: at[0].lap } : {}) }];
+  });
+  const first = (b) => done.findIndex((d) => covers(b, d));
+  const rows = [
+    ...marks.map((block) => ({ block, on: true })),
+    ...could.filter((b) => !marks.some((m) => within(b, m))).map((block) => ({ block, on: false })),
+  ].map((r) => ({ ...r, name: blockName(r.block, cues, levels) })).sort((a, b) => first(a.block) - first(b.block));
+  // Two parts may each have a round 1.
+  const apart = (list, how) => list.map((r) => {
+    const same = list.filter((x) => x.name === r.name);
+    return same.length > 1 ? { ...r, name: how(r, same) } : r;
+  });
+  return apart(apart(rows, (r) => `${r.name}, ${fromTo(r.block, cues)}`), (r, same) => `${r.name} (${same.indexOf(r) + 1} of ${same.length})`);
 }
 
 /** Whether one block is all in another. */

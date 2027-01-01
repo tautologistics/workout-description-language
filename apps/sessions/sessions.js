@@ -347,16 +347,20 @@ function choicesIn() {
   return choiceRows(editor.workout, editor.picks, { begun: editor.begun, laps }, core);
 }
 
-function choose(line, list, { times }) {
+function choose(line, list) {
   const was = laidOut(editor.picks);
   editor.picks = new Map([...editor.picks, [line, list]]);
-  editor.times = renamed(times, was, laidOut(editor.picks));
+  editor.times = renamed(editor.times, was, laidOut(editor.picks));
 }
 /** What a record says by itself: one that was opened, or that was changed as text. */
 function typed(record) {
+  // With the times as they are, what was marked here can still be taken back.
+  const bare = (times) => JSON.stringify(times.map((t) => ({ ...t, work: t.work.map(({ about, ...w }) => w) })));
+  const same = editor.blocks.length && bare(timesNow()) === bare(record.times);
   editor.workout = workoutOf(record);
   editor.said = record.choices;
   editor.picks = picksOf(editor.workout, record.choices, byName);
+  if (same) return;
   editor.times = record.times;
   editor.blocks = [];
 }
@@ -408,6 +412,7 @@ function openEditor(s) {
   editor.panel ??= form();
   editor.open = s;
   editor.over = [s.source];
+  editor.blocks = [];
   typed(s.result);
   editor.begun = begunWith(editor.workout, editor.picks, editor.times, core);
   editor.panel.clear();

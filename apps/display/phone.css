@@ -389,9 +389,7 @@ body:not(.editing) #problems:not([hidden]) + #problems-hide { display: block; wi
   #glance { padding-block: .35rem; }
   #then { flex: 1; min-height: 0; border-top: 0; border-bottom: 1.5px solid var(--rule); }
   #then-what { font-size: 1.375rem; }
-  #pad-sleeps { padding-top: .3rem; }
-  /* The pressed button says it, and Next stays where it is. */
-  #pad-order-said { display: none; }
+  :is(#pad-sleeps, #pad-order-said) { padding-top: .3rem; }
   .act { flex: 1.25; min-height: 0; padding-top: .5rem; }
   #pad-next { height: auto; min-height: 0; }
   .row-of-five { padding: .3rem .4rem; }

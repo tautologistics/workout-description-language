@@ -39,6 +39,7 @@ function session(source: string, seconds: number[], at: [number, number][], how 
   const record: Result = { ...parseResult('result: x:y'), times };
   return { laid, record, text: formatResult(record).split('\n').slice(3, -1).map((l) => l.slice(2)).join('\n') };
 }
+const TWICE = '2 rounds:\n  - 10 Burpee\n  - 10 Dip\nrest 1min\n2 rounds:\n  - 10 Curl\n  - 10 Dip';
 const DT = '3 rounds for time:\n  - 12 Deadlift\n  - 9 Hang Power Clean\n  - 6 Push Jerk';
 const SECONDS = [41, 38, 27, 46, 44, 30, 45, 42, 31];
 
@@ -51,6 +52,9 @@ describe('out of order: what one tap covers', () => {
   it('a round of an AMRAP, on this pass', () => eq(covered('AMRAP 9min:\n  - 5 Dip\n  - 5 Curl', 2), ['Round 3', 'Round 3']));
   it('the rest after a round is still that round', () => {
     eq(covered('2 rounds:\n  - 10 Burpee\n  - 10 Dip\n  rest 1min')[2], 'Round 1');
+  });
+  it('and so is one written between two blocks, which belongs to neither', () => {
+    eq(covered(TWICE).slice(2, 6), ['Round 2', 'Round 2', 'Round 2', 'Round 1']);
   });
   it('a workout with no rounds is one thing, and so is a list of lifts', () => {
     eq(covered('for time:\n  - 50 Burpee\n  - 40 Dip'), ['The whole workout', 'The whole workout']);
@@ -94,12 +98,24 @@ describe('out of order: the times', () => {
     const all = 'for time:\n  - 400m Run\n  2 rounds:\n    - 5 Dip\n    - 5 Curl';
     eq(session(all, [90, 20, 20, 21, 21], [[1, 0], [0, 0]]).text, session(all, [90, 20, 20, 21, 21], [[0, 0]]).text);
   });
+  it('what is listed is what was marked, and the rest of it, each by a name of its own', () => {
+    const rows = (source: string, seconds: number[], at: [number, number][]) => {
+      const s = session(source, seconds, at);
+      return orderRows(s.laid, s.record.times).map((r: any) => (r.on ? `${r.name}: marked` : r.name));
+    };
+    eq(rows('for time:\n  - 400m Run\n  2 rounds:\n    - 5 Dip\n    - 5 Curl', [90, 20, 20, 21, 21], [[0, 0]]), ['The whole workout: marked']);
+    eq(rows(TWICE, [30, 30, 30, 30, 60, 30, 30, 30, 30], [[4, 0]]), ['Round 1, 10 Burpees to 10 Dips', 'Round 2, 10 Burpees to 10 Dips: marked',
+      'Round 1, 10 Curls to 10 Dips', 'Round 2, 10 Curls to 10 Dips']);
+    eq(rows('2 rounds:\n  - 10 Dip\n  - 10 Curl\n2 rounds:\n  - 10 Dip\n  - 10 Curl', [30, 30, 30, 30, 30, 30, 30, 30], [])[2], 'Round 1, 10 Dips to 10 Curls (2 of 2)');
+  });
   it('a saved record can be marked too, and the mark taken off', () => {
     const plain = session(DT, SECONDS, []).record.times;
     const block = blockAt(laid.cues, laid.cycles, 3, 0);
     const on = marked(laid, plain, [block]);
     eq(formatResult({ ...record, times: on }), formatResult(record));
     eq(orderRows(laid, on).map((r: any) => [r.name, r.on]), [['Round 1', false], ['Round 2', true], ['Round 3', false]]);
+    const all = blockAt(laid.cues, laid.cycles, 0, 0);
+    eq(orderRows(laid, marked(laid, plain, [block, all])).map((r: any) => r.on), [true, true, false]);
     ok(formatResult({ ...record, times: marked(laid, on, [], block) }).includes('together in 2:00:\n      - 12 Deadlifts\n'));
   });
 });

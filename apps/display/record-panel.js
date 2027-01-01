@@ -458,8 +458,13 @@ export function recordPanel({
   }
 
   /** What was done in another order than it is written: what is marked, and the rest to choose from. */
+  let listed = '';
   function drawOrders() {
     const all = record.times.length ? orders(record) : [];
+    // The times move on every second while the clock runs, and somebody may have the list open.
+    const now = JSON.stringify(all);
+    if (now === listed) return;
+    listed = now;
     const set = ({ block }, on) => { refresh(); order(block, on); refresh(); edited(); draw(); el('order-add').focus({ preventScroll: true }); };
     el('orders').replaceChildren(...all.filter((r) => r.on).map((r) => node('p', { className: 'order-of' }, `${r.name}: done out of order`,
       node('button', { type: 'button', className: 'quiet', textContent: 'It was in order', onclick: () => set(r, false) }))));

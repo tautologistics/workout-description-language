@@ -48,7 +48,7 @@ import { WATCH_APP_FOR, appFor } from '../shared/watch-app.js';
 import { choiceRows, layOut, stepsOf } from './choices.js';
 import { cueOn, onPass, roundClock, slots } from './stats.js';
 import { measuredOf } from './measure.js';
-import { blockAt, blockName, sameBlock, within } from './order.js';
+import { blockAt, blockName, within } from './order.js';
 import { couldBe, soon, startsBy, stay, timed, trail, visits } from './session.js';
 import { keep } from './keep.js';
 import { recordPanel } from './record-panel.js';
@@ -747,9 +747,17 @@ function back() {
   arrived(true);
 }
 
-/** What a mark would cover from here: the round, mostly. Nothing before the start, or with one movement in it. */
-const blockHere = () => (state.at < 0 || state.end ? undefined : blockAt(state.laid, state.cycles, state.at, state.lap));
-const isMarked = (block) => state.blocks.some((b) => within(block, b));
+/**
+ * The mark the button is about: the one that is on here, or what one would cover. That is the round,
+ * mostly, and during a rest the one that is just done. Nothing before the start, or with one movement in it.
+ */
+function blockHere() {
+  if (state.at < 0 || state.end) return undefined;
+  const { cue, lap } = log.marks.findLast((m) => state.laid[m.cue].kind === 'step') ?? { cue: state.at, lap: state.lap };
+  const block = blockAt(state.laid, state.cycles, cue, lap);
+  return block && (state.blocks.find((b) => within(block, b)) ?? block);
+}
+const isMarked = (block) => state.blocks.includes(block);
 
 /** Done in another order than it is written, or not after all. The marker and the clocks go on as they were. */
 function setOrder(block, on) {

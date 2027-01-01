@@ -2744,14 +2744,15 @@ block. Chris did not accept losing the labels.
   reader from before refuses the whole record there. In this place it takes the mark into the text, still finds the movement, and
   writes it back. In the JSON it is `outOfOrder`. **It isn't `skipped`,** which means the board was moved past something, and
   people read *out of order* and never *skipped* for this.
-- **What one tap covers:** the smallest block round the marker, once through, with more than one movement in it. A round, mostly, and the rest
-  after a round is still that round. `any order:` inside a workout is one. Without rounds it is the workout. For lifts written one
+- **What one tap covers:** the smallest block round the marker, once through, with more than one movement in it. A round, mostly. A rest
+  goes with the work before it, also one that is written between two blocks: there the first try marked the whole workout, and the review caught it. `any order:` inside a workout is one. Without rounds it is the workout. For lifts written one
   after the other, `5x5` and then `3x10`, it is all of them, since each set by itself has no order to be out of. That costs the
   time of every set, so the board says what was marked, and there is no button where there is one movement.
   `run` gives each cue the blocks it is `within` for this, as `rounds` has only what repeats.
-- **Tapped late,** after Next, it is the new round that is marked. Take it back, press Back, mark, and Next. Or leave it: the Result
+- **Tapped late,** after Next, it is the new round that is marked, or the whole workout where a single movement stands by itself there. Take it back, press Back, mark, and Next. Or leave it: the Result
   panel can mark any part afterwards, and so can a saved session's editor.
-- **Nothing is lost until it is saved.** The board keeps the presses and the marks apart, so taking a mark back brings each time back. A saved session has only the
+- **Nothing is lost until it is saved.** The board keeps the presses and the marks apart, so taking a mark back brings each time back. An estimate
+  for a time that the mark swallowed is gone, and is one press to make again. A saved session has only the
   record, so there the shared time stays.
 - **A quick press in a marked round stays in it.** Elsewhere one is work being caught up with, and joins what came before (DEC-050). Here it
   is somebody going past a movement to get to another one.

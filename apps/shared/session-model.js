@@ -72,7 +72,7 @@ export function stepsDone(cues, levels, times) {
 }
 
 /** What can be marked as done out of order in a record, and is: the rows of `blockRows`. */
-export const orderRows = (laid, times) => blockRows(laid, stepsDone(laid.cues, laid.levels, times));
+export const orderRows = (laid, times) => blockRows(laid, stepsDone(laid.cues, laid.levels, times), times);
 
 /** The times of a record with these blocks marked, or with the mark of one (`off`) taken out. */
 export function marked(laid, times, blocks, off) {
