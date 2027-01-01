@@ -235,13 +235,26 @@ are reported.
 | After the time | Means |
 |---|---|
 | `, unfinished` | the clock or the athlete stopped the session, or its section, partway through this |
-| `, skipped` | the board was moved past it sooner than it could be done, so that is not how long it took |
+| `, skipped` | it was not done: the athlete skipped it, or the board was moved past it sooner than it could be done. The time is what went by, mostly `0:00`, and not how long it took |
 
 **When the board joins them.** A stay shorter than one second is the marker being caught
 up (two seconds, for a rest or a timed step), and so is one too short for the work: under
 a third of a second a rep, or faster than 20 metres a second. Joined work goes with what came before it, whose own end was
 not observed either. It goes with what follows where nothing came before, or where what
 came before ended by the clock or was a rest that was really taken.
+
+**Skipped work joins nothing.** A round that was skipped is its movements, each with the mark:
+
+```
+  round 2 of 5:
+    - 12 Deadlifts in 0:03, skipped
+    - 9 Hang Power Cleans in 0:00, skipped
+    - 6 Push Jerks in 0:00, skipped
+```
+
+In the middle of a time that the work before and after it share, it is listed there and says so,
+`- 9 Hang Power Cleans, skipped`, and the time is of the others. `- 15 Pull-Ups, skipped` by itself, with
+no time, is read as `0:00` and written back with it. A rest in a skipped round is left out, unless it was taken.
 
 On a cadence, the time between finishing a round early and the start of the next one is
 a `rest`, and it is written in the round the board had already moved to.
@@ -281,7 +294,7 @@ file is a print of it.
 | `workout`, `title`, `date`, `athlete`, `division`, `slot`, `score`, `notes`, `splits`, `wdl`, `snapshot` | the fields above. `date` is local time, `2026-12-27T18:05` |
 | `totalSeconds`, `pausedSeconds` | the sum of the times, and what was left out of it |
 | `movements` | one entry for each movement and rest, in order: `text`, `movement` by its registry name, `quantity`, the `rounds` it was in, `startsAt`, `seconds`, `estimatedSeconds`, `finished`, `skipped`, and `used`, the weight or size of that round |
-| `rounds` | every round: `name`, `round`, `of`, the rounds it is `within`, `seconds`, `finished` |
+| `rounds` | every round: `name`, `round`, `of`, the rounds it is `within`, `seconds`, `finished`, and `skipped` where none of it was done |
 | `choices` | the `choices:`, each with the alternatives it is `of` and what was `picked`, `null` where nobody said |
 | `used` | the `loads:`, each value with its `weight`, `unit`, `count` and total `kilograms`, or its `height` |
 

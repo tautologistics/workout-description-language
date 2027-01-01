@@ -113,6 +113,14 @@ export const VERSIONS: Version[] = [
       { kind: 'changed', what: 'In a result: `, about 1:10` after a movement under `together` is an estimate of its part of the time, where it was read into the name', decision: 'DEC-085', about: /, about \d/ },
     ],
   },
+  {
+    version: '0.7',
+    date: '2027-01-01',
+    changes: [
+      { kind: 'added', what: 'In a result: `- 15 Pull-Ups, skipped`, with no time, for a movement that was not done', decision: 'DEC-086' },
+      { kind: 'changed', what: 'In a result: `, skipped` after a movement under `together` says it was not done, where it was read into the name', decision: 'DEC-086', about: /^\s*- (?!.* in \d).*, skipped\s*$/m },
+    ],
+  },
 ];
 
 /** The version this core reads and writes. */

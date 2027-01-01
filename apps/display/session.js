@@ -10,6 +10,7 @@
  * that ran its length, or a `cut`, where a section ended with this still being done.
  * Reaching a timed cue and starting its clock can be two moves (`startsBy`), and then
  * there are two marks, the second one a `go`: what is between them is setting up.
+ * A mark of something that was not done says `skipped`, whatever time it got.
  * A movement's time is the gap between two marks, so nothing is timed twice and the
  * times always add up to the session. A pause stops that clock and so needs no
  * case here.
@@ -26,6 +27,7 @@
  * what is recorded. See `timesOf`.
  */
 
+import { settle } from './skip.js';
 import { cueOn, onPass } from './stats.js';
 
 /** Shorter than this and a move is the marker being caught up: work can be one quick rep, a rest cannot. */
@@ -68,7 +70,8 @@ export const visits = (marks) => marks.filter((m) => m.by !== 'go');
  * - its round is on a cadence. Then it starts with its interval, and one reached
  *   early waits for that;
  * - it follows another timed movement in a block with nothing but clocks in it.
- *   Fight Gone Bad and intervals on a bike go on by themselves. Where the block has
+ *   Fight Gone Bad and intervals on a bike go on by themselves, though not over a round that
+ *   was skipped. Where the block has
  *   work that ends with a press too, the person is at the board anyway.
  *
  * The same line again, `3x30s Plank`, waits even there: the rest between the sets is
@@ -83,6 +86,8 @@ export function startsBy({ marks, cues, levels }) {
     return due > at ? due : undefined;
   }
   const was = marks[i - 1].cue;
+  // Somebody who skipped a round may be anywhere, and a clock that would have gone on by itself was of that round.
+  if (marks[i - 1].skipped === true) return 'press';
   if (cues[was].kind === 'rest') return undefined;
   if (cues[was].line === cues[cue].line && cues[was].label === cues[cue].label) return 'press';
   return allClocked(was, cue, cues, levels) ? undefined : 'press';
@@ -103,6 +108,8 @@ export function trail(cueOf) {
   let undone = [];
   let touched = 0;
   const last = () => marks[marks.length - 1];
+  /** The mark of reaching where it stands, which a `go` comes after. */
+  const stands = () => marks.findLast((m) => m.by !== 'go');
   return {
     get marks() { return marks; },
     get last() { return last(); },
@@ -123,10 +130,36 @@ export function trail(cueOf) {
       undone = [];
       marks.push({ cue, lap, at: Math.max(at, last()?.at ?? 0), by, ...(starts === undefined ? {} : { starts }) });
     },
+    /**
+     * Not done: what the cursor stands at, unless that is a rest, and these after it, which
+     * it goes past in no time. The move that follows is `over` all of them.
+     */
+    skip(past, lap, at) {
+      undone = [];
+      const here = stands();
+      if (cueOf(here.cue).kind !== 'rest') here.skipped = true;
+      for (const cue of past) marks.push({ cue, lap, at: Math.max(at, last().at), by: 'press', skipped: true });
+    },
+    /** The same undone: as many marks as it made, and the cursor is back where it stood. */
+    unskip(past) {
+      marks.splice(marks.length - past);
+      delete stands().skipped;
+    },
+    /** One move more is known of the last mark. */
+    note(more) { Object.assign(last(), more); },
+    /**
+     * Said afterwards: skipped (`on`), done after all, or nothing (undefined). The marks beside it
+     * were pressed by somebody who hadn't said so, and are read as if nobody had.
+     */
+    setSkipped(is, on) {
+      for (const m of marks) if (is(m) && !(on && m.skipped)) m.skipped = on && 'after';
+    },
     /** Undo the last move, and say where that leaves the cursor. Nothing to undo at the start. */
     undo(at) {
       if (marks.length < 2) return undefined;
-      undone.push(marks.pop());
+      const was = marks.pop();
+      // A skip goes back whole, and pressing Next after that is a movement that was done.
+      if (was.over === undefined) undone.push(was); else { undone = []; this.unskip(was.over); }
       touched = at;
       return last();
     },
@@ -149,7 +182,8 @@ export function stay(section, marks) {
 
 /**
  * How many rounds have closed: how often the cursor has come back to a line it
- * was already on since the last time it did, and the one the finish closes.
+ * was already on since the last time it did, and the one the finish closes. One with
+ * something skipped in it is not a round.
  *
  * For a workout scored by rounds with no section that repeats, where nothing
  * counts passes. One rule covers a ladder's tiers, `5 sets:` and an AMRAP alike.
@@ -157,13 +191,15 @@ export function stay(section, marks) {
 export function roundsClosed(marks, cues, ended) {
   let closed = 0;
   let seen = new Set();
-  for (const { cue } of visits(marks)) {
+  let whole = true;
+  for (const { cue, skipped } of visits(marks)) {
     const line = cues[cue]?.line;
     if (line === undefined) continue;
-    if (seen.has(line)) { closed++; seen = new Set(); }
+    if (seen.has(line)) { if (whole) closed++; seen = new Set(); whole = true; }
     seen.add(line);
+    if (skipped) whole = false;
   }
-  return closed + (ended ? 1 : 0);
+  return closed + (ended && whole ? 1 : 0);
 }
 
 /** A mark in whole seconds, as `fmt` in stats.js shows them. */
@@ -183,6 +219,10 @@ const seen = (at) => Math.max(0, Math.floor(at + 0.001));
  * either. Two things stop a join going backwards: an end the clock made, and a
  * rest that was really taken. Then it joins what follows, and where there is
  * nothing to join it is marked skipped.
+ *
+ * What was skipped with the button joins nothing. What is marked afterwards (`after`) is taken
+ * out of the time it is in. Either may stand in the middle of one that others share, and then
+ * it says so there.
  */
 export function timesOf({ marks, end, cues, levels }) {
   const named = new Map();
@@ -204,6 +244,12 @@ export function timesOf({ marks, end, cues, levels }) {
     };
     // `+1 each round` in an AMRAP: the count of the round it was done in.
     if (cue.workAt) gap.work.text = cue.workAt(gap.work.rounds[gap.work.rounds.length - 1]?.round ?? 1);
+    const rest = gap.work.text === 'rest';
+    // Nor was there a rest from it.
+    const past = mark.skipped === true || (rest && marks[i - 1]?.skipped === true && gap.to - gap.from < SETTLE.rest);
+    if (past) return rest && seen(gap.to) === seen(gap.from) ? [] : [{ ...gap, past, work: { ...gap.work, skipped: true } }];
+    if (mark.skipped) gap.work.skipped = true;
+    if (mark.skipped === false) gap.was = 'done';
     const before = { ...gap, cue: { kind: 'rest' }, work: { text: 'rest', rounds: gap.work.rounds } };
     // Its clock was never started, so nobody saw it done.
     if (mark.starts !== undefined && !go && gap.ends === 'cut') return [before];
@@ -222,23 +268,36 @@ export function timesOf({ marks, end, cues, levels }) {
 
   const out = [];
   let early;   // caught up, with nothing behind it to join
+  let held = [];   // skipped in no time, after a time that what follows may still join
+  const put = (group) => { out.push(...held.map((g) => ({ gaps: [g], skipped: true })), group); held = []; };
+  // Nobody saw it done, unless they say so.
+  const passed = (list) => ({ gaps: list, skipped: !list.some((g) => g.was) });
   for (const gap of gaps) {
-    if (early && gap.cue.kind === 'rest' && real(gap)) { out.push({ gaps: early, skipped: true }); early = undefined; }
+    const stood = gap.to - gap.from >= SETTLE.rest;
+    if (early && (gap.cue.kind === 'rest' ? real(gap) : gap.past && stood)) { put(passed(early)); early = undefined; }
+    if (gap.past) {
+      if (stood) put({ gaps: [gap], skipped: true });
+      else if (early) early.push(gap);
+      else held.push(gap);
+      continue;
+    }
     if (real(gap)) {
-      out.push({ gaps: [...(early ?? []), gap] });
+      put({ gaps: [...(early ?? []), gap] });
       early = undefined;
     } else if (!early && gap.by === 'press' && open(out[out.length - 1])) {
-      out[out.length - 1].gaps.push(gap);
+      out[out.length - 1].gaps.push(...held, gap);
+      held = [];
     } else {
       early = [...(early ?? []), gap];
     }
   }
-  if (early) out.push({ gaps: early, skipped: true });
+  if (early) put(passed(early));
+  out.push(...held.map((g) => ({ gaps: [g], skipped: true })));
 
-  return out.map(({ gaps: g, skipped }) => {
+  return out.flatMap(({ gaps: g, skipped }) => {
     const [first, last] = [g[0], g[g.length - 1]];
     const short = last.cue.seconds === undefined || last.to - last.from < last.cue.seconds - 0.5;
-    return {
+    const is = {
       // Each mark is read once, as the clock on the board showed it, so whole seconds
       // add up to the total and the total is the one that was on the screen.
       seconds: seen(last.to) - seen(first.from),
@@ -246,6 +305,8 @@ export function timesOf({ marks, end, cues, levels }) {
       ...(cutOff(last) && last.cue.kind !== 'rest' && short ? { unfinished: true } : {}),
       ...(skipped ? { skipped: true } : {}),
     };
+    if (!is.work.some((w) => w.skipped)) return [is];
+    return settle(skipped ? { ...is, work: is.work.map((w) => ({ ...w, skipped: true })) } : is);
   });
 }
 

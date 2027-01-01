@@ -241,7 +241,7 @@ describe('estimates: on the page', () => {
   });
   it('over several sessions the estimate is beside what was measured', () => {
     const [row] = overTime([{ id: 'a', score: '', data }]).rows;
-    eq(row.movements[1], { used: '', seconds: 124, about: 47, shared: false, skipped: false });
+    eq(row.movements[1], { used: '', seconds: 124, about: 47, shared: false, skipped: false, missed: 0 });
   });
 });
 

@@ -127,6 +127,8 @@
   <!-- Only shown inside a section that repeats: a block with no clock ends when
        the athlete says it does, and nothing else can say it for them. -->
   <button id="leave" hidden>End section <kbd>e</kbd></button>
+  <!-- What is left of this round isn't going to be done. Back takes it back. -->
+  <button id="skip" hidden></button>
   <button id="reset">Reset</button>
   <!-- Clears the red notifications strip below the board until the next parse or
        division change repopulates it. Shown only while the strip has content. -->
@@ -176,10 +178,11 @@
       <button id="pad-leave" type="button" hidden>End this part</button>
       <button id="pad-call-off" type="button" hidden>Cancel</button>
     </div>
-    <div class="row-of-four">
+    <div class="row-of-five">
       <button id="pad-back" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2"/></svg>Back</button>
       <button id="pad-pause" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>Pause</button>
       <button id="pad-look" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Workout</button>
+      <button id="pad-skip" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 9 7-9 7zM19 5v14"/></svg><span id="pad-skip-says">Skip</span></button>
       <button id="pad-more" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="4" d="M5 12h.01M12 12h.01M19 12h.01"/></svg>More</button>
     </div>
   </div>

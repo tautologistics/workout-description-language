@@ -438,6 +438,12 @@ Where several movements share one time, editing the session shows each one's tre
 by their pace in the rounds that were timed. Taken, it is `, about 0:47` under `together`, WDL 0.6, and in no sum.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-085-a-forgotten-press-gets-an-estimate-that-the-person-takes-beside-the-time-that-was-measured)
 
+## DEC-086 — One press skips a round, and the record says it wasn't done
+Status: built 2027-01-01 on Chris's ask. The watch app doesn't have it.
+*Skip round 3* on the board goes on to the next round, and Back takes it back. Each movement of it is `, skipped` in the record, which no sum,
+trend or estimate counts. Any round or movement can be marked afterwards. First built for doing things out of order, which isn't what Chris meant.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-086-one-press-skips-a-round-and-the-record-says-it-wasnt-done)
+
 ## DEC-040 — A set count goes in front of any amount, and a unit is one word however it is attached
 Status: active. Settled 2026-12-26.
 `3x8-12`, `3x30s`, `4 x 500m`, `3 sets of 10` and `3xmax` are one rule: a set

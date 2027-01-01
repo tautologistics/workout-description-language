@@ -31,9 +31,11 @@ function stamp(d) {
  */
 function scoreOf({ marks, end, total, timeUp }, { cues, cycles }, declared, clockText) {
   const primary = declared ?? '';
+  const skipped = marks.some((m) => m.skipped && cues[m.cue].kind === 'step');
   if (/time/.test(primary) || !primary) {
     return { score: clockText(total), note: timeUp ? 'The cap ended this one, so it is not a finishing time.'
       : !end ? 'Not finished yet, so this is the time so far.'
+      : skipped ? 'Some of the workout was skipped, so this is not a time for all of it.'
       : primary ? undefined
       : 'This workout says nothing about scoring, so this is the time it took.' };
   }

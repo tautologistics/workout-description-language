@@ -2732,6 +2732,42 @@ block. Chris did not accept losing the labels.
 - **Not covered:** a weight that changes between rounds is not in the pace, other sessions of the same workout aren't
   looked at, and a round that a shared time runs across gets no estimated total.
 
+### DEC-086 One press skips a round, and the record says it wasn't done
+
+*Status: active. Chris, 2027-01-01, dictated: while doing a workout, to be able to mark it, "and for that to be able to be represented in the persisted data" and the display. First read as doing the movements in another order, and built that way (the first version of pull request 88, never merged). Chris, the same day: "No, I meant I skipped the round. I didn't do it. Not skip around." and "There's no reason to support on the fly reordering or changing of what was done. This is about skipping things."*
+
+- **One button, *Skip round 3*, beside Back and Pause.** It goes to the start of the next round, and Back takes the whole of it back.
+  Chris wants the workout itself "very, very simple and minimal" (2026-12-31), so there is no question and no second button for
+  one movement. The number is on it because during a rest it means the round that comes next.
+- **What one press skips** is what is left of the innermost counted round: a round, a set, a minute of an EMOM, a tier of 21-15-9. What was
+  done of it before stays done. At the start of a round that has sets or rounds in it, it is the whole of that one, and further in it is *Skip set 2* or
+  *Skip inner round 2*. In no round it is the one movement, *Skip this*. **Not in an AMRAP**, where nobody owes another round,
+  and a pass with a hole in it would count for the score; an AMRAP that is itself a round of something can be skipped until it begins.
+  Never the whole workout.
+- **A second press within 0.7 seconds is not another skip**, as the second half of a double press on Next isn't.
+- **The record uses `, skipped`, which was there.** Until now only the board wrote it, for work that it was moved past sooner than anybody
+  could do it and that had nothing to join. That is the same fact, it wasn't done, so there is one word and not two. *Rejected: telling "said so" from
+  "pressed past",* which no reader would do anything with.
+- **What was wrong before:** somebody who skipped a round pressed Next through it, and the round went into the time of the movement before it as
+  `together`, as work that was done. It still does, since a press that was forgotten looks the same. *Mark something you skipped* in the
+  result puts it right, and the movement before it has its own time again.
+- **It takes no time, mostly.** The time the marker stood on it is kept (`in 0:25, skipped`), so that the times still add up to the session, and it is
+  never read as how long the work took: `seconds` is null, and so is a skipped round's. No sum, trend or estimate takes it, and a weight isn't
+  given as used in it. The total stays the clock's, and the board says beside a time score that some of the workout was skipped.
+- **Under `together` a movement may say `, skipped`, WDL 0.7.** Where a round is marked afterwards in the middle of a time that the ones before and after
+  it share, nothing else would be true. An older reader takes it into the movement's text and writes it back. `- 15 Pull-Ups, skipped` with no time is read as
+  0:00, for who types it, and is written with the time, because an older reader refuses a line without one.
+- **Afterwards:** a round or any movement, in the board's result and a saved session's editor, and *I did it* takes it off. On the board the mark is on the presses, so
+  the times come back as they were. In a saved session what was done after all and has no time shares the one before it, which is what the board would have made of it.
+- **A rest is never skipped work.** One in a skipped round that was passed at once is left out. One that was taken keeps its time.
+- **A round that is partly skipped is no whole round.** It isn't in the number of rounds done, its bar on a phone is half filled, and its line in the
+  result says how many movements were skipped beside its time. One that was skipped is an outline.
+- **The next round's clock waits for a press,** also in intervals, where everything goes on by itself otherwise. Skipping the round after this rest mustn't cut
+  the rest short and start the work (found in the review: it did). On a cadence it starts with its interval, as always.
+- **Not covered:** the watch has no button for it. A session from the watch can be marked on the board or after it is saved. On the watch it takes the way to do it
+  there, a letter for it in the link it hands back (`readRun` in `watch.js`), and a new version in Garmin's store. And the volume and muscle figures of `wdl result`
+  still count the workout as it is written, as they do for one that was stopped halfway (known-debts.md). The check says so.
+
 ### DEC-050 One record of a session: the times are in the `.wdlr`, and JSON is printed from it
 *Status: active. Chris, 2026-12-27: "capture all of the metrics or all the stats, like time taken for every movement as it cycles through each round, time for every round, and total time", saved "to like a JSON file or something, or to their account", with "the weight or the scale of the equipment used, along with [...] the date and time".*
 
@@ -3626,6 +3662,7 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
   there the rest is the person's: with none at all it would be one plank of 90 seconds.
 - **It doesn't wait** as the first movement or after a rest, taken or skipped, since that was the
   time to get ready. Nor after another timed movement in a block with nothing but clocks in it.
+  *(Since 2027-01-01 it does wait after a round skipped with the button, in any workout: DEC-086.)*
 - **Why the block and not only the movement before.** `1min Wall Ball` then `1min Row` in Fight Gone
   Bad is a running clock, and so are two efforts on one bike. The same two lines after a run and
   between burpees, `1min Plank, 1min Wall Sit`, are two places to get to, for someone who is pressing

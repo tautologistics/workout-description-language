@@ -328,6 +328,12 @@ audit doc only, not filed here.)
   the times a movement comes round, over the whole workout. Where the same movement is in an AMRAP and
   again after it, and was given two weights before the start, the second weight is the AMRAP's
   second round as soon as there is one. Picks don't have this (DEC-083, an entry for each line).
+- **On the board, a time corrected in *As text* goes again when something else there changes the times (2026-12-31).**
+  Another pick (DEC-083) or something marked as skipped (DEC-086) reads the presses again, and they
+  don't know of the correction. The sessions page doesn't have this: there the record is all there is.
+- **The volume of a result is the whole workout's, done or not (2027-01-01).** `instantiate` puts the weights and the picks
+  of a record on the workout, and not how far somebody got. So `wdl result --goals` counts a skipped round
+  (DEC-086), and the rounds after the one where a session was stopped. `wdl result` says so of skipped ones. No app shows these figures.
 - **What the board's movement times cannot see (2026-12-27, DEC-050).** They depend on Next at
   the end of each movement, and three cases stay approximate. In a block done in any order
   (`any order:`) the cursor goes in the written order, so a time belongs to the movement the
