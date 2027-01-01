@@ -55,7 +55,7 @@ try {
   const pb = await import('../../../apps/shared/pocketbase.js?lists');
   const names = (rows: any[]) => rows.map((r) => r.title || r.wdlId);
   seen.mine = names(await pb.listMine());
-  for (const q of ['crossfit:', ' CrossFit: ', 'crossfit:f', 'breakfast-club:', 'crossfit']) seen[q] = names(await pb.searchWorkouts(q));
+  for (const q of ['crossfit:', ' CrossFit: ', 'crossfit:f', 'breakfast-club:', 'crossfit', 'Crossfit: my']) seen[q] = names(await pb.searchWorkouts(q));
 } finally {
   server.close();
   Object.assign(g, saved);
@@ -79,6 +79,9 @@ describe('workout lists — the order', () => {
   });
   it('any other search has the last saved on top', () => {
     eq(seen.crossfit, ['Foxtrot', 'crossfit:charlie', 'Écho', '5 Rounds', 'delta', '12 Rounds', 'Zulu', 'Crossfit: my own']);
+  });
+  it('a title that begins like a library is still found', () => {
+    eq(seen['Crossfit: my'], ['Crossfit: my own']);
   });
   it('only a prefix names a library', () => {
     eq(['hyrox:', 'HYROX:row', 'hyrox', 'my hyrox:', 'chris:hyrox', ''].map((q) => libraryNamed(q)?.handle), ['hyrox', 'hyrox', undefined, undefined, undefined, undefined]);

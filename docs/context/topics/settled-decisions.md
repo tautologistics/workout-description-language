@@ -1539,8 +1539,8 @@ layout").*
 - **The order of the builder's lists** *(Chris, 2026-12-31)*: everybody's own workouts have the last saved on top, and a
   library goes from A to Z, for whoever looks. Chris weighed a setting for each library and dropped it. A search that
   starts with a library's prefix is a search of that library, by its owner and not by the words of the ID, whole and in
-  title order; any other search has the last saved on top. Before, the chips shared that second order, which for a
-  library says only when a file was loaded or corrected.
+  title order; any other search, `Tabata: push` with its space included, has the last saved on top. Before, the chips
+  shared that second order, which for a library says only when a file was loaded or corrected.
 
 ### DEC-022 A unitless load magnitude is pounds; `wdl fmt` writes the unit in
 *Status: active. Settled 2026-09-01 by Chris, closing the "what a target with no
