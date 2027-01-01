@@ -298,13 +298,14 @@ export function recordPanel({
   // --- which movement ----------------------------------------------------------
 
   /** A row of buttons, one for each movement. `is` is the one picked, and `held` that it goes by the round before. */
-  function picker(row, is, held, label, pick) {
+  function picker(row, at, is, held, label, pick) {
     const box = node('div', { className: `pick-one${held ? ' held' : ''}` });
     box.setAttribute('role', 'group');
     box.setAttribute('aria-label', label);
     row.options.forEach((text, i) => {
       const b = node('button', { type: 'button', textContent: text, onclick: () => pick(i === is && !held ? -1 : i) });
       b.setAttribute('aria-pressed', String(i === is));
+      b.dataset.is = `${row.line}.${at}.${i}`;
       box.append(b);
     });
     return box;
@@ -313,7 +314,7 @@ export function recordPanel({
   /** What was picked, where the workout says "Run or Row". The weights under it are for the ones picked. */
   function picks() {
     const all = choices();
-    const pressed = [...el('choices').querySelectorAll('button')].indexOf(document.activeElement);
+    const pressed = el('choices').contains(document.activeElement) && document.activeElement.dataset.is;
     el('choices').replaceChildren(...all.map((row) => {
       const { line, list, times } = row;
       const name = `${row.amount ? `${row.amount}, which one?` : 'Which one?'}${row.place ? ` (${row.place.nth} of ${row.place.of})` : ''}`;
@@ -332,7 +333,8 @@ export function recordPanel({
       const each = changes || apart.has(line);
       const said = list.some((i) => i >= 0);
       const values = node('div', { className: 'weight-values' });
-      if (!each) values.append(picker(row, is, false, `${name} ${row.of}`, (i) => set(i < 0 ? [] : [i])));
+      let another;
+      if (!each) values.append(picker(row, 0, is, false, `${name} ${row.of}`, (i) => set(i < 0 ? [] : [i])));
       else {
         // Nobody knows how often an AMRAP comes round, so there it is a few, and as many more as are asked for.
         const ahead = row.goesOn && !record.times.length;
@@ -341,30 +343,34 @@ export function recordPanel({
           const where = times[i] ?? `${times[i % row.goesOn].replace(/\d+/, String(Math.floor(i / row.goesOn) + 1))}`;
           const last = ahead && i >= shown - row.goesOn ? ' and after' : '';
           values.append(node('div', { className: 'weight-value' }, node('span', { className: 'where', textContent: where + last }),
-            picker(row, pickAt(list, i), i >= list.length, `${name} ${where}`, (k) => set(rechoose(list, i, k, { pickAt })))));
+            picker(row, i, pickAt(list, i), i >= list.length, `${name} ${where}`, (k) => set(rechoose(list, i, k, { pickAt })))));
         }
         if (ahead) {
-          values.append(node('button', { type: 'button', className: 'quiet', textContent: 'One more round',
-            onclick: () => { more.set(line, shown + row.goesOn); picks(); } }));
+          another = node('button', { type: 'button', className: 'quiet', textContent: 'One more round',
+            onclick: () => { more.set(line, shown + row.goesOn); picks(); } });
+          another.dataset.is = `${line}.more`;
         }
       }
       const state = node('span', { className: `weight-state${said ? ' has' : ''}`, textContent: said ? 'recorded' : 'not picked yet' });
       const box = node('div', { className: 'weight choice-of' },
         node('div', { className: 'weight-name' }, node('span', { textContent: name }), state), values);
+      if (another) box.append(another);
       if (times.length > 1 || row.goesOn) {
-        box.append(node('button', {
+        const b = node('button', {
           type: 'button', className: 'quiet',
           textContent: each ? 'Same every time' : record.times.length ? 'Changed between rounds' : 'Changes between rounds',
           onclick: () => {
             if (each) { apart.delete(line); if (list.length > 1) { set(is < 0 ? [] : [is]); return; } } else apart.add(line);
             picks();
           },
-        }));
+        });
+        b.dataset.is = `${line}.each`;
+        box.append(b);
       }
       return box;
     }));
     // The buttons are new ones, and whoever goes by the keyboard is still on the one they pressed.
-    if (pressed >= 0) el('choices').querySelectorAll('button')[pressed]?.focus({ preventScroll: true });
+    if (pressed) el('choices').querySelector(`[data-is="${pressed}"]`)?.focus({ preventScroll: true });
     return all;
   }
 
