@@ -1,8 +1,8 @@
 /**
  * What was not done: a round that was skipped, or a movement.
  *
- * One press of the board skips what is left of the round it stands in (`skipFrom`), and the
- * marks it goes past say so. Afterwards any round or movement can be marked, or the mark taken
+ * One press of the board skips what is left of the round it stands in, and at the start of a
+ * round with rounds in it that whole one (`skipFrom`). The marks it goes past say so. Afterwards any round or movement can be marked, or the mark taken
  * off, in the result (`skipRows`). A skipped movement stays in the record, with the time the
  * marker stood on it, which is nearly always none. It is never a time anybody worked.
  *
