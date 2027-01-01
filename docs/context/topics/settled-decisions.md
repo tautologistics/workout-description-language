@@ -3842,6 +3842,10 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
   parallelize it?": of 26 minutes on one, 6 were compiling and 17 drawing 80 models one after another. *The cost:* six sign-ins at
   Garmin in place of one, since the files can't be handed from job to job in a public repo. *Rejected:* several simulators on one machine. Each
   wants the same port and the same folders, and the download and the compiling would take as long as before.
+- **Ubuntu's packages get a minute, and then another mirror** (2026-12-31). In the first run on six machines five were done in under 6
+  minutes. The sixth took 14, because `apt-get` took nine minutes there for what took 16 to 32 seconds on the others. GitHub's machines
+  don't all ask the same mirror first, so the second try leaves out whichever has `priority:1`, and a third has all of them and no limit. Only the download has a limit, since an install that is cut off leaves
+  packages half set up. *Tried* on GitHub with the first mirror held down to 60 kB a second: 97 seconds in all.
 - *Rejected:* a public image with the device files in it, which the agreement forbids and whose files get old;
   keeping the files ourselves in a private place, for the same reason; a runner on Chris's Mac, which GitHub says to
   almost never do for a public repository; a saved sign-in in place of a password, which runs out after a time
