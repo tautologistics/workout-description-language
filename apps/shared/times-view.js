@@ -71,18 +71,21 @@ function sections(data) {
 }
 
 /** The columns every round of a stretch fits, or nothing where they are too unlike. */
-function columns(rounds) {
+function columns(rounds, choices = []) {
   const flat = rounds.every((r) => r.is.seconds !== null && r.movements.every((m) => m.rounds.length === 1));
   if (!flat || rounds.length < 2) return undefined;
   const longest = rounds.reduce((a, b) => (b.movements.length > a.movements.length ? b : a)).movements;
   if (longest.length > 6) return undefined;
   const cols = longest.map((m) => ({ name: nameOf(m) }));
+  // "Run or Row" has one column, whichever it was that round, or where nobody said.
+  const offers = ({ of }, name) => of.includes(name) || name === of.join(' or ');
+  const fits = (c, m) => c.name === nameOf(m) || choices.some((x) => offers(x, c.name) && offers(x, nameOf(m)));
   const groups = new Map();
   for (const r of rounds) {
     let at = 0;
     r.cells = [];
     for (const m of r.movements) {
-      const col = cols.findIndex((c, i) => i >= at && c.name === nameOf(m));
+      const col = cols.findIndex((c, i) => i >= at && fits(c, m));
       if (col === -1) return undefined;
       if (m.together) {
         // One time over the end of a round has no row to go in.
@@ -94,7 +97,10 @@ function columns(rounds) {
     }
   }
   cols.forEach((c, i) => {
-    const texts = new Set(rounds.map((r) => r.cells[i]).filter(Boolean).map((m) => m.text));
+    const cells = rounds.map((r) => r.cells[i]).filter(Boolean);
+    const texts = new Set(cells.map((m) => m.text));
+    const names = new Set(cells.map(nameOf));
+    if (names.size > 1) { c.name = [...new Set([...names].flatMap((n) => n.split(' or ')))].join(' or '); c.which = true; return; }
     // `5 Pull-Ups` over a column where it never changes; the amount goes in the cell where it does.
     if (texts.size === 1) c.name = cap([...texts][0]); else c.varies = true;
   });
@@ -123,6 +129,7 @@ function table(rounds, cols) {
         cell.className = 'together';
         i = end;
       }
+      if (cols[i].which && !m.together) cell.append(node('span', `${cap(m.text)} in `, 'amount'));
       if (cols[i].varies && !m.together && amount(m)) cell.append(node('span', `${amount(m)} in `, 'amount'));
       cell.append(m.skipped || m.together ? timeText(m) : clock(m.seconds) + (m.finished ? '' : '…'));
       if (!m.finished || m.skipped) cell.classList.add('partial');
@@ -200,7 +207,7 @@ export function timesView(data) {
   let loose = [];
   const flush = () => { if (loose.length) box.append(timesList(loose, data)); loose = []; };
   for (const s of sections(data)) {
-    const cols = s.rounds && columns(s.rounds);
+    const cols = s.rounds && columns(s.rounds, data.choices);
     if (cols) { flush(); box.append(table(s.rounds, cols)); } else loose.push(...(s.loose ? [s.loose] : s.rounds.flatMap((r) => r.movements)));
   }
   flush();

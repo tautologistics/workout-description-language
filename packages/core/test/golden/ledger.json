@@ -3777,6 +3777,26 @@
   "text": "ab069e7ae0d4",
   "meaning": "b2eedc5acbca"
  },
+ "result :: a pick for every round": {
+  "since": "0.5",
+  "text": "57daa57072a6",
+  "meaning": "177280806cb8"
+ },
+ "result :: a pick that changes between rounds": {
+  "since": "0.5",
+  "text": "39e8796568e9",
+  "meaning": "498a473b3ca0"
+ },
+ "result :: a pick for each of two lines": {
+  "since": "0.5",
+  "text": "f99dd9df1d73",
+  "meaning": "7a578422223f"
+ },
+ "result :: refused: a pick of nothing": {
+  "since": null,
+  "text": "34b0abc05f5e",
+  "meaning": "b6e7504e9f1d"
+ },
  "result :: a load over the one prescribed": {
   "since": "0.1",
   "text": "bd6cacce7042",

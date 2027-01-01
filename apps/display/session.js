@@ -26,7 +26,7 @@
  * what is recorded. See `timesOf`.
  */
 
-import { onPass } from './stats.js';
+import { cueOn, onPass } from './stats.js';
 
 /** Shorter than this and a move is the marker being caught up: work can be one quick rep, a rest cannot. */
 const SETTLE = { work: 1, rest: 2 };
@@ -197,7 +197,7 @@ export function timesOf({ marks, end, cues, levels }) {
     if (mark.by === 'go') return [];
     const go = marks[i + 1]?.by === 'go' ? marks[i + 1] : undefined;
     const next = marks[i + (go ? 2 : 1)];
-    const cue = cues[mark.cue];
+    const cue = cueOn(cues[mark.cue], mark.lap);
     const gap = {
       cue, by: mark.by, from: mark.at, to: next?.at ?? Math.max(mark.at, end.at),
       ends: next?.by ?? end.how, work: { text: cue.work, rounds: rounds(mark) },

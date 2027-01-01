@@ -84,6 +84,7 @@ container and everything after it is inside it.
 | `score:` | what was scored, in the shape the workout declares (§9) |
 | `paused:` | how long the clock stood still, which the times leave out |
 | `splits:` | per-round times, comma separated, for a record kept by hand |
+| `choices:` | which movement was done, where the workout offers several |
 | `loads:` | what was actually lifted, one `- <movement> @ <load>` per line |
 | `times:` | how long each movement took, each time it came round |
 | `notes:` | free text, one line each |
@@ -118,6 +119,35 @@ is a copy of what the formatter thinks *today*, which is exactly the reference
 unreachable, and it doubles as the version record, which is why nothing in this
 format is numbered by revision.
 
+### Choices
+
+```
+choices:
+  - Run or Row or Ski Erg or Bike: Ski Erg, Run, Row, Bike
+  - Pull-Up or Ring Row: Ring Row
+```
+
+Where the workout offers several movements for one step (spec, "Pick one of"), the one that
+was done. The alternatives are named as the workout has them, in any order, and what was
+picked follows the colon.
+
+**A pick that changed is written once for each time that step came round**, in order, with
+commas between. The last one holds for every round after it, as in `loads:`. `?` is a round
+nobody said anything of, and a choice with no entry is the same for all of them: nothing is
+assumed, and the first alternative is not a default here. An AMRAP that is done more than
+once (`3 rounds:` around `AMRAP 3min:`) has one value for each AMRAP, for all its rounds:
+how many rounds one had is not known before it is over, so a list could not be counted on
+into the next.
+
+Where several lines of the workout offer the same choice, as many entries go line by line,
+so a buy-in and a buy-out each have their own. One entry speaks for all of them.
+
+Two alternatives with one movement are named with their amount, `1:00 Bike or 2:00 Bike`,
+or with their weight where that is all that differs.
+
+`times:` and `loads:` then name the movement that was done: `400m Ski Erg in 1:35`. An entry
+or a pick that names nothing in the workout is reported and kept.
+
 ### Loads
 
 ```
@@ -145,7 +175,7 @@ step written `21 Thrusters`. A load naming a movement the workout does not
 contain is reported and kept; a value that reads as neither a load nor a height
 is reported and not applied.
 
-**A movement swap is not read here.** What a division prescribes is part of the
+**A movement swap is not read here.** One the workout offers goes in `choices:`. What a division prescribes is part of the
 class, because the author wrote it into the file; what somebody substituted on
 the day is a modification, and whether modifications want structure or free text
 is still open (roadmap §3.2). Until it is settled, a swap goes in `notes:`.
@@ -210,11 +240,15 @@ before that, only the `rest` is written.
 ## What the record means, applied
 
 Reading a result against its snapshot produces the **instantiation**: the
-workout as this execution ran it. Two layers, in order:
+workout as this execution ran it. Three layers, in order:
 
 1. the **division**, resolved exactly as `wdl check --variant` resolves it — this
    is reading the file, since the author wrote both weights into it;
-2. the **loads**, written over whatever the division prescribed — the file says
+2. the **choices**, which are in the file as well: each step that offered several is the one
+   that was done. Where that changed, a step right inside a block whose rounds are counted is
+   each round's own movement. Anywhere else one line has room for one, and it is the one
+   picked most often;
+3. the **loads**, written over whatever the division prescribed — the file says
    145lb, you did 125lb, and the record of what you did is the one that is true
    of you.
 
@@ -234,6 +268,7 @@ file is a print of it.
 | `totalSeconds`, `pausedSeconds` | the sum of the times, and what was left out of it |
 | `movements` | one entry for each movement and rest, in order: `text`, `movement` by its registry name, `quantity`, the `rounds` it was in, `startsAt`, `seconds`, `finished`, `skipped`, and `used`, the weight or size of that round |
 | `rounds` | every round: `name`, `round`, `of`, the rounds it is `within`, `seconds`, `finished` |
+| `choices` | the `choices:`, each with the alternatives it is `of` and what was `picked`, `null` where nobody said |
 | `used` | the `loads:`, each value with its `weight`, `unit`, `count` and total `kilograms`, or its `height` |
 
 **`seconds` is `null` wherever nobody timed it**: a movement in a `together`, a round one
@@ -258,6 +293,7 @@ Per record:
 | a `division:` the snapshot does not offer | error |
 | an id that disagrees with the snapshot's `@id` | warning |
 | a `loads:` entry naming a movement the workout does not contain | warning |
+| a `choices:` entry the workout does not offer, or a pick that is not in it | warning |
 | a `score:` whose shape is not what the workout declares | warning |
 | a `loads:` value that is neither a load nor a height | note |
 | a time `score:` that is not what the `times:` add up to | note |
@@ -294,7 +330,7 @@ The dimension results exist for. See [goals.md](goals.md); the essentials:
 **A leaderboard.** Ranking results against each other is a platform concern.
 This format is what one person writes down.
 
-**Structured modifications.** See `loads:` above.
+**Structured modifications.** A movement the workout does not offer. See `loads:` above.
 
 **Anything the board could measure and did not.** The board writes the record it
 observed — the clock, the time in each movement and round, the passes of a section

@@ -317,10 +317,15 @@ audit doc only, not filed here.)
   stands in for the other; the builder and `wdl timeline` say `duration:
   athlete-paced` and `cap: 12:00 at most` on two rows. See
   [what-exists.md](what-exists.md).
+- **Weights set round by round before an AMRAP can slip by a round (2026-12-31).** `loads:` goes by
+  the times a movement comes round, over the whole workout. Where the same movement is in an AMRAP and
+  again after it, and was given two weights before the start, the second weight is the AMRAP's
+  second round as soon as there is one. Picks don't have this (DEC-083, an entry for each line).
 - **What the board's movement times cannot see (2026-12-27, DEC-050).** They depend on Next at
   the end of each movement, and three cases stay approximate. In a block done in any order
   (`any order:`) the cursor goes in the written order, so a time belongs to the movement the
-  board showed. A choice (`1min Bike or Row`) is recorded as the choice. And someone who
+  board showed. A choice (`1min Bike or Row`) is recorded as the choice *(until 2026-12-31: as
+  the one that was picked, where somebody said, DEC-083)*. And someone who
   presses one movement late, every time, has every time off by one, which no rule can tell
   from someone who does not.
 - ~~**The volume of an EMOM with different minutes is counted several times over.**~~
