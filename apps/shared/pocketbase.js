@@ -52,7 +52,7 @@
 
 import { validateHandle, randomHandle } from './handle.js';
 import { cleanList } from './set-fragments.js';
-import { LIBRARIES } from './libraries.js';
+import { LIBRARIES, byTitle, libraryNamed } from './libraries.js';
 import { baseSlug, slugify, slugOfIdValue, writeIdLine } from './workout-id.js';
 
 const API = '/api';
@@ -677,9 +677,7 @@ export async function getByAnyId(x) {
 
 /**
  * Search hits pulled per page — a debounced dropdown, not a paged results view.
- * Sized to cover the largest curated library in one page (crossfit, 31): since
- * V2 a **Libraries** chip is sugar over this search (`wdlId~"crossfit:"`), and
- * at the old 20 it silently returned 20 of 31 with no "more" affordance.
+ * A search of a library isn't held to it: `searchLibrary` reads every page.
  */
 const SEARCH_PER_PAGE = 50;
 
@@ -697,10 +695,15 @@ const SEARCH_PER_PAGE = 50;
  * and this is a single-instance tool, not a query builder). An empty/whitespace
  * `q` returns `[]` with no request. Returns the matching records, newest edit
  * first — the same row shape `listMine` / `getById` return, `wdlId` included.
+ *
+ * A `q` that starts with a library's prefix, which is what the builder's
+ * **Libraries** chips type, is a search of that library: `searchLibrary`.
  */
 export async function searchWorkouts(q, { page = 1 } = {}) {
   const term = filterValue(String(q ?? '').trim());
   if (!term) return [];
+  const library = libraryNamed(term);
+  if (library) return searchLibrary(library, term);
   const uid = currentUser()?.id;
   const scope = uid ? `(visibility="public" || owner="${filterValue(uid)}")` : 'visibility="public"';
   const filter = liveOnly(`${scope} && (title~"${term}" || wdlId~"${term}")`);
@@ -714,23 +717,16 @@ export async function searchWorkouts(q, { page = 1 } = {}) {
   return data.items ?? [];
 }
 
-/** Rows a page of the library holds. Past one page, `listLibrary` asks again. */
+/** Rows a page of the library holds. Past one page, `publicRows` asks again. */
 const LIBRARY_PER_PAGE = 200;
 
-/**
- * Every public workout the curated library accounts own: what the browse page
- * shows. Asked for as a guest whoever is signed in, since it is the same list for
- * everyone and a stale token shouldn't come between a visitor and it. Filtering
- * on the owner is what keeps other people's public workouts off that page until
- * there is a way to approve them (docs/browse_page_plan.md, stage 4).
- */
-export async function listLibrary() {
-  const owners = LIBRARIES.map((l) => `owner="${l.id}"`).join(' || ');
+/** Every public workout that `where` leaves, however many pages that is, asked for as a guest. */
+async function publicRows(where, query = {}) {
   const rows = [];
   for (let page = 1; ; page++) {
     const search = new URLSearchParams({
-      filter: liveOnly(`visibility="public" && (${owners})`),
-      fields: 'id,owner,wdlId,title,source,created',
+      filter: liveOnly(`visibility="public" && ${where}`),
+      ...query,
       sort: 'title,id',
       page: String(page),
       perPage: String(LIBRARY_PER_PAGE),
@@ -739,6 +735,30 @@ export async function listLibrary() {
     rows.push(...items);
     if (items.length < LIBRARY_PER_PAGE) return rows;
   }
+}
+
+/**
+ * A library's workouts that hold `term`, all of them, from A to Z. When each was
+ * last saved says only when somebody loaded or corrected it, so that order looked
+ * like none at all. The server compares titles byte by byte, which puts every
+ * small letter after Z, so they are put in order here.
+ */
+async function searchLibrary(library, term) {
+  const rows = await publicRows(`owner="${library.id}" && (title~"${term}" || wdlId~"${term}")`);
+  const name = (row) => row.title || row.wdlId || '';
+  return rows.sort((a, b) => byTitle(name(a), name(b)));
+}
+
+/**
+ * Every public workout the curated library accounts own: what the browse page
+ * shows. Asked for as a guest whoever is signed in, since it is the same list for
+ * everyone and a stale token shouldn't come between a visitor and it. Filtering
+ * on the owner is what keeps other people's public workouts off that page until
+ * there is a way to approve them (docs/browse_page_plan.md, stage 4).
+ */
+export function listLibrary() {
+  const owners = LIBRARIES.map((l) => `owner="${l.id}"`).join(' || ');
+  return publicRows(`(${owners})`, { fields: 'id,owner,wdlId,title,source,created' });
 }
 
 /**
