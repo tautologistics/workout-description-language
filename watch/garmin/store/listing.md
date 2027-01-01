@@ -41,5 +41,4 @@ Something doesn't work, or a workout looks wrong? Press "Contact Developer" on t
 
 ## What's new
 
-- On many more watches with five buttons, all of them listed on this page: models of the fēnix, epix, Enduro, Forerunner, MARQ, Descent, D2 and Instinct 3 AMOLED. Each ran it in Garmin's simulator. On a wrist it has only run on a fēnix 7, so if yours shows something odd, say so with "Contact Developer".
-- The built-in Tabata counts its 20 seconds down and moves on by itself.
+- See how much of a workout is done: finished rounds and movements stay green on the bars, and the one you are on is blue.

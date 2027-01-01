@@ -112,8 +112,8 @@ hold, a rest or the minute of an EMOM. The words under it say which. The two sma
 with its number, and this movement. Where the big one is one of those already, the total takes its place, or what is
 left of an AMRAP. Your heart rate is at the top. The time of day is on the clocks, middle left.
 
-**The bars** are the rounds, and under them the movements of this round: gray is done, green is now, dark is ahead. In
-an AMRAP the upper one is the time left. More than 20 are one bar that fills up. Of rounds inside rounds they show the
+**The bars** are the rounds, and under them the movements of this round: green is done, blue and taller is now, dark is ahead. In
+an AMRAP the upper one is the time left. More than 20 are one bar that fills up, with a blue tip. Of rounds inside rounds they show the
 inner one, but an AMRAP's own passes where the rounds are in an AMRAP, and a workout with no rounds has one row for
 all of it.
 
@@ -225,7 +225,7 @@ and how it is connected in
 
 **What is checked,** in `packages/core/test/watch.test.ts`: `Walk.mc` itself, run as JavaScript on every
 workout in the repository, goes where the rules in `session.js` say and waits where they say. Its
-clocks are checked on a few workouts. **What is not:** `board.js`, which has the same clocks again. The
+clocks are checked on a few workouts. So are the bars, as `BoardView.mc` draws them. **What is not:** `board.js`, which has the same clocks again. The
 two were compared once, by a script, and agreed, so a change there has to be made here by hand. Nor
-are the screen, the buttons, the recording and the link through Garmin Connect. Only a
+are the rest of the screen, the buttons, the recording and the link through Garmin Connect. Only a
 watch can show those.

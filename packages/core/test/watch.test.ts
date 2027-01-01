@@ -8,7 +8,7 @@
  */
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, it, eq, ok } from './lib.ts';
-import { monkeyc } from './monkeyc.ts';
+import { monkeyc, script } from './monkeyc.ts';
 import * as picking from '../src/choices.ts';
 import { parse } from '../src/parse.ts';
 import { compile } from '../src/timeline.ts';
@@ -259,6 +259,41 @@ describe('watch: the walk', () => {
       walked++;
     }
     ok(walked > 200, `only ${walked}`);
+  });
+});
+
+describe('watch: the bars', () => {
+  const code = script(new URL('watch/garmin/source/BoardView.mc', root), { divides: true })
+    .replace(/View\.initialize\(\);/, 'super();').replace(/\(([^()]*)\)\.toNumber\(\)/g, 'Math.trunc($1)');
+  const Graphics = { COLOR_GREEN: 'green', COLOR_BLUE: 'blue', COLOR_DK_GRAY: 'dark', COLOR_TRANSPARENT: 'none' };
+  const BoardView = new Function('Graphics', 'WatchUi', `'use strict';\n${code}\nreturn BoardView;`)(Graphics, { View: class {} });
+  /** A row as it is filled, from left to right, on a glass of so many dots. */
+  const row = (on: number, all: number, above = false, size = 260) => {
+    const view = new BoardView({}), drawn: { color: string, x: number, y: number, to: number, high: number }[] = [];
+    let color = '';
+    Object.assign(view, { w: size, h: size });
+    view.bars({ setColor: (c: string) => { color = c; }, fillRectangle: (x: number, y: number, w: number, high: number) => drawn.push({ color, x, y, to: x + w, high }) }, 100, on, all, above);
+    return drawn;
+  };
+  it('keeps what is done green, and the one it is on is blue', () => {
+    eq(row(0, 3).map((b) => b.color), ['blue', 'dark', 'dark']);
+    eq(row(2, 4).map((b) => b.color), ['green', 'green', 'blue', 'dark']);
+    eq(row(19, 20).map((b) => b.color), [...Array(19).fill('green'), 'blue']);
+  });
+  it('makes the blue one taller, away from the other row', () => {
+    for (const size of [218, 240, 260, 280, 360, 390, 416, 454, 466]) for (const all of [4, 30]) {
+      const [, , up] = row(2, all, true, size), [, , down] = row(2, all, false, size), [other] = row(2, all, true, size);
+      ok(up!.color === 'blue' && up!.high > other!.high && up!.y < 100 && up!.y + up!.high === 100 + other!.high, `${size}, ${all}, above`);
+      ok(down!.color === 'blue' && down!.high === up!.high && down!.y === 100, `${size}, ${all}, below`);
+    }
+  });
+  it('fills one bar where there are too many, and the blue tip stays on it', () => {
+    for (const all of [21, 30, 175]) for (const on of [0, 1, all - 1]) {
+      const [whole, done, tip] = row(on, all) as any;
+      eq([whole.color, done.color, tip.color], ['dark', 'green', 'blue']);
+      ok(done.x === whole.x && Math.abs(done.to - tip.x) < 0.01 && tip.to < whole.to + 0.01 && tip.to - tip.x >= 5, `${on} of ${all}`);
+      ok(on > 0 || done.to === done.x, 'nothing is done at the start');
+    }
   });
 });
 
