@@ -484,6 +484,35 @@ with a `code`, and a `users` record is created.
 
 ---
 
+## 8a. Outgoing mail
+
+The only mail WEX sends is the one to the admins when something is reported
+([DEC-084](../docs/context/topics/settled-decisions.md#dec-084-anyone-signed-in-can-report-what-is-shared-and-an-admin-hides-it-or-blocks-the-person)).
+Without a mail server set, PocketBase hands it to the VPS's `sendmail`, and the first one,
+on 2027-01-01, didn't reach Chris's inbox. So it goes through the mailbox on the privacy page, which
+DreamHost hosts. In the admin UI, *Settings → Mail settings*:
+
+| Field | Value |
+| --- | --- |
+| Sender address | the mailbox itself, `wex@androidempathy.com`. Reports use it too |
+| Use SMTP mail server | on |
+| Host, port | `smtp.dreamhost.com`, `587` |
+| TLS encryption | Auto (StartTLS) |
+| Username | the whole address |
+| Password | that mailbox's own (password manager). Never in this repo |
+
+Save, then **Send test email**. To try a real one, report a library workout on Browse, then press
+**Leave it** on `/apps/reports/`. While a report is open, the same person's next one on the same thing sends nothing.
+
+**When no email comes:** "No email was sent about this" on `/apps/reports/` means that PocketBase
+could not hand it over, and its log (*Logs* in the admin UI) has "no email about a report" with the
+reason. Without that line the mail server took it, so look in spam and in the mailbox for a bounce.
+
+The password is in PocketBase's database, so in every snapshot of it too. If the mailbox gets a new password,
+it has to be entered here again, or the emails stop.
+
+---
+
 ## 9. Operations
 
 ### Upgrade PocketBase
