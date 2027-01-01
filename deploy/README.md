@@ -187,17 +187,21 @@ Off since 2027-01-01. It reads requests for what looks like an attack, and answe
 them. It did so to every save of the `users` collection that day, a harmless one included, and the admin UI only said "Something went
 wrong". Once it was off, the same save worked.
 
-**What that gives up:** a filter for known kinds of attack, in front of PocketBase and its admin sign-in. So a hole in PocketBase
-itself has one layer less over it, and upgrades (§9) matter more. What guards WEX was never this: it is the collection rules,
-the hooks, PocketBase's rate limiter and the superuser's password. Nothing in
+**What that gives up:** a filter in front of PocketBase and its admin sign-in for known kinds of attack. DreamHost's guide names injected SQL and
+scripts, and some password guessing. So a hole in PocketBase itself has one layer less over it, and upgrades (§9) matter more.
+Against guessing there are now the superuser's password and the rate limiter alone. What guards WEX was never this: it is the collection rules,
+the hooks, PocketBase's rate limiter and the superuser's password. (Whether the limiter tells visitors apart behind the proxy is not
+checked: task MOD1.) Nothing in
 [the security audit](../docs/context/topics/security-audit.md) counted on it, and port 8090 (below) went past it all along.
 
-**If it comes back,** after a change in the panel for instance, saves in the admin UI fail again, and this counts more than 0
+**If it comes back,** after a change in the panel for instance, saves in the admin UI fail again. Try one, then look for a new line here,
 on the server:
 
 ```sh
-grep -c '" 418 ' ~/logs/wex.androidempathy.com/https/access.log
+grep '" 418 ' ~/logs/wex.androidempathy.com/https/access.log | tail -n 5
 ```
+
+That file has the current day alone, and `access.log.0` the day before. The lines hold visitors' addresses, so keep them out of this repo.
 
 Turn it off again (step 4). When a save can't wait, go past it with a tunnel, as Chris did that day:
 
