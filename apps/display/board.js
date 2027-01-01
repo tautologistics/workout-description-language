@@ -30,7 +30,7 @@ import { parse } from '../../build/web/core/parse.js';
 import { compile } from '../../build/web/core/timeline.js';
 import { validate } from '../../build/web/core/validate.js';
 import { divisions, resolve } from '../../build/web/core/variants.js';
-import { asPicked, choicesOf, picksOf } from '../../build/web/core/choices.js';
+import { asPicked, choicesOf, picksOf, unmatched } from '../../build/web/core/choices.js';
 import { clockText, declaredScore, parseResult } from '../../build/web/core/result.js';
 import { movementRecords, weightRows } from '../../build/web/core/weights.js';
 import { provide, has } from '../../build/web/core/env.js';
@@ -117,7 +117,7 @@ const state = {
                       // what the file says and what a whiteboard shows.
   done: undefined,    // the workout as the division does it, its choices still open
   picks: new Map(),   // which movement was picked where it says `Run or Row`: see `choices.ts`
-  said: [],           // the record's `choices:` as last read, for what in it the workout doesn't know
+  said: [],           // what in the record's `choices:` the workout doesn't know
   clock: undefined,   // the clock of the step a pick was changed on, until it is left
   begun: undefined,   // the picks the session began with, which its marks go by
   errors: [],
@@ -806,6 +806,7 @@ function reset() {
     state.picks = new Map();
     state.begun = undefined;
     state.clock = undefined;
+    state.said = [];
     lay();
   }
   inRounds.reset();
@@ -980,20 +981,25 @@ const byName = (name) => core.movementKey(name, (n) => records(n));
 
 /** What a record says was picked. */
 function read(choices) {
-  state.said = choices;
+  // What the workout knows is in the picks, and another division may offer something else.
+  state.said = [...new Set(unmatched(state.done, choices, byName).map((u) => u.entry))];
   state.picks = picksOf(state.done, choices, byName);
 }
 
 /**
  * Other movements were picked. The workout is laid out again with them, and the session
  * stands where it stood. The step it stands at keeps the clock it has, or had not: with
- * another it could be over already, and nobody pressed Next.
+ * another it could be over already, and nobody pressed Next. One that waits for its press
+ * hasn't begun, so that one has the clock of the new pick, or nothing to wait for.
  */
 function pick(picks) {
-  const on = !state.end && state.cues[state.at];
-  if (on) state.clock = { at: state.at, lap: state.lap, seconds: on.seconds, pacing: on.pacing };
+  const on = state.cues[state.at];
+  const waits = !!on && holding();
+  if (waits) state.clock = undefined;
+  else if (on) state.clock = { at: state.at, lap: state.lap, seconds: on.seconds, pacing: on.pacing };
   if (picks) state.picks = picks;
   lay();
+  if (waits && !timed(state.cues[state.at])) log.last.starts = undefined;
   paint();
   tick();
 }

@@ -246,6 +246,17 @@ describe('choices — what a review found', () => {
   it('a pick that holds for the rounds after it has a weight in each', () => {
     eq(heaviest('5 rounds:\n  - 5 Deadlift or Kettlebell Swing', 'Deadlift or Kettlebell Swing: Kettlebell Swing, Deadlift', 'Deadlift @ 135lb, 155lb, 185lb, 205lb'), [null, 135, 155, 185, 205]);
   });
+  it('and a weight for a later line is not the one of the round before it', () => {
+    const W = '3 rounds:\n  - 5 Deadlift or Kettlebell Swing\n- 5 Deadlift';
+    const pair = (lines: string, loads: string) => heaviest(W, `Deadlift or Kettlebell Swing: ${lines}`, `Deadlift @ ${loads}`);
+    eq(pair('Deadlift, Kettlebell Swing, Deadlift', '135lb, 155lb, 185lb'), [135, null, 155]);
+    eq(pair('Kettlebell Swing, Deadlift', '135lb, 155lb, 225lb'), [null, 135, 155]);
+  });
+  it('a pick nobody knows holds like any other, and a line spelled another way has an entry too', () => {
+    const write = (w: string, p: picking.Picks, was: any[] = []) => choicesOf(of(w), p, was, (n) => movementKey(n, look)).map((c) => `${c.of}: ${c.picks.join(', ')}`);
+    eq(write('5 rounds:\n  - 400m Run or Row', new Map([[2, [-1, -1, -1, -1, 1]]]), said('Run or Row: Swim')), ['Run or Row: Swim, Swim, Swim, Swim, Row']);
+    eq(write('- 400m Run or Row\n- 10 Burpees\n- 400m Run or Rower', new Map([[1, [1]]])), ['Run or Row: Row', 'Run or Rower: ?']);
+  });
   it('what the workout does not know stays in the record, and goes with a pick in its place', () => {
     const w = of(MACHINES);
     const was = said('Run or Row or Ski Erg or Bike: Swim, Run\nSwim or Walk: Walk');

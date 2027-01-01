@@ -168,14 +168,17 @@ export function choicesOf(w: Workout, picks: Picks, was: ResultChoice[] = [], ke
     const list = picks.get(l.line);
     // Taken back by hand, so nothing of it is left.
     const then = list && !list.length ? [] : heard.get(l.line) ?? [];
-    const unknown = (n: number) => (then[n] && then[n] !== '?' && indexOf(then[n], l, key) === UNSAID ? then[n] : '?');
+    const unknown = (n: number) => {
+      const name = then[Math.min(n, then.length - 1)];
+      return name && indexOf(name, l, key) === UNSAID ? name : '?';
+    };
     const out = Array.from({ length: Math.max(list?.length ?? 0, then.length) }, (_, n) => l.names[pickAt(list, n)] ?? unknown(n));
     return out.some((n) => n !== '?') ? short(out) : [];
   };
   const named = new Map(lines.map((l) => [l, namesOn(l)]));
   return [...lines.flatMap((l) => {
     // One entry would speak for every line with this choice, so the others have one too.
-    const same = lines.filter((x) => keyOf(x.names, spelled) === keyOf(l.names, spelled));
+    const same = lines.filter((x) => keyOf(x.names, key) === keyOf(l.names, key));
     if (!same.some((x) => named.get(x)!.length)) return [];
     return [{ of: l.of, picks: named.get(l)!.length ? named.get(l)! : ['?'], line: 0 }];
   }), ...before.flatMap(({ entry, lines: of }) => (of.length ? [] : [entry]))];

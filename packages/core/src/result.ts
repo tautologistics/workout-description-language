@@ -605,9 +605,8 @@ export function instantiate(w: Workout, r: Result, opts: ResolveOptions = {}): I
       used.add(entry);
       seen.set(entry, nth);
       const left = holds ? read.slice(Math.min(nth, read.length - 1)) : [];
-      const targets = left.length > 1 ? heaviestOf(left.flatMap((v) => (v.targets ? [v.targets] : [])))
-        : read.length > 1 && read.length === lines.get(entry)
-        ? read[nth].targets : rounds.has(step) ? read[Math.min(nth, read.length - 1)].targets : heaviestOf(read.flatMap((v) => (v.targets ? [v.targets] : [])));
+      const targets = read.length > 1 && read.length === lines.get(entry) ? read[nth].targets
+        : left.length > 1 ? heaviestOf(left.flatMap((v) => (v.targets ? [v.targets] : []))) : rounds.has(step) ? read[Math.min(nth, read.length - 1)].targets : heaviestOf(read.flatMap((v) => (v.targets ? [v.targets] : [])));
       if (targets) out = withTargets(out, targets);
     }
     return out;
