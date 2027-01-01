@@ -211,8 +211,17 @@ the repo, not `pocketbase.env`. Log in at `https://wex.androidempathy.com/_/`.
 ### When the admin UI won't save a collection
 
 On 2027-01-01 every save of the `users` collection at `https://wex.androidempathy.com/_/` ended in "Something went
-wrong", a harmless one included. The same save worked past DreamHost's proxy, so the proxy likely refuses the
-request. Nobody has seen the answer it got. For a change to a collection's settings, go through a tunnel:
+wrong", a harmless one included. DreamHost's web application firewall refused them: the site's access log has
+`PATCH /api/collections/…` answered with **418**, at the times of those saves, and PocketBase never sends that. To see whether
+it is the same again, on the server:
+
+```sh
+grep -c '" 418 ' ~/logs/wex.androidempathy.com/https/access.log
+```
+
+The panel turns it off for this site, under *Manage Websites → Manage → Security → Website Security → Web Application Firewall*
+([DreamHost's guide](https://help.dreamhost.com/hc/en-us/articles/215947927)). *Not confirmed as off, 2027-01-01.* Until it is, change a collection's settings through a tunnel, which
+goes past it, as Chris's save did:
 
 ```sh
 ssh -N -L 8091:127.0.0.1:8090 <alias>
@@ -223,7 +232,8 @@ Ctrl-C ends the tunnel.
 
 PocketBase writes down each such save as `<time>_updated_<collection>.js` in `~/pb/pb_migrations`, and records it as
 applied. A publish and a database run both leave such a file alone and don't warn about it. Commit one only when the
-repo needs the change to rebuild the schema, as with `1788125462_updated_users.js`, and look first that no secret is in it.
+repo needs the change to rebuild the schema, as with `1788125462_updated_users.js`. Look first that no secret is in it, keep its
+name, and try it on a fresh `pb_data`: it runs in the order of the names, and the repo's own are dated ahead of the clock.
 
 ---
 
