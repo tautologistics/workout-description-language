@@ -281,8 +281,8 @@ class BoardView extends WatchUi.View {
         self.put(dc, (x + r * 2 + gap + wide / 2) / self.w, 0.063, Graphics.FONT_XTINY, text, Graphics.COLOR_WHITE);
     }
 
-    // One bar for each, as `on` of `all`: green is done, white is the one it is on, and dark is ahead.
-    // More than can be told apart are one bar that fills up. The white one is taller, away from the
+    // One bar for each, as `on` of `all`: green is done, blue is the one it is on, and dark is ahead.
+    // More than can be told apart are one bar that fills up. The blue one is taller, away from the
     // other row: `above` says which way that is. So it takes no room from the movement.
     // Gives back where the next thing can begin.
     private function bars(dc as Graphics.Dc, top as Float, on as Number, all as Number, above as Boolean) as Float {
@@ -299,7 +299,7 @@ class BoardView extends WatchUi.View {
             dc.fillRectangle(x, top, wide, high);
             dc.setColor(Graphics.COLOR_GREEN, Graphics.COLOR_TRANSPARENT);
             dc.fillRectangle(x, top, at, high);
-            dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(Graphics.COLOR_BLUE, Graphics.COLOR_TRANSPARENT);
             dc.fillRectangle(x + at, from, tip, high + more);
             return under;
         }
@@ -307,7 +307,7 @@ class BoardView extends WatchUi.View {
         var each = (wide - gap * (all - 1)) / all;
         for (var i = 0; i < all; i++) {
             var color = i < on ? Graphics.COLOR_GREEN : Graphics.COLOR_DK_GRAY;
-            dc.setColor(i == on ? Graphics.COLOR_WHITE : color, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(i == on ? Graphics.COLOR_BLUE : color, Graphics.COLOR_TRANSPARENT);
             dc.fillRectangle(x + i * (each + gap), i == on ? from : top, each, i == on ? high + more : high);
         }
         return under;

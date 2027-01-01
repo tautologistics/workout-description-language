@@ -3645,15 +3645,17 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
   movement. *Until 2026-12-30 it was the total twice* where nothing ran down, which Chris reported. *Rejected: the
   movement's time big,* which was built first and which Chris turned around on seeing it drawn: the focus of a workout
   for time is the time spent. Two rows of bars say which round and which movement, in place of a line of words.
-- **What is done stays green on the bars, and the one you are on is white and half as tall again** (2027-01-01). Chris: "All
-  previously completed segments should stay green, so it's easier to see like how much is really completed." *Until then only the one
-  you were on was green,* and what was done was gray, which is close to the darker gray of what is ahead. The white is ours: with all of it
-  green, the current one has to differ. Its height says it too, for whoever doesn't see the two colors apart. It grows
-  away from the other row, up in the rounds and down in the movements, so no letter of the movement got smaller on any of the 74
-  models. *Rejected, drawn at the size of the glass:* white at the same height, which is weaker; two greens, which at a glance are one;
-  orange, which is the pause sign's and the prompts'; and rows further apart for a still taller one, which made the movement smaller on
-  one screen in seven. The time of an AMRAP still empties in green, as its number is green. The phone's board keeps white for done and yellow for now:
-  its done ones already stand out.
+- **What is done stays green on the bars, and the one you are on is blue** (2027-01-01). Chris: "All previously completed
+  segments should stay green, so it's easier to see like how much is really completed", and the same day "the currently active
+  movement and rep or round is blue". *Until then only the one you were on was green,* and what was done was gray, close to the
+  darker gray of what is ahead. The rest is ours:
+  - The blue is Garmin's light one, `COLOR_BLUE`. *Rejected, drawn at the size of the glass:* the darker ones, which are dim on black,
+    and a lighter one, cyan, which is close to green. Nothing else on the watch is blue. On the phone's board blue is a rest.
+  - It is half as tall again, for whoever doesn't see the two colors apart. It grows away from the other row, up in the rounds and down in the
+    movements, so the movement's letters kept their size on all 74 models. *Rejected:* rows further apart for a still taller one, which
+    made the movement smaller on one screen in seven.
+  - The time of an AMRAP still empties in green, as its number is green. The phone's board keeps white for done and yellow for now: its
+    done ones already stand out.
 - **The Garmin activity is Cardio.** *It was HIIT for some hours on 2026-12-30,* because Strava has that kind and
   calls Cardio only "Workout". With it Chris's watch gave "an alert and a buzz saying that workout complete" when the
   countdown was over, and then the workout went on. The words are nowhere in our code, and Chris had

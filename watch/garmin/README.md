@@ -112,8 +112,8 @@ hold, a rest or the minute of an EMOM. The words under it say which. The two sma
 with its number, and this movement. Where the big one is one of those already, the total takes its place, or what is
 left of an AMRAP. Your heart rate is at the top. The time of day is on the clocks, middle left.
 
-**The bars** are the rounds, and under them the movements of this round: green is done, white and taller is now, dark is ahead. In
-an AMRAP the upper one is the time left. More than 20 are one bar that fills up, with a white tip. Of rounds inside rounds they show the
+**The bars** are the rounds, and under them the movements of this round: green is done, blue and taller is now, dark is ahead. In
+an AMRAP the upper one is the time left. More than 20 are one bar that fills up, with a blue tip. Of rounds inside rounds they show the
 inner one, but an AMRAP's own passes where the rounds are in an AMRAP, and a workout with no rounds has one row for
 all of it.
 

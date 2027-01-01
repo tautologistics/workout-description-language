@@ -41,4 +41,4 @@ Something doesn't work, or a workout looks wrong? Press "Contact Developer" on t
 
 ## What's new
 
-- See how much of a workout is done: finished rounds and movements stay green on the bars, and the one you are on is white.
+- See how much of a workout is done: finished rounds and movements stay green on the bars, and the one you are on is blue.
