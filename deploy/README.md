@@ -492,7 +492,7 @@ WEX's own mail says that something was reported
 It goes to the mailbox on the privacy page, `wex@androidempathy.com`, which DreamHost hosts.
 Who is an admin makes no difference to it. Without a mail server set, PocketBase hands it to the VPS's `sendmail`,
 and PocketBase's own guide says that such mail is often lost or taken for spam. To send it through the mailbox
-instead, in the admin UI, *Settings → Mail settings* (*not confirmed yet to work, 2027-01-01*):
+instead, in the admin UI, *Settings → Mail settings*:
 
 | Field | Value |
 | --- | --- |
@@ -502,6 +502,9 @@ instead, in the admin UI, *Settings → Mail settings* (*not confirmed yet to wo
 | TLS encryption | Auto (StartTLS) |
 | Username | the whole address |
 | Password | that mailbox's own (password manager). Never in this repo |
+
+*On 2027-01-01 Chris reported a workout on the live site and the email arrived.* These are the settings Chris was
+given, and nothing was said of changing one. Nobody has compared them with the admin UI since.
 
 Save, then **Send test email**, to the same mailbox. To try a real one, report a library workout on Browse, then press
 **Leave it** on `/apps/reports/`. While a report is open, the same person's next one on the same thing sends nothing.

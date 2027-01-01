@@ -4127,9 +4127,10 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
   the address they sign in with, and Chris looked for the first one in the WEX mailbox. From the sender set in PocketBase's mail settings, or the address on
   the privacy page while that is still PocketBase's example.
   A report is kept whether or not the mail goes out, and the page says where none did.
-- **PocketBase sends it itself,** with the server's `sendmail` unless an SMTP server is set. *Not known:* whether that
-  reaches a mailbox from the VPS. The settings for DreamHost's mail server are in [deploy/README.md](../../../deploy/README.md) §8a. PocketBase advises against it in production, because
-  such mail is often taken for spam. *Settings → Mail settings* on its admin page sends a test.
+- **PocketBase sends it itself,** with the server's `sendmail` unless an SMTP server is set. PocketBase advises
+  against `sendmail` in production, because such mail is often taken for spam. So Chris was given the settings for DreamHost's
+  mail server, in [deploy/README.md](../../../deploy/README.md) §8a. *Corrected 2027-01-01:* whether any mail arrives was not
+  known, and now one has, from a report on the live site. Whether `sendmail` alone would do was never found out.
 - **Hidden is not deleted.** The owner still has it, sees that it is hidden and where to ask, and can't undo it. Nor is it
   a visibility, which the owner can change.
 - **Blocked is one flag that the rules read,** not a change to each thing: what the person shares later is covered, and
