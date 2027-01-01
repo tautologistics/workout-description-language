@@ -195,12 +195,12 @@ class BoardView extends WatchUi.View {
         // there will be, and under it the movements of this round.
         var steps = walk.stepsHere();
         if (round.size() > 0 && round[1] != 0 && walk.sectionLeft(now) < 0) {
-            y = self.bars(dc, y, (round[0] as Number) - 1, round[1] as Number);
+            y = self.bars(dc, y, (round[0] as Number) - 1, round[1] as Number, true);
         } else if (walk.sectionLeft(now) >= 0) {
             y = self.left(dc, y, walk.sectionLeft(now), walk.sectionLong());
         }
         if (steps.size() > 0) {
-            y = self.bars(dc, y, steps[0] as Number, steps[1] as Number);
+            y = self.bars(dc, y, steps[0] as Number, steps[1] as Number, false);
         }
         var end = self.h * 0.725 - tall * 0.5;
         // Letters don't fill the height of their line, so it may be a little more than there is.
@@ -281,29 +281,34 @@ class BoardView extends WatchUi.View {
         self.put(dc, (x + r * 2 + gap + wide / 2) / self.w, 0.063, Graphics.FONT_XTINY, text, Graphics.COLOR_WHITE);
     }
 
-    // One bar for each, as `on` of `all`: what is done, the one it is on, and what is ahead.
-    // More than can be told apart are one bar that fills up.
+    // One bar for each, as `on` of `all`: green is done, blue is the one it is on, and dark is ahead.
+    // More than can be told apart are one bar that fills up. The blue one is taller, away from the
+    // other row: `above` says which way that is. So it takes no room from the movement.
     // Gives back where the next thing can begin.
-    private function bars(dc as Graphics.Dc, top as Float, on as Number, all as Number) as Float {
+    private function bars(dc as Graphics.Dc, top as Float, on as Number, all as Number, above as Boolean) as Float {
         var wide = self.w * 0.72;
         var x = (self.w - wide) / 2;
         var under = top + self.h * 0.03;
         var high = (self.h * 0.018).toNumber();
+        var more = (self.h * 0.0092).toNumber();
+        var from = above ? top - more : top;
         if (all > MOST) {
+            var tip = wide / all < 5 ? 5 : wide / all;
+            var at = (wide - tip) * on / (all - 1);
             dc.setColor(Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
             dc.fillRectangle(x, top, wide, high);
-            dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
-            dc.fillRectangle(x, top, wide * on / all, high);
             dc.setColor(Graphics.COLOR_GREEN, Graphics.COLOR_TRANSPARENT);
-            dc.fillRectangle(x + wide * on / all, top, wide / all < 4 ? 4 : wide / all, high);
+            dc.fillRectangle(x, top, at, high);
+            dc.setColor(Graphics.COLOR_BLUE, Graphics.COLOR_TRANSPARENT);
+            dc.fillRectangle(x + at, from, tip, high + more);
             return under;
         }
         var gap = all > 12 ? 2 : 4;
         var each = (wide - gap * (all - 1)) / all;
         for (var i = 0; i < all; i++) {
-            var color = i < on ? Graphics.COLOR_LT_GRAY : Graphics.COLOR_DK_GRAY;
-            dc.setColor(i == on ? Graphics.COLOR_GREEN : color, Graphics.COLOR_TRANSPARENT);
-            dc.fillRectangle(x + i * (each + gap), top, each, high);
+            var color = i < on ? Graphics.COLOR_GREEN : Graphics.COLOR_DK_GRAY;
+            dc.setColor(i == on ? Graphics.COLOR_BLUE : color, Graphics.COLOR_TRANSPARENT);
+            dc.fillRectangle(x + i * (each + gap), i == on ? from : top, each, i == on ? high + more : high);
         }
         return under;
     }

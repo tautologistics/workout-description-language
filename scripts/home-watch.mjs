@@ -48,7 +48,7 @@ async function draw({ app, plan, title, presses, wait, heart, fonts, scale, scre
   // How tall Garmin's reference says its letters are, on the 42, 47 and 51 mm fēnix 7.
   const [tiny, small, medium, large, number] = { 240: [26, 29, 34, 37, 55], 260: [28, 31, 37, 40, 59], 280: [30, 34, 39, 43, 64] }[SIZE];
   const Graphics = {
-    COLOR_WHITE: '#fff', COLOR_BLACK: '#000', COLOR_LT_GRAY: '#aaa', COLOR_DK_GRAY: '#555', COLOR_YELLOW: '#fa0', COLOR_GREEN: '#0f0', COLOR_RED: '#f00', COLOR_TRANSPARENT: null,
+    COLOR_WHITE: '#fff', COLOR_BLACK: '#000', COLOR_LT_GRAY: '#aaa', COLOR_DK_GRAY: '#555', COLOR_YELLOW: '#fa0', COLOR_GREEN: '#0f0', COLOR_BLUE: '#0af', COLOR_RED: '#f00', COLOR_TRANSPARENT: null,
     FONT_XTINY: '400 19px Watch', FONT_TINY: `400 ${tiny}px Watch`, FONT_SMALL: `400 ${small}px Watch`, FONT_MEDIUM: `400 ${medium}px Watch`, FONT_LARGE: `400 ${large}px Watch`, FONT_NUMBER_MILD: `700 ${number}px Watch`,
     TEXT_JUSTIFY_CENTER: 1, TEXT_JUSTIFY_VCENTER: 4,
     getFontAscent: (font) => type(font).up,
