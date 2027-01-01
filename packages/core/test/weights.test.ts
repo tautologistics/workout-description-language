@@ -4,7 +4,9 @@ import { parse } from '../src/parse.ts';
 import { compile } from '../src/timeline.ts';
 import { run } from '../src/run.ts';
 import { checkResult, loadAt, parseResult, resultData } from '../src/result.ts';
-import { asWritten, compose, fields, join, movementRecords, recorded, weightRows, withLoad } from '../src/weights.ts';
+import { asWritten, compose, fields, join, movementRecords, recorded, sizesOf, weightRows, withLoad } from '../src/weights.ts';
+import { canonicalRegistry } from '../src/registry.ts';
+import { readFileSync } from 'node:fs';
 
 const look = movementRecords();
 const rows = (source: string) =>
@@ -42,6 +44,56 @@ describe('weights — what there is to choose', () => {
   });
   it('a choice of machines is a row for each', () => {
     eq(rows('- 10 Kettlebell Swing or Dumbbell Snatch').map((r) => r.movement), ['Kettlebell Swing', 'Dumbbell Snatch']);
+  });
+});
+
+describe('weights — whether a movement takes one, from its name', () => {
+  const asks = (names: string[], weight: boolean) =>
+    eq(names.filter((n) => sizesOf(n, look(n)).weight !== weight), []);
+
+  it('asks for every movement that takes one in a workout that gives no weights', () => {
+    eq(rows(`for time:
+  - 400m Run or Row or Ski Erg or Bike
+  - 21 Hang Clean and Jerks
+  8 rounds:
+    - 8 Box Jumps or Box Step-Ups
+    - 8 Goblet Squats
+    - 8 Medball Leg Raises
+    - 8 Sandbag Tosses
+    - 8 Weighted Lunges
+    - 2 Wall Walks`).filter((r) => r.sizes.weight).map((r) => r.movement),
+      ['Hang Clean and Jerks', 'Step-up', 'Goblet Squat', 'Medball Leg Raises', 'Sandbag Tosses', 'Weighted Lunge']);
+  });
+  it('every movement called weighted is, and may be one in each hand', () => {
+    const called = canonicalRegistry().entries.filter((e) => /\bweighted\b/i.test(e.title));
+    ok(called.length > 300);
+    eq(called.filter((e) => !sizesOf(e.title, [e]).weight).map((e) => e.title), []);
+    eq(['Weighted Lunge', 'Man Maker', 'Back Squat', 'Sandbag Toss'].map((n) => rows(`- 8 ${n}`)[0].sizes.pairs), [true, true, false, false]);
+  });
+  it('reads an implement however it is written', () => {
+    asks(['DB Curtis P', 'DBs on Shoulders', 'Dumbell Halo', 'KB Halo', 'Kettle Bell Halo', 'Kettlebell Halos', 'BB Complex', 'MB Halo',
+      'Medball Halo', 'Med Ball Halo', 'Med-Ball Halo', 'Medicine Balls Overhead', 'D-Ball over Shoulder', 'Trap-Bar Hold', 'EZ-Bar Hold'], true);
+  });
+  // A new piece of equipment fails this until somebody says which it is.
+  it('knows each piece of equipment in the vocabulary', () => {
+    const { equipment } = JSON.parse(readFileSync(new URL('../../../registry/equipment.json', import.meta.url), 'utf8'));
+    eq(equipment.filter((e: any) => [e.name, ...e.synonyms].some((n) => sizesOf('Something New', [{ id: 'x', title: 'Something New', equipment: [n] }]).weight))
+      .map((e: any) => e.id),
+    ['atlas stone', 'barbell', 'cable', 'dumbbell', 'e-z curl bar', 'farmers handles', 'kettlebell', 'machine', 'medicine ball', 'sandbag', 'sled', 'yoke']);
+  });
+  it('a lift takes one, in the registry or not', () => {
+    asks(['Hang Clean and Jerk', 'Squat Clean and Jerk', 'Single-arm Hang Snatch', 'Trap Bar Deadlift', 'Hang Cluster', 'Viking Press', 'Military Press',
+      'Lat Pull-Down', 'Hammer Curl', 'Front Rack Reverse Lunge', 'OH Walking Lunges', 'Suitcase Deadlift', 'Lateral Raise', 'Upright Rows', 'Bench',
+      'Partner Deadlift', 'Pause OHS', 'Single Leg RDL'], true);
+  });
+  it('and not when it is done against a band, a strap or the body', () => {
+    asks(['Banded Deadlift', 'Bench Press - With Bands', 'Suspension Curl', 'TRX Chest Press', 'Nordic Curl', 'Swiss Ball Leg Curl', 'Handstand Press',
+      'Press-Up', 'Curl-Up', 'Bodyweight Good Morning', 'Body Weight Squat', 'Body-weight Dip', 'Lunges without weight', 'Inverted Row'], false);
+  });
+  it('bodyweight work, stretches and a machine to go somewhere on have none', () => {
+    asks(['Bar Muscle-Up', 'Parallel Bar Dip', 'Toes-to-Bar', 'Chest-to-Bar Pull-Up', 'Wall Walk', 'Burpee', 'Butterfly Sit-Up', 'Swiss Ball Crunch',
+      'Battle Rope Double-arm Slam', 'Arm Swings', 'Overhead Stretch', 'Mountain Climber With Hands On Bench', 'Rowing Machine', 'Ski Machine',
+      'Running, Treadmill', 'Recumbent Bike', 'Elliptical Trainer', 'Calorie Row', 'Lunge', 'Plank'], false);
   });
 });
 
