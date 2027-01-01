@@ -175,9 +175,42 @@ No nginx editing, no certbot (no root). In the panel:
 3. Enable the free **Let's Encrypt** certificate for the domain
    (*Websites → Secure Certificates*, or the domain's *Security* tab). The proxy
    terminates TLS with it.
+4. Turn the **Web Application Firewall** off for this domain: *Manage Websites → Manage → Security → Website
+   Security* ([DreamHost's guide](https://help.dreamhost.com/hc/en-us/articles/215947927)). On, it refuses saves in PocketBase's admin UI.
 
 Verify: `curl -sS https://wex.androidempathy.com/api/health` → `{"code":200,...}`,
 and `https://wex.androidempathy.com/_/` loads the admin UI.
+
+### DreamHost's web application firewall is off
+
+Off since 2027-01-01. It reads requests for what looks like an attack, and answers those with **418** before PocketBase sees
+them. It did so to every save of the `users` collection that day, a harmless one included, and the admin UI only said "Something went
+wrong". Once it was off, the same save worked.
+
+**What that gives up:** a filter in front of PocketBase and its admin sign-in for known kinds of attack. DreamHost's guide names injected SQL and
+scripts, and some password guessing. So a hole in PocketBase itself has one layer less over it, and upgrades (§9) matter more.
+Against guessing there are now the superuser's password and the rate limiter alone. What guards WEX was never this: it is the collection rules,
+the hooks, PocketBase's rate limiter and the superuser's password. (Whether the limiter tells visitors apart behind the proxy is not
+checked: task MOD1.) Nothing in
+[the security audit](../docs/context/topics/security-audit.md) counted on it, and port 8090 (below) went past it all along.
+
+**If it comes back,** after a change in the panel for instance, saves in the admin UI fail again. Try one, then look for a new line here,
+on the server:
+
+```sh
+grep '" 418 ' ~/logs/wex.androidempathy.com/https/access.log | tail -n 5
+```
+
+That file has the current day alone, and `access.log.0` the day before. The lines hold visitors' addresses, so keep them out of this repo.
+
+Turn it off again (step 4). When a save can't wait, go past it with a tunnel, as Chris did that day:
+
+```sh
+ssh -N -L 8091:127.0.0.1:8090 <alias>
+```
+
+`<alias>` is the WEX entry in `~/.ssh/config`. Then sign in at `http://127.0.0.1:8091/_/` on the same computer.
+Ctrl-C ends the tunnel.
 
 ### Known issue: port 8090 exposure
 
@@ -207,6 +240,15 @@ cd ~/pb && ./pocketbase superuser create you@example.com 'a-strong-password'
 
 Chris created the superuser. Its email and password are in his password manager — not
 the repo, not `pocketbase.env`. Log in at `https://wex.androidempathy.com/_/`.
+
+### What a save in the admin UI leaves behind
+
+When a save there won't go through, see §5, "DreamHost's web application firewall is off".
+
+PocketBase writes down each change to a collection as `<time>_updated_<collection>.js` in `~/pb/pb_migrations`, and records it as
+applied. A publish and a database run both leave such a file alone and don't warn about it. Commit one only when the
+repo needs the change to rebuild the schema, as with `1788125462_updated_users.js`. Look first that no secret is in it, keep its
+name, and try it on a fresh `pb_data`: it runs in the order of the names, and the repo's own are dated ahead of the clock.
 
 ---
 
@@ -492,7 +534,7 @@ WEX's own mail says that something was reported
 It goes to the mailbox on the privacy page, `wex@androidempathy.com`, which DreamHost hosts.
 Who is an admin makes no difference to it. Without a mail server set, PocketBase hands it to the VPS's `sendmail`,
 and PocketBase's own guide says that such mail is often lost or taken for spam. To send it through the mailbox
-instead, in the admin UI, *Settings → Mail settings* (*not confirmed yet to work, 2027-01-01*):
+instead, in the admin UI, *Settings → Mail settings*:
 
 | Field | Value |
 | --- | --- |
@@ -502,6 +544,10 @@ instead, in the admin UI, *Settings → Mail settings* (*not confirmed yet to wo
 | TLS encryption | Auto (StartTLS) |
 | Username | the whole address |
 | Password | that mailbox's own (password manager). Never in this repo |
+
+*On 2027-01-01 Chris reported a workout on the live site and the email arrived.* These are the settings Chris was
+given, and nothing was said of changing one. Nobody has looked in the admin UI whether it was
+this server or `sendmail` that sent it. The `Received` lines of the email would say so too.
 
 Save, then **Send test email**, to the same mailbox. To try a real one, report a library workout on Browse, then press
 **Leave it** on `/apps/reports/`. While a report is open, the same person's next one on the same thing sends nothing.
@@ -516,8 +562,29 @@ If the test is refused at sign-in, try the username without `@androidempathy.com
 
 **PocketBase has a mail of its own,** which starts to arrive once this is set: "Login from a new location", to anyone
 who signs in again from another network or browser. It is on unless somebody turned it off, and nothing in this
-repo does. Its words tell people to change their WEX password, and they have none, as they sign in with Google.
-*Collections → `users` → Edit → Options* turns it off or changes the words (task MOD1).
+repo does. Its own words tell people to change their WEX password, and they have none, as they sign in with Google.
+So Chris set the words below on 2027-01-01. They go in *Collections → `users` → Edit → Options →
+Default Login alert email template*, with `{ALERT_INFO}` as it is, because PocketBase fills that in. They live in the
+database: a restored snapshot has them, and a server set up without one needs them pasted again. *Settings →
+Mail settings → Send test email → Login alert* shows them.
+
+Subject:
+
+```
+New sign-in to your WEX account
+```
+
+Body:
+
+```html
+<p>Hi,</p>
+<p>Someone just signed in to your WEX account from a new device or network:</p>
+<p><em>{ALERT_INFO}</em></p>
+<p>If that was you, there's nothing to do.</p>
+<p><strong>If it wasn't you, check your Google account first,</strong> because that's what you sign in to WEX with. Google's security page shows your recent sign-ins and lets you change your password. Then reply to this email, and we'll help with your WEX account.</p>
+<p>WEX, where you write, run and share workouts<br/>
+https://wex.androidempathy.com</p>
+```
 
 The password is in PocketBase's database, so in every snapshot of it too. If the mailbox gets a new password,
 it has to be entered here again, or the emails stop.

@@ -14,6 +14,9 @@ the deploy surface — or when deciding whether a hardening item is Chris's call
 
 ---
 
+*Added 2027-01-01:* DreamHost's web application firewall is off for the site since that day, because it refused saves in
+PocketBase's admin UI. Nothing below counted on it. What that gives up is in [deploy/README.md](../../../deploy/README.md) §5.
+
 ## Executive summary
 
 **What is solid.**
