@@ -521,7 +521,28 @@ If the test is refused at sign-in, try the username without `@androidempathy.com
 **PocketBase has a mail of its own,** which starts to arrive once this is set: "Login from a new location", to anyone
 who signs in again from another network or browser. It is on unless somebody turned it off, and nothing in this
 repo does. Its words tell people to change their WEX password, and they have none, as they sign in with Google.
-*Collections → `users` → Edit → Options* turns it off or changes the words (task MOD1).
+So Chris asked for new words on 2027-01-01. They go in *Collections → `users` → Edit → Options → Default Login alert email template*,
+with `{ALERT_INFO}` as it is, because PocketBase fills that in. *Not confirmed as set yet.* They live in the database and nowhere else:
+a restored snapshot has them, and a server set up without one needs them pasted again. *Settings → Mail settings →
+Send test email → Login alert* shows them.
+
+Subject:
+
+```
+New sign-in to your WEX account
+```
+
+Body:
+
+```html
+<p>Hi,</p>
+<p>Someone just signed in to your WEX account from a new device or network:</p>
+<p><em>{ALERT_INFO}</em></p>
+<p>If that was you, there's nothing to do.</p>
+<p><strong>If it wasn't you, check your Google account first,</strong> because that's what you sign in to WEX with. Google's security page shows your recent sign-ins and lets you change your password. Then reply to this email, and we'll help with your WEX account.</p>
+<p>WEX, where you write, run and share workouts<br/>
+https://wex.androidempathy.com</p>
+```
 
 The password is in PocketBase's database, so in every snapshot of it too. If the mailbox gets a new password,
 it has to be entered here again, or the emails stop.
