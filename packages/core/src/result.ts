@@ -99,6 +99,11 @@ export interface ResultWork {
   text: string;
   /** Everything in one round holds the *same object*, so two rounds that read alike stay two. */
   rounds: ResultRound[];
+  /**
+   * Where the time is shared: about how many seconds of it this took, as somebody put it
+   * down afterwards. A guess they stood by, and never a measurement (`estimate.ts`).
+   */
+  about?: number;
 }
 
 /**
@@ -107,7 +112,8 @@ export interface ResultWork {
  * Almost always one movement. More than one says that only their time together is
  * known: the athlete moved the board on past several at once, so where one ended
  * and the next began was never observed, and dividing the time between them would
- * be making it up.
+ * be making it up. The person may put down what it likely was, and that is `about`
+ * on the work, beside the time and never in place of it.
  */
 export interface ResultTime {
   seconds: number;
@@ -318,7 +324,8 @@ function timed(text: string): { what: string; seconds: number; flags: string[] }
 
 /**
  * The `times:` section: rounds as headers, one line for each movement, and
- * `together in 2:50:` over the ones that share a time.
+ * `together in 2:50:` over the ones that share a time. Under it a movement may say
+ * `, about 1:10`, somebody's estimate of its part.
  *
  * A round that a shared time cuts across is written twice, once outside
  * `together` and once in it. Those are one round, so a header met straight after
@@ -359,7 +366,11 @@ function readTimes(lines: Line[], fail: (line: number, message: string) => void)
           : `times: expected "<movement> in <time>", got "${text}"`);
         continue;
       }
-      if (into) into.work.push({ text, rounds });
+      if (into) {
+        const guess = / about (\d\S*)$/.exec(text);
+        const about = guess && text[guess.index - 1] === ',' ? clockSeconds(guess[1]) : undefined;
+        into.work.push(about === undefined ? { text, rounds } : { text: text.slice(0, guess!.index - 1).trim(), rounds, about });
+      }
       else out.push({ seconds: one!.seconds, work: [{ text: one!.what, rounds }], ...flagged(one!.flags) });
       edge = false;
       last = rounds;
@@ -407,7 +418,7 @@ function writeTimes(r: Result): string[] {
     let within = shared;
     for (const w of t.work) {
       to(w.rounds, 1, within, false);
-      out.push(`${pad(w.rounds.length + 1)}- ${w.text}`);
+      out.push(`${pad(w.rounds.length + 1)}- ${w.text}${w.about === undefined ? '' : `, about ${clockText(w.about)}`}`);
       within = w.rounds;
     }
     open = shared;
@@ -791,7 +802,7 @@ function checkScore(r: Result, w: Workout): Diagnostic[] {
 }
 
 /**
- * The two places a record could say a time twice, checked against each other.
+ * The places a record could say a time twice, checked against each other.
  *
  * The board writes `times:` and leaves the sums out, so nothing it writes can
  * disagree with itself. A person correcting one number can.
@@ -804,6 +815,13 @@ function checkTimes(r: Result, w: Workout): Diagnostic[] {
   if (score !== undefined && score !== total) {
     out.push({ severity: 'note', code: 'result-score-times',
       message: `the score is ${r.score} and the times add up to ${clockText(total)}` });
+  }
+  for (const t of r.times) {
+    const about = t.work.flatMap((x) => x.about ?? []);
+    const sum = about.reduce((a, b) => a + b, 0);
+    if (!about.length || sum === t.seconds || (sum < t.seconds && about.length < t.work.length)) continue;
+    out.push({ severity: 'note', code: 'result-estimate-times',
+      message: `the estimates under \`together in ${clockText(t.seconds)}\` add up to ${clockText(sum)}` });
   }
   if (r.splits.length) {
     out.push({ severity: 'note', code: 'result-splits-times',
@@ -823,7 +841,8 @@ function checkTimes(r: Result, w: Workout): Diagnostic[] {
  *
  * `seconds` is null where a movement or a round was not timed by itself. The time
  * that is known is then in `together`, with everything that shares it, so a
- * program adding up `seconds` never adds a number nobody measured.
+ * program adding up `seconds` never adds a number nobody measured. Somebody's estimate
+ * of a part of it has a field to itself, `estimatedSeconds`, and is in no sum.
  */
 export function resultData(r: Result, opts: ResolveOptions = {}) {
   const look = movementLookup(opts.registry);
@@ -863,6 +882,7 @@ export function resultData(r: Result, opts: ResolveOptions = {}) {
         rounds: place(w.rounds),
         startsAt: shared ? null : from,
         seconds: shared || t.skipped ? null : t.seconds,
+        estimatedSeconds: shared && !t.skipped ? w.about ?? null : null,
         together: shared,
         finished: !t.unfinished,
         skipped: !!t.skipped,

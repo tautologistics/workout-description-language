@@ -30,7 +30,7 @@ import { levels } from '../../../apps/display/stats.js';
 // @ts-ignore
 import { timesOf } from '../../../apps/display/session.js';
 // @ts-ignore
-import { explain, lineText, roundTime } from '../../../apps/shared/times-view.js';
+import { boxText, explain, roundTime, timeText } from '../../../apps/shared/times-view.js';
 
 // --- the store -------------------------------------------------------------------
 
@@ -389,7 +389,7 @@ describe('sessions — side by side', () => {
   const all = overTime(list);
   it('a column for each movement', () => eq(all.movements, ['Thruster', 'Pull-Up']));
   it('a movement’s time over the session, and its weight', () => {
-    eq(all.rows[1].movements, [{ used: '75lb, 65lb', seconds: 70, shared: false, skipped: false }, { used: '', seconds: 40, shared: false, skipped: false }]);
+    eq(all.rows[1].movements, [{ used: '75lb, 65lb', seconds: 70, about: 0, shared: false, skipped: false }, { used: '', seconds: 40, about: 0, shared: false, skipped: false }]);
   });
   it('says when part of it was only timed together', () => {
     eq(all.rows[0].movements.map((m: any) => [m.seconds, m.shared]), [[30, true], [25, true]]);
@@ -456,23 +456,28 @@ describe('sessions — a weight finds its movement again', () => {
 describe('sessions — a time that is not one movement’s own says so', () => {
   const words = (times: string) => {
     const data = resultData(parseResult(`result: x\ntimes:\n${times}`));
-    let group: unknown;
+    const groups = [...new Set(data.movements.flatMap((m) => m.together?.group ?? []))];
     return {
-      lines: data.movements.map((m) => { const first = m.together?.group !== group; group = m.together?.group; return lineText(m, data, first); }),
+      lines: data.movements.map((m) => timeText(m)),
+      boxes: groups.map((n) => boxText(data.movements.filter((m) => m.together?.group === n), data)),
       rounds: data.rounds.map((_, i) => roundTime(i, data)),
     };
   };
-  it('given once, and pointed at by the lines and the round inside it', () => {
+  it('given once, in the box around them', () => {
     eq(words('  round 1 of 2:\n    - 10 Lunges in 0:30\n    together in 0:50:\n      - 10 Sit-Ups\n      - 5 Burpees\n'),
-      { lines: ['0:30', '0:50 for 2 together', 'part of the 0:50'], rounds: ['1:20'] });
+      { lines: ['0:30', '', ''], boxes: ['0:50'], rounds: ['1:20'] });
   });
   it('a round it runs across says which times it is in', () => {
     eq(words('  together in 0:12:\n    round 1 of 3:\n      - 10 Lunges\n      - 5 Burpees\n    round 2 of 3:\n      - 10 Lunges\n'
       + '  together in 0:17:\n    round 2 of 3:\n      - 5 Burpees\n    round 3 of 3:\n      - 10 Lunges\n'
       + '  round 3 of 3:\n    - 5 Burpees in 0:20\n'), {
-      lines: ['0:12 for 3 together', 'part of the 0:12', 'part of the 0:12', '0:17 for 2 together', 'part of the 0:17', '0:20'],
+      lines: ['', '', '', '', '', '0:20'], boxes: ['0:12', '0:17'],
       rounds: ['part of the 0:12', 'part of the 0:12 and the 0:17', 'partly in the 0:17'],
     });
+  });
+  it('a box with only some of them in it, as in one round on a phone, says part of', () => {
+    const data = resultData(parseResult('result: x\ntimes:\n  together in 0:12:\n    round 1 of 2:\n      - 10 Lunges\n    round 2 of 2:\n      - 10 Lunges\n'));
+    eq(boxText(data.movements.slice(0, 1), data), 'part of 0:12');
   });
   it('and it says why, first of all where most movements have no time of their own', () => {
     const said = (times: string) => {

@@ -18,8 +18,11 @@ import { pickAt } from '../../build/web/core/choices.js';
 import {
   asWritten, compose, fields, followPicks, join, recorded, withLoad,
 } from '../../build/web/core/weights.js';
+import { keepEstimates, withEstimates } from '../../build/web/core/estimate.js';
 import { timesView } from '../shared/times-view.js';
 import { rechoose } from './choices.js';
+import { estimates } from './estimates.js';
+import { holdButton } from './hold.js';
 import { roundsView } from './rounds-view.js';
 
 const UNIT = 'wdl.unit';
@@ -73,6 +76,9 @@ const PARTS = `
   <div class="record-part after">
     <h3>Times</h3>
     <div id="times"></div>
+    <p id="estimate-none" class="hint" hidden></p>
+    <button id="estimate-open" type="button" hidden>Estimate the missing times</button>
+    <div id="estimates" class="estimates" hidden></div>
   </div>
 
   <div class="record-part after">
@@ -168,7 +174,10 @@ export function recordPanel({
     const state = stateOf(now);
     if (state === seen) return false;
     const typed = record.score !== undefined && record.score !== scored;
-    record = { ...record, ...now.fields, score: typed ? record.score : now.fields.score };
+    record = {
+      ...record, ...now.fields, score: typed ? record.score : now.fields.score,
+      times: keepEstimates(record.times, now.fields.times ?? record.times),
+    };
     scored = now.fields.score;
     seen = state;
     raw = undefined;
@@ -276,22 +285,7 @@ export function recordPanel({
       input.value = to > 0 ? String(Math.round(to * 100) / 100) : '';
       onchange();
     };
-    const button = (sign, text, label) => {
-      const b = node('button', { type: 'button', className: 'phone nudge', textContent: text });
-      b.setAttribute('aria-label', `${name}, ${label}`);
-      let held;
-      let ran = false;   // letting go of a held button clicks it too
-      const stop = () => { clearTimeout(held); clearInterval(held); };
-      b.onpointerdown = () => {
-        stop();
-        ran = false;
-        held = setTimeout(() => { ran = true; held = setInterval(() => nudge(sign), 120); }, 450);
-      };
-      b.onpointerup = b.onpointerleave = b.onpointercancel = stop;
-      b.oncontextmenu = (e) => e.preventDefault();
-      b.onclick = () => { if (!ran) nudge(sign); ran = false; };
-      return b;
-    };
+    const button = (sign, text, label) => holdButton({ text, label: `${name}, ${label}`, className: 'phone nudge', act: () => nudge(sign) });
     return node('span', { className: 'stepper' }, button(-1, '−', 'less'), input, button(1, '+', 'more'));
   }
 
@@ -459,6 +453,13 @@ export function recordPanel({
     };
   }
 
+  /** For a press that was forgotten. It only ever changes the record when it is told to. */
+  const guesses = estimates({
+    button: el('estimate-open'),
+    box: el('estimates'),
+    take(parts) { record = withEstimates(record, parts); edited(); draw(); },
+  });
+
   // --- drawing ---------------------------------------------------------------
 
   /** A record kept by hand may have a day and no time. */
@@ -516,6 +517,9 @@ export function recordPanel({
     drawReps(partway);
     el('record-undo').hidden = !undo();
     if (document.activeElement !== el('record-notes')) el('record-notes').value = record.notes.join('\n');
+    guesses.update(record, data, live());
+    el('estimate-none').textContent = guesses.none.join(' ');
+    el('estimate-none').hidden = !guesses.none.length;
     el('times').replaceChildren(small() ? roundsView(data, el('times')) : timesView(data));
     text.readOnly = live();
     if (document.activeElement !== text) text.value = source();
@@ -666,6 +670,7 @@ export function recordPanel({
       record = { ...record, choices: picked, loads, notes };
       typed(read);
       refresh();
+      record = { ...record, times: keepEstimates(read.times, record.times) };
       raw = undefined;
     },
   };

@@ -135,11 +135,14 @@ function drawOverTime(open) {
       ...r.movements.map((m) => [
         ...(m.used ? [make('span', 'load', m.used)] : []),
         ...(m.skipped ? [make('span', 'took', 'skipped')]
-          : m.seconds || m.shared ? [make('span', 'took', m.seconds ? clockText(m.seconds) + (m.shared ? ' +' : '') : 'timed together')] : []),
+          : m.seconds || m.about ? [make('span', 'took', `${m.about ? 'about ' : ''}${clockText(m.seconds + m.about)}${m.shared ? ' +' : ''}`)]
+          : m.shared ? [make('span', 'took', 'timed together')] : []),
       ]),
     ])),
   ));
-  el('compare-note').hidden = !all.rows.some((r) => r.movements.some((m) => m.seconds && m.shared));
+  const some = (is) => all.rows.some((r) => r.movements.some(is));
+  el('compare-note').hidden = !some((m) => (m.seconds || m.about) && m.shared);
+  el('compare-about').hidden = !some((m) => m.about);
   el('compare-rounds').replaceChildren(...(all.rounds.length ? [table(
     ['', ...all.rounds.map((n) => roundName({ name: all.word, round: n }))],
     all.rows.map((r) => row(r, all.rounds.map((_, i) => {
