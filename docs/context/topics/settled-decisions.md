@@ -2729,6 +2729,37 @@ block. Chris did not accept losing the labels.
 - **Not covered:** a weight that changes between rounds is not in the pace, other sessions of the same workout aren't
   looked at, and a round that a shared time runs across gets no estimated total.
 
+### DEC-086 Who skipped around marks the round, and its movements share one time
+*Status: active. Chris, 2027-01-01, dictated in three messages: while doing a workout, "to mark or indicate I skipped around. And for that to be able to be represented in the persisted data and" the display. That it means doing the movements in another order than written is our reading, and Chris hasn't confirmed it yet.*
+
+- **One button, *Out of order*, beside Back and Pause.** Pressed again it is taken back. Chris wants the workout itself "very,
+  very simple and minimal" (2026-12-31), so nothing asks which movement came when. *Rejected: tapping the line you are on
+  instead,* which would give the real order and its times. Everything above the buttons is Next (DEC-057), and the board would then have to
+  know what is still left of the round.
+- **The movements of the round share one time, and keep no time of their own.** A press ends the movement on the board, so after
+  skipping around 0:41 stands beside the wrong one. What is known is the time over all of them. *Rejected: the times as they are, with a flag,* which every
+  sum, trend and estimate would have to know to leave out. As it is, `seconds` is `null` and none of them needs a case. An
+  estimate for it (DEC-085) goes by the other rounds.
+- **The mark is on each movement, `, out of order`, WDL 0.7.** On the round's heading or after the shared time it would read better, and a
+  reader from before refuses the whole record there. In this place it takes the mark into the text, still finds the movement, and
+  writes it back. In the JSON it is `outOfOrder`. **It isn't `skipped`,** which means the board was moved past something, and
+  people read *out of order* and never *skipped* for this.
+- **What one tap covers:** the smallest block round the marker, once through, with more than one movement in it. A round, mostly, and the rest
+  after a round is still that round. `any order:` inside a workout is one. Without rounds it is the workout. For lifts written one
+  after the other, `5x5` and then `3x10`, it is all of them, since each set by itself has no order to be out of. That costs the
+  time of every set, so the board says what was marked, and there is no button where there is one movement.
+  `run` gives each cue the blocks it is `within` for this, as `rounds` has only what repeats.
+- **Tapped late,** after Next, it is the new round that is marked. Take it back, press Back, mark, and Next. Or leave it: the Result
+  panel can mark any part afterwards, and so can a saved session's editor.
+- **Nothing is lost until it is saved.** The board keeps the presses and the marks apart, so taking a mark back brings each time back. A saved session has only the
+  record, so there the shared time stays.
+- **A quick press in a marked round stays in it.** Elsewhere one is work being caught up with, and joins what came before (DEC-050). Here it
+  is somebody going past a movement to get to another one.
+- **The watch has no button for it.** A session from the watch comes to the board with its presses, so it can be marked there, before or after it is saved.
+  On the watch it takes a way to mark in the app, the marks in the link it hands back (`readRun` in `watch.js`) and a new version in Garmin's store.
+- **Not covered:** the real order. The presses would give each movement its time if somebody said afterwards what the order was,
+  as long as the session is still on the device. Where a time was cut off partway in a marked round, there is no estimate.
+
 ### DEC-050 One record of a session: the times are in the `.wdlr`, and JSON is printed from it
 *Status: active. Chris, 2026-12-27: "capture all of the metrics or all the stats, like time taken for every movement as it cycles through each round, time for every round, and total time", saved "to like a JSON file or something, or to their account", with "the weight or the scale of the equipment used, along with [...] the date and time".*
 
@@ -2788,7 +2819,7 @@ block. Chris did not accept losing the labels.
 - **The board stopped writing `splits:`.** `times:` says it. The field stays for records kept by
   hand, and `wdl result` notes a record that has both.
 - **Not covered:** reps done in a movement that was cut off are still typed into the score, and a
-  block done in any order is timed in the order it is written.
+  block done in any order is timed in the order it is written *(unless somebody marks it, DEC-086)*.
 
 ### DEC-037 A per-round change with a unit: the unit picks the field that changes
 *Status: active. Settled 2026-12-01, closing G2 (`f06bde1`).*

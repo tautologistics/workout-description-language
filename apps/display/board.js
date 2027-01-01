@@ -39,7 +39,7 @@ import { mountBody, paintBody, aggregateStates, highlightStates, attachZoom } fr
 import {
   currentUser, getByAnyId as pbGetByAnyId, linkKey, needWatch, shareUrl,
 } from '../shared/pocketbase.js';
-import { titleOf } from '../shared/session-model.js';
+import { orderRows, titleOf } from '../shared/session-model.js';
 import { markOf } from '../shared/edit-history.js';
 import { copyLink } from '../shared/copy-link.js';
 import { LIBRARIES } from '../shared/libraries.js';
@@ -48,6 +48,7 @@ import { WATCH_APP_FOR, appFor } from '../shared/watch-app.js';
 import { choiceRows, layOut, stepsOf } from './choices.js';
 import { cueOn, onPass, roundClock, slots } from './stats.js';
 import { measuredOf } from './measure.js';
+import { blockAt, blockName, sameBlock, within } from './order.js';
 import { couldBe, soon, startsBy, stay, timed, trail, visits } from './session.js';
 import { keep } from './keep.js';
 import { recordPanel } from './record-panel.js';
@@ -122,6 +123,7 @@ const state = {
   said: [],           // what in the record's `choices:` the workout doesn't know
   clock: undefined,   // the clock of the step a pick was changed on, until it is left
   begun: undefined,   // the picks the session began with, which its marks go by
+  blocks: [],         // what was done out of order: see `order.js`
   errors: [],
   lines: [],
   laid: [],           // every cue, for every pass of a section
@@ -369,6 +371,13 @@ function paint() {
   // something to say it with. Shown only where it means something — and once
   // the cap has ended the workout there is nothing left to leave.
   el('leave').hidden = !cycle || lead || timeUp;
+  const block = lead ? undefined : blockHere();
+  const moved = block && isMarked(block);
+  el('order').hidden = !block;
+  el('order').setAttribute('aria-pressed', String(!!moved));
+  const saysMoved = moved ? `${blockName(block, state.laid, state.levels)}: done out of order` : '';
+  el('order-said').textContent = el('pad-order-said').textContent = saysMoved;
+  el('order-said').hidden = el('pad-order-said').hidden = !moved;
   el('start').disabled = finished || timeUp;
   // Once a session has begun there is something to record, whether or not it
   // reached the end: a workout you stopped halfway still happened.
@@ -738,6 +747,23 @@ function back() {
   arrived(true);
 }
 
+/** What a mark would cover from here: the round, mostly. Nothing before the start, or with one movement in it. */
+const blockHere = () => (state.at < 0 || state.end ? undefined : blockAt(state.laid, state.cycles, state.at, state.lap));
+const isMarked = (block) => state.blocks.some((b) => within(block, b));
+
+/** Done in another order than it is written, or not after all. The marker and the clocks go on as they were. */
+function setOrder(block, on) {
+  const others = state.blocks.filter((b) => !within(b, block) && !within(block, b));
+  state.blocks = on ? [...others, block] : others;
+  paint();
+  persist();
+}
+/** The same for where the marker stands, by one button. */
+function markOrder() {
+  const block = blockHere();
+  if (block) setOrder(block, !isMarked(block));
+}
+
 /** Freeze the clocks where they are, so pausing does not lose the count. */
 function hold() {
   state.heldCue = (now() - state.cueStartedAt) / 1000;
@@ -810,6 +836,7 @@ function reset() {
     state.picks = new Map();
     state.begun = undefined;
     state.clock = undefined;
+    state.blocks = [];
     state.said = [];
     lay();
   }
@@ -874,6 +901,7 @@ const snapshot = () => ({
   marks: log.marks,
   begun: [...state.begun ?? []],
   clock: state.clock,
+  blocks: state.blocks,
   paused: state.paused,
   pausedAt: state.pausedAt,
   record: panel.dump(),
@@ -910,6 +938,7 @@ function restore(kept) {
   inRounds.reset();
   for (const mark of log.marks) inRounds.enter(onPass(state.levels[mark.cue], mark.lap), mark.at);
   panel.restore(kept.record);
+  state.blocks = kept.blocks ?? [];
   correct(kept);
   paint();
   tick();
@@ -1008,12 +1037,22 @@ function pick(picks) {
   tick();
 }
 
+/** The workout as it is laid out, every pass of a section included. */
+const standing = () => ({ cues: state.laid, cycles: state.cycles, levels: state.levels });
+
 const panel = recordPanel({
   measured,
   rows: () => weightRows(steps(), records),
   choices,
   choose: (line, list) => pick(new Map([...state.picks, [line, list]])),
-  typed: (record) => { if (state.done) { read(record.choices); pick(); } },
+  orders: ({ times }) => orderRows(standing(), times),
+  order: setOrder,
+  typed(record) {
+    if (!state.done) return;
+    read(record.choices);
+    state.blocks = orderRows(standing(), record.times).filter((r) => r.on).map((r) => r.block);
+    pick();
+  },
   look: (name) => records(name),
   live: () => state.running,
   small: () => phone.on,
@@ -1090,9 +1129,13 @@ const phone = onPhone({
     division: state.division,
     weights: state.at < 0 && !leading() ? { ...panel.tally(), name: panel.name } : undefined,
     canSend: canSend(),
+    order: {
+      any: state.laid.some((_, i) => blockAt(state.laid, state.cycles, i, 0)),
+      here: !!blockHere(), on: !!blockHere() && isMarked(blockHere()),
+    },
   }),
   act: {
-    toggle, back, leave,
+    toggle, back, leave, order: markOrder,
     next: () => advance(1),
     reset: startOver,
     result: () => panel.open(),
@@ -1527,6 +1570,7 @@ el('start').onclick = toggle;
 el('next').onclick = () => advance(1);
 el('prev').onclick = back;
 el('leave').onclick = leave;
+el('order').onclick = markOrder;
 el('reset').onclick = startOver;
 el('clear-notifs').onclick = () => setProblems();
 el('record-open').onclick = () => panel.open();

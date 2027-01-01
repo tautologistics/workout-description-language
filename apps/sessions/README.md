@@ -19,7 +19,9 @@ open http://localhost:8081/apps/sessions/
   ([`../display/record-panel.js`](../display/record-panel.js)) over the saved record. The markup
   and the behavior are the panel's; how it looks here is `sessions.css`. A board on this device
   that still has the session is told (`keep.correct`). A time that several movements share can be
-  split there by an estimate (DEC-085), which the comparison over time calls *about*.
+  split there by an estimate (DEC-085), which the comparison over time calls *about*. A round can be marked as done
+  out of order (DEC-086). Taken off one that was saved with it, the mark goes and the shared time stays, since the
+  single ones were never saved.
 - **It links to the workout** where the session holds an id, after looking it up: the browse page
   if it is listed there, else the board. One that can't be opened is named, with the reason.
 - **Both movement lists are loaded** (`session-view.js`), because a weight can be under a name that only the merged

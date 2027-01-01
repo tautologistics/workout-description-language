@@ -22,7 +22,7 @@
  * An estimate is never evidence for another one. Only times somebody measured are read.
  */
 
-import type { resultData, Result, ResultTime } from './result.ts';
+import { isShared, type resultData, type Result, type ResultTime } from './result.ts';
 import type { Unit } from './ast.ts';
 
 export type ResultData = ReturnType<typeof resultData>;
@@ -168,13 +168,17 @@ function split(data: ResultData, items: number[], seconds: number, known: (m: Do
   return { ...is, parts: whole(now, seconds), ...(left ? { left } : {}), ...(far ? { usually: Math.round(usually) } : {}) };
 }
 
-/** Every shared time of a record, with the likeliest split where the rest of the session says enough. */
+/**
+ * Every shared time of a record, with the likeliest split where the rest of the session says enough.
+ * Work done out of order and stopped partway is left out: nobody knows which of it was done.
+ */
 export function splitsOf(data: ResultData): Split[] {
   const groups = new Map<number, number[]>();
   data.movements.forEach((m, i) => {
     if (m.together && !m.skipped) groups.set(m.together.group, [...(groups.get(m.together.group) ?? []), i]);
   });
-  return [...groups].map(([group, items]) => {
+  const cut = (items: number[]) => items.some((i) => data.movements[i].outOfOrder && !data.movements[i].finished);
+  return [...groups].filter(([, items]) => items.length > 1 && !cut(items)).map(([group, items]) => {
     const is = { group, ...split(data, items, data.movements[items[0]].together!.seconds, measured) };
     return is.parts && !is.left && data.movements[items[items.length - 1]].finished ? { ...is, ...tried(data, items) } : is;
   });
@@ -239,15 +243,23 @@ export function adjust(parts: number[], i: number, to: number, held: ReadonlySet
 export function withEstimates(r: Result, parts: ReadonlyMap<number, number[]>): Result {
   let group = 0;
   return { ...r, times: r.times.map((t) => {
-    const is = t.work.length > 1 ? parts.get(++group) : undefined;
+    const is = isShared(t) ? parts.get(++group) : undefined;
     return { ...t, work: t.work.map(({ about, ...w }, i) => (is ? { ...w, about: is[i] } : w)) };
   }) };
 }
 
-/** Times measured again, with the estimates of every shared time that has stayed what it was. */
+/**
+ * Times measured again, with the estimates of every shared time that has stayed what it was. It is
+ * found by when it began, since other times may have become one.
+ */
 export function keepEstimates(was: ResultTime[], now: ResultTime[]): ResultTime[] {
+  const began = (times: ResultTime[]) => { let at = 0; return times.map((t) => { at += t.seconds; return at - t.seconds; }); };
   const same = (a: ResultTime, b: ResultTime) => a.seconds === b.seconds && a.work.length === b.work.length
     && a.work.every((w, i) => w.text === b.work[i].text);
-  return now.map((t, i) => (was[i] && same(was[i], t) && was[i].work.some((w) => w.about !== undefined)
-    ? { ...t, work: t.work.map((w, k) => (was[i].work[k].about === undefined ? w : { ...w, about: was[i].work[k].about })) } : t));
+  const [from, to] = [began(was), began(now)];
+  return now.map((t, i) => {
+    const old = was.find((o, k) => from[k] === to[i] && same(o, t));
+    // One that was taken out stays out as well.
+    return old ? { ...t, work: t.work.map(({ about, ...w }, k) => ({ ...w, ...(old.work[k].about === undefined ? {} : { about: old.work[k].about }) })) } : t;
+  });
 }

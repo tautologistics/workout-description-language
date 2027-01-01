@@ -4,6 +4,7 @@
  * made of each record, so `packages/core/test/sessions.test.ts` can run it.
  */
 import { layOut } from '../display/choices.js';
+import { blockRows, inOrder, outOfOrder } from '../display/order.js';
 import { cueOn } from '../display/stats.js';
 import { board, time, toEntries, writeView } from './browse-model.js';
 
@@ -68,6 +69,16 @@ export function stepsDone(cues, levels, times) {
     at = next + 1;
   }
   return done;
+}
+
+/** What can be marked as done out of order in a record, and is: the rows of `blockRows`. */
+export const orderRows = (laid, times) => blockRows(laid, stepsDone(laid.cues, laid.levels, times));
+
+/** The times of a record with these blocks marked, or with the mark of one (`off`) taken out. */
+export function marked(laid, times, blocks, off) {
+  const at = new Map(stepsDone(laid.cues, laid.levels, times).map((d) => [d.work, d]));
+  const place = (w) => at.get(w);
+  return off ? inOrder(times, off, place) : blocks.length ? outOfOrder(times, blocks, place) : times;
 }
 
 /**

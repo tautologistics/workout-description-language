@@ -26,6 +26,7 @@
  * what is recorded. See `timesOf`.
  */
 
+import { covers, outOfOrder } from './order.js';
 import { cueOn, onPass } from './stats.js';
 
 /** Shorter than this and a move is the marker being caught up: work can be one quick rep, a rest cannot. */
@@ -177,14 +178,16 @@ const seen = (at) => Math.max(0, Math.floor(at + 0.001));
  *             was finished) or `cut` (time ran out, or it was put down partway)
  *   cues      from `run`
  *   levels    from `levels`, the rounds each cue is in
+ *   blocks    the marks of `order.js`: what the person did out of order
  *
  * A gap too short for the work it holds was the marker being caught up, so that
  * work is joined to what came before it, whose own end was then not observed
  * either. Two things stop a join going backwards: an end the clock made, and a
  * rest that was really taken. Then it joins what follows, and where there is
- * nothing to join it is marked skipped.
+ * nothing to join it is marked skipped. Nor does a join leave a block that was done out
+ * of order, which is one time anyway.
  */
-export function timesOf({ marks, end, cues, levels }) {
+export function timesOf({ marks, end, cues, levels, blocks = [] }) {
   const named = new Map();
   const rounds = (mark) => onPass(levels[mark.cue], mark.lap).map((level) => {
     if (!named.has(level.key)) {
@@ -192,6 +195,7 @@ export function timesOf({ marks, end, cues, levels }) {
     }
     return named.get(level.key);
   });
+  const places = new Map();
 
   const gaps = marks.flatMap((mark, i) => {
     if (mark.by === 'go') return [];
@@ -204,6 +208,7 @@ export function timesOf({ marks, end, cues, levels }) {
     };
     // `+1 each round` in an AMRAP: the count of the round it was done in.
     if (cue.workAt) gap.work.text = cue.workAt(gap.work.rounds[gap.work.rounds.length - 1]?.round ?? 1);
+    places.set(gap.work, mark);
     const before = { ...gap, cue: { kind: 'rest' }, work: { text: 'rest', rounds: gap.work.rounds } };
     // Its clock was never started, so nobody saw it done.
     if (mark.starts !== undefined && !go && gap.ends === 'cut') return [before];
@@ -216,7 +221,14 @@ export function timesOf({ marks, end, cues, levels }) {
   });
 
   const cutOff = (g) => g.ends === 'cut';
-  const real = (g) => g.ends === 'clock' || cutOff(g) || g.to - g.from >= least(g.cue);
+  // Somebody who skips around passes a movement on purpose. Where the time of the block is enough
+  // for all of it, a quick press in it is no sign that what came before went on into it.
+  const moved = new Set(blocks.flatMap((block) => {
+    const inside = gaps.filter((g) => g.cue.kind !== 'rest' && covers(block, places.get(g.work)));
+    const sum = (of) => inside.reduce((n, g) => n + of(g), 0);
+    return sum((g) => g.to - g.from) >= sum((g) => least(g.cue)) ? inside : [];
+  }));
+  const real = (g) => moved.has(g) || g.ends === 'clock' || cutOff(g) || g.to - g.from >= least(g.cue);
   /** Whether work caught up right after this may have been done in this one's time. */
   const open = (group) => group && !group.skipped && !(group.gaps.length === 1 && group.gaps[0].cue.kind === 'rest');
 
@@ -235,7 +247,7 @@ export function timesOf({ marks, end, cues, levels }) {
   }
   if (early) out.push({ gaps: early, skipped: true });
 
-  return out.map(({ gaps: g, skipped }) => {
+  const times = out.map(({ gaps: g, skipped }) => {
     const [first, last] = [g[0], g[g.length - 1]];
     const short = last.cue.seconds === undefined || last.to - last.from < last.cue.seconds - 0.5;
     return {
@@ -247,6 +259,7 @@ export function timesOf({ marks, end, cues, levels }) {
       ...(skipped ? { skipped: true } : {}),
     };
   });
+  return blocks.length ? outOfOrder(times, blocks, (w) => places.get(w)) : times;
 }
 
 /** On a cadence, the second the interval of this round starts, for the mark that opens one after the first. */

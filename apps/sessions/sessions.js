@@ -16,7 +16,7 @@ import { copyLink } from '../shared/copy-link.js';
 import { CONTACT } from '../shared/report.js';
 import { sessionStore } from '../shared/session-store.js';
 import { collectRuns } from '../shared/watch-runs.js';
-import { begunWith, cuesDone, merge, newestFirst, overTime, renamed } from '../shared/session-model.js';
+import { begunWith, cuesDone, marked, merge, newestFirst, orderRows, overTime, renamed } from '../shared/session-model.js';
 import {
   boardLink, make, plural, reading, sessionCard, sessionParts, sourceLine, summary, toSession, when,
 } from '../shared/session-view.js';
@@ -25,6 +25,7 @@ import { roundName } from '../shared/times-view.js';
 import { keep } from '../display/keep.js';
 import { recordPanel } from '../display/record-panel.js';
 import { choiceRows, layOut, stepsOf } from '../display/choices.js';
+import { within } from '../display/order.js';
 import { fromWatch, sessionFrom } from '../display/watch.js';
 import * as core from '../display/core.js';
 
@@ -318,8 +319,10 @@ async function discard(s) {
  * person was told of. `workout` is the one that was done, its choices open, with `picks`
  * what was picked there now, `begun` the ones its steps were laid out with, and `said` what
  * the record says of it. The `times` name the movements, so another pick is another name in them.
+ * `blocks` is what was marked here as done out of order, and `times` are without that, so that it
+ * can be taken back. What the record had marked already is in them.
  */
-const editor = { open: undefined, panel: undefined, busy: false, over: [], workout: undefined, picks: new Map(), said: [], begun: new Map(), times: [] };
+const editor = { open: undefined, panel: undefined, busy: false, over: [], workout: undefined, picks: new Map(), said: [], begun: new Map(), times: [], blocks: [] };
 const changed = () => editor.open && editor.panel.now.source !== editor.open.source;
 const mayLeave = () => !changed() || confirm('Leave without saving your changes?');
 
@@ -355,6 +358,14 @@ function typed(record) {
   editor.said = record.choices;
   editor.picks = picksOf(editor.workout, record.choices, byName);
   editor.times = record.times;
+  editor.blocks = [];
+}
+const timesNow = () => marked(laidOut(editor.picks), editor.times, editor.blocks);
+/** Marked as done out of order, or not after all. */
+function order(block, on) {
+  editor.blocks = editor.blocks.filter((b) => !within(b, block) && !within(block, b));
+  if (on) editor.blocks.push(block);
+  else editor.times = marked(laidOut(editor.picks), editor.times, [], block);
 }
 let look;
 /** A name as the record reads it, so `Rower` is the `Row` that was offered. */
@@ -367,11 +378,13 @@ function form() {
     title: () => `Edit ${editor.open.title}`,
     measured: () => {
       const { paused, division, score, snapshot } = editor.open.result;
-      return { fields: { times: editor.times, paused, division, score, choices: choicesOf(editor.workout, editor.picks, editor.said, byName) }, scoredBy: declaredScore(parse(snapshot ?? '').workout) };
+      return { fields: { times: timesNow(), paused, division, score, choices: choicesOf(editor.workout, editor.picks, editor.said, byName) }, scoredBy: declaredScore(parse(snapshot ?? '').workout) };
     },
     rows: rowsOf,
     choices: choicesIn,
     choose,
+    orders: (record) => orderRows(laidOut(editor.picks), record.times),
+    order,
     typed,
     look,
     live: () => false,

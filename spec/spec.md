@@ -4,7 +4,7 @@
 
 The test of this draft is §13 — the hardest workouts in the corpus, written out. If any of them reads badly, the notation is wrong, not the workout.
 
-File extension `.wdl`. This is WDL 0.6, and a file may say so with `@wdl 0.6`. What each version added and changed is in [versions.md](versions.md).
+File extension `.wdl`. This is WDL 0.7, and a file may say so with `@wdl 0.7`. What each version added and changed is in [versions.md](versions.md).
 
 ---
 
@@ -23,7 +23,7 @@ Restating from the spec development plan, because they decide every question bel
 ## 2. File structure
 
 ```wdl
-@wdl 0.6
+@wdl 0.7
 @id crossfit:fran
 @date 2026-08-09
 @tags conditioning, benchmark

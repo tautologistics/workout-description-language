@@ -26,9 +26,14 @@ const node = (tag, text, cls) => {
   return e;
 };
 
+/** What is said of work that was done in another order than it is written. */
+export const MOVED = 'out of order';
+/** Whether any of a round was. `index` is its place in `data.rounds`. */
+export const movedIn = (index, data) => data.movements.some((m) => m.outOfOrder && m.rounds.some((r) => r.index === index));
+
 /** What a movement's own time says, with the word that qualifies it. */
 export const timeText = (m) => (m.skipped ? 'skipped'
-  : m.together ? `${clock(m.together.seconds)} together`
+  : m.together ? `${clock(m.together.seconds)} ${m.outOfOrder ? MOVED : 'together'}`
   : clock(m.seconds) + (m.finished ? '' : ', unfinished'));
 
 /**
@@ -39,8 +44,9 @@ export function lineText(m, data, first) {
   if (!m.together || m.skipped) return timeText(m);
   const guess = m.estimatedSeconds == null ? '' : `about ${clock(m.estimatedSeconds)}, `;
   if (!first) return `${guess}part of the ${clock(m.together.seconds)}`;
-  const count = data.movements.filter((x) => x.together?.group === m.together.group).length;
-  return `${guess}${guess ? 'of ' : ''}${clock(m.together.seconds)} for ${count} together`;
+  const all = data.movements.filter((x) => x.together?.group === m.together.group);
+  const how = all.some((x) => x.outOfOrder) ? `, ${MOVED}` : ' together';
+  return `${guess}${guess ? 'of ' : ''}${clock(m.together.seconds)}${all.length > 1 ? ` for ${all.length}` : ''}${how}${m.finished || all.length > 1 ? '' : ', unfinished'}`;
 }
 
 /** What a round's time says. One that was not timed by itself says which shared times it is in. */
@@ -183,11 +189,14 @@ export function timesList(movements, all, skip = 0) {
 export function timesHints(data) {
   const box = document.createDocumentFragment();
   const why = (text) => box.append(node('p', text, 'hint'));
-  const together = data.movements.some((m) => m.together && !m.skipped);
+  const together = data.movements.some((m) => m.together && !m.skipped && !m.outOfOrder);
   const skipped = data.movements.some((m) => m.skipped);
   if (together) {
-    why('Movements share a time where one of them was passed too quickly to have been done. Only their time together is '
-      + 'known, and a round they run across has no time of its own.');
+    why('Movements share a time where nobody saw one end and the next begin, like when one is passed too quickly to have been '
+      + 'done. Only their time together is known, and a round they run across has no time of its own.');
+  }
+  if (data.movements.some((m) => m.outOfOrder)) {
+    why('Out of order means they were done in another order than the workout has them, so nobody knows which took how long.');
   }
   if (data.movements.some((m) => m.estimatedSeconds != null)) {
     why('About is an estimate, put in afterwards. The time it is part of is what was measured.');

@@ -113,6 +113,13 @@ export const VERSIONS: Version[] = [
       { kind: 'changed', what: 'In a result: `, about 1:10` after a movement under `together` is an estimate of its part of the time, where it was read into the name', decision: 'DEC-085', about: /, about \d/ },
     ],
   },
+  {
+    version: '0.7',
+    date: '2027-01-01',
+    changes: [
+      { kind: 'changed', what: 'In a result: `, out of order` after a movement says it was done in another order than it is written, where it was read into the name', decision: 'DEC-086', about: /, out of order\b/ },
+    ],
+  },
 ];
 
 /** The version this core reads and writes. */

@@ -94,6 +94,12 @@ three movements say when the three were over and not how long each took, so they
 recorded as one time, *together*. A second is the least that counts as a time. The rules are in `session.js` and
 [results.md](../../spec/results.md), "Times".
 
+**Skipped around? *Out of order* marks the round**, and pressed again takes the mark back (`order.js`, DEC-086).
+The movements of the round then share one time, because a press timed the movement on the board and not the one
+that was done. It covers the smallest block around the marker with more than one movement in it, and the board says
+which. The presses are kept with the session, so taking the mark back brings the times back. The panel can mark any
+round afterwards.
+
 **For a press that was forgotten, the panel can estimate** (`estimates.js`, DEC-085), once the clock has
 stopped: it shows each movement's times over the rounds and how the shared one likely split, and says what
 that goes by. Nothing is changed until it is taken, and then it is `about 0:47` beside the measured time.

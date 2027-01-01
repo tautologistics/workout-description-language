@@ -3,7 +3,7 @@
  * under it when it is tapped. A table with a column for each movement does not fit
  * there. It takes the same data as `timesView` and says the same words.
  */
-import { clock, explain, roundName, roundTime, timesList } from '../shared/times-view.js';
+import { MOVED, clock, explain, movedIn, roundName, roundTime, timesList } from '../shared/times-view.js';
 
 const node = (tag, className = '', ...children) => {
   const e = document.createElement(tag);
@@ -37,7 +37,7 @@ export function roundsView(data, was) {
     if (timed) bar.style.width = `${Math.max(2, (100 * round.seconds) / longest)}%`;
     const d = node('details', '',
       node('summary', timed ? '' : 'untimed',
-        node('span', 'which', roundName(round)),
+        node('span', 'which', roundName(round), ...(movedIn(index, data) ? [node('small', 'out-of-order', MOVED)] : [])),
         ...(timed ? [node('span', 'track', bar)] : []),
         node('b', '', timed ? clock(round.seconds) + (round.finished ? '' : '…') : roundTime(index, data))),
       timesList(movements, data, 1));

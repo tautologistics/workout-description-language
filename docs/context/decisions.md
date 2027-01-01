@@ -438,6 +438,12 @@ Where several movements share one time, editing the session shows each one's tre
 by their pace in the rounds that were timed. Taken, it is `, about 0:47` under `together`, WDL 0.6, and in no sum.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-085-a-forgotten-press-gets-an-estimate-that-the-person-takes-beside-the-time-that-was-measured)
 
+## DEC-086 — Who skipped around marks the round, and its movements share one time
+Status: built 2027-01-01 on Chris's ask. The watch app doesn't have it.
+*Out of order* on the board, one tap and a second to take it back. The round is then one time over its movements,
+each with `, out of order`, WDL 0.7: what the board timed was the movement it showed, and not the one that was done.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-086-who-skipped-around-marks-the-round-and-its-movements-share-one-time)
+
 ## DEC-040 — A set count goes in front of any amount, and a unit is one word however it is attached
 Status: active. Settled 2026-12-26.
 `3x8-12`, `3x30s`, `4 x 500m`, `3 sets of 10` and `3xmax` are one rule: a set

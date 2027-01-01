@@ -104,6 +104,11 @@ export interface ResultWork {
    * down afterwards. A guess they stood by, and never a measurement (`estimate.ts`).
    */
   about?: number;
+  /**
+   * Done in another order than it is written, among what is marked beside it. So its place
+   * in the list says nothing of when it was, and the time is of nobody knows which.
+   */
+  outOfOrder?: true;
 }
 
 /**
@@ -114,6 +119,9 @@ export interface ResultWork {
  * and the next began was never observed, and dividing the time between them would
  * be making it up. The person may put down what it likely was, and that is `about`
  * on the work, beside the time and never in place of it.
+ *
+ * Work that was done out of order shares its time too, by itself included: the board timed
+ * the movement it showed, and that is not the one that was done.
  */
 export interface ResultTime {
   seconds: number;
@@ -314,6 +322,14 @@ export function clockText(seconds: number): string {
 const ROUND = /^([a-z]+) (\d+)(?: of (\d+))?:$/i;
 const FLAGS = ['unfinished', 'skipped'] as const;
 
+const MOVED = ', out of order';
+/** What was done, and whether it was out of order, which is said right after it. */
+const done = (text: string, rounds: ResultRound[]): ResultWork => (text.endsWith(MOVED)
+  ? { text: text.slice(0, -MOVED.length).trim(), rounds, outOfOrder: true } : { text, rounds });
+
+/** Whether nobody knows how long each thing in this time took. */
+export const isShared = (t: ResultTime): boolean => t.work.length > 1 || !!t.work[0]?.outOfOrder;
+
 /** `21 Thrusters in 1:35, unfinished`, taken apart. Read from the end, where the time is. */
 function timed(text: string): { what: string; seconds: number; flags: string[] } | undefined {
   const m = /^(.+)\sin\s+(\d\S*?)((?:\s*,\s*(?:unfinished|skipped))*)$/.exec(text);
@@ -325,7 +341,7 @@ function timed(text: string): { what: string; seconds: number; flags: string[] }
 /**
  * The `times:` section: rounds as headers, one line for each movement, and
  * `together in 2:50:` over the ones that share a time. Under it a movement may say
- * `, about 1:10`, somebody's estimate of its part.
+ * `, about 1:10`, somebody's estimate of its part, and anywhere `, out of order`.
  *
  * A round that a shared time cuts across is written twice, once outside
  * `together` and once in it. Those are one round, so a header met straight after
@@ -369,9 +385,9 @@ function readTimes(lines: Line[], fail: (line: number, message: string) => void)
       if (into) {
         const guess = / about (\d\S*)$/.exec(text);
         const about = guess && text[guess.index - 1] === ',' ? clockSeconds(guess[1]) : undefined;
-        into.work.push(about === undefined ? { text, rounds } : { text: text.slice(0, guess!.index - 1).trim(), rounds, about });
+        into.work.push(about === undefined ? done(text, rounds) : { ...done(text.slice(0, guess!.index - 1).trim(), rounds), about });
       }
-      else out.push({ seconds: one!.seconds, work: [{ text: one!.what, rounds }], ...flagged(one!.flags) });
+      else out.push({ seconds: one!.seconds, work: [done(one!.what, rounds)], ...flagged(one!.flags) });
       edge = false;
       last = rounds;
     }
@@ -404,13 +420,14 @@ function writeTimes(r: Result): string[] {
       out.push(`${pad(depth + i)}${roundText(at)}:${spent === undefined ? '' : `  // ${clockText(spent)}`}`);
     }
   };
+  const what = (w: ResultWork) => w.text + (w.outOfOrder ? MOVED : '');
   const tail = (t: ResultTime) => FLAGS.filter((f) => t[f]).map((f) => `, ${f}`).join('');
 
   for (const t of r.times) {
     const shared = t.work.map((w) => w.rounds).reduce(common);
     to(shared, 0, open, true);
     if (t.work.length === 1) {
-      out.push(`${pad(shared.length)}- ${t.work[0].text} in ${clockText(t.seconds)}${tail(t)}`);
+      out.push(`${pad(shared.length)}- ${what(t.work[0])} in ${clockText(t.seconds)}${tail(t)}`);
       open = shared;
       continue;
     }
@@ -418,7 +435,7 @@ function writeTimes(r: Result): string[] {
     let within = shared;
     for (const w of t.work) {
       to(w.rounds, 1, within, false);
-      out.push(`${pad(w.rounds.length + 1)}- ${w.text}${w.about === undefined ? '' : `, about ${clockText(w.about)}`}`);
+      out.push(`${pad(w.rounds.length + 1)}- ${what(w)}${w.about === undefined ? '' : `, about ${clockText(w.about)}`}`);
       within = w.rounds;
     }
     open = shared;
@@ -862,7 +879,7 @@ export function resultData(r: Result, opts: ResolveOptions = {}) {
   let group = 0;
 
   const movements = r.times.flatMap((t) => {
-    const shared = t.work.length > 1 ? { group: ++group, startsAt, seconds: t.seconds } : null;
+    const shared = isShared(t) ? { group: ++group, startsAt, seconds: t.seconds } : null;
     const from = startsAt;
     startsAt += t.seconds;
     return t.work.map((w) => {
@@ -886,6 +903,7 @@ export function resultData(r: Result, opts: ResolveOptions = {}) {
         together: shared,
         finished: !t.unfinished,
         skipped: !!t.skipped,
+        outOfOrder: !!w.outOfOrder,
         used: used ? measure(used) : null,
       };
     });

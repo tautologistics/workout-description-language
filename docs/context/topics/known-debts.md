@@ -321,10 +321,14 @@ audit doc only, not filed here.)
   the times a movement comes round, over the whole workout. Where the same movement is in an AMRAP and
   again after it, and was given two weights before the start, the second weight is the AMRAP's
   second round as soon as there is one. Picks don't have this (DEC-083, an entry for each line).
+- **On the board, a time corrected in *As text* goes again when something else there changes the times (2026-12-31).**
+  Another pick (DEC-083) or a mark for work done out of order (DEC-086) reads the presses again, and they
+  don't know of the correction. The sessions page doesn't have this: there the record is all there is.
 - **What the board's movement times cannot see (2026-12-27, DEC-050).** They depend on Next at
   the end of each movement, and three cases stay approximate. In a block done in any order
   (`any order:`) the cursor goes in the written order, so a time belongs to the movement the
-  board showed. A choice (`1min Bike or Row`) is recorded as the choice *(until 2026-12-31: as
+  board showed *(since 2027-01-01 the person can say so, for any block, and then it has one time:
+  DEC-086. Nobody is asked, and unmarked times still read as if the order was the written one)*. A choice (`1min Bike or Row`) is recorded as the choice *(until 2026-12-31: as
   the one that was picked, where somebody said, DEC-083)*. And someone who
   presses one movement late, every time, has every time off by one, which no rule can tell
   from someone who does not.
