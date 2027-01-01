@@ -124,7 +124,8 @@ before(async () => {
     case "$2" in
       is-active) alive ;;
       stop)
-        if alive; then kill "$(cat '${flag('pid')}')"; while alive; do sleep 0.05; done; fi
+        # As systemd does it: one that does not end when it is told to is ended.
+        if alive; then kill "$(cat '${flag('pid')}')"; for i in {1..300}; do alive || break; sleep 0.05; done; alive && kill -KILL "$(cat '${flag('pid')}')"; fi
         rm -f '${flag('pid')}'
         if [ -e '${flag('slow-stop')}' ]; then rm '${flag('slow-stop')}'; sleep 1; fi ;;
       start)

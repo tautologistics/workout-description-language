@@ -58,7 +58,7 @@ test: ## Run the core test suite
 	npm --prefix packages/core test
 
 test\:deploy: ## Run the scripts that live on the VPS against a pretend one  (needs Linux: flock, GNU mv; and age)
-	node --test deploy/dreamhost/deploy.test.mjs deploy/dreamhost/database.test.mjs deploy/pocketbase/backup-to-s3.test.mjs deploy/pocketbase/pb_hooks.test.mjs deploy/pocketbase/pb_rules.test.mjs
+	node --test deploy/dreamhost/deploy.test.mjs deploy/dreamhost/database.test.mjs deploy/pocketbase/backup-to-s3.test.mjs deploy/pocketbase/test-server.test.mjs deploy/pocketbase/pb_hooks.test.mjs deploy/pocketbase/pb_rules.test.mjs
 
 build: ## Emit the core as browser modules into build/web/core/
 	node scripts/build-web.mjs

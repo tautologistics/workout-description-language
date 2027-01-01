@@ -51,5 +51,7 @@ jobs:
           unzip -q "$RUNNER_TEMP/pb.zip" pocketbase -d "$RUNNER_TEMP/bin"
           echo "WDL_TEST_POCKETBASE=$RUNNER_TEMP/bin/pocketbase" >> "$GITHUB_ENV"
 
+      # It takes about a minute. Without an end of its own, one that hangs costs the whole job's fifteen.
       - name: Deploy, database and backup scripts, against a pretend VPS
-        run: node --test deploy/dreamhost/deploy.test.mjs deploy/dreamhost/database.test.mjs deploy/pocketbase/backup-to-s3.test.mjs deploy/pocketbase/pb_hooks.test.mjs deploy/pocketbase/pb_rules.test.mjs
+        timeout-minutes: 5
+        run: node --test deploy/dreamhost/deploy.test.mjs deploy/dreamhost/database.test.mjs deploy/pocketbase/backup-to-s3.test.mjs deploy/pocketbase/test-server.test.mjs deploy/pocketbase/pb_hooks.test.mjs deploy/pocketbase/pb_rules.test.mjs
