@@ -12,7 +12,7 @@ import type { Load, Target } from './ast.ts';
 import type { Cue } from './run.ts';
 import { loadAt, loadsOf, readLoad, type ResultLoad } from './result.ts';
 import { formatLoad } from './units.ts';
-import { fold, depluralize, type MovementEntry } from './fold.ts';
+import { fold, depluralize, TOKEN_EXPANSIONS, type MovementEntry } from './fold.ts';
 import { defaultRegistry, canonicalRegistry } from './registry.ts';
 import { has } from './env.ts';
 
@@ -82,30 +82,86 @@ const loadIn = (targets: Target[]): Load | undefined => {
   return t?.kind === 'load' ? t.load : undefined;
 };
 
-/** Equipment by what is chosen about it. Anything not here has nothing to choose. */
-const WEIGHED = /\b(barbells?|dumbbells?|kettlebells?|curl bar|sz-bar|medicine balls?|wall ?balls?|sandbags?|sleds?|yoke|atlas stones?|farmers'? handles?|cables?|machine|weight|plates?|bb|db|kb|mb)\b/i;
-const PAIRABLE = /\b(dumbbells?|kettlebells?|farmers'? handles?|db|kb)\b/i;
+/**
+ * A name as the lists below are written: lower case, one space, no plurals, and
+ * shorthand in full, so `KB Swings`, `Kettle-bell swing` and `kettlebell swing` are
+ * one thing to them. Words stay apart, where `fold` joins them.
+ */
+function words(text: string): string {
+  return text.normalize('NFKD').replace(/[\u0300-\u036f'’]/g, '').toLowerCase()
+    .split(/[^a-z0-9]+/).filter(Boolean)
+    .map((w) => {
+      const one = [w, w.replace(/s$/, '')].find((x) => Object.hasOwn(TOKEN_EXPANSIONS, x));
+      return one ? TOKEN_EXPANSIONS[one] : depluralize(w);
+    })
+    .join(' ');
+}
+
+const anyOf = (...parts: string[]) => new RegExp(`\\b(?:${parts.join('|')})\\b`);
+
+/** What is picked up, pushed or loaded, in the words of `words`. Each comes in more than one weight. */
+const IMPLEMENT = anyOf(
+  '(?:bar|dumb?|kettle|club|circus) ?bell', '(?:e ?z|sz|curl|trap|hex|t|body|safety|safety squat) bar', 'axle', 'landmine',
+  'log (?:lift|clean|press|carry)', 'med(?:icine)? ?ball', '(?:wall|slam|d) ?ball', 'ball slam', '(?:sand|bulgarian|power) ?bag',
+  'sled', 'prowler', 'yoke', 'stone', 'keg', 'rickshaw', 'sledge ?hammer', 't[iy]re flip', 'farmer', 'ruck', 'vest',
+  'cable', 'pulley', 'smith', 'multi ?press', 'hammer ?strength', 'pec deck', 'plate',
+);
+/** The name says there is a weight, and not what it is. */
+const WEIGHTED = anyOf('weight', 'weighted', 'loaded');
+/** And that there is none. */
+const UNWEIGHTED = /\b(?:body ?|own |no |non |without )(?:any |added )?weight(?:ed)?\b/g;
+/** Done with a weight, or it is called something else. `\w*` is for shorthand in full: `sumodeadlifthighpull`. */
+const LIFT = anyOf(
+  '\\w*clean', '\\w*snatch', 'jerk', '\\w*deadlift\\w*', 'rdl', 'high ?pull', 'thruster', 'cluster', 'bear complex', 'man ?maker', 'turkish',
+  'goblet', 'zercher', 'suitcase', 'front rack', '(?:back|front|hack|belt|jefferson) squat', 'good ?morning',
+  'carry', '(?:overhead|oh) (?:squat|bulgarian|walk|walking|lunge|hold)',
+  '(?:shoulder|ground)(?: to)? ?overhead', '(?:american|russian|one arm|single ?arm) swing',
+  '^(?:(?:close|wide|grip|incline|decline|flat|pause|paused) )*bench$',
+  // `Press-Up` and `Curl-Up` are done without one.
+  'press(?! ?up)', 'curl(?! ?up)', '(?:press|push|pull) ?down', 'pull ?over', 'skull ?crush(?:er)?', 'shrug', 'flye?', 'face pull', 'scaption',
+  '(?:lateral|front|rear delt|deltoid|shoulder) raise', '(?:tricep|leg) extension', 'tricep kick ?back',
+  '(?:bent ?over|bent|upright|low|high|seated|pendlay|kroc|renegade|gorilla|seal|meadow|one arm|single ?arm) row',
+);
+/** The name of a lift on something done against a band, a strap or the body. */
+const UNLIFTED = anyOf(
+  'unweighted', 'freehand', 'band(?:ed)?', 'suspen(?:sion|ded)', 'trx', 'ring', 'towel', 'buddy', 'partner', 'fireman',
+  'handstand', 'pike', 'inverted', 'stretch', 'on floor', 'nordic', 'slid(?:er|ing)', 'glider', 'ball (?:leg|hamstring) curl', 'ball hip raise',
+  'bridge with leg', 'rear leg', 'back curl', 'curl and lift', '(?:serratus|scapular)(?: chair)? shrug', '(?:hip|glute|frog|ab|abdominal|body tricep) press',
+);
+/** Equipment that doesn't say what is lifted. Any other that is not an implement says that nothing is. */
+const AROUND = anyOf('other', 'bench', 'rack', 'box', 'block');
+/** A machine to go somewhere on. Its work is a distance, a time or calories. */
+const CARDIO = anyOf('stationary', 'bike', 'treadmill', 'elliptical', 'stair ?\\w*', 'step ?mill', 'climb ?mill', 'ski machine', 'rowing machine');
+const PAIRABLE = anyOf('dumb?b?ell', 'kettle ?bell', 'farmer handle');
 const BOX = /\bbox(es)?\b/i;
 const BAND = /\b(exercise |resistance )?band(s|ed)?\b/i;
 
 /**
  * What can be chosen for a movement, from every record that knows it.
  *
- * Three sources, because each has holes: the equipment listed for it, the
- * registry saying its load is counted (`load`), and its own name, which for
- * `Kettlebell Swing` and `Box Jump` is the only place the equipment is stated.
- * A row or a bike counts its work in calories, so its machine is not a weight.
+ * Each source has holes, and for a name no record answers to there is only the
+ * name. So, the surest first: the registry saying its load is counted (`load`); an
+ * implement, in the equipment or in the name; a name that says *weighted*; and a name
+ * that is a lift, unless the record or the name says it is done another way.
  */
 export function sizesOf(name: string, entries: MovementEntry[] = []): Sizes {
   const kit = entries.flatMap((e) => e.equipment ?? []);
-  const said = [name, ...entries.map((e) => e.title), ...kit];
+  const titles = [name, ...entries.map((e) => e.title)];
+  const said = [...titles, ...kit];
   const any = (re: RegExp) => said.some((t) => re.test(t));
+  const [called, uses] = [titles, kit].map((list) => list.map((t) => words(t).replace(UNWEIGHTED, 'unweighted')));
+  const isIn = (re: RegExp, list = [...called, ...uses]) => list.some((t) => re.test(t));
+
+  const implement = isIn(IMPLEMENT) || (isIn(/\bmachine\b/) && !isIn(CARDIO, called));
+  const weighted = isIn(WEIGHTED);
+  const lift = isIn(LIFT, called) && !isIn(UNLIFTED, called) && uses.every((t) => AROUND.test(t));
   const erg = entries.some((e) => e.measures?.includes('calories'));
   return {
-    weight: !erg && (entries.some((e) => e.load) || any(WEIGHED)),
+    weight: weighted || (!erg && (entries.some((e) => e.load) || implement || lift)),
     height: any(BOX),
     band: any(BAND),
-    pairs: any(PAIRABLE),
+    // A weight nobody has named may be one in each hand, as for `Weighted Lunge`.
+    pairs: isIn(PAIRABLE) || (weighted && !implement),
     pair: entries.some((e) => e.implements === 2 || e.load === 'per-implement'),
   };
 }

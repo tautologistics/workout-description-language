@@ -2747,6 +2747,20 @@ block. Chris did not accept losing the labels.
     weights are for the record and the workout doesn't need them.
   - The movement list comes in two parts, and the second can show that a movement has a weight,
     so the question may come up a moment after the board does.
+- **Whether a movement takes a weight is read from its name as well as its record** (`sizesOf`, since
+  2027-01-01; Chris: "The weighted lunges aren't being picked up as something that needs to have a weight
+  entered for them"). Half of the registry has no equipment listed, and a workout can name a movement
+  that isn't in it. So, the surest first: the record's `load`; an implement, in the equipment or the name;
+  a name that says *weighted*; a name that is a lift (`clean`, `press`, `curl`), unless the record or the
+  name says it is done against a band, a strap or the body. The name is read through the registry's own
+  shorthand, so `DB`, `Medball` and `Med Ball` are what they stand for. 519 of 3,152 titles began to ask,
+  366 of them called *Weighted*, and 18 stopped: cardio machines, and names with *body-weight* in them.
+  - A name that is done both ways (`Lunge`, `Calf Raise`, `Hip Raise`) doesn't ask, and any movement can
+    still be given a weight in the panel.
+  - *Rejected: writing `load` into the records.* It is a claim for each of 500 records, needs a load of the
+    database, and does nothing for a name the registry doesn't know.
+  - *Rejected: asking about everything that isn't known to be bodyweight.* Most of what is unknown is
+    a stretch, a plank or a jump.
 - **A list of weights goes by time round**, `Back Squat @ 60kg, 80kg`, not by line or by round
   number. It reads as people write it, needs no `times:` beside it, and the last value holds,
   so a workout with twenty rounds and one drop is two or three values.

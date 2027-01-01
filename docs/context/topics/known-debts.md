@@ -29,6 +29,14 @@ block, dead ↑ and ↓, and no suggestions after an amount with a unit. **What 
 an empty block shows on the board as a step called "-", and `fmt` writes it as `- -`. The Analysis
 tab says that the line is empty.
 
+## The weights panel asks about a bell or bar that is only jumped over (found 2027-01-01)
+
+`Bar-Facing Burpee` and `Lateral Burpee over Dumbbell` have the barbell and the dumbbell as their equipment, so
+`sizesOf` takes them for work with a weight. They were asked about before the change of that day as well. Nor
+does it know these as weighted, since neither name nor record says so: `Chain Handle Extension`, `Conan's Wheel`,
+`Wrist Roller`, `Push-up and Row`, `One-arm One-leg Row`, `Rowing seated, narrow grip`, `Single Leg RDL` (its record
+says bodyweight). Equipment in their records would settle each. Not queued.
+
 ## Syntax defects found 2026-12-29
 
 - **A mistake in a rule under a `goals:` heading is not reported.** `parseGoals` reads each rule under the
