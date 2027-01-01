@@ -225,7 +225,7 @@ and how it is connected in
 
 **What is checked,** in `packages/core/test/watch.test.ts`: `Walk.mc` itself, run as JavaScript on every
 workout in the repository, goes where the rules in `session.js` say and waits where they say. Its
-clocks are checked on a few workouts. **What is not:** `board.js`, which has the same clocks again. The
-two were compared once, by a script, and agreed, so a change there has to be made here by hand. The
-bars are drawn in the same test. Nor are the rest of the screen, the buttons, the recording and the link through Garmin Connect. Only a
+clocks are checked on a few workouts. So are the bars, as `BoardView.mc` draws them. **What is not:** `board.js`, which has the same clocks again. The
+two were compared once, by a script, and agreed, so a change there has to be made here by hand. Nor
+are the rest of the screen, the buttons, the recording and the link through Garmin Connect. Only a
 watch can show those.
