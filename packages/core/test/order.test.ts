@@ -17,7 +17,7 @@ import { blockAt, blockName } from '../../../apps/display/order.js';
 // @ts-ignore
 import { marked, orderRows, overTime } from '../../../apps/shared/session-model.js';
 // @ts-ignore
-import { lineText, movedIn, timeText } from '../../../apps/shared/times-view.js';
+import { boxText, movedIn, timeText } from '../../../apps/shared/times-view.js';
 
 const lay = (source: string) => {
   const laid = run(compile(parse(source).workout));
@@ -175,9 +175,11 @@ describe('out of order: no evidence for an estimate', () => {
 
 describe('out of order: on the page', () => {
   const data = resultData(session(DT, SECONDS, [[4, 0]]).record);
-  const [a, b] = data.movements.filter((m) => m.outOfOrder);
-  it('a line, a cell and a round say so', () => {
-    eq([lineText(a, data, true), lineText(b, data, false), timeText(a)], ['2:00 for 3, out of order', 'part of the 2:00', '2:00 out of order']);
+  const moved = data.movements.filter((m) => m.outOfOrder);
+  it('the time is the box’s, and the round says it', () => {
+    eq([boxText(moved, data), moved.map(timeText)], ['2:00', ['', '', '']]);
+    const cut = resultData(session('AMRAP 2min:\n  - 5 Dip\n  - 10 Curl', [30, 40, 50], [[0, 1]], 'cut').record);
+    eq(boxText(cut.movements.slice(-1), cut), '0:50, unfinished');
     eq([0, 1, 2].map((i) => movedIn(i, data)), [false, true, false]);
   });
   it('over several sessions it is time that was shared', () => {

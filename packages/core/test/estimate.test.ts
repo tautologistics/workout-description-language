@@ -12,7 +12,7 @@ import { cannot, restsOn, whereOf } from '../../../apps/display/estimate-words.j
 // @ts-ignore
 import { renamed, overTime } from '../../../apps/shared/session-model.js';
 // @ts-ignore
-import { lineText } from '../../../apps/shared/times-view.js';
+import { boxText, timeText } from '../../../apps/shared/times-view.js';
 
 const record = (times: string) => {
   const r = parseResult(`result: x:y\ntimes:\n${times}`);
@@ -225,9 +225,9 @@ describe('estimates: in the record', () => {
 describe('estimates: on the page', () => {
   const data = resultData(withEstimates(record(DT), new Map([[1, [47, 32]]])));
   const [split] = splitsOf(data);
-  it('a line says it is an estimate, and of what', () => {
-    const [a, b] = data.movements.filter((m) => m.together);
-    eq([lineText(a, data, true), lineText(b, data, false)], ['about 0:47, of 1:19 for 2 together', 'about 0:32, part of the 1:19']);
+  it('a line says it is an estimate, in the box of what was measured', () => {
+    const both = data.movements.filter((m) => m.together);
+    eq([both.map(timeText), boxText(both, data)], [['about 0:47', 'about 0:32'], '1:19']);
   });
   it('and what it rests on', () => {
     eq(whereOf(split, data), 'Round 3');

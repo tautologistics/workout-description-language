@@ -347,7 +347,7 @@ body:not(.editing) #problems:not([hidden]) + #problems-hide { display: block; wi
 #times .untimed b { color: var(--dim); font-weight: 400; font-size: 1rem; }
 #times .times-list { margin: 0 0 .6rem; }
 #times details .times-list { padding-left: .9rem; border-left: 3px solid var(--edge); }
-#times .times-list li:last-child { border-bottom: 0; }
+#times .times-list li:last-child:not(.shared-box) { border-bottom: 0; }
 
 .record.before .record-go { margin: auto -1.25rem -1.5rem; padding: .75rem 1rem 1rem; background: var(--deep); }
 #record-done { width: 100%; min-height: 4.25rem; border-radius: 1rem; font-size: 1.5rem; font-weight: 700; }
