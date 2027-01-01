@@ -1,5 +1,6 @@
 /**
- * Who may add a workout, and to whom (DEC-059), and who sees a session (DEC-065), asked
+ * Who may add a workout, and to whom (DEC-059), who sees a session (DEC-065), and what a report
+ * does (DEC-084), asked
  * of a real PocketBase with this directory's migrations and hooks on an empty data
  * directory. The mock `/api` lets most things through, so it can't say.
  *
@@ -8,7 +9,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -53,6 +55,38 @@ async function pocketbase(ask) {
     await gone;
     rmSync(dir, { recursive: true, force: true });
   }
+}
+/** One of the routes in wdl_reports.pb.js: the status and the answer. Without a body it is a GET. */
+const report = async (token, body, act = '') => {
+  const res = await fetch(`${base}/api/reports${act && `/${act}`}`, {
+    method: body ? 'POST' : 'GET', body: body && JSON.stringify(body),
+    headers: { 'content-type': 'application/json', ...(token && { authorization: token }) },
+  });
+  return [res.status, await res.json()];
+};
+/** A mail server that keeps what it is sent, as one text a mail. */
+async function mailbox() {
+  const mails = [];
+  const server = createServer((socket) => {
+    let text = '', data = false;
+    socket.on('error', () => {});
+    socket.write('220 here\r\n');
+    socket.on('data', (chunk) => {
+      text += chunk;
+      for (let at; (at = text.indexOf(data ? '\r\n.\r\n' : '\r\n')) >= 0;) {
+        const line = text.slice(0, at);
+        text = text.slice(at + (data ? 5 : 2));
+        if (data) { mails[mails.length - 1] += line.replace(/=\r\n/g, ''); data = false; socket.write('250 kept\r\n'); }
+        else if (/^MAIL/i.test(line)) { mails.push(`${line}\n`); socket.write('250 ok\r\n'); }
+        else if (/^RCPT/i.test(line)) { mails[mails.length - 1] += `${line}\n`; socket.write('250 ok\r\n'); }
+        else if (/^DATA/i.test(line)) { data = true; socket.write('354 go on\r\n'); }
+        else if (/^QUIT/i.test(line)) socket.end('221 bye\r\n');
+        else socket.write('250 ok\r\n');
+      }
+    });
+  });
+  await new Promise((done) => server.listen(0, '127.0.0.1', done));
+  return { mails, port: server.address().port, close: () => new Promise((done) => server.close(done)) };
 }
 const real = { skip: !binary && 'no WDL_TEST_POCKETBASE' };
 
@@ -252,15 +286,20 @@ test('a person deletes their own account, and all that was theirs goes with it',
     await add('watch_workouts', who, { owner: who.id, title: 'Fran', plan: '{}' });
     owns[handle] = watch.token;
   }
+  // Each reports what the other shares: a report goes with either of the two.
+  for (const [who, other] of [[ann, bob], [bob, ann]]) {
+    const { items } = await send('GET', `workouts/records?filter=${encodeURIComponent(`owner="${other.id}"`)}`, who.token);
+    assert.deepEqual(await report(who.token, { kind: 'workout', item: items[0].id, reason: 'spam' }), [200, { reported: true }]);
+  }
   // Every collection that points at an account, so that a new one can't be left out here unseen.
   const collections = (await fetch(`${base}/api/collections?perPage=200`, { headers: { authorization: su } }).then((r) => r.json())).items;
   const users = collections.find((c) => c.name === 'users');
   const fields = collections.flatMap((c) => c.fields.filter((f) => f.type === 'relation' && f.collectionId === users.id).map((f) => ({ name: c.name, field: f.name, goes: f.cascadeDelete })));
-  assert.deepEqual(fields.map((f) => f.name).sort(), ['equipment', 'goals', 'movement_sets', 'movements', 'patterns', 'sessions', 'watch_runs', 'watch_workouts', 'watches', 'workouts']);
+  assert.deepEqual(fields.map((f) => f.name).sort(), ['equipment', 'goals', 'movement_sets', 'movements', 'patterns', 'reports', 'reports', 'sessions', 'watch_runs', 'watch_workouts', 'watches', 'workouts']);
   assert.ok(fields.every((f) => f.goes), JSON.stringify(fields));
-  const count = async (who) => Object.fromEntries(await Promise.all(fields.map(async ({ name, field }) => [name, (await send('GET', `${name}/records?filter=${encodeURIComponent(`${field}="${who.id}"`)}`, su)).totalItems])));
+  const count = async (who) => Object.fromEntries(await Promise.all(fields.map(async ({ name, field }) => [name === 'reports' ? `reports ${field}` : name, (await send('GET', `${name}/records?filter=${encodeURIComponent(`${field}="${who.id}"`)}`, su)).totalItems])));
   // Movements and the words for equipment and patterns are everybody's: no app writes a name on one.
-  const ALL = { workouts: 3, movement_sets: 3, goals: 1, movements: 0, equipment: 0, patterns: 0, sessions: 3, watches: 1, watch_workouts: 1, watch_runs: 1 };
+  const ALL = { workouts: 3, movement_sets: 3, goals: 1, movements: 0, equipment: 0, patterns: 0, 'reports by': 1, 'reports about': 1, sessions: 3, watches: 1, watch_workouts: 1, watch_runs: 1 };
   assert.deepEqual(await count(ann), ALL);
 
   for (const [who, token] of Object.entries({ 'another user': bob.token, 'an admin': boss.token, 'a guest': null, 'a watch': owns['ann-lee'] })) {
@@ -269,7 +308,7 @@ test('a person deletes their own account, and all that was theirs goes with it',
   assert.deepEqual(await count(ann), ALL);
   assert.equal((await send('DELETE', `users/records/${ann.id}`, ann.token)).status, 204);
   assert.deepEqual(await count(ann), Object.fromEntries(Object.keys(ALL).map((name) => [name, 0])));
-  assert.deepEqual(await count(bob), ALL);
+  assert.deepEqual(await count(bob), { ...ALL, 'reports by': 0, 'reports about': 0 });
   assert.equal((await send('POST', 'users/auth-refresh', ann.token)).status, 401);
   assert.equal((await fetch(`${base}/api/watch/workouts`, { headers: { 'X-Watch-Token': owns['ann-lee'] } })).status, 401);
 
@@ -444,3 +483,201 @@ test('a watch gets what was sent to it and adds what was done, for the person wh
   assert.equal(await status('POST', 'pair'), 200);
   assert.equal((await all('watches')).filter((w) => w.owner === '').length, 1);
 }));
+
+test('what is reported reaches an admin, by email too, and nobody else; hiding and blocking hold', real, () => pocketbase(async ({ send, su, person, sql }) => {
+  const box = await mailbox();
+  try {
+    const settings = (smtp) => fetch(`${base}/api/settings`, { method: 'PATCH', headers: { 'content-type': 'application/json', authorization: su }, body: JSON.stringify({ smtp }) }).then((r) => r.status);
+    assert.equal(await settings({ enabled: true, host: '127.0.0.1', port: box.port, tls: false }), 200);
+
+    const ann = await person('ann-lee', false), bob = await person('bob', false), eve = await person('eve', false), boss = await person('boss', true);
+    const add = async (who, name, body) => { const row = await send('POST', `${name}/records`, who.token, { owner: who.id, ...body }); assert.equal(row.status, 200, JSON.stringify(row)); return row; };
+    const workout = (who, slug, visibility = 'public', owner = who.handle) => add(who, 'workouts', { title: 'See evil.example.com', source: `# ${slug}\n\n- 10 Push-Ups\n`, wdlId: `${owner}:${slug}`, visibility });
+    Object.assign(ann, { handle: 'ann-lee' }); Object.assign(eve, { handle: 'eve' });
+    const bad = await workout(eve, 'bad'), link = await workout(eve, 'link', 'unlisted'), own = await workout(eve, 'own', 'private');
+    const done = await add(eve, 'sessions', { sessionId: 's1', at: '2026-12-27T23:05:00Z', source: 'notes: SECRET\n', shared: 'result: eve:bad\n' });
+    const alone = await add(eve, 'sessions', { sessionId: 's2', at: '2026-12-27T23:05:00Z', source: 'notes: SECRET\n' });
+    const on = (row, reason = 'spam', note) => ({ kind: row.collectionName === 'workouts' ? 'workout' : 'session', item: row.id, reason, note });
+
+    // Who may report, and what.
+    for (const token of [null, 'nonsense']) assert.equal((await report(token, on(bad)))[0], 401);
+    for (const row of [own, alone]) assert.deepEqual([(await report(ann.token, on(row)))[1].message, (await report(ann.token, { ...on(row), item: 'nothere00000000' }))[1].message], Array(2).fill("It isn't shared any more."));
+    assert.equal((await report(eve.token, on(bad)))[0], 400);
+    for (const wrong of [{ kind: 'users' }, { kind: 'constructor' }, { reason: 'because' }, { reason: '' }, { item: { a: 1 } }]) assert.equal((await report(ann.token, { ...on(bad), ...wrong }))[0], 400, JSON.stringify(wrong));
+    assert.equal(box.mails.length, 0);
+
+    const NOTE = 'go to http://evil.example.com <b>now</b>';
+    for (let i = 0; i < 2; i++) assert.deepEqual(await report(ann.token, on(bad, 'offensive', NOTE)), [200, { reported: true }]);
+    assert.deepEqual(await report(bob.token, on(bad, 'copied', 'x'.repeat(900))), [200, { reported: true }]);
+    for (const row of [link, done]) assert.equal((await report(ann.token, on(row)))[0], 200);
+
+    // One email for each thing, to the admin alone, with nothing in it that either of them wrote.
+    assert.equal(box.mails.length, 3);
+    for (const mail of box.mails) {
+      assert.deepEqual(mail.match(/RCPT TO:<[^>]*>/gi), ['RCPT TO:<boss@example.com>']);
+      assert.match(mail, /MAIL FROM:<wex@androidempathy\.com>/i);
+      assert.match(mail, /wex\.androidempathy\.com\/apps\/reports\//);
+      assert.doesNotMatch(mail, /evil|ann-lee|eve|SECRET/);
+    }
+
+    // Nobody but an admin gets at the reports, by the routes or by the collection.
+    for (const token of [null, 'nonsense', ann.token, eve.token]) {
+      const no = token === ann.token || token === eve.token ? 403 : 401;
+      assert.equal((await report(token))[0], no);
+      for (const act of ['hide', 'show', 'leave']) assert.equal((await report(token, on(bad), act))[0], no);
+      assert.equal((await report(token, { user: ann.id }, 'block'))[0], no);
+    }
+    for (const token of [null, ann.token, eve.token, boss.token]) {
+      assert.equal((await send('GET', 'reports/records', token)).status, 403);
+      assert.equal((await send('POST', 'reports/records', token, { by: bob.id, about: eve.id, kind: 'workout', item: bad.id, reason: 'spam' })).status, 403);
+    }
+    const seen = async () => (await report(boss.token))[1];
+    const first = (await seen()).reported;
+    assert.deepEqual(first.map((t) => [t.kind, t.item, t.by.handle, t.reports.length, t.mailed, t.unlisted]).sort(), [['session', done.id, 'eve', 1, true, false], ['workout', bad.id, 'eve', 2, true, false], ['workout', link.id, 'eve', 1, true, true]].sort());
+    const it = first.find((t) => t.item === bad.id);
+    assert.deepEqual(it.reports.map((r) => [r.handle, r.reason, r.note.length]).sort(), [['ann-lee', 'offensive', NOTE.length], ['bob', 'copied', 500]]);
+    assert.equal(first.find((t) => t.item === done.id).text, 'result: eve:bad\n');
+
+    // Hidden: gone for everyone but its owner, who can't undo it.
+    const listed = async (token) => (await send('GET', 'workouts/records?perPage=200', token)).items.map((r) => r.id);
+    const opens = async (row, token, name = row.collectionName) => (await send('GET', `${name}/records/${row.id}`, token)).status;
+    assert.deepEqual(await report(boss.token, on(bad), 'hide'), [200, { done: true }]);
+    assert.equal((await report(boss.token, on(link), 'hide'))[0], 200);
+    assert.equal((await report(boss.token, on(done), 'hide'))[0], 200);
+    for (const token of [null, ann.token, boss.token]) {
+      assert.ok(!(await listed(token)).includes(bad.id));
+      for (const row of [bad, link]) assert.equal(await opens(row, token), 404);
+      assert.equal(await opens(done, token, 'public_sessions'), 404);
+    }
+    assert.ok((await listed(eve.token)).includes(bad.id));
+    assert.equal((await send('GET', `workouts/records/${bad.id}`, eve.token)).hidden, true);
+    for (const row of [bad, done]) {
+      for (const hidden of [false, null, '', 0]) await send('PATCH', `${row.collectionName}/records/${row.id}`, eve.token, { hidden });
+      assert.equal((await send('GET', `${row.collectionName}/records/${row.id}`, su)).hidden, true);
+    }
+    assert.equal((await send('PATCH', `workouts/records/${bad.id}`, eve.token, { title: 'New', visibility: 'unlisted' })).status, 200);
+    assert.equal(await opens(bad, ann.token), 404);
+    assert.equal((await report(bob.token, on(link)))[0], 400);
+    let all = await seen();
+    assert.deepEqual([all.reported, all.hidden.map((t) => t.item).sort(), all.blocked], [[], [bad.id, done.id, link.id].sort(), []]);
+
+    // Shown again, and left alone: then somebody else's report starts anew, with an email.
+    assert.equal((await report(boss.token, on(link), 'show'))[0], 200);
+    assert.equal(await opens(link, null), 200);
+    assert.equal((await report(bob.token, on(link)))[0], 200);
+    assert.deepEqual((await seen()).reported.map((t) => [t.item, t.before, t.reports.length]), [[link.id, 1, 1]]);
+    assert.equal(box.mails.length, 4);
+    // The same person again, with something else to say, and one line for them on the page.
+    assert.equal((await report(ann.token, on(link, 'unsafe', 'changed since')))[0], 200);
+    assert.deepEqual((await seen()).reported[0].reports.map((r) => [r.handle, r.reason, r.note]).sort(), [['ann-lee', 'unsafe', 'changed since'], ['bob', 'spam', '']]);
+    assert.equal(box.mails.length, 4);
+    // Made private so that the admin finds nothing: the page says so, and a day later a report sends an email again.
+    await send('PATCH', `workouts/records/${link.id}`, eve.token, { visibility: 'private' });
+    all = await seen();
+    assert.deepEqual([all.reported, all.gone], [[], 1]);
+    await send('PATCH', `workouts/records/${link.id}`, eve.token, { visibility: 'unlisted' });
+    const cat = await person('cat', false), dan = await person('dan', false);
+    await report(cat.token, on(link));
+    assert.equal(box.mails.length, 4);
+    sql("UPDATE reports SET mailed = '2026-01-01 00:00:00.000Z' WHERE mailed != ''");
+    await report(dan.token, on(link));
+    assert.equal(box.mails.length, 5);
+    sql("UPDATE reports SET mailed = '2026-01-01 00:00:00.000Z' WHERE mailed != ''");
+    // What is wrong reaches a person in the words of these routes, through the apps' own client.
+    const kept = globalThis.fetch;
+    Object.assign(globalThis, { location: { origin: base }, localStorage: { getItem: () => JSON.stringify({ token: ann.token, record: { id: ann.id } }), setItem() {}, removeItem() {} } });
+    globalThis.fetch = (u, o) => kept(String(u).startsWith('/') ? base + u : u, o);
+    try {
+      const pb = await import('../../apps/shared/pocketbase.js?report');
+      assert.equal(await pb.takesReports(), true);
+      const why = (go) => go.then(() => 'done', (e) => e.message);
+      assert.deepEqual([await why(pb.sendReport(on(own))), await why(pb.listReports()), await why(pb.sendReport(on(link)))], ["It isn't shared any more.", 'Only an admin can do this.', 'done']);
+    } finally { globalThis.fetch = kept; delete globalThis.location; delete globalThis.localStorage; }
+    assert.equal((await report(boss.token, on(link), 'leave'))[0], 200);
+    assert.deepEqual((await seen()).reported, []);
+    assert.equal(await opens(link, null), 200);
+
+    // Blocked: nothing of theirs is seen, what they share later included, and their account stays theirs.
+    const again = await add(eve, 'sessions', { sessionId: 's3', at: '2026-12-27T23:05:00Z', source: 'x', shared: 'result: x\n' });
+    assert.equal(await opens(again, null, 'public_sessions'), 200);
+    assert.equal((await report(boss.token, { user: eve.id }, 'block'))[0], 200);
+    const later = await workout(eve, 'later');
+    for (const token of [null, ann.token]) {
+      for (const row of [link, later]) { assert.equal(await opens(row, token), 404); assert.ok(!(await listed(token)).includes(row.id)); }
+      assert.equal(await opens(again, token, 'public_sessions'), 404);
+    }
+    assert.ok((await listed(eve.token)).includes(later.id));
+    assert.equal((await send('GET', `users/records/${eve.id}`, eve.token)).blocked, true);
+    await send('PATCH', `users/records/${eve.id}`, eve.token, { blocked: false });
+    assert.deepEqual((await seen()).blocked.map((p) => p.handle), ['eve']);
+    assert.equal((await report(eve.token, on(await workout(ann, 'fine'))))[0], 403);
+    for (const user of [boss.id, ORG, 'nobody000000000', '']) assert.ok([400, 404].includes((await report(boss.token, { user }, 'block'))[0]), user);
+    assert.equal((await report(boss.token, { user: eve.id }, 'unblock'))[0], 200);
+    assert.equal(await opens(later, null), 200);
+    assert.equal(await opens(bad, null), 404);
+    // An admin can't take off what nobody shares.
+    for (const row of [own, alone]) assert.equal((await report(boss.token, on(row), 'hide'))[0], 404);
+
+    // No more than ten a day for one person, and ten emails for everybody together.
+    const many = [];
+    for (let i = 0; i < 12; i++) many.push(await workout(eve, `many-${i}`));
+    const said = [];
+    for (const row of many) said.push((await report(bob.token, on(row)))[0]);
+    assert.deepEqual(said, [...Array(8).fill(200), ...Array(4).fill(429)]);
+    assert.equal(box.mails.length, 13);
+    for (const row of many.slice(8)) assert.equal((await report(ann.token, on(row)))[0], 200);
+    assert.equal(box.mails.length, 15);
+    assert.match(box.mails[14], /10th email/);
+    assert.doesNotMatch(box.mails[13], /10th email/);
+    assert.deepEqual((await seen()).reported.map((t) => t.mailed).sort(), [...Array(2).fill(false), ...Array(10).fill(true)]);
+    sql("UPDATE reports SET at = '2026-01-01 00:00:00.000Z', mailed = ''");
+    assert.equal((await report(bob.token, on(many[8])))[0], 200);
+    assert.equal(box.mails.length, 16);
+    // Left alone, and then the same person reports it again that day, nobody else: a new email.
+    assert.equal((await report(boss.token, on(many[8]), 'leave'))[0], 200);
+    assert.equal((await report(bob.token, on(many[8])))[0], 200);
+    assert.equal(box.mails.length, 17);
+
+    // A report is kept where no email can be sent, and the next one about it tries again.
+    assert.equal(await settings({ enabled: true, host: '127.0.0.1', port: 1, tls: false }), 200);
+    assert.equal((await report(bob.token, on(many[9])))[0], 200);
+    assert.equal((await seen()).reported.find((t) => t.item === many[9].id).mailed, false);
+    assert.equal(await settings({ enabled: true, host: '127.0.0.1', port: box.port, tls: false }), 200);
+    assert.equal((await report(cat.token, on(many[9])))[0], 200);
+    assert.equal(box.mails.length, 18);
+  } finally { await box.close(); }
+}));
+
+test('only an organization\'s movement sets are listed for everyone', real, () => pocketbase(async ({ send, su, person }) => {
+  const ann = await person('ann-lee', false), eve = await person('eve', false);
+  const set = (token, owner, setId) => send('POST', 'movement_sets/records', token, { owner, name: 'S', setId, movements: ['a'], visibility: 'public' });
+  const theirs = await set(eve.token, eve.id, 'eve:s'), library = await set(su, ORG, 'crossfit:s');
+  assert.deepEqual([theirs.status, library.status], [200, 200]);
+  const listed = async (token) => (await send('GET', 'movement_sets/records', token)).items.map((r) => r.id).sort();
+  for (const token of [null, ann.token]) assert.deepEqual(await listed(token), [library.id]);
+  assert.deepEqual(await listed(eve.token), [library.id, theirs.id].sort());
+}));
+
+test('rolling the newest migration back leaves every collection as it was before', real, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'wdl-down-'));
+  try {
+    cpSync(join(HERE, 'pb_migrations'), join(dir, 'before'), { recursive: true });
+    rmSync(join(dir, 'before', readdirSync(join(dir, 'before')).filter((name) => name.endsWith('.js')).sort().at(-1)));
+    const migrate = (data, migrations, ...args) => execFileSync(binary, ['migrate', ...args, '--dir', join(dir, data), '--migrationsDir', migrations], { input: 'y\n', stdio: ['pipe', 'ignore', 'inherit'] });
+    /** Every collection with its rules, fields and indexes. The ids of fields are random. */
+    const now = (data) => {
+      const db = new DatabaseSync(join(dir, data, 'data.db'));
+      try {
+        return db.prepare('SELECT name, listRule, viewRule, createRule, updateRule, deleteRule, fields, indexes, options FROM _collections WHERE system = 0 ORDER BY name').all()
+          .map((c) => ({ ...c, options: JSON.parse(c.options).viewQuery, fields: JSON.parse(c.fields).map((f) => ({ ...f, id: '' })) }));
+      } finally { db.close(); }
+    };
+    migrate('a', join(dir, 'before'), 'up');
+    migrate('b', join(HERE, 'pb_migrations'), 'up');
+    const up = now('b');
+    migrate('b', join(HERE, 'pb_migrations'), 'down', '1');
+    assert.deepEqual(now('b'), now('a'));
+    migrate('b', join(HERE, 'pb_migrations'), 'up');
+    assert.deepEqual(now('b'), up);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});

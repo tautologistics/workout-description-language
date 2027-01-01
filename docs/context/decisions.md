@@ -362,6 +362,13 @@ natural key; `workouts.wdlId` is already non-unique. `equipment` / `patterns`
 deferred. D1–D6 implement it.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-029-soft-delete-is-a-nullable-deleted-timestamp-hidden-by-server-rules-hard-delete-is-retired)
 
+## DEC-084 — Anyone signed in can report what is shared, and an admin hides it or blocks the person
+Status: built 2026-12-31 on Chris's pick. Needs a database step.
+A Report button where somebody's workout or session shows, one report a person and thing, with a reason. An admin gets
+one email for each thing, and a page with who reported and why. Nothing hides itself. Only an organization's movement
+sets are listed for everyone.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-084-anyone-signed-in-can-report-what-is-shared-and-an-admin-hides-it-or-blocks-the-person)
+
 ## DEC-082 — A workout's text can be changed wherever it is shown, and goes along as text
 Status: built 2026-12-31 on Chris's ask.
 The front page's box opens in the builder, and the board changes any workout's text in place: Done, and it is

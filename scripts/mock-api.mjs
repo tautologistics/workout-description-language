@@ -58,6 +58,7 @@
  *   POST   /api/watch/pair, GET and POST /api/watch/pair/:code, GET /api/watch/workouts[/:id], POST /api/watch/runs — what a watch does, and the page that connects one (DEC-075); gone when the server stops
  *   GET    /api/collections/{watches,watch_workouts,watch_runs}/records — your own, newest first; DELETE one of them; POST to watch_workouts sends one, PATCH keeps one there
  *   GET    /api/collections/public_sessions/records  — the shared ones, open to anyone: id, handle, source (DEC-065)
+ *   GET /api/reports, POST /api/reports[/hide|show|leave|block|unblock] — reporting and dealing with it (DEC-084); gone when the server stops, and no email is sent
  *   GET    /api/collections/public_sessions/records/:id — one of them; 404 for a private or deleted one
  *
  * Query params honoured on the list routes, only as far as the client uses
@@ -189,14 +190,18 @@ export function createMockApi(root) {
   // The mock always signs everyone in as users[0] — see the module doc.
   const fixtureUser = users[0];
   fixtureUser.shareSessions ??= false;
+  fixtureUser.blocked ??= false;
 
   // The list and view rules `workouts` and `movement_sets` share (DEC-045).
+  const ownerOf = (r) => users.find((u) => u.id === r.owner);
+  const keptBack = (r) => !!r.hidden || !!ownerOf(r)?.blocked;   // DEC-084
   const reader = (allowed) => (req) => {
     const caller = req.headers.authorization ? fixtureUser.id : null;
-    return (r) => !isDeleted(r) && (r.owner === caller || allowed(r.visibility));
+    return (r) => !isDeleted(r) && (r.owner === caller || (allowed(r) && !keptBack(r)));
   };
-  const canList = reader((v) => v === 'public');
-  const canView = reader((v) => v !== 'private');
+  const canList = reader((r) => r.visibility === 'public');
+  const canListSets = reader((r) => r.visibility === 'public' && !!ownerOf(r)?.org);
+  const canView = reader((r) => r.visibility !== 'private');
 
   const persistUsers = () => {
     try {
@@ -459,6 +464,9 @@ export function createMockApi(root) {
   const goalIdTaken = (goalId, exceptId) =>
     currentGoals().some((g) => g.id !== exceptId && g.goalId === goalId && !isDeleted(g));
 
+  // -- reports (DEC-084): kept only while this runs ------------------------
+  const reports = [];
+
   // -- a watch (DEC-075): kept only while this runs ------------------------
   const watch = { watches: [], watch_workouts: [], watch_runs: [] };
 
@@ -552,6 +560,59 @@ export function createMockApi(root) {
           res.end();
           return true;
         }
+      }
+
+      // -- reports ------------------------------------------------------------
+      if (pathname === '/api/reports' || pathname.startsWith('/api/reports/')) {
+        if (!req.headers.authorization) return json(res, 401, err(401, 'The request requires valid record authorization token.'));
+        const what = pathname.slice('/api/reports/'.length);
+        const rows = { workout: workouts, session: sessions };
+        const shared = (kind, r) => r && !isDeleted(r) && (kind === 'workout' ? r.visibility !== 'private' : !!r.shared);
+        const find = (kind, id) => rows[kind]?.find((r) => r.id === id);
+        if (!what && method === 'POST') {
+          const { kind, item, reason, note = '' } = await readBody(req);
+          const row = find(kind, item);
+          if (!shared(kind, row) || keptBack(row)) return json(res, 400, err(400, "It isn't shared any more."));
+          if (row.owner === fixtureUser.id) return json(res, 400, err(400, 'This is yours. You can change it or delete it.'));
+          let mine = reports.find((r) => r.item === item && r.by === fixtureUser.id);
+          if (!mine) reports.push(mine = { by: fixtureUser.id, kind, item, settled: true });
+          if (mine.settled) Object.assign(mine, { reason, note, at: pbNow(), settled: false });
+          return json(res, 200, { reported: true });
+        }
+        if (!fixtureUser.admin) return json(res, 403, err(403, 'Only an admin can do this.'));
+        const person = (id) => { const u = users.find((x) => x.id === id) ?? {}; return { id, handle: u.handle ?? '', org: !!u.org, admin: !!u.admin, blocked: !!u.blocked }; };
+        const show = (kind, r) => ({ kind, item: r.id, by: person(r.owner), title: r.title ?? '', text: kind === 'workout' ? r.source : r.shared, unlisted: r.visibility === 'unlisted' });
+        if (method === 'GET') {
+          const items = [...new Set(reports.filter((r) => !r.settled).map((r) => r.item))].reverse();
+          return json(res, 200, {
+            reported: items.flatMap((item) => {
+              const all = reports.filter((r) => r.item === item), now = all.filter((r) => !r.settled), row = find(now[0].kind, item);
+              return shared(now[0].kind, row) ? [{
+                ...show(now[0].kind, row), before: all.length - now.length, mailed: false,
+                reports: now.map((r) => ({ handle: person(r.by).handle, reason: r.reason, note: r.note, at: r.at })),
+              }] : [];
+            }),
+            gone: new Set(reports.filter((r) => !r.settled && !shared(r.kind, find(r.kind, r.item))).map((r) => r.item)).size,
+            hidden: Object.entries(rows).flatMap(([kind, all]) => all.filter((r) => r.hidden && shared(kind, r)).map((r) => show(kind, r))),
+            blocked: users.filter((u) => u.blocked).map((u) => person(u.id)),
+          });
+        }
+        const { kind, item, user } = await readBody(req);
+        if (what === 'block' || what === 'unblock') {
+          const who = users.find((u) => u.id === user && !u.org && !u.admin);
+          if (!who) return json(res, 400, err(400, "A library or an admin can't be blocked."));
+          who.blocked = what === 'block';
+          for (const r of reports) if (who.blocked && find(r.kind, r.item)?.owner === user) r.settled = true;
+          persistUsers();
+        } else {
+          const row = find(kind, item);
+          if (!shared(kind, row)) return json(res, 404, err(404, "It isn't shared any more, so there is nothing to do."));
+          if (what !== 'leave') row.hidden = what === 'hide';
+          for (const r of reports) if (r.item === item && what !== 'show') r.settled = true;
+          persist();
+          persistSessions();
+        }
+        return json(res, 200, { done: true });
       }
 
       // -- a watch --------------------------------------------------------------
@@ -672,7 +733,7 @@ export function createMockApi(root) {
 
       if (pathname.startsWith('/api/collections/public_sessions/records') && method === 'GET') {
         const id = decodeURIComponent(pathname.slice('/api/collections/public_sessions/records'.length + 1));
-        const open = sessions.filter((r) => r.shared && !isDeleted(r)).map((r) => ({
+        const open = sessions.filter((r) => r.shared && !isDeleted(r) && !keptBack(r)).map((r) => ({
           collectionId: 'mock_public_sessions', collectionName: 'public_sessions',
           id: r.id, handle: users.find((u) => u.id === r.owner)?.handle ?? '', source: r.shared,
         })).filter((r) => r.handle);
@@ -823,8 +884,8 @@ export function createMockApi(root) {
       }
 
       // -- movement sets (task S3, DEC-027) -----------------------------
-      // The `workouts` twin: owner-scoped, the same list and view rules
-      // (`canList` / `canView`, DEC-045); writes need an
+      // The `workouts` twin: owner-scoped, much the same list and view rules, but of the
+      // public ones only an organization's are listed (`canListSets`, DEC-084); writes need an
       // Authorization header and are owner-only (the mock signs everyone in as
       // the one fixture user, so "wrong owner" means the org-library rows).
       // Overlay -> fixtures/movement-sets.local.json.
@@ -834,7 +895,7 @@ export function createMockApi(root) {
         const base = '/api/collections/movement_sets/records';
         if (pathname === base) {
           if (method === 'GET') {
-            const rows = applyQuery(currentSets(), url).filter(canList(req));
+            const rows = applyQuery(currentSets(), url).filter(canListSets(req));
             return json(res, 200, listEnvelope(rows, url));
           }
           if (method === 'POST') {

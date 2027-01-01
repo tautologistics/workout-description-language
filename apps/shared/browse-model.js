@@ -76,7 +76,7 @@ export function toEntries(rows) {
     const text = board(row.source);
     const title = row.title || row.wdlId || 'Untitled workout';
     return [{
-      key: row.wdlId || row.id, title, text, source: row.source, library, added: time(row.created),
+      key: row.wdlId || row.id, id: row.id, title, text, source: row.source, library, added: time(row.created),
       words: ` ${fold([title, library.label, row.wdlId, text].join(' '))}`,
     }];
   })).sort(byTitle);

@@ -33,7 +33,7 @@ main { max-width: 44rem; }
 #settings .said:empty { display: none; }
 #settings p a { display: inline-block; padding: .5rem 0; color: var(--ink); text-underline-offset: .2em; }
 #pair { margin: 1.25rem 0 2.25rem; }
-#pair h2, #watches h2, #no-watch h2 { margin: 0 0 .4rem; font-size: 1.2rem; }
+#pair h2, #watches h2, #no-watch h2, #admin h2 { margin: 0 0 .4rem; font-size: 1.2rem; }
 #pair .check { margin: .5rem 0 1rem; font-size: 3rem; font-weight: 700; letter-spacing: .12em; font-variant-numeric: tabular-nums; }
 #watches h3 { margin: 1.75rem 0 0; font-size: 1.05rem; }
 #watches p a { padding: 0; }

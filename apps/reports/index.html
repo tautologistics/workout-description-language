@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Reports — WEX</title>
+<link rel="stylesheet" href="../browse/browse.css">
+<link rel="stylesheet" href="reports.css">
+</head>
+<body>
+
+<!-- For an admin: what people reported, and what was done about it (DEC-084). The server refuses anyone else. -->
+
+<header>
+  <a class="mark" href="/?home">WEX</a>
+  <nav aria-label="Main">
+    <a href="../browse/">Browse</a>
+    <a href="../builder/">Builder</a>
+    <a href="../settings/">Settings</a>
+  </nav>
+</header>
+
+<main>
+  <h1 id="title" tabindex="-1">Reports</h1>
+  <p id="said" class="count" role="status">Loading…</p>
+  <button type="button" id="sign-in" hidden>Sign in with Google</button>
+  <button type="button" id="retry" hidden>Try again</button>
+  <noscript><p class="notice">This page needs JavaScript.</p></noscript>
+
+  <ul id="reported" class="reports"></ul>
+
+  <section id="hidden-part" hidden>
+    <h2>Hidden</h2>
+    <p class="about">Whoever shared one of these still has it. Nobody else can open it.</p>
+    <ul id="hidden-list" class="reports"></ul>
+  </section>
+  <section id="blocked-part" hidden>
+    <h2>Blocked</h2>
+    <p class="about">Nothing these people share is seen by others. They keep their account.</p>
+    <ul id="blocked-list" class="reports"></ul>
+  </section>
+</main>
+
+<script type="module" src="reports.js"></script>
+</body>
+</html>

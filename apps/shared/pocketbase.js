@@ -66,6 +66,7 @@ const PUBLIC_SESSIONS = '/collections/public_sessions/records';
 const MOVEMENTS = '/collections/movements/records';
 const EQUIPMENT = '/collections/equipment/records';
 const PATTERNS = '/collections/patterns/records';
+const REPORTS = '/reports';
 
 /** Retries before the random-handle assignment falls back to a numeric suffix. */
 const HANDLE_ASSIGN_TRIES = 6;
@@ -717,6 +718,9 @@ export async function searchWorkouts(q, { page = 1 } = {}) {
   return data.items ?? [];
 }
 
+/** Whose rows are the library's. */
+const OF_LIBRARIES = LIBRARIES.map((l) => `owner="${l.id}"`).join(' || ');
+
 /** Rows a page of the library holds. Past one page, `publicRows` asks again. */
 const LIBRARY_PER_PAGE = 200;
 
@@ -757,8 +761,7 @@ async function searchLibrary(library, term) {
  * there is a way to approve them (docs/browse_page_plan.md, stage 4).
  */
 export function listLibrary() {
-  const owners = LIBRARIES.map((l) => `owner="${l.id}"`).join(' || ');
-  return publicRows(`(${owners})`, { fields: 'id,owner,wdlId,title,source,created' });
+  return publicRows(`(${OF_LIBRARIES})`, { fields: 'id,owner,wdlId,title,source,created' });
 }
 
 /**
@@ -848,7 +851,7 @@ export async function listMineSets() {
  */
 export async function listPublicSets() {
   const q = new URLSearchParams({
-    filter: liveOnly('visibility="public"'),
+    filter: liveOnly(`visibility="public" && (${OF_LIBRARIES})`),
     sort: '-updated',
     perPage: '200',
   });
@@ -1309,3 +1312,24 @@ export async function sendToWatch({ title, plan }, same) {
 /** What was done on a watch and isn't a session yet: `{ id, began, run }`. */
 export const listRuns = () => listOwn(RUNS, 'created');
 export const removeRun = (id) => call(`${RUNS}/${encodeURIComponent(id)}`, { method: 'DELETE' });
+
+// --- reports (DEC-084) -----------------------------------------------------------
+// Anyone signed in may report what somebody shares, and an admin deals with it. The routes and
+// what they refuse are in deploy/pocketbase/pb_hooks/wdl_reports.pb.js.
+
+/** These routes say themselves what is wrong, except that a sign-in has run out. */
+const ask = (path, options) => call(path, { ...options, explain: false })
+  .catch(async (e) => { if (e.status === 401) await explainAuthFailure(e, true); throw e; });
+
+/** Whether the server takes reports: until its database step has run, an account has no `blocked`. */
+export async function takesReports() {
+  const there = () => typeof currentUser()?.blocked === 'boolean';
+  if (currentUser() && !there()) await refreshAuth();
+  return there();
+}
+/** Report `{ kind, item, reason, note }`, where `item` is a row's id. */
+export const sendReport = (what) => ask(REPORTS, { method: 'POST', body: what });
+/** For an admin: `{ reported, gone, hidden, blocked }`. */
+export const listReports = () => ask(REPORTS);
+/** `hide`, `show` or `leave` a `{ kind, item }`, or `block` or `unblock` a `{ user }`. */
+export const dealWith = (act, what) => ask(`${REPORTS}/${act}`, { method: 'POST', body: what });

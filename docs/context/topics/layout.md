@@ -26,6 +26,7 @@ apps/sessions/         what you did: the sessions saved to your account, and eac
                        workout was done side by side.
 apps/people/           what people share: public sessions, by person or by workout, no account needed.
 apps/settings/         your handle, and who can see your new sessions.
+apps/reports/          what people reported, for an admin (DEC-084).
 apps/privacy/          what WEX keeps about people. Garmin's store links to it, so its address stays.
 apps/shared/           ES modules both apps import by relative path (no bundler): body-map.js
                        (the SVG figure), pocketbase.js (hand-rolled ~8-call fetch client for

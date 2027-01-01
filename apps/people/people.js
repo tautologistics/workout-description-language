@@ -4,7 +4,7 @@
  * the text its owner's app wrote for others.
  */
 import {
-  getByAnyId, getPublicSession, headcount, linkKey, listPublicSessions, listWorkoutSessions,
+  currentHandle, getByAnyId, getPublicSession, headcount, linkKey, listPublicSessions, listWorkoutSessions,
 } from '../shared/pocketbase.js';
 import { sessionsBy, sessionsOf } from '../shared/browse-model.js';
 import { savedId, workoutLink } from '../shared/session-model.js';
@@ -12,6 +12,7 @@ import {
   boardLink, make, plural, reading, sessionCard, sessionParts, sourceLine, summary, toSession,
 } from '../shared/session-view.js';
 import { copyLink } from '../shared/copy-link.js';
+import { askReport } from '../shared/report.js';
 import { publicPage } from '../shared/share.js';
 
 const el = (id) => document.getElementById(id);
@@ -98,6 +99,8 @@ function drawSession(s) {
   el('parts').replaceChildren(...sessionParts(s));
   el('again').hidden = !s.result.snapshot;
   el('again').href = boardLink(s.result);
+  el('report').hidden = s.handle === currentHandle();
+  el('report').onclick = () => askReport({ kind: 'session', item: s.id, name: `${s.title}, @${s.handle}` });
   const mine = turn;
   el('source').hidden = true;
   // Where it can't be opened there is nothing to tell a stranger about it.
