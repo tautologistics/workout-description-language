@@ -31,6 +31,7 @@ import {
 } from './timeline.ts';
 import { alternatives, factor } from './options.ts';
 import { applyPerRound } from './units.ts';
+import { pickAt, type Picks } from './choices.ts';
 
 /** Where a cue sits in the nesting, outermost first. */
 export interface RoundContext {
@@ -66,8 +67,18 @@ export interface Cue {
   workAt?: (round: number) => string;
   /** What the step prescribes, for a reader that wants the weight and not the text. */
   targets?: Target[];
-  /** Every movement the athlete may pick between, where the step offers a choice. */
+  /** Every movement the athlete may pick between, where the step offers a choice nobody has made. */
   choices?: string[];
+  /**
+   * Which time this line with a choice comes round, from 0, and how many there are in
+   * one pass of a section that repeats, where it is in one.
+   */
+  turn?: { nth: number; each?: number };
+  /**
+   * What it is on the nth pass of its section, from 0, where the pick changes from one
+   * to the next. The cue itself keeps the choice, since it stands for all of them.
+   */
+  atLap?: (lap: number) => Cue;
   rounds: RoundContext[];
 }
 
@@ -117,6 +128,11 @@ export interface RunOptions {
    * a list rather than a loop. Default 0: emit one pass and set `loops`.
    */
   unboundedRounds?: number;
+  /**
+   * What was picked where a line offers a choice, by line (`choices.ts`). Only the
+   * lines still a choice are looked up: `withPicks` has settled the others.
+   */
+  picks?: Picks;
   /** Stop expanding past this many cues. A guard, not a feature. */
   maxCues?: number;
 }
@@ -165,17 +181,29 @@ export function run(t: Timeline, opts: RunOptions = {}): Run {
     pacing: item.pacing, seconds: item.seconds, work: 'rest', rounds,
   });
 
+  const stepCue = (item: TimelineStep, index: number, rounds: RoundContext[]): Cue => ({
+    index, kind: 'step', label: item.label, line: item.line,
+    pacing: item.pacing, seconds: item.seconds,
+    movement: item.movement, quantity: item.quantity, work: workOf(item), targets: item.targets,
+    ...(item.perRound ? { workAt: (n: number) => workOf(item, n) } : {}),
+    choices: item.options?.map((o) => o.movement), rounds,
+  });
+  /** How often each line with a choice has come round, and the cues it made with what each may be. */
+  const met = new Map<number, number>();
+  const choosing: { cue: Cue; each: TimelineStep[] }[] = [];
+
   const walk = (item: TimelineItem, rounds: RoundContext[], spine: boolean) => {
     if (cues.length >= maxCues) { truncated = true; return; }
 
     if (item.kind === 'step') {
-      cues.push({
-        index: cues.length, kind: 'step', label: item.label, line: item.line,
-        pacing: item.pacing, seconds: item.seconds,
-        movement: item.movement, quantity: item.quantity, work: workOf(item), targets: item.targets,
-        ...(item.perRound ? { workAt: (n: number) => workOf(item, n) } : {}),
-        choices: item.options?.map((o) => o.movement), rounds,
-      });
+      const cue = stepCue(item, cues.length, rounds);
+      if (item.each && item.line !== undefined) {
+        const nth = met.get(item.line) ?? 0;
+        met.set(item.line, nth + 1);
+        cue.turn = { nth };
+        choosing.push({ cue, each: item.each });
+      }
+      cues.push(cue);
       return;
     }
     if (item.kind === 'rest') {
@@ -243,6 +271,21 @@ export function run(t: Timeline, opts: RunOptions = {}): Run {
   // An interval's rest is in every round (spec §5.2), so that it stands between one
   // movement and the next. After the last work of all there is nothing to rest for.
   if (closing === cues.length && cues.length && !cycles.some((c) => c.to === undefined || c.to === closing)) cues.pop();
+  for (const { cue, each } of choosing) {
+    const { index, line, rounds } = cue;
+    const around = cycles.find((c) => index >= c.from && index < (c.to ?? cues.length));
+    const turn = { nth: cue.turn!.nth, ...(around ? { each: met.get(line!)! } : {}) };
+    cue.turn = turn;
+    const list = opts.picks?.get(line!);
+    if (!list) continue;
+    /** The cue as the alternative picked that time, or the choice where nobody said. */
+    const on = (n: number): Cue => {
+      const one = each[pickAt(list, n)];
+      return one ? { ...stepCue(one, index, rounds), turn } : cue;
+    };
+    if (turn.each) cue.atLap = (lap) => on(turn.nth + lap * turn.each!);
+    else cues[index] = on(turn.nth);
+  }
   if (truncated) warnings.push(`run truncated at ${maxCues} cues`);
 
   // Summing the cues answers a question the tree cannot once a caller has asked

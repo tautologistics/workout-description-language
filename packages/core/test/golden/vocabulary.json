@@ -19103,7 +19103,7 @@
   "fixpoint": true
  },
  "preamble :: version directive": {
-  "canonical": "@wdl 0.4\n\nfor time:\n  - 21 Thrusters @ 95lb",
+  "canonical": "@wdl 0.5\n\nfor time:\n  - 21 Thrusters @ 95lb",
   "errors": [],
   "ast": {
    "body": [

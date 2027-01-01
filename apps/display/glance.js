@@ -8,7 +8,7 @@
  * workout and mark a line in it.
  */
 
-import { onPass } from './stats.js';
+import { cueOn, onPass } from './stats.js';
 
 /** `9`, `8-12`, `3+`, `1:30`, `400m`, `21cal`, `max`: the amount a label opens with. */
 const AMOUNT = /^(max|\d[\d.:+-]*)(km|mi|m|ft|yd|in|cal|s)?\s+(.+)$/;
@@ -63,7 +63,7 @@ export function coming({ cues, cycles, levels, at, lap }) {
   const { word, round } = there[depth] ?? {};
   const inner = depth > 0 && word === there[0].word;
   return {
-    cue: cues[to], round: roundOf(there),
+    cue: cueOn(cues[to], on), round: roundOf(there),
     opens: word && `${inner ? `inner ${word.toLowerCase()}` : word.toLowerCase()} ${round}`,
   };
 }

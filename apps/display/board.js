@@ -28,10 +28,10 @@
 
 import { parse } from '../../build/web/core/parse.js';
 import { compile } from '../../build/web/core/timeline.js';
-import { run } from '../../build/web/core/run.js';
 import { validate } from '../../build/web/core/validate.js';
 import { divisions, resolve } from '../../build/web/core/variants.js';
-import { clockText, declaredScore } from '../../build/web/core/result.js';
+import { asPicked, choicesOf, picksOf } from '../../build/web/core/choices.js';
+import { clockText, declaredScore, parseResult } from '../../build/web/core/result.js';
 import { movementRecords, weightRows } from '../../build/web/core/weights.js';
 import { provide, has } from '../../build/web/core/env.js';
 import { exposures, musclesFor } from '../../build/web/core/muscles.js';
@@ -43,7 +43,8 @@ import { titleOf } from '../shared/session-model.js';
 import { markOf } from '../shared/edit-history.js';
 import { copyLink } from '../shared/copy-link.js';
 import { WATCH_APP_FOR, appFor } from '../shared/watch-app.js';
-import { levels, onPass, roundClock, slots } from './stats.js';
+import { choiceRows, layOut, stepsOf } from './choices.js';
+import { cueOn, onPass, roundClock, slots } from './stats.js';
 import { measuredOf } from './measure.js';
 import { couldBe, soon, startsBy, stay, timed, trail, visits } from './session.js';
 import { keep } from './keep.js';
@@ -114,9 +115,13 @@ const state = {
                       // this workout offers.
   division: '',       // '' is "as written" — every division at once, which is
                       // what the file says and what a whiteboard shows.
+  done: undefined,    // the workout as the division does it, its choices still open
+  picks: new Map(),   // which movement was picked where it says `Run or Row`: see `choices.ts`
+  begun: undefined,   // the picks the session began with, which its marks go by
   errors: [],
   lines: [],
-  cues: [],
+  laid: [],           // every cue, for every pass of a section
+  cues: [],           // and as they are on this pass of it
   cycles: [],
   levels: [],        // the rounds each cue is in, from `levels()`
   passes: undefined, // rounds of the one section that repeats, once it is over
@@ -364,6 +369,7 @@ function paint() {
   // Once a session has begun there is something to record, whether or not it
   // reached the end: a workout you stopped halfway still happened.
   el('record-open').hidden = state.at < 0;
+  el('weights-open').textContent = state.at < 0 ? panel.name : '';
   el('weights-open').hidden = state.at >= 0 || lead || !state.cues.some((c) => c.kind === 'step');
   el('watch-send').hidden = !canSend();
   el('countdown-pick').hidden = state.at >= 0 || lead;
@@ -546,6 +552,7 @@ function tick() {
  */
 function goTo(index, by, at = totalElapsed()) {
   if (cycleAt(index) !== cycleAt(state.at)) state.lap = 0;
+  onThisPass();
   state.at = index;
   state.unended = undefined;
   const { cues, levels: rounds } = state;
@@ -553,6 +560,9 @@ function goTo(index, by, at = totalElapsed()) {
   log.add(index, state.lap, at, by, startsBy({ marks, cues, levels: rounds }));
   arrived();
 }
+
+/** In an AMRAP the movement picked may be another one each time it comes round. */
+const onThisPass = () => { state.cues = state.laid.map((c) => cueOn(c, state.lap)); };
 
 /** The clock of the timed movement the board stands at. Pressed on a paused board, that goes on too. */
 function startCue(at = totalElapsed()) {
@@ -704,6 +714,7 @@ function back() {
   if (go?.by === 'go' && arrival.starts === 'press' && totalElapsed() - go.at >= state.cues[go.cue].seconds - 0.001) log.undo(totalElapsed());
   const { cue, lap } = log.last;
   Object.assign(state, { at: cue, lap, passes: undefined });
+  onThisPass();
   if (end) {
     const since = (Date.now() - state.pausedAt) / 1000;
     if (end.pressed && since < STILL_GOING) {
@@ -775,14 +786,21 @@ function begin(at = now()) {
   state.id = `${state.began.getTime()}-${Math.random().toString(36).slice(2, 8)}`;
   state.running = true;
   state.startedAt = at;
+  state.begun = new Map(state.picks);
   // Through `goTo` so that a workout which opens with a section — an AMRAP with
   // nothing before it — starts that section's clock too.
   goTo(0, 'start', 0);
 }
 
-/** Back to the start. Weights set for a session that never began stay set. */
+/** Back to the start. Picks and weights for a session that never began stay set. */
 function reset() {
-  if (state.at >= 0) { panel.clear(); saver.clear(); }
+  if (state.at >= 0) {
+    panel.clear();
+    saver.clear();
+    state.picks = new Map();
+    state.begun = undefined;
+    lay();
+  }
   inRounds.reset();
   log.clear();
   state.at = -1;
@@ -842,6 +860,7 @@ const snapshot = () => ({
   total: totalElapsed(),
   cue: onCue(),
   marks: log.marks,
+  begun: [...state.begun ?? []],
   paused: state.paused,
   pausedAt: state.pausedAt,
   record: panel.dump(),
@@ -864,6 +883,10 @@ function restore(kept) {
   panel.clear();
   state.id = kept.id;
   state.began = new Date(kept.began);
+  state.picks = picksOf(state.done, parseResult(kept.record ?? '').choices);
+  state.begun = new Map(kept.begun ?? state.picks);
+  state.lap = kept.lap;
+  lay();
   for (const m of kept.marks) log.add(m.cue, m.lap, m.at, m.by, m.starts);
   Object.assign(state, {
     at: kept.at, lap: kept.lap, passes: kept.passes, end: kept.end, timeUp: kept.timeUp, running: false,
@@ -926,7 +949,9 @@ const totalElapsed = () =>
   (state.running ? (now() - state.startedAt) / 1000 : state.heldTotal ?? 0);
 
 /** The half of the record the board can write, and what it has to leave open. */
-const measured = () => measuredOf({ ...state, marks: log.marks, total: totalElapsed() }, state, core);
+const measured = () => measuredOf({
+  ...state, choices: state.done ? choicesOf(state.done, state.picks) : [], marks: log.marks, total: totalElapsed(),
+}, { ...state, cues: state.laid }, core);
 
 let records = movementRecords();
 
@@ -934,18 +959,27 @@ let records = movementRecords();
  * Every time a movement comes round: the cues, and for a section that repeats
  * the passes made of it, since nobody knows how many until they are.
  */
-function steps() {
-  const list = !state.cycles.length || state.at < 0 ? state.cues.map((_, i) => ({ cue: i, lap: 0 }))
-    : [...visits(log.marks), ...state.cues.flatMap((_, i) => (log.marks.some((m) => m.cue === i) ? [] : [{ cue: i, lap: 0 }]))];
-  return list.map(({ cue, lap }) => ({
-    cue: state.cues[cue],
-    where: onPass(state.levels[cue], lap).map((l) => `${l.word} ${l.round}`).join(', '),
-  }));
+const steps = () => stepsOf({ ...state, cues: state.laid }, state.cycles.length ? visits(log.marks) : [], state.picks);
+
+/** Where the workout says `Run or Row`: what there is to pick, and what was. */
+const choices = () => (state.done ? choiceRows(state.done, state.picks, {
+  begun: state.begun, laps: Math.max(0, ...log.marks.map((m) => m.lap)) + 1,
+}, core) : []);
+
+/** Other movements were picked. The workout is laid out again with them, and the session stands where it stood. */
+function pick(picks) {
+  state.picks = picks;
+  lay();
+  paint();
+  tick();
 }
 
 const panel = recordPanel({
   measured,
   rows: () => weightRows(steps(), records),
+  choices,
+  choose: (line, list) => pick(new Map([...state.picks, [line, list]])),
+  typed: (record) => { if (state.done) pick(picksOf(state.done, record.choices)); },
   look: (name) => records(name),
   live: () => state.running,
   small: () => phone.on,
@@ -992,7 +1026,7 @@ async function sendWorkout() {
     const title = titleOf({ workout: state.workout?.directives?.id, snapshot: state.source });
     const { all, set } = panel.tally();
     const keep = await toWatch({ record: panel.dump(), title }, { ...core, look: (name) => records(name) });
-    said(`${title} is on its way to your watch${set ? ', with your weights' : all ? ', with no weights set' : ''}. Open WEX there with your phone near.`, keep && 'Always keep it there', async () => {
+    said(`${title} is on its way to your watch${set ? `, with your ${panel.name.toLowerCase()}` : all ? `, with no ${panel.name.toLowerCase().replace(' and ', ' or ')} set` : ''}. Open WEX there with your phone near.`, keep && 'Always keep it there', async () => {
       try { await keep(); said(`${title} stays on your watch now. Your settings have the list.`); }
       catch (e) { said(`${title} was sent, but it could not be kept there for good: ${e.message}`); }
     });
@@ -1009,7 +1043,7 @@ async function sendWorkout() {
 const phone = onPhone({
   view: () => ({
     phase: !state.workout ? 'empty' : state.end ? 'done' : leading() ? 'lead' : state.at < 0 ? 'ready' : 'work',
-    at: facing(), lap: state.lap, cues: state.cues, cycles: state.cycles, levels: state.levels,
+    at: facing(), lap: state.lap, cues: state.laid, cycles: state.cycles, levels: state.levels,
     cue: state.cues[facing()],
     cycle: cycleAt(facing()),
     rounds: roundsAt(facing()),
@@ -1020,7 +1054,7 @@ const phone = onPhone({
     canBack: !el('prev').disabled,
     divisions: divisions(state.workout),
     division: state.division,
-    weights: state.at < 0 && !leading() ? panel.tally() : undefined,
+    weights: state.at < 0 && !leading() ? { ...panel.tally(), name: panel.name } : undefined,
     canSend: canSend(),
   }),
   act: {
@@ -1308,19 +1342,8 @@ function recue() {
   }
   picker.value = state.division;
 
-  const timeline = compile(workout);
-  const laid = run(timeline);
-  // For the body map: which division is read never changes what a step
-  // works, so this is the one thing here resolving cannot change — recomputed
-  // anyway because it is cheap and `timeline` is a new object either way.
-  state.exposures = has('muscles') && has('canonicalMovements') ? exposures(timeline).list : [];
-
-  // Resolving changes what a step prescribes, never how the workout is shaped,
-  // so the marks, which are cue numbers, still say where the session has been.
-  state.cues = laid.cues;
-  state.cycles = laid.cycles;
-  state.levels = levels(laid.cues, laid.cycles);
-  state.cap = laid.cap;
+  state.done = workout;
+  const laid = lay();
 
   // Errors mean the board is showing something the parser did not fully
   // understand. Say so, and show it anyway — a workout you can read beats a
@@ -1343,6 +1366,22 @@ function recue() {
 }
 
 /**
+ * The cues of the workout, with the movements that were picked.
+ *
+ * Resolving a division changes what a step prescribes, never how the workout is shaped,
+ * and nor does another pick once it has begun (`withPicks`), so the marks, which are cue
+ * numbers, still say where the session has been.
+ */
+function lay() {
+  const laid = layOut(state.done, state.picks, state.begun, core);
+  Object.assign(state, { laid: laid.cues, cycles: laid.cycles, levels: laid.levels, cap: laid.cap });
+  onThisPass();
+  // For the body map. A row works other muscles than a run.
+  state.exposures = has('muscles') && has('canonicalMovements') ? exposures(compile(asPicked(state.done, state.picks))).list : [];
+  return laid;
+}
+
+/**
  * `toUrl: false` when the source came from `?w=<id>` — the id *is* the share
  * link, so the board leaves the clean `?w=<id>` in the address bar rather than
  * expanding the whole workout into the hash. Expanding it there would make the
@@ -1354,6 +1393,8 @@ function load(source, division = '', toUrl = true, pickUp = true) {
   if (state.at >= 0 && source !== state.source) keep.putAway(snapshot());
   panel.clear();
   said();
+  state.picks = new Map();
+  state.begun = undefined;
   state.source = source;
   state.division = division;
   state.lines = source.replace(/\n$/, '').split('\n');

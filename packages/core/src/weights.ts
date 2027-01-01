@@ -10,7 +10,7 @@
 
 import type { Load, Target } from './ast.ts';
 import type { Cue } from './run.ts';
-import { readLoad, type ResultLoad } from './result.ts';
+import { loadAt, loadsOf, readLoad, type ResultLoad } from './result.ts';
 import { formatLoad } from './units.ts';
 import { fold, depluralize, type MovementEntry } from './fold.ts';
 import { defaultRegistry, canonicalRegistry } from './registry.ts';
@@ -54,13 +54,15 @@ export interface WeightRow {
   key: string;
   movement: string;
   sizes: Sizes;
-  /** Each time it comes round: where, and what the file asks for there. */
-  times: { where: string; written: string }[];
+  /** Each time it comes round: where, what the file asks for there, and which step it was. */
+  times: { where: string; written: string; id?: string }[];
   /** What the file asks for in words or a percentage, which is not a weight yet. */
   hint: string;
   /** What the file asks for each time, in weight, words or a percentage: to tell whether two rows ask the same. */
   asks: string[];
   sized: boolean;
+  /** It is only here because a choice nobody has made offers it. */
+  open: boolean;
 }
 
 /** One value as a form holds it. */
@@ -114,24 +116,26 @@ export const movementKey = (name: string, look: Look) => look(name)[0]?.id ?? de
 /**
  * A row for each movement, in the order they are met.
  *
- *   steps   the steps done or to be done, in order: `{ cue, where }`, `where`
- *           being the round it was in, for a label
+ *   steps   the steps done or to be done, in order: `{ cue, where, id }`, `where`
+ *           being the round it was in, for a label, and `id` what tells the step from
+ *           the others when the steps are listed again
  *   look    name to registry records, best first
  *
  * `sized` rows are the ones to show. The rest are there so a weight can still be
  * given to a pull-up.
  */
-export function weightRows(steps: { cue: Cue; where: string }[], look: Look): WeightRow[] {
+export function weightRows(steps: { cue: Cue; where: string; id?: string }[], look: Look): WeightRow[] {
   const rows = new Map<string, Omit<WeightRow, 'sized'>>();
-  for (const { cue, where } of steps) {
+  for (const { cue, where, id } of steps) {
     if (cue.kind !== 'step' || cue.movement!.startsWith('?')) continue;
     for (const name of cue.choices ?? [cue.movement!]) {
       const key = movementKey(name, look);
       if (!rows.has(key)) {
         const entries = look(name);
-        rows.set(key, { key, movement: entries[0]?.title ?? name, sizes: sizesOf(name, entries), times: [], hint: '', asks: [] });
+        rows.set(key, { key, movement: entries[0]?.title ?? name, sizes: sizesOf(name, entries), times: [], hint: '', asks: [], open: true });
       }
       const row = rows.get(key)!;
+      if (!cue.choices) row.open = false;
       const targets = name === cue.movement ? cue.targets ?? [] : [];
       const asked = loadIn(targets);
       // `90% FTP` on a bike is an effort, and there is nothing to pick up.
@@ -144,7 +148,7 @@ export function weightRows(steps: { cue: Cue; where: string }[], look: Look): We
       const high = height ? `${height.value}${height.unit}` : '';
       row.asks.push([load ? formatLoad(load) : '', high].filter(Boolean).join(' to '));
       row.times.push({
-        where,
+        where, ...(id === undefined ? {} : { id }),
         written: [load?.kind === 'absolute' ? formatLoad(load) : '', high].filter(Boolean).join(' to '),
       });
     }
@@ -195,6 +199,31 @@ export function compose({ weight, unit = 'lb', count = 1, height, heightUnit = '
 /** The value recorded for a movement, wherever its name was written another way. */
 export function recorded(loads: ResultLoad[], row: WeightRow, look: Look): ResultLoad | undefined {
   return loads.find((l) => movementKey(l.movement, look) === row.key);
+}
+
+/**
+ * The loads after a pick was changed, by the rows before it and after. A weight given
+ * by the round stays with its round. A movement that isn't done any more has none, and
+ * `put` keeps what it had, for a pick that is changed back.
+ */
+export function followPicks(loads: ResultLoad[], was: WeightRow[], now: WeightRow[], look: Look, put = new Map<string, string>()): ResultLoad[] {
+  let out = loads;
+  for (const row of was) {
+    const load = recorded(loads, row, look);
+    if (!load) continue;
+    put.set(row.key, load.value);
+    const after = now.find((r) => r.key === row.key);
+    if (!after || (after.open && !row.open)) { out = withLoad(out, row, '', look); continue; }
+    if (loadsOf(load).length < 2) continue;
+    const at = new Map(row.times.map((t, i) => [t.id, loadAt(load, i)]));
+    out = withLoad(out, row, join(after.times.map((t) => at.get(t.id) ?? '')) || load.value, look);
+  }
+  for (const row of now) {
+    const held = put.get(row.key);
+    const before = was.find((r) => r.key === row.key);
+    if (held && !row.open && (!before || before.open) && !recorded(out, row, look)) out = withLoad(out, row, held, look);
+  }
+  return out;
 }
 
 /** The loads with one movement's value changed, or taken out when it is empty. */

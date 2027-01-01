@@ -9,6 +9,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, it, eq, ok } from './lib.ts';
 import { monkeyc } from './monkeyc.ts';
+import * as picking from '../src/choices.ts';
 import { parse } from '../src/parse.ts';
 import { compile } from '../src/timeline.ts';
 import { run } from '../src/run.ts';
@@ -29,7 +30,7 @@ import { collectRuns } from '../../../apps/shared/watch-runs.js';
 import { USUAL, plansFrom } from '../../../scripts/watch-plans.mjs';
 
 const { formatResult, parseResult } = records;
-const core = { parse, compile, run, divisions, resolve, ...records, WDL_VERSION, compose, fields, formatTarget, movementKey, look: movementRecords() };
+const core = { parse, compile, run, divisions, resolve, ...records, ...picking, WDL_VERSION, compose, fields, formatTarget, movementKey, look: movementRecords() };
 
 const root = new URL('../../../', import.meta.url);
 const { Walk } = monkeyc(new URL('watch/garmin/source/Walk.mc', root), ['Walk']);

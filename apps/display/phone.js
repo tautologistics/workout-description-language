@@ -75,8 +75,9 @@ export function phone({ view, act }) {
     if (v.phase === 'ready') {
       choice('pad-division');
       choice('weights-division');
-      const { all, set } = v.weights;
+      const { all, set, name } = v.weights;
       el('pad-weights').hidden = !all;
+      put('pad-weights', name, 'span');
       el('pad-watch').hidden = !v.canSend;
       put('pad-weights-n', set ? `${set} of ${all} set` : `${all} to set, now or after`);
       body.classList.remove('resting');

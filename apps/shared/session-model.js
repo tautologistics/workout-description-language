@@ -3,6 +3,7 @@
  * workout, and how that workout went each time. Pure, and handed what the core
  * made of each record, so `packages/core/test/sessions.test.ts` can run it.
  */
+import { cueOn } from '../display/stats.js';
 import { board, time, toEntries, writeView } from './browse-model.js';
 
 const squash = (s) => String(s ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -30,33 +31,59 @@ export function workoutKey(result) {
 }
 
 /**
+ * What a cue is called in a record, in the nth round of its innermost block.
+ */
+const textOn = (cue, lap, inner) => {
+  const is = cueOn(cue, lap);
+  return is.workAt ? is.workAt(inner) : is.work;
+};
+
+/**
  * What was done in a session, in order: which cue, and which time round.
  *
  * The record names each movement and the rounds it was in, and not the line it came
  * from, so it is walked beside the workout: each one is the next cue that reads the
- * same in the same rounds. What was never reached comes last, as on the board.
+ * same in the same rounds.
  *
  *   cues    of the workout, from `run`
  *   levels  the rounds each cue is in, from `levels` in `../display/stats.js`
  *   times   of the record
  */
-export function cuesDone(cues, levels, times) {
+export function stepsDone(cues, levels, times) {
   const done = [];
   let at = 0;
-  for (const { text, rounds } of times.flatMap((t) => t.work)) {
+  for (const work of times.flatMap((t) => t.work)) {
+    const { text, rounds } = work;
     if (text === 'rest') continue;
     const inner = rounds[rounds.length - 1]?.round ?? 1;
-    const reads = (i) => cues[i].kind === 'step' && (cues[i].workAt ? cues[i].workAt(inner) : cues[i].work) === text
+    // Which pass of a section that comes round again is the number of its round.
+    const lapOf = (i) => (rounds[levels[i].findIndex((l) => l.loops)]?.round ?? 1) - 1;
+    const reads = (i) => cues[i].kind === 'step' && textOn(cues[i], lapOf(i), inner) === text
       && levels[i].length === rounds.length
       && levels[i].every((l, k) => l.word.toLowerCase() === rounds[k].word && l.of === rounds[k].of && (l.loops || l.round === rounds[k].round));
     const next = cues.map((_, k) => (at + k) % cues.length).find(reads);
     if (next === undefined) continue;
-    // Which pass of a section that comes round again is the number of its round.
-    done.push({ cue: next, lap: (rounds[levels[next].findIndex((l) => l.loops)]?.round ?? 1) - 1 });
+    done.push({ cue: next, lap: lapOf(next), work, inner });
     at = next + 1;
   }
+  return done;
+}
+
+/** The same with what was never reached after it, one pass of it, as on the board. */
+export function cuesDone(cues, levels, times) {
+  const done = stepsDone(cues, levels, times).map(({ cue, lap }) => ({ cue, lap }));
   const met = new Set(done.map((d) => d.cue));
   return [...done, ...cues.flatMap((_, i) => (met.has(i) ? [] : [{ cue: i, lap: 0 }]))];
+}
+
+/**
+ * The times of a record with another movement picked: each is called what its step is now.
+ * `was` and `now` are the workout laid out with the picks before and after.
+ */
+export function renamed(times, was, now) {
+  const to = new Map(stepsDone(was.cues, was.levels, times)
+    .map(({ work, cue, lap, inner }) => [work, now.cues[cue] ? textOn(now.cues[cue], lap, inner) : work.text]));
+  return times.map((t) => ({ ...t, work: t.work.map((w) => (to.has(w) ? { ...w, text: to.get(w) } : w)) }));
 }
 
 /**

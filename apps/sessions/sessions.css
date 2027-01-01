@@ -98,6 +98,10 @@
 .weight-name > span { display: block; }
 .weight-state, .weight-value .where, .of-what { color: var(--dim); font-size: .9rem; font-weight: 400; }
 .weight-values { display: grid; gap: .5rem; }
+.pick-one { display: flex; flex-wrap: wrap; gap: .3rem; }
+.pick-one button[aria-pressed=true] { border-color: var(--ink); background: var(--ink); color: var(--page); font-weight: 650; }
+/* Nobody said so for this round: it goes by the one before. */
+.pick-one.held button[aria-pressed=true] { background: none; color: var(--ink); }
 .weight-value { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem .75rem; }
 .weight-value .where { flex: 1; }
 .value-fields { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }

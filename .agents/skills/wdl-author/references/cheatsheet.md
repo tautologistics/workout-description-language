@@ -8,7 +8,7 @@ file. If anything here disagrees with the spec, the spec wins.
 ## Shape of a file
 
 ```wdl
-@wdl 0.4
+@wdl 0.5
 @tags conditioning
 
 # Fran

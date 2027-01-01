@@ -5,8 +5,7 @@
  */
 import { parse } from '../../build/web/core/parse.js';
 import { clockText, declaredScore } from '../../build/web/core/result.js';
-import { run } from '../../build/web/core/run.js';
-import { compile } from '../../build/web/core/timeline.js';
+import { choicesOf, picksOf } from '../../build/web/core/choices.js';
 import { resolve } from '../../build/web/core/variants.js';
 import { movementRecords, weightRows } from '../../build/web/core/weights.js';
 import {
@@ -16,7 +15,7 @@ import {
 import { copyLink } from '../shared/copy-link.js';
 import { sessionStore } from '../shared/session-store.js';
 import { collectRuns } from '../shared/watch-runs.js';
-import { cuesDone, merge, newestFirst, overTime } from '../shared/session-model.js';
+import { cuesDone, merge, newestFirst, overTime, renamed } from '../shared/session-model.js';
 import {
   boardLink, make, plural, reading, sessionCard, sessionParts, sourceLine, summary, toSession, when,
 } from '../shared/session-view.js';
@@ -24,7 +23,7 @@ import { OTHERS_SEE, publicPage, sendSession, textForOthers } from '../shared/sh
 import { roundName } from '../shared/times-view.js';
 import { keep } from '../display/keep.js';
 import { recordPanel } from '../display/record-panel.js';
-import { levels, onPass } from '../display/stats.js';
+import { choiceRows, layOut, stepsOf } from '../display/choices.js';
 import { fromWatch, sessionFrom } from '../display/watch.js';
 import * as core from '../display/core.js';
 
@@ -311,22 +310,45 @@ async function discard(s) {
 /**
  * The session in the editor, and its form, which is the board's and made when it is first
  * wanted. `over` is every text of it that a save may replace: the one shown, and one the
- * person was told of.
+ * person was told of. `workout` is the one that was done, its choices open, with `picks`
+ * what was picked there now and `begun` when the session was opened here. The `times` name
+ * the movements, so another pick is another name in them.
  */
-const editor = { open: undefined, panel: undefined, busy: false, over: [] };
+const editor = { open: undefined, panel: undefined, busy: false, over: [], workout: undefined, picks: new Map(), begun: new Map(), times: [] };
 const changed = () => editor.open && editor.panel.now.source !== editor.open.source;
 const mayLeave = () => !changed() || confirm('Leave without saving your changes?');
 
-/** The movements of a session with a weight or a size to put down, as the board had them. */
-function rowsOf(record) {
+/** The workout a record is of, as its division does it. */
+function workoutOf(record) {
   const { workout } = parse(record.snapshot ?? '');
   const read = record.division ? resolve(workout, record.division) : undefined;
-  const { cues, cycles } = run(compile(read && !read.diagnostics.some((d) => d.severity === 'error') ? read.workout : workout));
-  const rounds = levels(cues, cycles);
-  const done = cycles.length ? cuesDone(cues, rounds, record.times) : cues.map((_, i) => ({ cue: i, lap: 0 }));
-  return weightRows(done.map(({ cue, lap }) => ({
-    cue: cues[cue], where: onPass(rounds[cue], lap).map((l) => `${l.word} ${l.round}`).join(', '),
-  })), look);
+  return read && !read.diagnostics.some((d) => d.severity === 'error') ? read.workout : workout;
+}
+const laidOut = (picks) => layOut(editor.workout, picks, editor.begun, core);
+
+/** The movements of a session with a weight or a size to put down, as the board had them. */
+function rowsOf(record) {
+  const laid = laidOut(editor.picks);
+  return weightRows(stepsOf(laid, laid.cycles.length ? cuesDone(laid.cues, laid.levels, record.times) : [], editor.picks), look);
+}
+
+/** And what there was to pick in it. */
+function choicesIn() {
+  const laid = laidOut(editor.picks);
+  const laps = laid.cycles.length ? Math.max(0, ...cuesDone(laid.cues, laid.levels, editor.times).map((d) => d.lap)) + 1 : 1;
+  return choiceRows(editor.workout, editor.picks, { begun: editor.begun, laps }, core);
+}
+
+function choose(line, list, { times }) {
+  const was = laidOut(editor.picks);
+  editor.picks = new Map([...editor.picks, [line, list]]);
+  editor.times = renamed(times, was, laidOut(editor.picks));
+}
+/** What a record says by itself: one that was opened, or that was changed as text. */
+function typed(record) {
+  editor.workout = workoutOf(record);
+  editor.picks = picksOf(editor.workout, record.choices);
+  editor.times = record.times;
 }
 let look;
 
@@ -336,10 +358,13 @@ function form() {
     saved: true,
     title: () => `Edit ${editor.open.title}`,
     measured: () => {
-      const { times, paused, division, score, snapshot } = editor.open.result;
-      return { fields: { times, paused, division, score }, scoredBy: declaredScore(parse(snapshot ?? '').workout) };
+      const { paused, division, score, snapshot } = editor.open.result;
+      return { fields: { times: editor.times, paused, division, score, choices: choicesOf(editor.workout, editor.picks) }, scoredBy: declaredScore(parse(snapshot ?? '').workout) };
     },
     rows: rowsOf,
+    choices: choicesIn,
+    choose,
+    typed,
     look,
     live: () => false,
     small: () => false,
@@ -362,6 +387,8 @@ function openEditor(s) {
   editor.panel ??= form();
   editor.open = s;
   editor.over = [s.source];
+  typed(s.result);
+  editor.begun = new Map(editor.picks);
   editor.panel.clear();
   editor.panel.restore(s.source);
   editor.panel.open();

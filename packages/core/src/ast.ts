@@ -154,6 +154,11 @@ export interface Step {
   rest?: Rest;
   /** Per-round change: `+3 each round`, `-1 each round`, or a run, `8..1` (spec §8.1). */
   perRound?: PerRound;
+  /**
+   * This step as it was done in each round, where a record says that the pick of a
+   * choice changed (`choices.ts`). The last one holds for the rest. Never parsed.
+   */
+  byRound?: Step[];
   team?: 'shared' | 'each' | 'synchronized';
   flags: string[];                                     // unbroken, building, tiebreak…
   notes: string[];
