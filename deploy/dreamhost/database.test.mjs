@@ -124,8 +124,15 @@ before(async () => {
     case "$2" in
       is-active) alive ;;
       stop)
-        # As systemd does it: one that does not end when it is told to is ended.
-        if alive; then kill "$(cat '${flag('pid')}')"; for i in {1..300}; do alive || break; sleep 0.05; done; alive && kill -KILL "$(cat '${flag('pid')}')"; fi
+        # As systemd does it: one that does not end when it is told to is ended. What it said is for after().
+        if alive; then
+          kill "$(cat '${flag('pid')}')"
+          for i in {1..200}; do alive || break; sleep 0.05; done
+          if alive; then
+            kill -QUIT "$(cat '${flag('pid')}')"; sleep 3; tail -c 60000 '${flag('serve.log')}' >>'${flag('hung')}'
+            kill -KILL "$(cat '${flag('pid')}')" 2>/dev/null
+          fi
+        fi
         rm -f '${flag('pid')}'
         if [ -e '${flag('slow-stop')}' ]; then rm '${flag('slow-stop')}'; sleep 1; fi ;;
       start)
@@ -160,6 +167,7 @@ before(async () => {
 });
 after(() => {
   if (binary) systemctl('stop');
+  if (existsSync(flag('hung'))) console.error(`PocketBase had not ended 10 seconds after it was told to. It was here:\n${readFileSync(flag('hung'), 'utf8')}`);
   rmSync(tmp, { recursive: true, force: true });
 });
 const workout = (title) => api('POST', 'workouts/records', su, { owner: 'org0crossfit001', title, source: `# ${title}\n`, wdlId: `crossfit:${title}`, visibility: 'public' });

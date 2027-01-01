@@ -22,8 +22,11 @@ export async function serve(binary, base, dir, args, { longest = LONGEST, grace 
   const fd = openSync(log, 'w');
   const server = spawn(binary, ['serve', '--http', base.slice('http://'.length), ...args], { stdio: ['ignore', fd, fd], env: { ...process.env, GOTRACEBACK: 'all' } });
   closeSync(fd);
-  let ended = false;
-  const gone = new Promise((done) => { for (const how of ['exit', 'error']) server.once(how, () => { ended = true; done(); }); });
+  let ended = false, never = '';
+  const gone = new Promise((done) => {
+    server.once('exit', () => { ended = true; done(); });
+    server.once('error', (e) => { ended = true; never = `${e.message}\n`; done(); });
+  });
   // Its timer doesn't keep a finished test waiting: what does, while it runs, is PocketBase itself.
   const within = (ms) => Promise.race([gone, new Promise((done) => setTimeout(done, ms).unref())]).then(() => ended);
   let forced;
@@ -47,7 +50,7 @@ export async function serve(binary, base, dir, args, { longest = LONGEST, grace 
   for (let i = 0; !(await fetch(`${base}/api/health`).then((r) => r.ok, () => false)); i++) {
     if (ended || i >= 100) {
       await stop();
-      throw new Error(`PocketBase did not start:\n${readFileSync(log, 'utf8').slice(0, 4000)}`);
+      throw new Error(`PocketBase did not start:\n${never}${readFileSync(log, 'utf8').slice(0, 4000)}`);
     }
     await new Promise((done) => setTimeout(done, 100));
   }

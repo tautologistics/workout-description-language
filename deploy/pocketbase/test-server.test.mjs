@@ -52,4 +52,5 @@ test('a request that is never answered fails, and so does a start', async (t) =>
   assert.match(said, /was still up after 1 seconds/);
   await standIn(t, { says: '', options: { longest: 1000 } }, (start) => assert.rejects(start(), /did not start:\nevery stack it has/));
   await standIn(t, { more: "console.log('no such flag'); process.exit(1);" }, (start) => assert.rejects(start(), /did not start:\nno such flag/));
+  await assert.rejects(serve('/nowhere/pocketbase', base, tmpdir(), []), /did not start:\nspawn .* ENOENT/);
 });

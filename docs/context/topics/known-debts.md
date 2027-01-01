@@ -45,8 +45,11 @@ GitHub: plain, under load, beside the other suites, and 2,400 and 141 of them ai
 **What is found:** `tools/cron/cron.go` in PocketBase, v0.40.1 and still v0.40.6, can lock up when it is stopped just as its
 timer fires, at the turn of a minute. `Stop` holds the lock and waits for a loop that can't start without that lock. By
 itself that hung 11 times in 7,768, aimed to within 0.2 ms, so it fits, and is too rare to be called the cause. On the VPS
-systemd would end such a PocketBase after 90 seconds. `test-server.mjs` now ends one that hangs and writes its stacks to the
-log: **if "It was here:" shows up in a run, that is the answer.** Look for `cron.(*Cron).Stop` first.
+systemd would end the live PocketBase after 90 seconds. The hooks tests, the rules tests and the pretend service now end one
+that hangs and write its stacks to the log: **if "It was here:" shows up in a run, that is the answer.** Look for
+`cron.(*Cron).Stop` first. **Still open:** the copy that `database.sh` rehearses on is stopped with a `wait` that has no end
+(`stop_rehearsal`). One that hung there would keep the deploy lock until somebody kills it, with the live site still up, and in
+the tests only the step's 5 minutes would end it, without the stacks.
 
 ## Syntax defects found 2026-12-29
 
