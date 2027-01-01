@@ -1643,6 +1643,9 @@ for every word the parser reads out of a movement line (`each arm`, `first arm`,
 `shared`, `alt`): it counts only where a word starts, so `Standing Reach`,
 `Upper Arm` and `Basalt` keep their whole names.
 
+Which one somebody did is no part of the workout. It goes in their result, under
+`choices:`, for each round where that changed ([results.md](results.md)).
+
 **The first is the prescription.** It is what `movement` and `quantity` hold, so
 everything that does not care about the choice is unaffected, and muscle
 analysis reads the thing you would do by default rather than a union of

@@ -1063,6 +1063,7 @@ const phone = onPhone({
     reset: startOver,
     result: () => panel.open(),
     weights: () => panel.open('weights-part'),
+    weightsName: () => panel.name,
     watch: sendWorkout,
     edit: () => editor.open(),
     division: chooseDivision,

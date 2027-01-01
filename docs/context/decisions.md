@@ -418,6 +418,13 @@ Status: active. Chris asked for every timing, the weights and a JSON file, 2026-
 never stored, and a time nobody observed is recorded over the movements that share it.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-050-one-record-of-a-session-the-times-are-in-the-wdlr-and-json-is-printed-from-it)
 
+## DEC-083 — A pick is a reading of the workout, given before the start and kept in the record
+Status: built 2026-12-31 on Chris's ask.
+Where a workout says `Run or Row`, the panel that asks for the weights asks which, for every round or
+for each. The board, the watch and the times then name that one. `choices:` in a result, WDL 0.5.
+Nothing is added to press during a workout.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-083-a-pick-is-a-reading-of-the-workout-given-before-the-start-and-kept-in-the-record)
+
 ## DEC-040 — A set count goes in front of any amount, and a unit is one word however it is attached
 Status: active. Settled 2026-12-26.
 `3x8-12`, `3x30s`, `4 x 500m`, `3 sets of 10` and `3xmax` are one rule: a set

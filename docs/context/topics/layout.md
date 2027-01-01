@@ -7,6 +7,8 @@ something new belongs.
 packages/core/src/     the whole language and analysis. Portable — relative imports only.
 packages/core/src/parse.ts  phase 2. Matches spec/grammar.ohm and walks it; what is
                        left here is dispatch and the assembly across lines.
+packages/core/src/choices.ts  which alternative of `A or B` was picked, each time round: the
+                       record's `choices:`, and the workout as it is done with them.
 packages/core/src/grammar/  what the .ohm grammar *means*: one module per area of the
                        language, plus parser.ts, which compiles the grammar and puts
                        all of them on one semantics object.

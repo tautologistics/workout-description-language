@@ -59,12 +59,13 @@ const PARTS = `
   <div class="record-part" id="weights-part">
     <!-- On a phone the division is chosen on the screen this one covers. -->
     <div id="weights-division" class="choice phone" role="group" aria-label="Division"></div>
+    <!-- Where the workout says "Run or Row": which one, for every round or for each. -->
+    <h3 class="after" id="choices-title">Movements done</h3>
+    <div id="choices"></div>
     <div class="part-head">
       <h3 class="after" id="weights-title">Weights used</h3>
       <button id="weights-as-written" type="button" hidden>Used the weights as written</button>
     </div>
-    <!-- Where the workout says "Run or Row": which one, for every round or for each. -->
-    <div id="choices"></div>
     <div id="weights"></div>
     <select id="weight-add" aria-label="Add a weight to another movement"></select>
   </div>
@@ -312,6 +313,7 @@ export function recordPanel({
   /** What was picked, where the workout says "Run or Row". The weights under it are for the ones picked. */
   function picks() {
     const all = choices();
+    const pressed = [...el('choices').querySelectorAll('button')].indexOf(document.activeElement);
     el('choices').replaceChildren(...all.map((row) => {
       const { line, list, times } = row;
       const name = `${row.amount ? `${row.amount}, which one?` : 'Which one?'}${row.place ? ` (${row.place.nth} of ${row.place.of})` : ''}`;
@@ -349,18 +351,20 @@ export function recordPanel({
       const state = node('span', { className: `weight-state${said ? ' has' : ''}`, textContent: said ? 'recorded' : 'not picked yet' });
       const box = node('div', { className: 'weight choice-of' },
         node('div', { className: 'weight-name' }, node('span', { textContent: name }), state), values);
-      if ((times.length > 1 || row.goesOn) && !changes) {
+      if (times.length > 1 || row.goesOn) {
         box.append(node('button', {
           type: 'button', className: 'quiet',
           textContent: each ? 'Same every time' : record.times.length ? 'Changed between rounds' : 'Changes between rounds',
           onclick: () => {
-            if (each) { apart.delete(line); if (list.length > 1) { set([is]); return; } } else apart.add(line);
+            if (each) { apart.delete(line); if (list.length > 1) { set(is < 0 ? [] : [is]); return; } } else apart.add(line);
             picks();
           },
         }));
       }
       return box;
     }));
+    // The buttons are new ones, and whoever goes by the keyboard is still on the one they pressed.
+    if (pressed >= 0) el('choices').querySelectorAll('button')[pressed]?.focus({ preventScroll: true });
     return all;
   }
 
@@ -430,7 +434,8 @@ export function recordPanel({
       weights();
     };
     el('weights-part').hidden = !all.length && !choosing.length;
-    el('weights-title').textContent = choosing.length ? 'Movements and weights used' : 'Weights used';
+    el('choices-title').hidden = !choosing.length;
+    el('weights-title').hidden = !all.length;
     offer(all);
     shape = shapeOf(all, choosing);
   }

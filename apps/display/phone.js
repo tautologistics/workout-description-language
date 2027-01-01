@@ -26,7 +26,7 @@ export const query = matchMedia(el('phone-css').media);
 /**
  *   view()   where the board stands; the fields are the ones `draw` reads
  *   act      what the buttons do: `toggle`, `next`, `back`, `leave`, `reset`,
- *            `result`, `weights`, `edit`, `division(name)`, `hideProblems`
+ *            `result`, `weights` and what that is called, `weightsName`, `edit`, `division(name)`, `hideProblems`
  */
 export function phone({ view, act }) {
   const body = document.body;
@@ -359,6 +359,7 @@ export function phone({ view, act }) {
     el('more-stop').hidden = v.phase === 'done';
     el('more-leave').hidden = v.phase === 'done' || !v.cycle;
     el('more-weights').hidden = v.phase === 'done';
+    el('more-weights').textContent = act.weightsName();
     choice('more-division');
     el('more-full').hidden = !document.fullscreenEnabled;
     el('more-full').textContent = whole() ? 'Leave full screen' : 'Full screen';
