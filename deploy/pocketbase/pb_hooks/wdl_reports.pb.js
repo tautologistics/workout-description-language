@@ -3,8 +3,8 @@
 // Reporting what somebody shares, and dealing with it (DEC-084).
 //
 // Anyone signed in may report a public or unlisted workout, or a public session, once. An
-// admin gets an email, sees who reported what and why, and hides it, leaves it, or blocks the
-// person. Whoever shared it is never told who reported it.
+// email goes to the WEX mailbox. An admin sees who reported what and why, and hides it, leaves it,
+// or blocks the person. Whoever shared it is never told who reported it.
 //
 // Routes and not PocketBase's own, because what may be reported is what the reporter can see
 // in another collection, and because the list is put together from three.

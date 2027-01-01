@@ -511,10 +511,10 @@ test('what is reported reaches an admin, by email too, and nobody else; hiding a
     assert.deepEqual(await report(bob.token, on(bad, 'copied', 'x'.repeat(900))), [200, { reported: true }]);
     for (const row of [link, done]) assert.equal((await report(ann.token, on(row)))[0], 200);
 
-    // One email for each thing, to the admin alone, with nothing in it that either of them wrote.
+    // One email for each thing, to the WEX mailbox alone, with nothing in it that either of them wrote.
     assert.equal(box.mails.length, 3);
     for (const mail of box.mails) {
-      assert.deepEqual(mail.match(/RCPT TO:<[^>]*>/gi), ['RCPT TO:<boss@example.com>']);
+      assert.deepEqual(mail.match(/RCPT TO:<[^>]*>/gi), ['RCPT TO:<wex@androidempathy.com>']);
       assert.match(mail, /MAIL FROM:<wex@androidempathy\.com>/i);
       assert.match(mail, /wex\.androidempathy\.com\/apps\/reports\//);
       assert.doesNotMatch(mail, /evil|ann-lee|eve|SECRET/);

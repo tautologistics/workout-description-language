@@ -486,11 +486,12 @@ with a `code`, and a `users` record is created.
 
 ## 8a. Outgoing mail
 
-The only mail WEX sends is the one to the admins when something is reported
+The only mail WEX sends says that something was reported
 ([DEC-084](../docs/context/topics/settled-decisions.md#dec-084-anyone-signed-in-can-report-what-is-shared-and-an-admin-hides-it-or-blocks-the-person)).
-Without a mail server set, PocketBase hands it to the VPS's `sendmail`, and the first one,
-on 2027-01-01, didn't reach Chris's inbox. So it goes through the mailbox on the privacy page, which
-DreamHost hosts. In the admin UI, *Settings → Mail settings*:
+It goes to the mailbox on the privacy page, `wex@androidempathy.com`, which DreamHost hosts.
+Who is an admin makes no difference to it. Without a mail server set, PocketBase hands it to the VPS's `sendmail`,
+and PocketBase's own guide says that such mail is often lost or taken for spam. To send it through the mailbox
+instead, in the admin UI, *Settings → Mail settings* (*not confirmed yet to work, 2027-01-01*):
 
 | Field | Value |
 | --- | --- |
@@ -501,7 +502,7 @@ DreamHost hosts. In the admin UI, *Settings → Mail settings*:
 | Username | the whole address |
 | Password | that mailbox's own (password manager). Never in this repo |
 
-Save, then **Send test email**. To try a real one, report a library workout on Browse, then press
+Save, then **Send test email**, to the same mailbox. To try a real one, report a library workout on Browse, then press
 **Leave it** on `/apps/reports/`. While a report is open, the same person's next one on the same thing sends nothing.
 
 **When no email comes:** "No email was sent about this" on `/apps/reports/` means that PocketBase

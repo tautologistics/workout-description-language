@@ -3,7 +3,7 @@
 const PER_DAY = 10;       // how many things one person may report in a day
 const MAILS = 10;         // how many emails go out in a day, whoever reports
 const PAGE = "https://wex.androidempathy.com/apps/reports/";
-const CONTACT = "wex@androidempathy.com";   // apps/shared/report.js has it too
+const CONTACT = "wex@androidempathy.com";   // gets the emails; apps/shared/report.js has it too
 
 /** What can be reported: the collection, and the column with its text. */
 const KINDS = { workout: ["workouts", "source"], session: ["sessions", "shared"] };
@@ -68,7 +68,7 @@ const open = (app, kind, item) => app.findRecordsByFilter("reports", "kind = {:k
 const told = (r) => r.getString("mailed") !== "" && r.getString("mailed") >= r.getString("at");
 
 /**
- * One email when something is reported, and no more about it that day, unless an admin dealt with it
+ * One email to CONTACT when something is reported, and no more about it that day, unless an admin dealt with it
  * and it is reported again. Not "until it is dealt with": its owner could make it private for a while,
  * so that the admin finds nothing, and no report after that would say so.
  * Nothing in it was written by the reporter or by whoever shared it: a mail program makes a link
@@ -80,8 +80,6 @@ function tell(app, row) {
     if (open(app, kind, row.getString("item")).some((r) => told(r) && r.getString("mailed") >= yesterday())) return;
     const sent = app.countRecords("reports", $dbx.exp("mailed >= {:since}", { since: yesterday() }));
     if (sent >= MAILS) return;
-    const to = app.findRecordsByFilter("users", "admin = true && email != ''", "", 0, 0).map((who) => ({ address: who.email() }));
-    if (!to.length) return;
     const last = sent === MAILS - 1 ? [`This is the ${MAILS}th email since yesterday, so no more are sent for now. The page has everything.`] : [];
     const says = [`Somebody reported a shared ${kind} on WEX. The reason: ${REASONS[row.getString("reason")].toLowerCase()}.`,
       "See who it was and what it is about, and hide it or leave it:", PAGE, ...last,
@@ -90,7 +88,7 @@ function tell(app, row) {
     app.newMailClient().send(new MailerMessage({
       // PocketBase comes with an address at example.com, which no mailbox takes mail from.
       from: { address: /@example\.(com|org)$/.test(senderAddress) || !senderAddress ? CONTACT : senderAddress, name: "WEX" },
-      to,
+      to: [{ address: CONTACT }],
       subject: `A shared ${kind} was reported on WEX`,
       text: says.join("\n\n"),
       html: says.map((line) => `<p>${line === PAGE ? `<a href="${PAGE}">${PAGE}</a>` : line}</p>`).join("\n"),
