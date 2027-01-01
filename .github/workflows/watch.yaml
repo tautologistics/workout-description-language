@@ -181,12 +181,20 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  # Six machines, each with a sixth of the models: one after another they take 24 minutes. Each signs in to Garmin for the
+  # files of its own, since they can't be handed on.
   models:
     name: Try it on every model
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 30
     environment: watch
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1/6, 2/6, 3/6, 4/6, 5/6, 6/6]
+    env:
+      PART: ${{ matrix.part }}
     steps:
       - name: See whether there is an account
         id: have

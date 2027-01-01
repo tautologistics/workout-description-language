@@ -12,7 +12,7 @@ import { describe, it, eq, ok } from './lib.ts';
 // @ts-ignore a plain .mjs with no types
 import { garminFolder, listing } from '../../../scripts/watch-build.mjs';
 // @ts-ignore a plain .mjs with no types
-import { MAYBE, facts, told, wrong } from '../../../scripts/watch-models.mjs';
+import { MAYBE, facts, part, told, wrong } from '../../../scripts/watch-models.mjs';
 // @ts-ignore a plain .mjs with no types
 import { DASHBOARD, GATE, decide, notes, tag } from '../../../scripts/watch-release.mjs';
 // @ts-ignore plain .js with no types
@@ -130,6 +130,10 @@ describe('the listing in Garmin\'s store', () => {
 });
 
 describe('make watch:models', () => {
+  const namesOf = (PART: string) => {
+    const done = spawnSync(process.execPath, [join(root, 'scripts/watch-models.mjs'), 'names'], { encoding: 'utf8', env: { ...process.env, PART } });
+    return { code: done.status, out: done.stdout + done.stderr };
+  };
   it('reads what the test on the watch prints', () => {
     const { wide, touch, burns, version, memory, of, fonts, passes } = told('Running test: letters...\nWEX glass 454 454 true 31 5.2.0 true\r\nWEX font XTINY 40 31 210 [9, 10, 11]\nWEX memory start 90112 786432\nWEX memory largest 151552 786432\nPASSED');
     eq([wide, touch, burns, version, of, passes], [454, true, true, '5.2.0', 786432, undefined]);
@@ -151,6 +155,15 @@ describe('make watch:models', () => {
     eq(wrong({ here: true, compiles: true }), '', 'compiled and not run');
     eq([{ here: false }, { compiles: false }, { passes: false }, { ran: { ...good.ran, buttons: 141 } }, { memory: 131072 }].map((x) => wrong({ ...good, ...x })),
       ['no files here', "doesn't compile", "doesn't draw its screens", 'has other buttons', 'has too little memory']);
+  });
+  it('is split on GitHub so that every model is in one part, and in no other', () => {
+    const names = (PART: string) => { const { code, out } = namesOf(PART); eq(code, 0, out); return out.trim().split(' '); };
+    const parts = /\n        part: \[(.+)\]\n/.exec(readFileSync(join(root, '.github/workflows/watch.yaml'), 'utf8'))![1].split(', ');
+    const [all, split] = [names(''), parts.map(names)];
+    ok(all.length > 50 && split.every((one) => one.length > 5), split.join('\n'));
+    eq(split.flat().sort(), [...all].sort());
+    eq(part(['a', 'b', 'c'], '2/2'), ['b']);
+    for (const wrong of ['7/6', '0/6', '2', 'x']) ok(namesOf(wrong).code !== 0, wrong);
   });
   it('tries more than the manifest has, and none twice', () => {
     const named = readFileSync(join(root, 'watch/garmin/manifest.xml'), 'utf8');

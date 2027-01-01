@@ -11,6 +11,8 @@
  * The simulator needs a screen and the models' fonts. Without a screen, or with SIMULATOR=no, this only compiles.
  * What it found is in watch/garmin/bin/models.json too.
  *
+ * `PART=2/6` tries the second of six parts, so that six computers do it in a sixth of the time. GitHub does.
+ *
  * `DEVICE=none` compiles the test for no watch in particular, with no files of a model. `DEVICE=names` only
  * says which models it would try.
  */
@@ -43,6 +45,14 @@ export function wrong({ here, compiles, passes, ran, memory }) {
   if (!passes) return "doesn't draw its screens";
   if ((ran.buttons & KEYS) !== KEYS) return 'has other buttons';
   return Math.max(...Object.values(ran.memory)) > memory * 0.75 ? 'has too little memory' : '';
+}
+
+/** One part of the models, `2/6` for the second of six. Every sixth, since neighbors are of one family and take equally long. */
+export function part(all, which) {
+  if (!which) return all;
+  const [, one, of] = /^(\d+)\/(\d+)$/.exec(which) ?? [];
+  if (!(+one >= 1 && +one <= +of)) throw new Error(`PART is like 2/6, and not ${which}`);
+  return all.filter((_, i) => i % of === one - 1);
 }
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -137,8 +147,9 @@ async function draw(models, bin, work, minutes) {
 async function check(asked) {
   const app = join(root, 'watch/garmin'), manifest = readFileSync(join(app, 'manifest.xml'), 'utf8');
   const named = [...manifest.matchAll(/iq:product id="([^"]+)"/g)].map((m) => m[1]);
-  const all = asked.length ? asked : [...named, ...MAYBE.filter((id) => !named.includes(id))];
-  if (asked[0] === 'names') return console.log([...new Set([...named, ...MAYBE])].join(' '));
+  const every = part([...new Set([...named, ...MAYBE])], process.env.PART);
+  if (asked[0] === 'names') return console.log(every.join(' '));
+  const all = asked.length ? asked : every;
 
   const garmin = garminFolder();
   const bin = join(readFileSync(join(garmin, 'current-sdk.cfg'), 'utf8').trim(), 'bin');
@@ -177,7 +188,7 @@ async function check(asked) {
   for (const m of here) if (!m.compiles) Object.assign(m, await compile(m.id));
   clean();
 
-  if (process.env.SIMULATOR !== 'no' && (process.env.DISPLAY || process.platform === 'darwin')) await draw(here.filter((m) => m.compiles), bin, work, 40);
+  if (process.env.SIMULATOR !== 'no' && (process.env.DISPLAY || process.platform === 'darwin')) await draw(here.filter((m) => m.compiles), bin, work, process.env.PART ? 15 : 40);
   writeFileSync(join(app, 'bin/models.json'), JSON.stringify(found, null, 1));
 
   const kb = (n) => (n ? `${Math.round(n / 1024)}` : '');
