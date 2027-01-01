@@ -519,7 +519,7 @@ detail — the MIME finding (`.ohm`/`.wdlg` land as `text/plain`, and are
 
 - **Admin UI:** `https://wex.androidempathy.com/_/` (superuser `<superuser-email>`,
   password in Chris's password manager — not the repo). When it won't save a collection, DreamHost's
-  firewall is likely in the way: see [`deploy/README.md`](../../../deploy/README.md) §6.
+  firewall may be back on: see [`deploy/README.md`](../../../deploy/README.md) §5.
 - **Runbook:** [`deploy/README.md`](../../../deploy/README.md) — install, the
   panel proxy setup, PocketBase upgrade, SQLite backup/restore, and the
   "port 8090 exposure" known issue (open DreamHost firewall ticket).

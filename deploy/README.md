@@ -175,9 +175,38 @@ No nginx editing, no certbot (no root). In the panel:
 3. Enable the free **Let's Encrypt** certificate for the domain
    (*Websites → Secure Certificates*, or the domain's *Security* tab). The proxy
    terminates TLS with it.
+4. Turn the **Web Application Firewall** off for this domain: *Manage Websites → Manage → Security → Website
+   Security* ([DreamHost's guide](https://help.dreamhost.com/hc/en-us/articles/215947927)). On, it refuses saves in PocketBase's admin UI.
 
 Verify: `curl -sS https://wex.androidempathy.com/api/health` → `{"code":200,...}`,
 and `https://wex.androidempathy.com/_/` loads the admin UI.
+
+### DreamHost's web application firewall is off
+
+Off since 2027-01-01. It reads requests for what looks like an attack, and answers those with **418** before PocketBase sees
+them. It did so to every save of the `users` collection that day, a harmless one included, and the admin UI only said "Something went
+wrong". Once it was off, the same save worked.
+
+**What that gives up:** a filter for known kinds of attack, in front of PocketBase and its admin sign-in. So a hole in PocketBase
+itself has one layer less over it, and upgrades (§9) matter more. What guards WEX was never this: it is the collection rules,
+the hooks, PocketBase's rate limiter and the superuser's password. Nothing in
+[the security audit](../docs/context/topics/security-audit.md) counted on it, and port 8090 (below) went past it all along.
+
+**If it comes back,** after a change in the panel for instance, saves in the admin UI fail again, and this counts more than 0
+on the server:
+
+```sh
+grep -c '" 418 ' ~/logs/wex.androidempathy.com/https/access.log
+```
+
+Turn it off again (step 4). When a save can't wait, go past it with a tunnel, as Chris did that day:
+
+```sh
+ssh -N -L 8091:127.0.0.1:8090 <alias>
+```
+
+`<alias>` is the WEX entry in `~/.ssh/config`. Then sign in at `http://127.0.0.1:8091/_/` on the same computer.
+Ctrl-C ends the tunnel.
 
 ### Known issue: port 8090 exposure
 
@@ -208,29 +237,11 @@ cd ~/pb && ./pocketbase superuser create you@example.com 'a-strong-password'
 Chris created the superuser. Its email and password are in his password manager — not
 the repo, not `pocketbase.env`. Log in at `https://wex.androidempathy.com/_/`.
 
-### When the admin UI won't save a collection
+### What a save in the admin UI leaves behind
 
-On 2027-01-01 every save of the `users` collection at `https://wex.androidempathy.com/_/` ended in "Something went
-wrong", a harmless one included. DreamHost's web application firewall refused them: the site's access log has
-`PATCH /api/collections/…` answered with **418**, at the times of those saves, and PocketBase never sends that. To see whether
-it is the same again, on the server:
+When a save there won't go through, see §5, "DreamHost's web application firewall is off".
 
-```sh
-grep -c '" 418 ' ~/logs/wex.androidempathy.com/https/access.log
-```
-
-The panel turns it off for this site, under *Manage Websites → Manage → Security → Website Security → Web Application Firewall*
-([DreamHost's guide](https://help.dreamhost.com/hc/en-us/articles/215947927)). *Not confirmed as off, 2027-01-01.* Until it is, change a collection's settings through a tunnel, which
-goes past it, as Chris's save did:
-
-```sh
-ssh -N -L 8091:127.0.0.1:8090 <alias>
-```
-
-`<alias>` is the WEX entry in `~/.ssh/config`. Then sign in at `http://127.0.0.1:8091/_/` on the same computer.
-Ctrl-C ends the tunnel.
-
-PocketBase writes down each such save as `<time>_updated_<collection>.js` in `~/pb/pb_migrations`, and records it as
+PocketBase writes down each change to a collection as `<time>_updated_<collection>.js` in `~/pb/pb_migrations`, and records it as
 applied. A publish and a database run both leave such a file alone and don't warn about it. Commit one only when the
 repo needs the change to rebuild the schema, as with `1788125462_updated_users.js`. Look first that no secret is in it, keep its
 name, and try it on a fresh `pb_data`: it runs in the order of the names, and the repo's own are dated ahead of the clock.
@@ -548,7 +559,7 @@ If the test is refused at sign-in, try the username without `@androidempathy.com
 **PocketBase has a mail of its own,** which starts to arrive once this is set: "Login from a new location", to anyone
 who signs in again from another network or browser. It is on unless somebody turned it off, and nothing in this
 repo does. Its own words tell people to change their WEX password, and they have none, as they sign in with Google.
-So Chris set the words below on 2027-01-01, through the tunnel of §6. They go in *Collections → `users` → Edit → Options →
+So Chris set the words below on 2027-01-01. They go in *Collections → `users` → Edit → Options →
 Default Login alert email template*, with `{ALERT_INFO}` as it is, because PocketBase fills that in. They live in the
 database: a restored snapshot has them, and a server set up without one needs them pasted again. *Settings →
 Mail settings → Send test email → Login alert* shows them.
