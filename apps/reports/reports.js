@@ -29,7 +29,7 @@ function buttons(acts) {
   return make('div', 'actions', ...acts.map(([label, about, [act, what], ask]) => {
     const button = make('button', '', label);
     button.type = 'button';
-    button.setAttribute('aria-label', `${label}: ${about}`);
+    if (!label.includes(about)) button.setAttribute('aria-label', `${label}: ${about}`);
     button.onclick = async () => {
       if (ask && !confirm(ask)) return;
       for (const b of document.querySelectorAll('main button')) b.disabled = true;
@@ -66,7 +66,7 @@ function reported(thing) {
   return card(thing, (name) => [
     ['Hide it', name, ['hide', { kind, item }]],
     ['Leave it', name, ['leave', { kind, item }]],
-    ...(by.org || by.admin ? [] : [[`Block @${by.handle}`, 'everything they share', ['block', { user: by.id }],
+    ...(by.org || by.admin ? [] : [[`Block @${by.handle}`, `@${by.handle}`, ['block', { user: by.id }],
       `Block @${by.handle}? Nobody else sees anything they share, now or later, until you undo it here.`]]),
   ], make('p', 'count-of', `Reported by ${plural(reports.length, 'person', 'people')}`), people, ...notes.map((note) => make('p', 'from', note)));
 }
