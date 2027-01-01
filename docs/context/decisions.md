@@ -364,8 +364,8 @@ deferred. D1–D6 implement it.
 
 ## DEC-084 — Anyone signed in can report what is shared, and an admin hides it or blocks the person
 Status: built 2026-12-31 on Chris's pick. Needs a database step.
-A Report button where somebody's workout or session shows, one report a person and thing, with a reason. An admin gets
-one email for each thing, and a page with who reported and why. Nothing hides itself. Only an organization's movement
+A Report button where somebody's workout or session shows, one report a person and thing, with a reason. The WEX
+mailbox gets one email for each thing, and an admin a page with who reported and why. Nothing hides itself. Only an organization's movement
 sets are listed for everyone.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-084-anyone-signed-in-can-report-what-is-shared-and-an-admin-hides-it-or-blocks-the-person)
 

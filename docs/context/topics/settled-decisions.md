@@ -4011,12 +4011,13 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
 - **Nothing hides itself,** however many report it: else five friends could take anything down.
 - **One email a day for each thing,** unless it was dealt with and is reported again, and ten a day in all, so a crowd can't fill the mailbox.
   **It has no word that the reporter or the owner wrote,** the title and the handle included: a mail program makes links
-  of addresses, and this mail is trusted. It says the reason and links to the page. It goes to every `users` row with
-  `admin`, at the address they sign in with. From the sender set in PocketBase's mail settings, or the address on
+  of addresses, and this mail is trusted. It says the reason and links to the page. It goes to the mailbox
+  on the privacy page, `wex@androidempathy.com`, whoever is an admin. *Corrected 2027-01-01:* it went to every `users` row with `admin`, at
+  the address they sign in with, and Chris looked for the first one in the WEX mailbox. From the sender set in PocketBase's mail settings, or the address on
   the privacy page while that is still PocketBase's example.
   A report is kept whether or not the mail goes out, and the page says where none did.
 - **PocketBase sends it itself,** with the server's `sendmail` unless an SMTP server is set. *Not known:* whether that
-  reaches a mailbox from the VPS, as WEX has never sent a mail. PocketBase advises against it in production, because
+  reaches a mailbox from the VPS. The settings for DreamHost's mail server are in [deploy/README.md](../../../deploy/README.md) §8a. PocketBase advises against it in production, because
   such mail is often taken for spam. *Settings → Mail settings* on its admin page sends a test.
 - **Hidden is not deleted.** The owner still has it, sees that it is hidden and where to ask, and can't undo it. Nor is it
   a visibility, which the owner can change.

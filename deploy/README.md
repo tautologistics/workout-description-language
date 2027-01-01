@@ -484,6 +484,45 @@ with a `code`, and a `users` record is created.
 
 ---
 
+## 8a. Outgoing mail
+
+WEX's own mail says that something was reported
+([DEC-084](../docs/context/topics/settled-decisions.md#dec-084-anyone-signed-in-can-report-what-is-shared-and-an-admin-hides-it-or-blocks-the-person)).
+It goes to the mailbox on the privacy page, `wex@androidempathy.com`, which DreamHost hosts.
+Who is an admin makes no difference to it. Without a mail server set, PocketBase hands it to the VPS's `sendmail`,
+and PocketBase's own guide says that such mail is often lost or taken for spam. To send it through the mailbox
+instead, in the admin UI, *Settings → Mail settings* (*not confirmed yet to work, 2027-01-01*):
+
+| Field | Value |
+| --- | --- |
+| Sender address | the mailbox itself, `wex@androidempathy.com`. Reports use it too |
+| Use SMTP mail server | on |
+| Host, port | `smtp.dreamhost.com`, `587` |
+| TLS encryption | Auto (StartTLS) |
+| Username | the whole address |
+| Password | that mailbox's own (password manager). Never in this repo |
+
+Save, then **Send test email**, to the same mailbox. To try a real one, report a library workout on Browse, then press
+**Leave it** on `/apps/reports/`. While a report is open, the same person's next one on the same thing sends nothing.
+
+If the test is refused at sign-in, try the username without `@androidempathy.com`: DreamHost's guide gives both.
+
+**When no email comes,** look at the thing's card on `/apps/reports/`:
+
+- **It says "No email was sent about this".** The log (*Logs* in the admin UI) has "no email about a report" with
+  the reason. With nothing in the log, ten emails had gone out that day, which is the limit.
+- **It doesn't.** The mail server took it, so look in spam and in the mailbox for a bounce.
+
+**PocketBase has a mail of its own,** which starts to arrive once this is set: "Login from a new location", to anyone
+who signs in again from another network or browser. It is on unless somebody turned it off, and nothing in this
+repo does. Its words tell people to change their WEX password, and they have none, as they sign in with Google.
+*Collections → `users` → Edit → Options* turns it off or changes the words (task MOD1).
+
+The password is in PocketBase's database, so in every snapshot of it too. If the mailbox gets a new password,
+it has to be entered here again, or the emails stop.
+
+---
+
 ## 9. Operations
 
 ### Upgrade PocketBase
