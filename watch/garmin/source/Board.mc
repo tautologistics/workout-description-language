@@ -300,6 +300,8 @@ class Board {
             time = "Stopped at " + time;
         } else if (walk.endHow == HOW_CAP) {
             time = "Out of time at " + time;
+        } else if (walk.skippedAny()) {
+            time = time + ", some skipped";
         }
         // Nobody counted a round there, or there were none to count.
         var passes = walk.passes();
@@ -320,11 +322,17 @@ class Board {
         if (said == null) {
             return;
         }
+        // With what it was done, where it was.
+        var skipped = walk.skippedAt(i);
         for (var k = 0; k < 3; k++) {
-            self.fields[k].setData(said[k] as String);
+            self.fields[k].setData(skipped && k == 2 ? "" : said[k] as String);
         }
         // The last lap of a round has its time as well: `2 of 3 in 1:15`.
         var round = walk.roundWas(i);
+        if (skipped) {
+            self.fields[3].setData(round.equals("") ? "skipped" : round + ", skipped");
+            return;
+        }
         var took = walk.roundTook(i);
         self.fields[3].setData(took < 0 ? round : round + " in " + up(took));
     }
@@ -399,6 +407,18 @@ class Board {
         var marks = walk.marks.size();
         walk.leave(System.getTimer());
         self.moved(marks);
+        WatchUi.requestUpdate();
+    }
+
+    // The rest of a round, or a movement, that isn't going to be done. Back takes it back.
+    function skip(to as Number) as Void {
+        var walk = self.walk as Walk;
+        var marks = walk.marks.size();
+        var did = walk.skip(to, System.getTimer());
+        self.moved(marks);
+        if (did && !walk.ended) {
+            self.buzz(80);
+        }
         WatchUi.requestUpdate();
     }
 

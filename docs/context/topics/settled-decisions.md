@@ -2764,8 +2764,17 @@ block. Chris did not accept losing the labels.
   result says how many movements were skipped beside its time. One that was skipped is an outline.
 - **The next round's clock waits for a press,** also in intervals, where everything goes on by itself otherwise. Skipping the round after this rest mustn't cut
   the rest short and start the work (found in the review: it did). On a cadence it starts with its interval, as always.
-- **Not covered:** the watch has no button for it. A session from the watch can be marked on the board or after it is saved. On the watch it takes the way to do it
-  there, a letter for it in the link it hands back (`readRun` in `watch.js`), and a new version in Garmin's store. And the volume and muscle figures of `wdl result`
+- **On the watch since version 1.2.0,** built 2027-01-01. Chris, the same day: "Add it to the watch". The rest is ours:
+  - *It is a line in the list that the pause button opens,* under Resume: DOWN, DOWN, START, and then the clock runs again. All five buttons have a job in a
+    workout, and touch is refused. *Rejected:* holding a button, which nothing on the screen would say, and Garmin promises an app only UP held; and a second press of Next, which is how a double press
+    looks. *The cost:* the clock stands while the list is open, as with *End this part*. With UP held it goes on.
+  - *The watch finds by itself what a skip goes past,* `skips` in `Walk.mc`, by the rule of `skipFrom`. `watch.test.ts` compares the two from every place of every workout.
+    *Rejected:* WEX sending it with the plan, as DEC-068 would have it, because the workouts that are on a watch already would then have no skip until they are sent again.
+  - *In the link it is a move of its own,* `k0n3`: milliseconds, and how many movements it went past. So WEX goes where the watch went, and an older session still reads when the rule changes one day.
+    The server took such a link before, so there is no database step. A page that was open since before the change says that it can't read it, keeps it, and reads it after a reload.
+  - *On the bars it is as dark as what is ahead,* since green is what was really done, and a round that was partly skipped is half green. *Rejected:* an outline, as on the phone: the bars are 4 dots high.
+  - *What a clock ends while the list is open isn't skipped for it.* If the workout has gone on to another round by then, nothing is skipped.
+- **Not covered:** the volume and muscle figures of `wdl result`
   still count the workout as it is written, as they do for one that was stopped halfway (known-debts.md). The check says so.
 
 ### DEC-050 One record of a session: the times are in the `.wdlr`, and JSON is printed from it
@@ -3706,7 +3715,7 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
   the rules in `session.js`. So it is written in a plain part of Monkey C, and
   `packages/core/test/monkeyc.ts` refuses the rest. **`board.js` is not in that test:** a change to its
   clocks passes there and leaves the watch behind. The two were compared by a script on 2026-12-29, on
-  every workout, and agreed. The cure is to move the cursor out of `board.js` into a file of its own. *Rejected: a shared file of test cases,* as planned:
+  every workout, and agreed, and again on 2027-01-01 with rounds skipped (DEC-086). The cure is to move the cursor out of `board.js` into a file of its own. *Rejected: a shared file of test cases,* as planned:
   the watch's half would run only where Garmin's tools are.
 - **The session comes back as a link,** `/apps/display/?run=…`, that the watch has the phone open. The
   board shows it as if it had been done there, and nothing is saved until its button is pressed. That

@@ -32,6 +32,11 @@ const HOW_CUT = 1;
 const HOW_CAP = 2;
 const HOW_HELD = 3;
 
+// How much of something was done, where some was skipped.
+const DID_NONE = 0;
+const DID_SOME = 1;
+const DID_ALL = 2;
+
 // What a tick did, for the buzz.
 const MOVED_NOT = 0;
 const MOVED_ON = 1;
@@ -51,6 +56,9 @@ class Mark {
     var at as Number;
     var by as Number;
     var starts as Number;
+    // How many cues it went past without them being done, beside the one it stood at. -1 for any
+    // move that isn't a skip.
+    var over as Number = -1;
 
     function initialize(cue_ as Number, lap_ as Number, at_ as Number, by_ as Number, starts_ as Number) {
         self.cue = cue_;
@@ -87,6 +95,8 @@ class Walk {
     private var pausedAt as Number = 0;
     // The finish was pressed, with the clock going.
     var endPressed as Boolean = false;
+    // What the finish skipped, as `over` of a mark.
+    private var endOver as Number = -1;
     // The finish that Back took away, and when it did; -1 for none.
     private var slipAt as Number = -1;
     private var slipTouched as Number = 0;
@@ -207,14 +217,14 @@ class Walk {
         var on = 0;
         var all = 0;
         var moves = 0;
-        for (var i = 0; i < self.cues.size(); i++) {
+        for (var i = self.stepsFrom(cue, deep); i < self.cues.size(); i++) {
             var other = self.cues[i] as Dictionary;
             if (deep < 0) {
                 if ((other["rounds"] as Array).size() > 0) {
                     return [];
                 }
             } else if (!self.sharedAt(i, cue, deep)) {
-                continue;
+                break;
             }
             if (i == cue) {
                 on = all;
@@ -228,6 +238,17 @@ class Walk {
             return [];
         }
         return [on, all];
+    }
+
+    // Where that round begins. Another block can have a round with the same number, so it is looked for from here.
+    private function stepsFrom(cue as Number, deep as Number) as Number {
+        if (deep < 0) {
+            return 0;
+        }
+        while (self.sharedAt(cue - 1, cue, deep)) {
+            cue--;
+        }
+        return cue;
     }
 
     private function here() as Number {
@@ -267,11 +288,17 @@ class Walk {
         return r[2] == 0 ? "" + (mark.lap + 1) : "" + r[1] + " of " + r[2];
     }
 
-    // Milliseconds that round took, where it ended with this mark, or -1.
+    // Milliseconds that round took, where it ended with this mark, or -1. Nor has one a time that
+    // something was skipped in.
     function roundTook(i as Number) as Number {
         var deep = self.roundAt((self.marks[i] as Mark).cue);
-        if (deep < 0) {
+        if (deep < 0 || self.skippedAt(i)) {
             return -1;
+        }
+        for (var k = i; k > 0 && self.sameRound(self.marks[k - 1] as Mark, self.marks[i] as Mark, deep); k--) {
+            if ((self.marks[k] as Mark).over >= 0) {
+                return -1;
+            }
         }
         if (i + 1 < self.marks.size()) {
             var then = self.marks[i + 1] as Mark;
@@ -466,6 +493,174 @@ class Walk {
         return self.begun() && !self.ended && self.cycleAt(self.at) >= 0;
     }
 
+    // --- what was skipped ----------------------------------------------------
+
+    // What a skip would go past from here, as [the cue it goes on with, the first one that isn't done,
+    // which of the rounds of that one it is], or nothing where there is none: the rest of the innermost
+    // round, and at the start of a round with rounds in it that whole one. Where there are no rounds it is
+    // the one movement, and -1. During a rest it is about the work after it. These are the rules of `skipFrom` in
+    // apps/display/skip.js, and the test compares the two on every workout.
+    function skips() as Array {
+        if (!self.begun() || self.ended) {
+            return [];
+        }
+        var on = self.at;
+        while (on < self.cues.size() && self.isRest(on)) {
+            on++;
+        }
+        if (on >= self.cues.size()) {
+            return [];
+        }
+        // The rest at the end of a pass is followed by another pass, and not by what stands after it.
+        var c = self.cycleAt(self.at);
+        if (c >= 0 && c != self.cycleAt(on)) {
+            return [];
+        }
+        var list = (self.cues[on] as Dictionary)["rounds"] as Array;
+        var many = list.size();
+        if (self.circles(on)) {
+            // Nobody owes a round there. A whole one that is itself a round can be skipped before it begins.
+            if (on == self.at || on != (self.cycles[self.cycleAt(on)] as Dictionary)["from"]) {
+                return [];
+            }
+            many = 0;
+            while (many < list.size() && (list[many] as Array)[2] != 0) {
+                many++;
+            }
+            if (many == 0 || many == list.size()) {
+                return [];
+            }
+        }
+        var deep = many - 1;
+        for (var d = many - 1; d >= 0; d--) {
+            if (self.opens(on, d)) {
+                deep = d;
+            }
+        }
+        var to = on + 1;
+        while (deep >= 0 && to < self.cues.size() && self.sharedAt(to, on, deep)) {
+            to++;
+        }
+        // Never all there is.
+        var more = false;
+        for (var i = 0; i < self.cues.size(); i++) {
+            if ((i < on || i >= to) && !self.isRest(i)) {
+                more = true;
+            }
+        }
+        if (!more) {
+            return [];
+        }
+        return [to, on, deep];
+    }
+
+    // Whether this is the first work of a round it is in.
+    private function opens(on as Number, deep as Number) as Boolean {
+        for (var i = on - 1; i >= 0 && self.sharedAt(i, on, deep); i--) {
+            if (!self.isRest(i)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private function isRest(i as Number) as Boolean {
+        return (self.cues[i] as Dictionary)["rest"] == true;
+    }
+
+    // Whether the work that this mark reached was given up on. A rest was taken, as long as it was.
+    function skippedAt(i as Number) as Boolean {
+        var over = i + 1 < self.marks.size() ? (self.marks[i + 1] as Mark).over : self.endOver;
+        return over >= 0 && !self.isRest((self.marks[i] as Mark).cue);
+    }
+
+    function skippedAny() as Boolean {
+        return self.endOver >= 0 || self.gone().size() > 0;
+    }
+
+    // Where the cues are that were skipped, as [the first, the one after the last].
+    private function gone() as Array {
+        var out = [];
+        for (var i = 1; i < self.marks.size(); i++) {
+            var m = self.marks[i] as Mark;
+            if (m.over >= 0) {
+                out.add([m.cue - m.over - (self.skippedAt(i - 1) ? 1 : 0), m.cue]);
+            }
+        }
+        return out;
+    }
+
+    private function isGone(i as Number, gone_ as Array) as Boolean {
+        for (var k = 0; k < gone_.size(); k++) {
+            if (i >= (gone_[k] as Array)[0] && i < (gone_[k] as Array)[1]) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // For the bars, how much was done of each round before this one: nothing, some or all of it.
+    // Empty where nothing was skipped, which is nearly always.
+    function roundsDid() as Array {
+        var gone_ = self.gone();
+        var cue = self.here();
+        var list = (self.cues[cue] as Dictionary)["rounds"] as Array;
+        if (gone_.size() == 0 || list.size() == 0) {
+            return [];
+        }
+        var deep = self.roundAt(cue);
+        if (deep < 0) {
+            deep = self.innermost(cue);
+        }
+        var of = (list[deep] as Array)[2] as Number;
+        var round = (list[deep] as Array)[1] as Number;
+        var did = [];
+        var missed = [];
+        for (var i = 1; i < round; i++) {
+            did.add(0);
+            missed.add(0);
+        }
+        // Back through the same block, where the rounds only count down.
+        for (var i = cue - 1; i >= 0 && of != 0; i--) {
+            var was = (self.cues[i] as Dictionary)["rounds"] as Array;
+            if (was.size() <= deep || (deep > 0 && !self.sharedAt(i, cue, deep - 1))) {
+                break;
+            }
+            var r = was[deep] as Array;
+            if (r[2] != of || (r[1] as Number) > round) {
+                break;
+            }
+            round = r[1] as Number;
+            if (round <= did.size() && !self.isRest(i)) {
+                if (self.isGone(i, gone_)) {
+                    missed[round - 1] = (missed[round - 1] as Number) + 1;
+                } else {
+                    did[round - 1] = (did[round - 1] as Number) + 1;
+                }
+            }
+        }
+        var out = [];
+        for (var i = 0; i < did.size(); i++) {
+            out.add(missed[i] == 0 ? DID_ALL : did[i] == 0 ? DID_NONE : DID_SOME);
+        }
+        return out;
+    }
+
+    // The same of the movements before this one in its round, as `stepsHere` counts them.
+    function stepsDid() as Array {
+        var gone_ = self.gone();
+        var out = [];
+        if (gone_.size() == 0) {
+            return out;
+        }
+        var cue = self.here();
+        var deep = self.roundAt(cue);
+        for (var i = self.stepsFrom(cue, deep); i < cue; i++) {
+            out.add(self.isGone(i, gone_) ? DID_NONE : DID_ALL);
+        }
+        return out;
+    }
+
     // The run, as `readRun` in apps/display/watch.js takes it: what was pressed and
     // when. `text` is the plan's own, and `began` is in seconds since 1970.
     function said(text as String, began as Number) as String {
@@ -474,10 +669,15 @@ class Walk {
         var before = 0;
         for (var i = 0; i < self.marks.size(); i++) {
             var m = self.marks[i] as Mark;
-            out = out + ["s", "p", "c", "x", "g"][m.by] + (m.at - before);
+            if (m.over >= 0) {
+                out = out + "k" + (m.at - before) + "n" + m.over;
+            } else {
+                out = out + ["s", "p", "c", "x", "g"][m.by] + (m.at - before);
+            }
             before = m.at;
         }
-        return out;
+        // One that skipped the last of it goes to the end.
+        return self.endOver < 0 ? out : out + "k" + (self.endAt - before) + "n" + self.endOver;
     }
 
     // --- what a button does --------------------------------------------------
@@ -512,6 +712,33 @@ class Walk {
         return true;
     }
 
+    // It isn't going to be done: on to what comes after it. `to` is what `skips` said when it was asked. Where a
+    // clock has moved on since, that may be another round, and then nothing is skipped. False then.
+    function skip(to as Number, now as Number) as Boolean {
+        if (!self.running) {
+            return false;
+        }
+        while (self.tick(now) != MOVED_NOT) {
+        }
+        var past = self.skips();
+        if (past.size() == 0 || past[0] != to) {
+            return false;
+        }
+        var total = self.total(now);
+        var over = to - self.at - 1;
+        // Pressing Next after this was taken back is a movement that was done, and not the skip again.
+        self.undone = [];
+        if (to >= self.cues.size()) {
+            self.finish(HOW_DONE, total, now, true);
+            self.endOver = over;
+            return true;
+        }
+        self.goTo(to, BY_PRESS, total);
+        self.last().over = over;
+        self.last().starts = self.startsBy();
+        return true;
+    }
+
     // Take the last move back, as if it had not been made, the finish included.
     function back(now as Number) as Boolean {
         if (!self.begun() || (self.ended && self.endHow == HOW_CAP)) {
@@ -536,6 +763,7 @@ class Walk {
         self.slipAt = -1;
         if (self.ended) {
             self.ended = false;
+            self.endOver = -1;
             var since = now - self.pausedAt;
             if (self.endPressed && since < STILL_GOING) {
                 self.running = true;
@@ -676,6 +904,7 @@ class Walk {
         self.ended = true;
         self.endHow = how;
         self.endAt = when;
+        self.endOver = -1;
         self.endPressed = pressed && self.running;
         self.slipAt = -1;
         if (self.running) {
@@ -725,7 +954,11 @@ class Walk {
         if (n < 2) {
             return false;
         }
-        self.undone.add(self.marks[n - 1]);
+        if ((self.marks[n - 1] as Mark).over >= 0) {
+            self.undone = [];
+        } else {
+            self.undone.add(self.marks[n - 1]);
+        }
         self.marks = self.marks.slice(0, n - 1);
         self.touched = total;
         return true;
@@ -745,6 +978,10 @@ class Walk {
                 return due;
             }
             return AT_ONCE;
+        }
+        // Somebody who skipped a round may be anywhere, also where everything goes on by itself otherwise.
+        if (self.last().over >= 0) {
+            return FOR_PRESS;
         }
         if (cue["waits"] != null && (cue["waits"] as Array).indexOf((self.marks[i - 1] as Mark).cue) >= 0) {
             return FOR_PRESS;
