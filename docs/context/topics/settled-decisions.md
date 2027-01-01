@@ -3928,7 +3928,9 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
 - **It stays WEX** (Chris, 2026-12-30, with the support address that is on the privacy page). The name is in one place, `AppName`, for the watch's list, the title, the description and the wide picture. The
   watch's screens say WEX by themselves, as the site does.
 - **The pictures come from the app's own code,** like the front page's, in the watch drawn for that page. Not
-  Garmin's: its rules allow no Garmin mark in them.
+  Garmin's: its rules allow no Garmin mark in them. *Corrected 2027-01-01:* they are plain RGB. Four were painted again on a canvas that
+  day, which saved them with an alpha channel, all of it opaque. Chris uploaded the five screens, Garmin accepted them, and its page showed those three as broken and
+  the two without the channel right. That the channel is the reason is inferred from that. `watch-build.test.ts` refuses it now.
 - **The title and the description sell writing your own workout, not a clock.** Chris chose "{name}: Write Your WOD, Run It on
   Your Watch" on 2026-12-30, and set it at Garmin the same day. The first title, "For Time, AMRAP, EMOM", read like the many
   timers there, and the listing never said "WOD", though Garmin's search looks at both texts. The price, the account and what

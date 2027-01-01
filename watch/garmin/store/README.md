@@ -10,7 +10,7 @@ The private beta is something else, with an app id of its own: [../README.md](..
 |---|---|
 | `listing.md` | Title, description and what's new. `{name}` is `AppName` in `../resources/strings/strings.xml`. |
 | `listing.json` | The app's id in the store, the version, and the watches it is for |
-| `icon.png`, `wide.png`, `screen-1.png` to `screen-5.png` | The pictures. `scripts/store-pictures.mjs` makes them again, from the app's own drawing code. |
+| `icon.png`, `wide.png`, `screen-1.png` to `screen-5.png` | The pictures. `scripts/store-pictures.mjs` makes them again, from the app's own drawing code. Plain RGB: Garmin took ones with an alpha channel, and then showed them broken. |
 
 **Never change the `id`** once the app is up: the store would take it for another app. It isn't the one in `manifest.xml`,
 because an id that was used for a beta can't be used for a public app.

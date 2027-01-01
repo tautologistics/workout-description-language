@@ -121,10 +121,12 @@ describe('the listing in Garmin\'s store', () => {
   });
   it('has its words, and pictures as large as Garmin asks and no heavier', () => {
     ok(parts.Title.includes('WEX') && !/[{}]/.test(Object.values(parts).join('')));
-    const picture = (name: string) => { const b = readFileSync(join(app, 'store', `${name}.png`)); return [b.readUInt32BE(16), b.readUInt32BE(20), b.length]; };
+    const picture = (name: string) => { const b = readFileSync(join(app, 'store', `${name}.png`)); return [b.readUInt32BE(16), b.readUInt32BE(20), b.length, b[25]!]; };
     for (const [name, wide, high, most] of [['icon', 500, 500, 300], ['wide', 1440, 720, 2000], ...[1, 2, 3, 4, 5].map((n) => [`screen-${n}`, 600, 600, 150])] as [string, number, number, number][]) {
-      const [w, h, bytes] = picture(name);
+      const [w, h, bytes, colors] = picture(name);
       ok(w === wide && h === high && bytes <= most * 1000, `${name}: ${w} by ${h}, ${bytes} bytes`);
+      // Garmin took ones with an alpha channel, and its page showed them broken.
+      eq(colors, 2, `${name}: plain RGB is 2, and with an alpha channel it is 6`);
     }
   });
 });
