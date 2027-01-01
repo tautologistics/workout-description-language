@@ -17,3 +17,10 @@ export const LIBRARIES = [
   { handle: 'tabata', label: 'Tabata', id: 'org0tabata00001' },
   { handle: 'breakfast-club', label: 'Breakfast Club', id: 'org0breakfast01', outsideRepo: true },
 ];
+
+/** The library a search is of: the one whose prefix it starts with, as `hyrox:` or `crossfit:fran`. */
+export const libraryNamed = (term) =>
+  LIBRARIES.find((l) => String(term).trim().toLowerCase().startsWith(`${l.handle}:`));
+
+/** Titles from A to Z as a person files them: capitals and accents make no difference, and 5 comes before 12. */
+export const byTitle = new Intl.Collator(undefined, { numeric: true }).compare;

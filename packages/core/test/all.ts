@@ -55,6 +55,7 @@ import './add-line.test.ts';
 import './edit-history.test.ts';
 // Awaited, so it runs after the imports: it stands in for the browser's globals.
 await import('./listing.test.ts');
+await import('./workout-lists.test.ts');
 await import('./library-load.test.ts');
 await import('./library-dump.test.ts');
 await import('./org-save.test.ts');
