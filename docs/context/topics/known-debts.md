@@ -34,8 +34,7 @@ tab says that the line is empty.
 `Bar-Facing Burpee` and `Lateral Burpee over Dumbbell` have the barbell and the dumbbell as their equipment, so
 `sizesOf` takes them for work with a weight. They were asked about before the change of that day as well. Nor
 does it know these as weighted, since neither name nor record says so: `Chain Handle Extension`, `Conan's Wheel`,
-`Wrist Roller`, `Push-up and Row`, `One-arm One-leg Row`, `Rowing seated, narrow grip`, `Single Leg RDL` (its record
-says bodyweight). Equipment in their records would settle each. Not queued.
+`Wrist Roller`, `Push-up and Row`, `One-arm One-leg Row`, `Rowing seated, narrow grip`. Equipment in their records would settle each. Not queued.
 
 ## Syntax defects found 2026-12-29
 

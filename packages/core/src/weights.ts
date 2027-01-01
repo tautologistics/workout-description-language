@@ -114,7 +114,7 @@ const UNWEIGHTED = /\b(?:body ?|own |no |non |without )(?:any |added )?weight(?:
 const LIFT = anyOf(
   '\\w*clean', '\\w*snatch', 'jerk', '\\w*deadlift\\w*', 'rdl', 'high ?pull', 'thruster', 'cluster', 'bear complex', 'man ?maker', 'turkish',
   'goblet', 'zercher', 'suitcase', 'front rack', '(?:back|front|hack|belt|jefferson) squat', 'good ?morning',
-  'carry', '(?:overhead|oh) (?:squat|bulgarian|walk|walking|lunge|hold)',
+  'carry', '(?:overhead|oh) ?(?:squat|bulgarian|walk|walking|lunge|hold)',
   '(?:shoulder|ground)(?: to)? ?overhead', '(?:american|russian|one arm|single ?arm) swing',
   '^(?:(?:close|wide|grip|incline|decline|flat|pause|paused) )*bench$',
   // `Press-Up` and `Curl-Up` are done without one.
@@ -124,12 +124,15 @@ const LIFT = anyOf(
 );
 /** The name of a lift on something done against a band, a strap or the body. */
 const UNLIFTED = anyOf(
-  'unweighted', 'freehand', 'band(?:ed)?', 'suspen(?:sion|ded)', 'trx', 'ring', 'towel', 'buddy', 'partner', 'fireman',
+  'unweighted', 'freehand', 'band(?:ed)?', 'suspen(?:sion|ded)', 'trx', 'ring', 'towel', '(?:buddy|partner|fireman) carry', 'pancake',
   'handstand', 'pike', 'inverted', 'stretch', 'on floor', 'nordic', 'slid(?:er|ing)', 'glider', 'ball (?:leg|hamstring) curl', 'ball hip raise',
   'bridge with leg', 'rear leg', 'back curl', 'curl and lift', '(?:serratus|scapular)(?: chair)? shrug', '(?:hip|glute|frog|ab|abdominal|body tricep) press',
 );
-/** Equipment that doesn't say what is lifted. Any other that is not an implement says that nothing is. */
-const AROUND = anyOf('other', 'bench', 'rack', 'box', 'block');
+/**
+ * Equipment that doesn't say what is lifted. Any other that is not an implement says it is the body.
+ * `none (bodyweight exercise)` is among these: one source gives it to `Single Leg RDL` and `Shoulder Shrug`.
+ */
+const AROUND = anyOf('other', 'none', 'bench', 'rack', 'box', 'block');
 /** A machine to go somewhere on. Its work is a distance, a time or calories. */
 const CARDIO = anyOf('stationary', 'bike', 'treadmill', 'elliptical', 'stair ?\\w*', 'step ?mill', 'climb ?mill', 'ski machine', 'rowing machine');
 const PAIRABLE = anyOf('dumb?b?ell', 'kettle ?bell', 'farmer handle');
@@ -142,7 +145,7 @@ const BAND = /\b(exercise |resistance )?band(s|ed)?\b/i;
  * Each source has holes, and for a name no record answers to there is only the
  * name. So, the surest first: the registry saying its load is counted (`load`); an
  * implement, in the equipment or in the name; a name that says *weighted*; and a name
- * that is a lift, unless the record or the name says it is done another way.
+ * that is a lift, unless the name, or equipment such as a band, says it is done another way.
  */
 export function sizesOf(name: string, entries: MovementEntry[] = []): Sizes {
   const kit = entries.flatMap((e) => e.equipment ?? []);
@@ -156,12 +159,13 @@ export function sizesOf(name: string, entries: MovementEntry[] = []): Sizes {
   const weighted = isIn(WEIGHTED);
   const lift = isIn(LIFT, called) && !isIn(UNLIFTED, called) && uses.every((t) => AROUND.test(t));
   const erg = entries.some((e) => e.measures?.includes('calories'));
+  const weight = weighted || (!erg && (entries.some((e) => e.load) || implement || lift));
   return {
-    weight: weighted || (!erg && (entries.some((e) => e.load) || implement || lift)),
+    weight,
     height: any(BOX),
     band: any(BAND),
-    // A weight nobody has named may be one in each hand, as for `Weighted Lunge`.
-    pairs: isIn(PAIRABLE) || (weighted && !implement),
+    // Where nothing says what is lifted, it may be one in each hand, as for `Weighted Lunge`.
+    pairs: isIn(PAIRABLE) || (weight && !implement),
     pair: entries.some((e) => e.implements === 2 || e.load === 'per-implement'),
   };
 }

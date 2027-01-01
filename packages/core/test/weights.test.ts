@@ -68,7 +68,7 @@ describe('weights — whether a movement takes one, from its name', () => {
     const called = canonicalRegistry().entries.filter((e) => /\bweighted\b/i.test(e.title));
     ok(called.length > 300);
     eq(called.filter((e) => !sizesOf(e.title, [e]).weight).map((e) => e.title), []);
-    eq(rows('- 8 Weighted Lunge')[0].sizes.pairs, true);
+    eq(['Weighted Lunge', 'Man Maker', 'Back Squat', 'Sandbag Toss'].map((n) => rows(`- 8 ${n}`)[0].sizes.pairs), [true, true, false, false]);
   });
   it('reads an implement however it is written', () => {
     asks(['DB Curtis P', 'DBs on Shoulders', 'Dumbell Halo', 'KB Halo', 'Kettle Bell Halo', 'Kettlebell Halos', 'BB Complex', 'MB Halo',
@@ -83,7 +83,8 @@ describe('weights — whether a movement takes one, from its name', () => {
   });
   it('a lift takes one, in the registry or not', () => {
     asks(['Hang Clean and Jerk', 'Squat Clean and Jerk', 'Single-arm Hang Snatch', 'Trap Bar Deadlift', 'Hang Cluster', 'Viking Press', 'Military Press',
-      'Lat Pull-Down', 'Hammer Curl', 'Front Rack Reverse Lunge', 'OH Walking Lunges', 'Suitcase Deadlift', 'Lateral Raise', 'Upright Rows', 'Bench'], true);
+      'Lat Pull-Down', 'Hammer Curl', 'Front Rack Reverse Lunge', 'OH Walking Lunges', 'Suitcase Deadlift', 'Lateral Raise', 'Upright Rows', 'Bench',
+      'Partner Deadlift', 'Pause OHS', 'Single Leg RDL'], true);
   });
   it('and not when it is done against a band, a strap or the body', () => {
     asks(['Banded Deadlift', 'Bench Press - With Bands', 'Suspension Curl', 'TRX Chest Press', 'Nordic Curl', 'Swiss Ball Leg Curl', 'Handstand Press',
