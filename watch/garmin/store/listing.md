@@ -41,4 +41,5 @@ Something doesn't work, or a workout looks wrong? Press "Contact Developer" on t
 
 ## What's new
 
+- Skip a round you won't do. Press the lower left button, pick Skip round, and the workout goes on with the next one. BACK takes it back. Your saved session says the round was skipped.
 - See how much of a workout is done: finished rounds and movements stay green on the bars, and the one you are on is blue.

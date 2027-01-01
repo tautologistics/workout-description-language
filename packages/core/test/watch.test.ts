@@ -21,6 +21,8 @@ import { compose, fields, movementKey, movementRecords } from '../src/weights.ts
 // @ts-ignore plain .js and .mjs with no types
 import { levels } from '../../../apps/display/stats.js';
 // @ts-ignore
+import { skipFrom } from '../../../apps/display/skip.js';
+// @ts-ignore
 import { timesOf } from '../../../apps/display/session.js';
 // @ts-ignore
 import { planFor, planOf, readRun, recordOf, sameWorkout, sessionFrom, sessionOf } from '../../../apps/display/watch.js';
@@ -33,7 +35,7 @@ const { formatResult, parseResult } = records;
 const core = { parse, compile, run, divisions, resolve, ...records, ...picking, WDL_VERSION, compose, fields, formatTarget, movementKey, look: movementRecords() };
 
 const root = new URL('../../../', import.meta.url);
-const { Walk } = monkeyc(new URL('watch/garmin/source/Walk.mc', root), ['Walk']);
+const { Walk, ...DID } = monkeyc(new URL('watch/garmin/source/Walk.mc', root), ['Walk', 'DID_NONE', 'DID_SOME', 'DID_ALL']);
 
 const layOut = (text: string) => run(compile(parse(text).workout));
 const BY = ['start', 'press', 'clock', 'cut', 'go'];
@@ -58,6 +60,8 @@ function watch(text: string, made?: any) {
     resume() { walk.resume(now); return api; },
     leave() { walk.leave(now); return api; },
     stop() { walk.stop(now); return api; },
+    /** From the list, where it says what would be skipped. */
+    skip() { walk.skip(walk.skips()[0], now); return api; },
     now: () => now,
     marks: () => walk.marks.map((m: any) => `${m.cue}${m.lap ? `#${m.lap}` : ''} ${BY[m.by]} ${m.at / 1000}`).join(', '),
     session: () => sessionOf(readRun(walk.said(plan.text, 1767000000)), laid),
@@ -72,6 +76,12 @@ function watch(text: string, made?: any) {
 
 const FRAN = readFileSync(new URL('examples/workouts/crossfit/fran.wdl', root), 'utf8');
 const CINDY = readFileSync(new URL('examples/workouts/crossfit/cindy.wdl', root), 'utf8');
+/** Every workout in the repository. */
+function workouts(): URL[] {
+  const look = (dir: URL): URL[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? look(new URL(`${e.name}/`, dir)) : e.name.endsWith('.wdl') ? [new URL(e.name, dir)] : []));
+  return [...look(new URL('examples/workouts/', root)), ...look(new URL('examples/corpus/', root))];
+}
+
 const HOLD = '2 rounds:\n  - 10 Push-Up\n  - 30s Plank';
 
 describe('watch: the plan', () => {
@@ -191,6 +201,8 @@ describe('watch: the walk', () => {
     eq(at(fran.start().done(50, 45, 40)), [[2, 3, 'Round'], [1, 2]]);
     eq(at(watch(CINDY).start().done(10, 10, 10, 10)), [[2, 0, 'Round'], [1, 3]]);
     eq(at(watch('- 100 Burpee').start()), [[], []]);
+    // Another block has a round 1 too.
+    eq(at(watch('2 rounds:\n  - 10 Dip\n  - 5 Curl\n2 rounds:\n  - 5 Burpee\n  - 9 Pull-Up').start().done(20, 20, 20, 20, 20)), [[1, 2, 'Round'], [1, 2]]);
     eq(at(watch('for time:\n  - 50 Burpee\n  - 50 Pull-Up').start().done(90)), [[], [1, 2]]);
     // In an AMRAP its own rounds count, and not the ones in it.
     const inside = watch('AMRAP 20min:\n  - 400m Run\n  - 3 rounds:\n    - 5 Pull-Up\n    - 10 Push-Up').start().done(90, 20).wait(5);
@@ -228,37 +240,33 @@ describe('watch: the walk', () => {
   });
 
   it('makes the marks that the board\'s own rules make, on every workout here', () => {
-    const files: URL[] = [];
-    const look = (dir: URL) => {
-      for (const e of readdirSync(dir, { withFileTypes: true })) {
-        if (e.isDirectory()) look(new URL(`${e.name}/`, dir));
-        else if (e.name.endsWith('.wdl')) files.push(new URL(e.name, dir));
-      }
-    };
-    look(new URL('examples/workouts/', root));
-    look(new URL('examples/corpus/', root));
     // The same presses every time, and not the same on every workout.
     let seed = 7;
     const chance = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
-    let walked = 0;
-    for (const file of files) {
+    let [walked, skipped] = [0, 0];
+    for (const file of workouts()) {
       const w = watch(readFileSync(file, 'utf8'));
       if (!w.laid.cues.length) continue;
       w.start(chance() < 0.5);
       for (let i = 0; i < 60 && !w.walk.ended; i++) {
         w.wait(chance() < 0.2 ? chance() : chance() * 60);
         const what = chance();
-        if (what < 0.8) w.press();
+        if (what < 0.72) w.press();
+        else if (what < 0.8) { if (w.walk.running && w.walk.skips().length) w.skip(); }
         else if (what < 0.92) { w.back(); if (chance() < 0.5) w.wait(chance() * 4).press(); }
         else if (what < 0.96) w.pause().wait(9).resume();
         else w.leave();
       }
       if (!w.walk.ended) w.stop();
-      const theirs = w.walk.marks.map((m: any) => [m.cue, m.lap, m.at / 1000, BY[m.by], m.starts === -1 ? undefined : m.starts === -2 ? 'press' : m.starts / 1000]);
-      eq(theirs, w.session().marks.map((m: any) => [m.cue, m.lap, m.at, m.by, m.starts]), file.pathname);
+      const theirs = w.walk.marks.map((m: any) => [m.cue, m.lap, m.at / 1000, BY[m.by], m.starts === -1 ? undefined : m.starts === -2 ? 'press' : m.starts / 1000, m.over < 0 ? undefined : m.over]);
+      // What was gone past has a mark there, and none on the watch.
+      const { marks, end } = w.session();
+      const past = new Set(marks.flatMap((m: any, i: number) => Array.from({ length: m.over ?? 0 }, (_, k) => i - 1 - k)).concat(Array.from({ length: end?.over ?? 0 }, (_, k) => marks.length - 1 - k)));
+      eq(theirs, marks.filter((_: any, i: number) => !past.has(i)).map((m: any) => [m.cue, m.lap, m.at, m.by, m.starts, m.over]), file.pathname);
+      skipped += past.size;
       walked++;
     }
-    ok(walked > 200, `only ${walked}`);
+    ok(walked > 200 && skipped > 200, `only ${walked}, ${skipped}`);
   });
 });
 
@@ -266,13 +274,13 @@ describe('watch: the bars', () => {
   const code = script(new URL('watch/garmin/source/BoardView.mc', root), { divides: true })
     .replace(/View\.initialize\(\);/, 'super();').replace(/\(([^()]*)\)\.toNumber\(\)/g, 'Math.trunc($1)');
   const Graphics = { COLOR_GREEN: 'green', COLOR_BLUE: 'blue', COLOR_DK_GRAY: 'dark', COLOR_TRANSPARENT: 'none' };
-  const BoardView = new Function('Graphics', 'WatchUi', `'use strict';\n${code}\nreturn BoardView;`)(Graphics, { View: class {} });
+  const BoardView = new Function('Graphics', 'WatchUi', ...Object.keys(DID), `'use strict';\n${code}\nreturn BoardView;`)(Graphics, { View: class {} }, ...Object.values(DID));
   /** A row as it is filled, from left to right, on a glass of so many dots. */
-  const row = (on: number, all: number, above = false, size = 260) => {
+  const row = (on: number, all: number, above = false, size = 260, did: number[] = []) => {
     const view = new BoardView({}), drawn: { color: string, x: number, y: number, to: number, high: number }[] = [];
     let color = '';
     Object.assign(view, { w: size, h: size });
-    view.bars({ setColor: (c: string) => { color = c; }, fillRectangle: (x: number, y: number, w: number, high: number) => drawn.push({ color, x, y, to: x + w, high }) }, 100, on, all, above);
+    view.bars({ setColor: (c: string) => { color = c; }, fillRectangle: (x: number, y: number, w: number, high: number) => drawn.push({ color, x, y, to: x + w, high }) }, 100, on, all, above, did);
     return drawn;
   };
   it('keeps what is done green, and the one it is on is blue', () => {
@@ -287,12 +295,130 @@ describe('watch: the bars', () => {
       ok(down!.color === 'blue' && down!.high === up!.high && down!.y === 100, `${size}, ${all}, below`);
     }
   });
+  it('keeps what was skipped dark, and a round that partly was half green', () => {
+    const { DID_NONE: none, DID_SOME: some, DID_ALL: all } = DID;
+    const [a, b, c, half, now] = row(3, 4, true, 260, [all, none, some]);
+    eq([a, b, c, half, now].map((x) => x!.color), ['green', 'dark', 'dark', 'green', 'blue']);
+    ok(half!.x === c!.x && Math.abs((half!.to - half!.x) * 2 - (c!.to - c!.x)) < 0.01);
+    const [whole, done, gone, part, tip] = row(3, 30, true, 260, [all, none, some]) as any;
+    eq([whole, done, gone, part, tip].map((x) => x.color), ['dark', 'green', 'dark', 'dark', 'blue']);
+    ok(gone.x > done.x && gone.to < part.x && Math.abs(part.to - tip.x) < 0.01, 'the first is green, and half of the third');
+  });
   it('fills one bar where there are too many, and the blue tip stays on it', () => {
     for (const all of [21, 30, 175]) for (const on of [0, 1, all - 1]) {
       const [whole, done, tip] = row(on, all) as any;
       eq([whole.color, done.color, tip.color], ['dark', 'green', 'blue']);
       ok(done.x === whole.x && Math.abs(done.to - tip.x) < 0.01 && tip.to < whole.to + 0.01 && tip.to - tip.x >= 5, `${on} of ${all}`);
       ok(on > 0 || done.to === done.x, 'nothing is done at the start');
+    }
+  });
+});
+
+describe('watch: skipping', () => {
+  const TWO = '3 rounds for time:\n  - 10 Burpee\n  - 10 Dip';
+  const REST = '3 rounds:\n  - 10 Burpee\n  - 10 Dip\n  rest 1min';
+  it('goes past what the board\'s button would, from every place of every workout here', () => {
+    let places = 0, some = 0;
+    const own = ['2 rounds:\n  - 400m Run\n  2 rounds:\n    - 5 Dip\n    - 5 Curl', '2 rounds:\n  - 3x5 Back Squat\n  - 400m Run', '3 rounds:\n  AMRAP 3min:\n    - 5 Dip\n    - 5 Curl\n  rest 1min',
+      'for time:\n  - 400m Run\n  AMRAP 9min:\n    - 5 Dip\n    - rest 1min\n  - 400m Row', '2 rounds:\n  - 10 Dip\n2 rounds:\n  - 10 Dip'];
+    for (const text of [...own, ...workouts().map((f) => readFileSync(f, 'utf8'))]) {
+      const { walk, laid } = watch(text).start();
+      const rounds = levels(laid.cues, laid.cycles);
+      for (let i = 0; i < laid.cues.length; i++) {
+        walk.at = i;
+        const [to, on, deep] = walk.skips();
+        const board = skipFrom({ ...laid, levels: rounds }, i);
+        const r = deep < 0 || to === undefined ? undefined : walk.cues[on].rounds[deep];
+        eq(to === undefined ? undefined : { to, name: r ? `${r[0].toLowerCase()} ${r[1]}` : '' }, board && { ...board, name: board.name.replace('inner ', '') }, `${text.slice(0, 60)} at ${i}`);
+        places++;
+        if (board) some++;
+      }
+    }
+    ok(places > 2500 && some > 2000, `${places}, ${some}`);
+  });
+  it('comes back as a round that was not done, like on the board', () => {
+    const w = watch(TWO).start().done(40, 30).skip().done(45, 35);
+    ok(w.walk.said('x', 1).endsWith('.s0p40000p30000k0n1p45000'), w.walk.said('x', 1));
+    eq(w.times(), 'round 1 of 3:  // 1:10\n  - 10 Burpees in 0:40\n  - 10 Dips in 0:30\nround 2 of 3:  // 0:00\n  - 10 Burpees in 0:00, skipped\n  - 10 Dips in 0:00, skipped\n'
+      + 'round 3 of 3:  // 1:20\n  - 10 Burpees in 0:45\n  - 10 Dips in 0:35');
+  });
+  it('keeps what was done of the round, and the time it stood at the rest of it', () => {
+    eq(watch(TWO).start().done(40, 30, 42).wait(9).skip().done(45, 35).times().split('\n').filter((l) => /round 2|Burpees in 0:42|skipped/.test(l)).length, 3);
+    ok(watch(TWO).start().done(40, 30, 42).wait(9).skip().done(45, 35).times().includes('- 10 Dips in 0:09, skipped'));
+  });
+  it('during a rest it is the round after it, whose clock waits for a press', () => {
+    const w = watch('5 rounds:\n  - 1min Row\n  rest 1min').start().wait(63).skip();
+    eq([w.walk.last().cue, w.walk.holding()], [4, true]);
+    w.wait(20).press().wait(61).stop();
+    eq(w.times().split('\n').slice(0, 8), ['round 1 of 5:  // 1:03', '  - 1:00 Row in 1:00', '  - rest in 0:03', 'round 2 of 5:  // 0:00', '  - 1:00 Row in 0:00, skipped', 'round 3 of 5:  // 1:21', '  - rest in 0:20', '  - 1:00 Row in 1:00']);
+  });
+  it('and so does one after a movement whose clock was going, there and back', () => {
+    const three = watch('for time:\n  - 1min Row\n  - 1min Bike\n  - 1min Ski').start().wait(10).skip().wait(5).press().wait(10).skip();
+    eq(three.walk.holding(), true);
+    eq(three.wait(5).press().wait(9).stop().session().marks.map((m: any) => m.starts), [undefined, 'press', undefined, 'press', undefined]);
+    const emom = watch('EMOM 3min:\n  - 30s Plank\n- 1min Row').start().wait(130).skip().wait(9).press().wait(9).stop();
+    eq(emom.session().marks.at(-1).by, 'go');
+  });
+  it('on a cadence it waits for the interval', () => {
+    const w = watch('EMOM 4min:\n  - 30s Plank').start().wait(40).skip();
+    eq([w.walk.last().cue, w.walk.untilRound(w.now())], [2, 80000]);
+  });
+  it('the last round ends the workout, and Back goes on with it', () => {
+    const w = watch(TWO).start().done(40, 30, 42, 33).wait(5).skip();
+    eq([w.walk.ended, w.walk.endHow, w.walk.skippedAny(), w.walk.said('x', 1).endsWith('k5000n1')], [true, 0, true, true]);
+    eq(w.session().end, { at: 150, how: 'done', pressed: false, over: 1 });
+    ok(w.times().endsWith('round 3 of 3:  // 0:05\n  - 10 Burpees in 0:05, skipped\n  - 10 Dips in 0:00, skipped'), w.times());
+    w.wait(2).back();
+    eq([w.walk.ended, w.walk.running, w.walk.at, w.walk.skippedAny()], [false, true, 4, false]);
+    ok(!w.done(40, 30).times().includes('skipped'));
+  });
+  it('Back takes the whole of it back, and the press after it is no skip', () => {
+    const w = watch(TWO).start().done(40, 30).skip().back();
+    eq(w.marks(), '0 start 0, 1 press 40, 2 press 70');
+    w.done(42, 33, 45, 35);
+    eq(w.times(), watch(TWO).start().done(40, 30, 42, 33, 45, 35).times());
+    eq(watch(TWO).start().done(40).skip().skip().back().done(1, 30, 30).walk.skippedAny(), true);
+  });
+  it('is not taken where a clock has moved on to another round since it was asked for', () => {
+    const w = watch(REST).start().done(40, 30).wait(55);
+    const [to] = w.walk.skips();
+    w.wait(6);
+    ok(w.walk.skip(to, w.now()), 'round 2 began, and it is the same round');
+    const other = watch('3 rounds:\n  - 30s Row\n  rest 1min').start().wait(25);
+    const [end] = other.walk.skips();
+    other.wait(10);
+    eq([other.walk.skip(end, other.now()), other.walk.at], [false, 1]);
+  });
+  it('the bars know what was not done', () => {
+    const { DID_NONE: none, DID_SOME: some, DID_ALL: all } = DID;
+    const at = (w: any) => [w.walk.roundsDid(), w.walk.stepsDid()];
+    eq(at(watch(TWO).start().done(40, 30)), [[], []]);
+    eq(at(watch(TWO).start().done(40, 30).skip()), [[all, none], []]);
+    eq(at(watch(TWO).start().done(40).skip().done(30)), [[some], [all]]);
+    eq(at(watch(REST).start().done(40, 30).wait(5).skip()), [[all, none], []]);
+    eq(at(watch('for time:\n  - 50 Burpee\n  - 40 Dip\n  - 30 Curl').start().done(40).skip()), [[], [all, none]]);
+    // Sets of one movement in a round, and the round after it, and another block with as many rounds.
+    const sets = watch('2 rounds:\n  - 3x5 Back Squat\n  - 400m Run\n2 rounds:\n  - 10 Dip\n  - 5 Curl').start().done(20).skip();
+    eq(at(sets), [[], [all, none]]);
+    sets.press();
+    eq(at(sets), [[], [all, none, all]]);
+    sets.done(90);
+    eq(at(sets), [[some], []]);
+    eq(at(sets.done(20, 20, 20, 90)), [[], []]);
+  });
+  it('a skipped round has no time for its lap', () => {
+    const w = watch(TWO).start().done(40).wait(5).skip().done(30, 20);
+    eq([0, 1, 3].map((i) => [w.walk.skippedAt(i), w.walk.roundTook(i)]), [[false, -1], [true, -1], [false, 50000]]);
+    const nest = watch('2 rounds:\n  - 2 rounds:\n    - 5 Dip\n    - 5 Curl\n  - 400m Run').start().done(9, 9, 9).skip().done(90);
+    eq([nest.walk.marks.length, nest.walk.roundTook(4)], [6, -1]);
+  });
+  it('a link that skips past the end, or goes on after it, is refused', () => {
+    const w = watch(TWO).start().done(40, 30).skip();
+    const said = w.stop().walk.said(w.plan.text, 1767000000);
+    for (const bad of [said.replace('k0n1', 'k0n9'), said.replace('k0n1', 'k0n3p5'), said.replace('k0n1', 'k0n3'), said.replace('k0n1', 'k0')]) {
+      let why = '';
+      try { sessionOf(readRun(bad), w.laid); } catch (e) { why = (e as Error).message; }
+      ok(why, `took ${bad.slice(-40)}`);
     }
   });
 });

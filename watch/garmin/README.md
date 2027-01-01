@@ -90,18 +90,29 @@ what is after `agreement-hash=` in `sdkmanager-config.ini`, in SDK Manager's fol
 |---|---|---|---|
 | Upper right (START) | Begin, after 10 seconds | Next. Skips the countdown, starts a hold, ends a pause. | Save |
 | Lower right (BACK) | Leave the app | Undo the last press. With none to undo, the list below. | Undo the finish |
-| Lower left (DOWN) | Another workout | Pause, and the way out. | Discard |
-| Middle left (UP) | Another workout | The movement, or the clocks. Held, End this part as well. | |
+| Lower left (DOWN) | Another workout | Pause, skip a round, and the way out. | Discard |
+| Middle left (UP) | Another workout | The movement, or the clocks. Held, the same list with the clock going. | |
 
 **To stop before the end,** press the lower left button. The clock stops at once, and a list asks what now:
 
 - **Resume** is first, so the upper right button goes on with the workout.
+- **Skip round 3** goes on with the round after it, as below.
 - **End this part** goes on to what follows, in a workout with parts that go round.
 - **Stop here** ends it and keeps what is done.
 - **Discard** keeps nothing, and asks once more.
 
 BACK closes the list and leaves the workout paused.
 In the 10 seconds before the start the same button goes back to the list of workouts.
+
+**To skip a round,** press DOWN twice and then START: pause, *Skip round 3*, go. The workout goes on with the next round and its clock runs
+again. BACK takes it back, whole.
+
+- It skips what is left of the round you are in, and what you did of it stays done. During a rest it is the round after it. Where there are no rounds it is
+  *Skip movement*, with the movement under it.
+- It isn't there in an AMRAP, and where skipping would leave nothing to do.
+- A hold or a timed movement after it waits for START, or for its interval.
+- The session on WEX says *skipped*, as one from the board does, and doesn't count the round. So do the screen at the end and the lap in the Garmin activity.
+- It works for the workouts that were on the watch before it could do this.
 
 **The signs at the edge** say what a button does now. At the upper right one a green check mark checks off the movement,
 and a play sign starts something: the workout, a hold, or the clock after a pause. At the lower left one an orange
@@ -112,7 +123,8 @@ hold, a rest or the minute of an EMOM. The words under it say which. The two sma
 with its number, and this movement. Where the big one is one of those already, the total takes its place, or what is
 left of an AMRAP. Your heart rate is at the top. The time of day is on the clocks, middle left.
 
-**The bars** are the rounds, and under them the movements of this round: green is done, blue and taller is now, dark is ahead. In
+**The bars** are the rounds, and under them the movements of this round: green is done, blue and taller is now, dark is ahead or was
+skipped. A round that was partly skipped is half green. In
 an AMRAP the upper one is the time left. More than 20 are one bar that fills up, with a blue tip. Of rounds inside rounds they show the
 inner one, but an AMRAP's own passes where the rounds are in an AMRAP, and a workout with no rounds has one row for
 all of it.
@@ -196,6 +208,7 @@ your own. `make watch:plans` without a list puts the four back, and the tests fa
   second, so 21 Thrusters need at least 7 seconds. Wait 10 seconds before each press in Fran or
   Cindy, and 20 in Barbara.
 - Does the button always register, sweaty? Does the first press on a dimmed screen count, or only wake it?
+- Skip a round with DOWN, DOWN, START. Is the list quick enough with sweaty hands, and does *Skip round 3* fit on its line?
 - Can you read it at arm's length? Is the long buzz enough to notice?
 - Does a swipe to the right undo a press? On some watches Garmin reports it as the lower right button.
 - Does the notice show on the phone, and does it open the right browser?
@@ -225,7 +238,7 @@ and how it is connected in
 
 **What is checked,** in `packages/core/test/watch.test.ts`: `Walk.mc` itself, run as JavaScript on every
 workout in the repository, goes where the rules in `session.js` say and waits where they say. Its
-clocks are checked on a few workouts. So are the bars, as `BoardView.mc` draws them. **What is not:** `board.js`, which has the same clocks again. The
-two were compared once, by a script, and agreed, so a change there has to be made here by hand. Nor
+clocks are checked on a few workouts, and what a skip goes past on every one. So are the bars, as `BoardView.mc` draws them. **What is not:** `board.js`, which has the same clocks again. The
+two were compared by a script, on 2026-12-29 and with skipped rounds on 2027-01-01, and agreed, so a change there has to be made here by hand. Nor
 are the rest of the screen, the buttons, the recording and the link through Garmin Connect. Only a
 watch can show those.

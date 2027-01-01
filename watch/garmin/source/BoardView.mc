@@ -195,12 +195,12 @@ class BoardView extends WatchUi.View {
         // there will be, and under it the movements of this round.
         var steps = walk.stepsHere();
         if (round.size() > 0 && round[1] != 0 && walk.sectionLeft(now) < 0) {
-            y = self.bars(dc, y, (round[0] as Number) - 1, round[1] as Number, true);
+            y = self.bars(dc, y, (round[0] as Number) - 1, round[1] as Number, true, walk.roundsDid());
         } else if (walk.sectionLeft(now) >= 0) {
             y = self.left(dc, y, walk.sectionLeft(now), walk.sectionLong());
         }
         if (steps.size() > 0) {
-            y = self.bars(dc, y, steps[0] as Number, steps[1] as Number, false);
+            y = self.bars(dc, y, steps[0] as Number, steps[1] as Number, false, walk.stepsDid());
         }
         var end = self.h * 0.725 - tall * 0.5;
         // Letters don't fill the height of their line, so it may be a little more than there is.
@@ -284,8 +284,10 @@ class BoardView extends WatchUi.View {
     // One bar for each, as `on` of `all`: green is done, blue is the one it is on, and dark is ahead.
     // More than can be told apart are one bar that fills up. The blue one is taller, away from the
     // other row: `above` says which way that is. So it takes no room from the movement.
+    // What was skipped is as dark as what is ahead, since it isn't done either, and a round that was partly
+    // skipped is half green. `did` says so of each, and is empty where nothing was.
     // Gives back where the next thing can begin.
-    private function bars(dc as Graphics.Dc, top as Float, on as Number, all as Number, above as Boolean) as Float {
+    private function bars(dc as Graphics.Dc, top as Float, on as Number, all as Number, above as Boolean, did as Array) as Float {
         var wide = self.w * 0.72;
         var x = (self.w - wide) / 2;
         var under = top + self.h * 0.03;
@@ -299,6 +301,14 @@ class BoardView extends WatchUi.View {
             dc.fillRectangle(x, top, wide, high);
             dc.setColor(Graphics.COLOR_GREEN, Graphics.COLOR_TRANSPARENT);
             dc.fillRectangle(x, top, at, high);
+            dc.setColor(Graphics.COLOR_DK_GRAY, Graphics.COLOR_TRANSPARENT);
+            for (var i = 0; i < did.size(); i++) {
+                if (did[i] != DID_ALL) {
+                    var part = (wide - tip) / (all - 1);
+                    var half = did[i] == DID_SOME ? part / 2 : 0;
+                    dc.fillRectangle(x + part * i + half, top, part - half, high);
+                }
+            }
             dc.setColor(Graphics.COLOR_BLUE, Graphics.COLOR_TRANSPARENT);
             dc.fillRectangle(x + at, from, tip, high + more);
             return under;
@@ -306,9 +316,14 @@ class BoardView extends WatchUi.View {
         var gap = all > 12 ? 2 : 4;
         var each = (wide - gap * (all - 1)) / all;
         for (var i = 0; i < all; i++) {
-            var color = i < on ? Graphics.COLOR_GREEN : Graphics.COLOR_DK_GRAY;
+            var done = i >= on ? DID_NONE : i < did.size() ? did[i] : DID_ALL;
+            var color = done == DID_ALL ? Graphics.COLOR_GREEN : Graphics.COLOR_DK_GRAY;
             dc.setColor(i == on ? Graphics.COLOR_BLUE : color, Graphics.COLOR_TRANSPARENT);
             dc.fillRectangle(x + i * (each + gap), i == on ? from : top, each, i == on ? high + more : high);
+            if (done == DID_SOME) {
+                dc.setColor(Graphics.COLOR_GREEN, Graphics.COLOR_TRANSPARENT);
+                dc.fillRectangle(x + i * (each + gap), top, each / 2, high);
+            }
         }
         return under;
     }
@@ -402,8 +417,12 @@ class BoardView extends WatchUi.View {
         self.line(dc, 0.14, how, Graphics.COLOR_GREEN);
         self.words(dc, 0.31, 0.18, self.board.title, Graphics.COLOR_WHITE);
         self.number(dc, 0.50, up(walk.endAt), Graphics.COLOR_WHITE);
+        var skipped = walk.skippedAny();
         if (walk.passes() >= 0) {
-            self.line(dc, 0.65, "" + walk.passes() + (walk.passes() == 1 ? " full round" : " full rounds"), Graphics.COLOR_WHITE);
+            var rounds = "" + walk.passes() + (walk.passes() == 1 ? " full round" : " full rounds");
+            self.line(dc, 0.65, skipped ? rounds + ", some skipped" : rounds, Graphics.COLOR_WHITE);
+        } else if (skipped) {
+            self.line(dc, 0.65, "some of it skipped", Graphics.COLOR_WHITE);
         }
         self.line(dc, 0.78, "START to save", Graphics.COLOR_YELLOW);
         // Where a clock ended it, there is nothing to go on with.

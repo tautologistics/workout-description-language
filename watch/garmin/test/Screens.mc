@@ -108,6 +108,24 @@ function fran(logger as Test.Logger) as Boolean {
     return drawn(Rez.JsonData.fran, [0, 3, 6], 5);
 }
 
+// A round that is skipped, and the last one, which ends it.
+(:test)
+function skipped(logger as Test.Logger) as Boolean {
+    var board = new Board();
+    var view = new BoardView(board);
+    var glass = paper();
+    var dc = glass.getDc();
+    board.title = "Fran";
+    var walk = standing(board, WatchUi.loadResource(Rez.JsonData.fran) as Dictionary, 3, 20, 5);
+    for (var i = 0; i < 2; i++) {
+        Test.assert(walk.skip(walk.skips()[0] as Number, System.getTimer()));
+        board.page = walk.ended ? DONE : WORK;
+        view.onUpdate(dc);
+    }
+    Test.assertEqual(board.page, DONE);
+    return glass != null;
+}
+
 // An AMRAP: what is left of it, and full rounds when it is over.
 (:test)
 function cindy(logger as Test.Logger) as Boolean {

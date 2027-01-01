@@ -213,7 +213,7 @@ export function sameWorkout(what, other, { parseResult }) {
   return a.workout && b.workout ? a.workout === b.workout : a.snapshot === b.snapshot;
 }
 
-const BY = { s: 'start', p: 'press', c: 'clock', x: 'cut', g: 'go' };
+const BY = { s: 'start', p: 'press', c: 'clock', x: 'cut', g: 'go', k: 'press' };
 const HOW = { d: 'done', x: 'cut', c: 'cap', h: 'held' };
 
 /**
@@ -225,17 +225,21 @@ const HOW = { d: 'done', x: 'cut', c: 'cap', h: 'held' };
  *             the `c`ap, or `h`eld where the person stopped
  *   paused    milliseconds the clock stood still
  *   cue, lap  where it ended, to check that both ends walked the same way
- *   marks     what made each move, and the milliseconds since the one before
+ *   marks     what made each move, and the milliseconds since the one before. `k1200n3` is a skip,
+ *             which went past 3 more than the one it stood at. One that skipped the last of the workout is there
+ *             too, as the last of them, though no movement comes after it
  *
  * Throws where it is not one.
  */
 export function readRun(said) {
-  const parts = /^(\d+)\.([\w-]+)\.(\d{1,10})\.([dxch])(\d{1,9})\.(\d{1,9})\.(\d{1,9})\.(\d{1,9})\.s0((?:[pcxg]\d{1,9})*)$/.exec(said);
+  const parts = /^(\d+)\.([\w-]+)\.(\d{1,10})\.([dxch])(\d{1,9})\.(\d{1,9})\.(\d{1,9})\.(\d{1,9})\.s0((?:[pcxg]\d{1,9}|k\d{1,9}n\d{1,4})*)$/.exec(said);
   if (!parts) throw new Error('it is cut short, or it is not a session');
   if (Number(parts[1]) !== VERSION) throw new Error('it comes from another version of the watch app');
   let at = 0;
   const moves = [{ by: 'start', at }];
-  for (const [, by, gap] of parts[9].matchAll(/([pcxg])(\d+)/g)) moves.push({ by: BY[by], at: at += Number(gap) });
+  for (const [, by, gap, over] of parts[9].matchAll(/([pcxgk])(\d+)(?:n(\d+))?/g)) {
+    moves.push({ by: BY[by], at: at += Number(gap), ...(over === undefined ? {} : { over: Number(over) }) });
+  }
   return {
     text: unpack(parts[2]), began: Number(parts[3]) * 1000,
     end: { how: HOW[parts[4]], at: Number(parts[5]) }, paused: Number(parts[6]),
@@ -253,9 +257,24 @@ function marksOf(run, laid) {
   const rounds = levels(cues, cycles);
   const section = (i) => cycleAt(cycles, i, cues.length);
   const marks = [];
-  for (const { by, at } of run.moves) {
+  // Where it stood, which isn't the last mark where the end was skipped, and what that went past.
+  let stood, skipped;
+  for (const { by, at, over } of run.moves) {
+    if (skipped !== undefined) throw new Error('it does not fit its workout');
     const was = marks[marks.length - 1];
     let [cue, lap] = [0, 0];
+    if (over !== undefined) {
+      // As `skip` of the board's trail: what it stood at wasn't done, unless that is a rest, nor what it went past.
+      cue = was.cue + over + 1;
+      if (cue > cues.length) throw new Error('it does not fit its workout');
+      if (cues[was.cue].kind !== 'rest') marks.findLast((m) => m.by !== 'go').skipped = true;
+      for (let i = was.cue + 1; i < cue; i++) marks.push({ cue: i, lap: was.lap, at: at / 1000, by, skipped: true });
+      if (cue === cues.length) { stood = was; skipped = over; continue; }
+      const mark = { cue, lap, at: at / 1000, by };
+      const starts = startsBy({ marks: [...marks, mark], cues, levels: rounds });
+      marks.push({ ...mark, ...(starts === undefined ? {} : { starts }), over });
+      continue;
+    }
     if (by === 'go') {
       if (was.starts === undefined) throw new Error('it does not fit its workout');
       marks.push({ cue: was.cue, lap: was.lap, at: at / 1000, by });
@@ -273,9 +292,9 @@ function marksOf(run, laid) {
     const starts = startsBy({ marks: [...marks, mark], cues, levels: rounds });
     marks.push({ ...mark, ...(starts === undefined ? {} : { starts }) });
   }
-  const last = marks[marks.length - 1];
-  if (last.cue !== run.cue || last.lap !== run.lap) throw new Error('it does not fit its workout');
-  return marks;
+  const last = stood ?? marks[marks.length - 1];
+  if (last.cue !== run.cue || last.lap !== run.lap || (stood && run.end.how !== 'done')) throw new Error('it does not fit its workout');
+  return { marks, over: skipped };
 }
 
 /**
@@ -285,7 +304,7 @@ function marksOf(run, laid) {
  *   laid      from `run`, of `source` as `division` does it
  */
 export function sessionOf(run, laid, { source = run.text, division = '' } = {}) {
-  const marks = marksOf(run, laid);
+  const { marks, over } = marksOf(run, laid);
   const last = marks[marks.length - 1];
   const { how, at } = run.end;
   const total = at / 1000;
@@ -306,7 +325,7 @@ export function sessionOf(run, laid, { source = run.text, division = '' } = {}) 
     at: past ? laid.cues.length : last.cue,
     lap: last.lap,
     passes,
-    end: how === 'held' ? undefined : { at: total, how: how === 'cap' ? 'cut' : how, pressed: false },
+    end: how === 'held' ? undefined : { at: total, how: how === 'cap' ? 'cut' : how, pressed: false, ...(over === undefined ? {} : { over }) },
     timeUp: how === 'cap',
     running: false,
     total,

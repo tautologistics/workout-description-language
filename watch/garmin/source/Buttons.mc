@@ -101,11 +101,23 @@ class Buttons extends WatchUi.BehaviorDelegate {
         var page = self.board.page;
         var walk = self.board.walk as Walk;
         var menu = new WatchUi.Menu2({ :title => self.board.title });
+        // Where a skip goes on, as it is named on the list.
+        var to = -1;
         if (page == WORK) {
             if (walk.running) {
                 menu.addItem(new WatchUi.MenuItem("Pause", null, "pause", {}));
             } else {
                 menu.addItem(new WatchUi.MenuItem("Resume", null, "resume", {}));
+            }
+            var past = walk.skips();
+            if (past.size() > 0) {
+                to = past[0] as Number;
+                var first = walk.cues[past[1] as Number] as Dictionary;
+                if ((past[2] as Number) < 0) {
+                    menu.addItem(new WatchUi.MenuItem("Skip movement", first["label"] as String, "skip", {}));
+                } else {
+                    menu.addItem(new WatchUi.MenuItem("Skip " + self.called(first["rounds"] as Array, past[2] as Number), "Go on without it", "skip", {}));
+                }
             }
             if (walk.inSection()) {
                 menu.addItem(new WatchUi.MenuItem("End this part", "Go on to what follows", "leave", {}));
@@ -113,7 +125,19 @@ class Buttons extends WatchUi.BehaviorDelegate {
             menu.addItem(new WatchUi.MenuItem("Stop here", "Keep what is done", "stop", {}));
         }
         menu.addItem(new WatchUi.MenuItem("Discard", "Keep nothing", "discard", {}));
-        WatchUi.pushView(menu, new Choices(self.board), WatchUi.SLIDE_IMMEDIATE);
+        WatchUi.pushView(menu, new Choices(self.board, to), WatchUi.SLIDE_IMMEDIATE);
+    }
+
+    // `round 3`, or `inner round 2` where the one around it is called that too. As on the board.
+    private function called(rounds as Array, deep as Number) as String {
+        var r = rounds[deep] as Array;
+        var word = (r[0] as String).toLower();
+        for (var i = 0; i < deep; i++) {
+            if ((r[0] as String).equals((rounds[i] as Array)[0] as String)) {
+                return "inner " + word + " " + r[1];
+            }
+        }
+        return word + " " + r[1];
     }
 
     function onTap(event as WatchUi.ClickEvent) as Boolean {
@@ -131,10 +155,12 @@ class Buttons extends WatchUi.BehaviorDelegate {
 
 class Choices extends WatchUi.Menu2InputDelegate {
     private var board as Board;
+    private var to as Number;
 
-    function initialize(board_ as Board) {
+    function initialize(board_ as Board, to_ as Number) {
         Menu2InputDelegate.initialize();
         self.board = board_;
+        self.to = to_;
     }
 
     function onSelect(item as WatchUi.MenuItem) as Void {
@@ -145,7 +171,7 @@ class Choices extends WatchUi.Menu2InputDelegate {
             var menu = new WatchUi.Menu2({ :title => "Discard it?" });
             menu.addItem(new WatchUi.MenuItem("Keep it", null, "keep", {}));
             menu.addItem(new WatchUi.MenuItem("Discard", "Keep nothing", "gone", {}));
-            WatchUi.switchToView(menu, new Choices(self.board), WatchUi.SLIDE_IMMEDIATE);
+            WatchUi.switchToView(menu, new Choices(self.board, -1), WatchUi.SLIDE_IMMEDIATE);
             return;
         }
         WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
@@ -158,6 +184,11 @@ class Choices extends WatchUi.Menu2InputDelegate {
             self.board.pause();
         } else if (id.equals("resume")) {
             self.board.resume();
+        } else if (id.equals("skip")) {
+            if (!(self.board.walk as Walk).running) {
+                self.board.resume();
+            }
+            self.board.skip(self.to);
         } else if (id.equals("leave")) {
             if (!(self.board.walk as Walk).running) {
                 self.board.resume();
