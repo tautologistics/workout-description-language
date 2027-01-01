@@ -208,6 +208,23 @@ cd ~/pb && ./pocketbase superuser create you@example.com 'a-strong-password'
 Chris created the superuser. Its email and password are in his password manager — not
 the repo, not `pocketbase.env`. Log in at `https://wex.androidempathy.com/_/`.
 
+### When the admin UI won't save a collection
+
+On 2027-01-01 every save of the `users` collection at `https://wex.androidempathy.com/_/` ended in "Something went
+wrong", a harmless one included. The same save worked past DreamHost's proxy, so the proxy likely refuses the
+request. Nobody has seen the answer it got. For a change to a collection's settings, go through a tunnel:
+
+```sh
+ssh -N -L 8091:127.0.0.1:8090 <alias>
+```
+
+`<alias>` is the WEX entry in `~/.ssh/config`. Then sign in at `http://127.0.0.1:8091/_/` on the same computer.
+Ctrl-C ends the tunnel.
+
+PocketBase writes down each such save as `<time>_updated_<collection>.js` in `~/pb/pb_migrations`, and records it as
+applied. A publish and a database run both leave such a file alone and don't warn about it. Commit one only when the
+repo needs the change to rebuild the schema, as with `1788125462_updated_users.js`, and look first that no secret is in it.
+
 ---
 
 ## 7. The `workouts` collection
@@ -520,11 +537,11 @@ If the test is refused at sign-in, try the username without `@androidempathy.com
 
 **PocketBase has a mail of its own,** which starts to arrive once this is set: "Login from a new location", to anyone
 who signs in again from another network or browser. It is on unless somebody turned it off, and nothing in this
-repo does. Its words tell people to change their WEX password, and they have none, as they sign in with Google.
-So Chris asked for new words on 2027-01-01. They go in *Collections → `users` → Edit → Options → Default Login alert email template*,
-with `{ALERT_INFO}` as it is, because PocketBase fills that in. *Not confirmed as set yet.* They live in the database and nowhere else:
-a restored snapshot has them, and a server set up without one needs them pasted again. *Settings → Mail settings →
-Send test email → Login alert* shows them.
+repo does. Its own words tell people to change their WEX password, and they have none, as they sign in with Google.
+So Chris set the words below on 2027-01-01, through the tunnel of §6. They go in *Collections → `users` → Edit → Options →
+Default Login alert email template*, with `{ALERT_INFO}` as it is, because PocketBase fills that in. They live in the
+database: a restored snapshot has them, and a server set up without one needs them pasted again. *Settings →
+Mail settings → Send test email → Login alert* shows them.
 
 Subject:
 

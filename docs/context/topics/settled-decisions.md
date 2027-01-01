@@ -4131,7 +4131,8 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
   against `sendmail` in production, because such mail is often taken for spam. So Chris was given the settings for DreamHost's
   mail server, in [deploy/README.md](../../../deploy/README.md) §8a. *Corrected 2027-01-01:* whether any mail arrives was not
   known, and now one has, from a report on the live site. Which of the two
-  sent it was not checked.
+  sent it was not checked. PocketBase's own mail, "Login from a new location", spoke of a password nobody has. Chris set other words,
+  which are in §8a too.
 - **Hidden is not deleted.** The owner still has it, sees that it is hidden and where to ask, and can't undo it. Nor is it
   a visibility, which the owner can change.
 - **Blocked is one flag that the rules read,** not a change to each thing: what the person shares later is covered, and

@@ -53,8 +53,6 @@ Need a design pass or a decision first:
 - **TM1** — a proper token mapping.
 - **MOD1: what is left of reporting, hiding and blocking** (built, [DEC-084](../topics/settled-decisions.md#dec-084-anyone-signed-in-can-report-what-is-shared-and-an-admin-hides-it-or-blocks-the-person)),
   before strangers are asked to sign in:
-  - PocketBase's own "Login from a new location" mail, which speaks of a password nobody has. Chris asked for new words,
-    in [deploy/README.md](../../../deploy/README.md) §8a, and pastes them in the admin UI. Not confirmed as set yet.
   - Whether PocketBase's rate limiter tells visitors apart behind DreamHost's proxy (stage 4 of the browse plan).
   - The privacy page's address at Google, which asks for one before it shows the app's name at sign-in.
 
