@@ -58,6 +58,7 @@ convenience backup, mode `600`) in `deploy/pocketbase/pocketbase.env` on the box
 | `dreamhost/deploy.sh` | publishes `origin/main` on the VPS; run by the GitHub Action (§11) |
 | `dreamhost/database.sh` | the part of `deploy.sh` that applies migrations and hooks, when a person starts it (§11, "Database changes") |
 | `dreamhost/deploy.test.mjs`, `dreamhost/database.test.mjs` | those two against a pretend VPS (`make test:deploy`, Linux) |
+| `pocketbase/pb_hooks.test.mjs`, `pocketbase/pb_rules.test.mjs` | the hooks and the access rules, asked of a real PocketBase. `pocketbase/test-server.mjs` starts it, and ends one that hangs |
 | `../.github/workflows/deploy.yaml` | on a push to `main`: tests, then `deploy.sh` over SSH. By hand with "database" ticked: the database step (§11) |
 | `../.github/workflows/test.yaml` | those tests, which every pull request runs too |
 

@@ -36,6 +36,21 @@ tab says that the line is empty.
 does it know these as weighted, since neither name nor record says so: `Chain Handle Extension`, `Conan's Wheel`,
 `Wrist Roller`, `Push-up and Row`, `One-arm One-leg Row`, `Rowing seated, narrow grip`. Equipment in their records would settle each. Not queued.
 
+## A PocketBase in the tests hung once, and why is not known (found 2027-01-01)
+
+Run 53154411804, first attempt, sat for ten minutes in `test:deploy` until the job's limit cut it off. It was the second
+test in `pb_hooks.test.mjs`: nothing of that file was in the log, and one `node` and one `pocketbase` were left over. By the
+times in the log it was told to stop within about a second of 14:55:00. **Not reproduced** in some 16,500 starts and stops on
+GitHub: plain, under load, beside the other suites, and 2,400 and 141 of them aimed at the turn of a minute.
+**What is found:** `tools/cron/cron.go` in PocketBase, v0.40.1 and still v0.40.6, can lock up when it is stopped just as its
+timer fires, at the turn of a minute. `Stop` holds the lock and waits for a loop that can't start without that lock. By
+itself that hung 11 times in 7,768, aimed to within 0.2 ms, so it fits, and is too rare to be called the cause. On the VPS
+systemd would end the live PocketBase after 90 seconds. The hooks tests, the rules tests and the pretend service now end one
+that hangs and write its stacks to the log: **if "It was here:" shows up in a run, that is the answer.** Look for
+`cron.(*Cron).Stop` first. **Still open:** the copy that `database.sh` rehearses on is stopped with a `wait` that has no end
+(`stop_rehearsal`). One that hung there would keep the deploy lock until somebody kills it, with the live site still up, and in
+the tests only the step's 5 minutes would end it, without the stacks.
+
 ## Syntax defects found 2026-12-29
 
 - **A mistake in a rule under a `goals:` heading is not reported.** `parseGoals` reads each rule under the
