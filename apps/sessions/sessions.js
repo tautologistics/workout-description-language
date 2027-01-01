@@ -16,7 +16,7 @@ import { copyLink } from '../shared/copy-link.js';
 import { CONTACT } from '../shared/report.js';
 import { sessionStore } from '../shared/session-store.js';
 import { collectRuns } from '../shared/watch-runs.js';
-import { begunWith, cuesDone, merge, newestFirst, overTime, renamed } from '../shared/session-model.js';
+import { begunWith, cuesDone, merge, newestFirst, overTime, renamed, stepsDone, whatWas } from '../shared/session-model.js';
 import {
   boardLink, make, plural, reading, sessionCard, sessionParts, sourceLine, summary, toSession, when,
 } from '../shared/session-view.js';
@@ -25,6 +25,8 @@ import { roundName } from '../shared/times-view.js';
 import { keep } from '../display/keep.js';
 import { recordPanel } from '../display/record-panel.js';
 import { choiceRows, layOut, stepsOf } from '../display/choices.js';
+import { least } from '../display/session.js';
+import { placeOf, skipRows, withSkipped } from '../display/skip.js';
 import { fromWatch, sessionFrom } from '../display/watch.js';
 import * as core from '../display/core.js';
 
@@ -137,6 +139,7 @@ function drawOverTime(open) {
         ...(m.skipped ? [make('span', 'took', 'skipped')]
           : m.seconds || m.about ? [make('span', 'took', `${m.about ? 'about ' : ''}${clockText(m.seconds + m.about)}${m.shared ? ' +' : ''}`)]
           : m.shared ? [make('span', 'took', 'timed together')] : []),
+        ...(m.missed && !m.skipped ? [make('span', 'took', `${m.missed} skipped`)] : []),
       ]),
     ])),
   ));
@@ -349,6 +352,13 @@ function choose(line, list, { times }) {
   editor.picks = new Map([...editor.picks, [line, list]]);
   editor.times = renamed(times, was, laidOut(editor.picks));
 }
+/** What was skipped, or done after all. */
+function skip({ places }, on, { times }) {
+  const { cues, levels } = laidOut(editor.picks);
+  const at = new Map(stepsDone(cues, levels, times).map((d) => [d.work.text === 'rest' ? undefined : d.work, d]));
+  const is = new Set([...at].filter(([, d]) => places.includes(placeOf(d))).map(([w]) => w));
+  editor.times = withSkipped(times, on, (w) => is.has(w), (w) => (at.has(w) ? least(cues[at.get(w).cue]) : 0));
+}
 /** What a record says by itself: one that was opened, or that was changed as text. */
 function typed(record) {
   editor.workout = workoutOf(record);
@@ -372,6 +382,11 @@ function form() {
     rows: rowsOf,
     choices: choicesIn,
     choose,
+    skips({ times }) {
+      const laid = laidOut(editor.picks);
+      return skipRows(laid, stepsDone(laid.cues, laid.levels, times).map(whatWas(times)));
+    },
+    skip,
     typed,
     look,
     live: () => false,

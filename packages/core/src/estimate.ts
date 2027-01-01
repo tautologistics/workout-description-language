@@ -240,14 +240,23 @@ export function withEstimates(r: Result, parts: ReadonlyMap<number, number[]>): 
   let group = 0;
   return { ...r, times: r.times.map((t) => {
     const is = t.work.length > 1 ? parts.get(++group) : undefined;
-    return { ...t, work: t.work.map(({ about, ...w }, i) => (is ? { ...w, about: is[i] } : w)) };
+    // What was skipped has no part of it, and is no item of its split.
+    let i = 0;
+    return { ...t, work: t.work.map(({ about, ...w }) => (is && !w.skipped ? { ...w, about: is[i++] } : w)) };
   }) };
 }
 
-/** Times measured again, with the estimates of every shared time that has stayed what it was. */
+/**
+ * Times measured again, with the estimates of every shared time that has stayed what it was. It is
+ * found by when it began, since a time before it may have become two.
+ */
 export function keepEstimates(was: ResultTime[], now: ResultTime[]): ResultTime[] {
   const same = (a: ResultTime, b: ResultTime) => a.seconds === b.seconds && a.work.length === b.work.length
-    && a.work.every((w, i) => w.text === b.work[i].text);
-  return now.map((t, i) => (was[i] && same(was[i], t) && was[i].work.some((w) => w.about !== undefined)
-    ? { ...t, work: t.work.map((w, k) => (was[i].work[k].about === undefined ? w : { ...w, about: was[i].work[k].about })) } : t));
+    && a.work.every((w, i) => w.text === b.work[i].text && !w.skipped === !b.work[i].skipped);
+  const began = (times: ResultTime[]) => { let at = 0; return times.map((t) => { at += t.seconds; return at - t.seconds; }); };
+  const [from, to] = [began(was), began(now)];
+  return now.map((t, i) => {
+    const old = was.find((o, k) => from[k] === to[i] && same(o, t) && o.work.some((w) => w.about !== undefined));
+    return old ? { ...t, work: t.work.map((w, k) => (old.work[k].about === undefined ? w : { ...w, about: old.work[k].about })) } : t;
+  });
 }

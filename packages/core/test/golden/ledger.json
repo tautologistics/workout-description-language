@@ -3855,6 +3855,11 @@
   "text": "40c20d4304c5",
   "meaning": "733b8492e7e9"
  },
+ "result :: times skipped, with no time and under a shared one": {
+  "since": "0.7",
+  "text": "3624da872808",
+  "meaning": "0dec0955b509"
+ },
  "result :: refused: a time with no amount": {
   "since": null,
   "text": "34b0abc05f5e",

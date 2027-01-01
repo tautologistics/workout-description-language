@@ -52,6 +52,7 @@ import './generate.test.ts';
 import './program.test.ts';
 import './result.test.ts';
 import './estimate.test.ts';
+import './skip.test.ts';
 import './set-fragments.test.ts';
 import './add-line.test.ts';
 import './edit-history.test.ts';

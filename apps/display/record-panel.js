@@ -76,6 +76,8 @@ const PARTS = `
   <div class="record-part after">
     <h3>Times</h3>
     <div id="times"></div>
+    <div id="skips"></div>
+    <select id="skip-add" aria-label="Mark what was skipped"></select>
     <p id="estimate-none" class="hint" hidden></p>
     <button id="estimate-open" type="button" hidden>Estimate the missing times</button>
     <div id="estimates" class="estimates" hidden></div>
@@ -116,6 +118,8 @@ const PARTS = `
  *   choices()   the rows of `choiceRows` for it
  *   choose(line, list, record) takes the picks for one line with a choice: they are the page's,
  *               like the times, since they say which steps there are. `measured` has them after
+ *   skips(record) the rows of `skipRows` for it: what can be marked as skipped, and what is
+ *   skip(row, on, record) marks one, or takes the mark off. The page's too, and in `measured` after
  *   typed(record) the text was edited, and this is what it says now
  *   look        registry records for a name
  *   live()      whether the clock is running
@@ -129,7 +133,7 @@ const PARTS = `
  *   saved       the record is of a session that is over and saved, so every part shows
  */
 export function recordPanel({
-  measured, rows, choices, choose, typed, look, live, small, undo, lists, changed, shown = () => {}, closed = () => {}, title = () => 'Result', saved = false,
+  measured, rows, choices, choose, skips, skip, typed, look, live, small, undo, lists, changed, shown = () => {}, closed = () => {}, title = () => 'Result', saved = false,
 }) {
   const panel = el('record');
   panel.innerHTML = PARTS;
@@ -453,6 +457,24 @@ export function recordPanel({
     };
   }
 
+  /** What wasn't done: what is marked, and the rest to choose from. */
+  let listed = '';
+  function drawSkips() {
+    const all = record.times.length ? skips(record) : [];
+    // The times move on every second while the clock runs, and somebody may have the list open.
+    const now = JSON.stringify(all);
+    if (now === listed) return;
+    listed = now;
+    const set = (row, on) => { refresh(); skip(row, on, record); refresh(); edited(); draw(); weights(); el('skip-add').focus({ preventScroll: true }); };
+    el('skips').replaceChildren(...all.filter((r) => r.on).map((r) => node('p', { className: 'skip-of' }, `${r.name}, skipped`,
+      node('button', { type: 'button', className: 'quiet', textContent: 'I did it', onclick: () => set(r, false) }))));
+    const rest = all.filter((r) => !r.on);
+    const add = el('skip-add');
+    add.hidden = !rest.length;
+    add.replaceChildren(node('option', { value: '', textContent: 'Mark something you skipped…' }), ...rest.map((r, i) => node('option', { value: i, textContent: r.name })));
+    add.onchange = () => set(rest[add.value], true);
+  }
+
   /** For a press that was forgotten. It only ever changes the record when it is told to. */
   const guesses = estimates({
     button: el('estimate-open'),
@@ -503,7 +525,7 @@ export function recordPanel({
     panel.classList.toggle('before', !begun);
     panel.classList.toggle('asking', asking);
     el('record-title').textContent = begun ? title() : TITLES[what()][asking ? 0 : 1];
-    const rounds = roundsOf(record).filter((r) => !r.within.length && !r.unfinished);
+    const rounds = roundsOf(record).filter((r) => !r.within.length && !r.unfinished && !r.skipped && !r.partly);
     el('record-when').textContent = begun ? [
       dayAndTime(data.date), record.times.length ? clockText(totalOf(record)) : '', rounds.length > 1 ? `${rounds.length} ${rounds[0].is.word}s` : '',
       record.paused ? `paused ${clockText(record.paused)}` : '',
@@ -521,6 +543,7 @@ export function recordPanel({
     el('estimate-none').textContent = guesses.none.join(' ');
     el('estimate-none').hidden = !guesses.none.length;
     el('times').replaceChildren(small() ? roundsView(data, el('times')) : timesView(data));
+    drawSkips();
     text.readOnly = live();
     if (document.activeElement !== text) text.value = source();
     problem();

@@ -40,7 +40,7 @@ export const timeText = (m) => (m.skipped ? 'skipped'
  */
 export function boxText(boxed, data) {
   const { group, seconds } = boxed[0].together;
-  const all = data.movements.filter((m) => m.together?.group === group).length;
+  const all = data.movements.filter((m) => m.together?.group === group && !m.skipped).length;
   return `${boxed.length < all ? 'part of ' : ''}${clock(seconds)}${boxed[0].finished ? '' : ', unfinished'}`;
 }
 
@@ -51,12 +51,17 @@ function boxTime(boxed, data) {
   return time;
 }
 
+/** The shared times somebody worked in. One that was skipped whole is no box. */
+const sharedBy = (data) => new Set(data.movements.filter((m) => m.together && !m.skipped).map((m) => m.together.group));
+/** What a box says of movements in it that were not done. */
+const notDone = (boxed) => { const not = boxed.filter((m) => m.skipped); return not.length ? `${not.map((m) => cap(m.text)).join(', ')} skipped` : ''; };
+
 /** What a round's time says. One that was not timed by itself says which shared times it is in. */
 export function roundTime(index, data) {
-  const { seconds } = data.rounds[index];
+  const { seconds, skipped } = data.rounds[index];
+  if (skipped) return 'skipped';
   if (seconds !== null) return clock(seconds);
   const inside = data.movements.filter((m) => m.rounds.some((r) => r.index === index));
-  if (inside.every((m) => m.skipped)) return 'skipped';
   const groups = new Map(inside.filter((m) => m.together && !m.skipped).map((m) => [m.together.group, m.together.seconds]));
   const times = [...groups.values()].map((s) => `the ${clock(s)}`).join(' and ');
   return `${inside.every((m) => m.together) ? 'part of' : 'partly in'} ${times}`;
@@ -84,7 +89,7 @@ function sections(data) {
 
 /** The columns every round of a stretch fits, or nothing where they are too unlike. */
 function columns(rounds, choices = []) {
-  const flat = rounds.every((r) => r.is.seconds !== null && r.movements.every((m) => m.rounds.length === 1));
+  const flat = rounds.every((r) => (r.is.seconds !== null || r.is.skipped) && r.movements.every((m) => m.rounds.length === 1));
   if (!flat || rounds.length < 2) return undefined;
   const longest = rounds.reduce((a, b) => (b.movements.length > a.movements.length ? b : a)).movements;
   if (longest.length > 6) return undefined;
@@ -130,7 +135,7 @@ function table(rounds, cols, data) {
   for (const r of rounds) {
     const row = body.insertRow();
     row.append(Object.assign(node('th', roundName(r.is)), { scope: 'row' }));
-    row.append(node('td', clock(r.is.seconds) + (r.is.finished ? '' : '…'), 'sum'));
+    row.append(node('td', r.is.skipped ? 'skipped' : clock(r.is.seconds) + (r.is.finished ? '' : '…'), 'sum'));
     for (let i = 0; i < cols.length; i++) {
       const m = r.cells[i];
       const cell = row.insertCell();
@@ -141,10 +146,12 @@ function table(rounds, cols, data) {
         cell.colSpan = end - i + 1;
         i = end;
         if (!m.skipped) {
-          const these = r.movements.filter((x) => x.together?.group === m.together.group);
+          const all = r.movements.filter((x) => x.together?.group === m.together.group);
+          const these = all.filter((x) => !x.skipped);
           const box = node('div', undefined, 'shared-box');
           box.append(boxTime(these, data));
           if (these.every((x) => x.estimatedSeconds != null)) box.append(node('span', `about ${these.map((x) => clock(x.estimatedSeconds)).join(' + ')}`, 'guess'));
+          if (notDone(all)) box.append(node('span', notDone(all), 'guess'));
           cell.append(box);
           continue;
         }
@@ -177,7 +184,8 @@ export function timesList(movements, all, skip = 0) {
     li.append(node('span', name), node('span', time, 'time'));
     into.append(li);
   };
-  const shares = (a, b) => a?.together && !a.skipped && a.together.group === b?.together?.group;
+  const boxes = sharedBy(all);
+  const shares = (a, b) => a?.together && boxes.has(a.together.group) && a.together.group === b?.together?.group;
   movements.forEach((m, i) => {
     const rounds = m.rounds.slice(skip);
     rounds.forEach((r, k) => {
@@ -187,10 +195,10 @@ export function timesList(movements, all, skip = 0) {
     });
     open = rounds;
     // A round that opens with the box stays above it. One that opens further on is in it.
-    if (m.together && !m.skipped && !shares(m, movements[i - 1])) {
+    if (m.together && boxes.has(m.together.group) && !shares(m, movements[i - 1])) {
       const box = node('li', undefined, 'shared-box');
       into = node('ul');
-      box.append(into, boxTime(movements.filter((x) => shares(m, x)), all));
+      box.append(into, boxTime(movements.filter((x) => shares(m, x) && !x.skipped), all));
       ul.append(box);
     }
     line(rounds.length, cap(m.text), timeText(m), !m.finished || m.skipped ? 'partial' : '');
@@ -212,9 +220,9 @@ export function timesHints(data) {
   if (data.movements.some((m) => m.estimatedSeconds != null)) {
     why('About is an estimate, put in afterwards. The time it is part of is what was measured.');
   }
-  if (skipped) why('Skipped means it was passed too quickly to have been done.');
+  if (skipped) why('Skipped means it was not done: marked so, or passed too quickly to have been done.');
   // `least` in the board's session.js.
-  if (together || skipped) {
+  if (together || data.movements.every((m) => m.skipped || m.kind === 'rest')) {
     why('WEX counts at most 3 reps a second, so 21 reps need at least 7 seconds, and a rest or a timed movement counts from '
       + '2 seconds. Press Next as you finish each one to time it alone.');
   }

@@ -111,7 +111,7 @@
 .value-fields input { width: 5.5rem; text-align: center; font-variant-numeric: tabular-nums; }
 .value-fields input[size="8"] { width: 9rem; text-align: left; }
 .stepper { display: flex; gap: .4rem; }
-#weight-add { margin-top: 1rem; }
+:is(#weight-add, #skip-add) { margin-top: 1rem; }
 main .quiet { border-color: transparent; background: none; padding-inline: 0; color: var(--dim); text-decoration: underline; text-underline-offset: .2em; }
 
 .record-go { display: none; }

@@ -31,7 +31,7 @@ function trend(data, here, guess) {
   box.setAttribute('role', 'img');
   box.setAttribute('aria-label', `${nameOf(data.movements[here])}: ${all.map((t) => {
     const where = t.rounds.map(roundName).join(', ');
-    const time = t.seconds !== null ? clock(t.seconds) + (t.finished ? '' : ', unfinished') : guess(t.at) ? `about ${clock(guess(t.at))}` : 'not timed alone';
+    const time = t.seconds !== null ? clock(t.seconds) + (t.finished ? '' : ', unfinished') : guess(t.at) ? `about ${clock(guess(t.at))}` : t.skipped ? 'skipped' : 'not timed alone';
     return `${where}${where ? ' ' : ''}${time}`;
   }).join('; ')}`);
   for (const [i, t] of all.entries()) {
@@ -40,7 +40,7 @@ function trend(data, here, guess) {
     bar.style.height = `${most ? (2.75 * pace(t)) / most : 0}rem`;
     const of = amount(t);
     box.append(node('span', { className: `time-of${t.at === here ? ' here' : ''}` },
-      node('b', { textContent: secondsOf(t) ? `${t.seconds === null ? '~' : ''}${clock(secondsOf(t))}${t.finished ? '' : '…'}` : '?' }), bar,
+      node('b', { textContent: secondsOf(t) ? `${t.seconds === null ? '~' : ''}${clock(secondsOf(t))}${t.finished ? '' : '…'}` : t.skipped ? '–' : '?' }), bar,
       node('small', { textContent: t.rounds.map((r) => r.round).join('.') || String(i + 1) }),
       ...(varies ? [node('small', { textContent: /^\d+$/.test(of) ? `×${of}` : of })] : [])));
   }

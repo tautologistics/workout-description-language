@@ -33,13 +33,14 @@ export function roundsView(data, was) {
     if (index === undefined) { box.append(timesList(movements, data)); continue; }
     const round = data.rounds[index];
     const timed = round.seconds !== null;
+    const not = round.skipped ? 0 : movements.filter((m) => m.skipped).length;
     const bar = node('i', 'bar');
     if (timed) bar.style.width = `${Math.max(2, (100 * round.seconds) / longest)}%`;
     const d = node('details', '',
       node('summary', timed ? '' : 'untimed',
         node('span', 'which', roundName(round)),
         ...(timed ? [node('span', 'track', bar)] : []),
-        node('b', '', timed ? clock(round.seconds) + (round.finished ? '' : '…') : roundTime(index, data))),
+        node('b', '', ...(not ? [node('small', '', `${not} skipped`)] : []), timed ? clock(round.seconds) + (round.finished ? '' : '…') : roundTime(index, data))),
       timesList(movements, data, 1));
     d.dataset.round = String(index);
     d.open = open.has(d.dataset.round);

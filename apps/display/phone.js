@@ -25,7 +25,7 @@ export const query = matchMedia(el('phone-css').media);
 
 /**
  *   view()   where the board stands; the fields are the ones `draw` reads
- *   act      what the buttons do: `toggle`, `next`, `back`, `leave`, `reset`,
+ *   act      what the buttons do: `toggle`, `next`, `back`, `leave`, `skip`, `reset`,
  *            `result`, `weights` and what that is called, `weightsName`, `edit`, `division(name)`, `hideProblems`
  */
 export function phone({ view, act }) {
@@ -90,6 +90,10 @@ export function phone({ view, act }) {
     el('pad-pause').disabled = leading || v.phase === 'done';
     el('pad-more').disabled = leading;
     el('pad-call-off').hidden = !leading;
+    // There for the whole of a workout or not at all, so that the buttons beside it stay put.
+    el('pad-skip').hidden = !v.skip.any;
+    el('pad-skip').disabled = !v.skip.says;
+    el('pad-skip-says').textContent = v.skip.says ?? 'Skip';
     el('pad-pause').setAttribute('aria-pressed', String(v.phase === 'work' && !v.running));
     el('pad-look').setAttribute('aria-pressed', String(look === 'list'));
     // A part with no clock is ended by the person and by nobody else, so there the
@@ -346,6 +350,7 @@ export function phone({ view, act }) {
   });
   on('pad-back', act.back);
   on('pad-pause', act.toggle);
+  on('pad-skip', act.skip);
   on('pad-leave', act.leave);
   on('pad-call-off', act.back);
   on('problems-hide', act.hideProblems);

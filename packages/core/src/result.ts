@@ -104,6 +104,8 @@ export interface ResultWork {
    * down afterwards. A guess they stood by, and never a measurement (`estimate.ts`).
    */
   about?: number;
+  /** Where the time is shared: this was not done, and the time is of the others. */
+  skipped?: true;
 }
 
 /**
@@ -120,7 +122,10 @@ export interface ResultTime {
   work: ResultWork[];
   /** The clock or the athlete stopped the session while this was being done. */
   unfinished?: true;
-  /** The board was moved past this sooner than it could be done, so the time says nothing about the work. */
+  /**
+   * None of it was done: the athlete said so, or the board was moved past it sooner than it could
+   * be. So the time is what went by, and not how long the work took.
+   */
   skipped?: true;
 }
 
@@ -313,6 +318,7 @@ export function clockText(seconds: number): string {
 
 const ROUND = /^([a-z]+) (\d+)(?: of (\d+))?:$/i;
 const FLAGS = ['unfinished', 'skipped'] as const;
+const SKIPPED = ', skipped';
 
 /** `21 Thrusters in 1:35, unfinished`, taken apart. Read from the end, where the time is. */
 function timed(text: string): { what: string; seconds: number; flags: string[] } | undefined {
@@ -325,7 +331,8 @@ function timed(text: string): { what: string; seconds: number; flags: string[] }
 /**
  * The `times:` section: rounds as headers, one line for each movement, and
  * `together in 2:50:` over the ones that share a time. Under it a movement may say
- * `, about 1:10`, somebody's estimate of its part.
+ * `, about 1:10`, somebody's estimate of its part, or `, skipped`. By itself
+ * `- 15 Pull-Ups, skipped` needs no time, and is written back with one of 0:00.
  *
  * A round that a shared time cuts across is written twice, once outside
  * `together` and once in it. Those are one round, so a header met straight after
@@ -359,7 +366,8 @@ function readTimes(lines: Line[], fail: (line: number, message: string) => void)
         }
       }
       const text = node.text.replace(/^-\s*/, '');
-      const one = into ? undefined : timed(text);
+      const not = text.endsWith(SKIPPED) ? text.slice(0, -SKIPPED.length).trim() : undefined;
+      const one = into ? undefined : timed(text) ?? (not ? { what: not, seconds: 0, flags: ['skipped'] } : undefined);
       if (into ? timed(text) || text.endsWith(':') : !one) {
         fail(node.line, into
           ? `times: "${text}" is under \`together\`, which already has the time`
@@ -369,7 +377,7 @@ function readTimes(lines: Line[], fail: (line: number, message: string) => void)
       if (into) {
         const guess = / about (\d\S*)$/.exec(text);
         const about = guess && text[guess.index - 1] === ',' ? clockSeconds(guess[1]) : undefined;
-        into.work.push(about === undefined ? { text, rounds } : { text: text.slice(0, guess!.index - 1).trim(), rounds, about });
+        into.work.push(not ? { text: not, rounds, skipped: true } : about === undefined ? { text, rounds } : { text: text.slice(0, guess!.index - 1).trim(), rounds, about });
       }
       else out.push({ seconds: one!.seconds, work: [{ text: one!.what, rounds }], ...flagged(one!.flags) });
       edge = false;
@@ -418,7 +426,7 @@ function writeTimes(r: Result): string[] {
     let within = shared;
     for (const w of t.work) {
       to(w.rounds, 1, within, false);
-      out.push(`${pad(w.rounds.length + 1)}- ${w.text}${w.about === undefined ? '' : `, about ${clockText(w.about)}`}`);
+      out.push(`${pad(w.rounds.length + 1)}- ${w.text}${w.skipped ? SKIPPED : w.about === undefined ? '' : `, about ${clockText(w.about)}`}`);
       within = w.rounds;
     }
     open = shared;
@@ -441,7 +449,14 @@ export interface RoundTotal {
   /** Undefined where a shared time runs across its edge, so nobody knows. */
   seconds?: number;
   unfinished?: true;
+  /** Nothing in it was done. */
+  skipped?: true;
+  /** Some of it was, and some was skipped. */
+  partly?: true;
 }
+
+/** Whether this work, in this time, was not done. */
+export const isSkipped = (t: ResultTime, w: ResultWork): boolean => !!(t.skipped || w.skipped);
 
 /** Every round the times name, in order, with how long it took. */
 export function roundsOf(r: Result): RoundTotal[] {
@@ -460,6 +475,9 @@ export function roundsOf(r: Result): RoundTotal[] {
     }
   }
   for (const is of unknown) delete out.get(is)!.seconds;
+  const done = new Set(r.times.flatMap((t) => t.work.filter((w) => !isSkipped(t, w) && w.text !== 'rest').flatMap((w) => w.rounds)));
+  const said = new Set(r.times.flatMap((t) => t.work.filter((w) => isSkipped(t, w)).flatMap((w) => w.rounds)));
+  for (const [is, total] of out) if (said.has(is)) total[done.has(is) ? 'partly' : 'skipped'] = true;
   return [...out.values()];
 }
 
@@ -819,9 +837,14 @@ function checkTimes(r: Result, w: Workout): Diagnostic[] {
   for (const t of r.times) {
     const about = t.work.flatMap((x) => x.about ?? []);
     const sum = about.reduce((a, b) => a + b, 0);
-    if (!about.length || sum === t.seconds || (sum < t.seconds && about.length < t.work.length)) continue;
+    if (!about.length || sum === t.seconds || (sum < t.seconds && about.length < t.work.filter((x) => !x.skipped).length)) continue;
     out.push({ severity: 'note', code: 'result-estimate-times',
       message: `the estimates under \`together in ${clockText(t.seconds)}\` add up to ${clockText(sum)}` });
+  }
+  const skipped = r.times.flatMap((t) => t.work.filter((x) => isSkipped(t, x) && x.text !== 'rest')).length;
+  if (skipped) {
+    out.push({ severity: 'note', code: 'result-skipped',
+      message: `${skipped} of the movements in \`times:\` ${skipped === 1 ? 'was' : 'were'} skipped, and the volume still counts the workout as it is written` });
   }
   if (r.splits.length) {
     out.push({ severity: 'note', code: 'result-splits-times',
@@ -873,7 +896,8 @@ export function resultData(r: Result, opts: ResolveOptions = {}) {
         ? r.loads.find((l) => sameMovement(l.movement, names[0], look)) : undefined;
       const nth = load ? times.get(load) ?? 0 : 0;
       if (load) times.set(load, nth + 1);
-      const used = load && loadAt(load, nth);
+      const skipped = isSkipped(t, w);
+      const used = load && !skipped ? loadAt(load, nth) : undefined;
       return {
         kind: rest ? 'rest' : 'movement',
         text: w.text,
@@ -881,11 +905,11 @@ export function resultData(r: Result, opts: ResolveOptions = {}) {
         quantity: step?.quantity ?? null,
         rounds: place(w.rounds),
         startsAt: shared ? null : from,
-        seconds: shared || t.skipped ? null : t.seconds,
-        estimatedSeconds: shared && !t.skipped ? w.about ?? null : null,
+        seconds: shared || skipped ? null : t.seconds,
+        estimatedSeconds: shared && !skipped ? w.about ?? null : null,
         together: shared,
         finished: !t.unfinished,
-        skipped: !!t.skipped,
+        skipped,
         used: used ? measure(used) : null,
       };
     });
@@ -904,7 +928,7 @@ export function resultData(r: Result, opts: ResolveOptions = {}) {
     pausedSeconds: r.paused ?? 0,
     rounds: rounds.map((x) => ({
       name: x.is.word, round: x.is.round, of: x.is.of ?? null, within: place(x.within),
-      seconds: x.seconds ?? null, finished: !x.unfinished,
+      seconds: x.skipped ? null : x.seconds ?? null, finished: !x.unfinished, skipped: !!x.skipped,
     })),
     movements,
     choices: r.choices.map((c) => ({ of: namesIn(c.of).map(named), picked: c.picks.map((p) => (p === '?' ? null : named(p))) })),
