@@ -432,6 +432,12 @@ for each. The board, the watch and the times then name that one. `choices:` in a
 Nothing is added to press during a workout.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-083-a-pick-is-a-reading-of-the-workout-given-before-the-start-and-kept-in-the-record)
 
+## DEC-085 — A forgotten press gets an estimate that the person takes, beside the time that was measured
+Status: built 2027-01-01 on Chris's ask.
+Where several movements share one time, editing the session shows each one's trend and how the time likely splits,
+by their pace in the rounds that were timed. Taken, it is `, about 0:47` under `together`, WDL 0.6, and in no sum.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-085-a-forgotten-press-gets-an-estimate-that-the-person-takes-beside-the-time-that-was-measured)
+
 ## DEC-040 — A set count goes in front of any amount, and a unit is one word however it is attached
 Status: active. Settled 2026-12-26.
 `3x8-12`, `3x30s`, `4 x 500m`, `3 sets of 10` and `3xmax` are one rule: a set

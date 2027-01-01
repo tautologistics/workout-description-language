@@ -15,9 +15,9 @@ export const clock = (seconds) => {
   return h ? `${h}:${two(Math.floor((n % 3600) / 60))}:${two(n % 60)}` : `${Math.floor(n / 60)}:${two(n % 60)}`;
 };
 
-const cap = (t) => t[0].toUpperCase() + t.slice(1);
+export const cap = (t) => t[0].toUpperCase() + t.slice(1);
 export const roundName = (r) => `${cap(r.name)} ${r.round}`;
-const nameOf = (m) => (m.kind === 'rest' ? 'Rest' : m.movement);
+export const nameOf = (m) => (m.kind === 'rest' ? 'Rest' : m.movement);
 
 const node = (tag, text, cls) => {
   const e = document.createElement(tag);
@@ -31,12 +31,16 @@ export const timeText = (m) => (m.skipped ? 'skipped'
   : m.together ? `${clock(m.together.seconds)} together`
   : clock(m.seconds) + (m.finished ? '' : ', unfinished'));
 
-/** The same for a line of the list: the first line of a shared time gives it, the others say they are in it. */
+/**
+ * The same for a line of the list: the first line of a shared time gives it, the others say
+ * they are in it. What somebody put a part of it at goes before that, and is never alone.
+ */
 export function lineText(m, data, first) {
   if (!m.together || m.skipped) return timeText(m);
-  if (!first) return `part of the ${clock(m.together.seconds)}`;
+  const guess = m.estimatedSeconds == null ? '' : `about ${clock(m.estimatedSeconds)}, `;
+  if (!first) return `${guess}part of the ${clock(m.together.seconds)}`;
   const count = data.movements.filter((x) => x.together?.group === m.together.group).length;
-  return `${clock(m.together.seconds)} for ${count} together`;
+  return `${guess}${guess ? 'of ' : ''}${clock(m.together.seconds)} for ${count} together`;
 }
 
 /** What a round's time says. One that was not timed by itself says which shared times it is in. */
@@ -107,7 +111,8 @@ function columns(rounds, choices = []) {
   return cols;
 }
 
-const amount = (m) => (m.text.match(/^[\d:]+\S*(?=\s)/)?.[0] ?? '');
+/** `21` of `21 Thrusters`, `400m` of `400m Run`. */
+export const amount = (m) => (m.text.match(/^[\d:]+\S*(?=\s)/)?.[0] ?? '');
 
 function table(rounds, cols) {
   const t = node('table', undefined, 'times-table');
@@ -132,6 +137,8 @@ function table(rounds, cols) {
       if (cols[i].which && !m.together) cell.append(node('span', `${cap(m.text)} in `, 'amount'));
       if (cols[i].varies && !m.together && amount(m)) cell.append(node('span', `${amount(m)} in `, 'amount'));
       cell.append(m.skipped || m.together ? timeText(m) : clock(m.seconds) + (m.finished ? '' : '…'));
+      const guesses = m.together && !m.skipped ? r.movements.filter((x) => x.together?.group === m.together.group).map((x) => x.estimatedSeconds) : [];
+      if (guesses.length && guesses.every((g) => g != null)) cell.append(node('span', `about ${guesses.map(clock).join(' + ')}`, 'guess'));
       if (!m.finished || m.skipped) cell.classList.add('partial');
     }
   }
@@ -181,6 +188,9 @@ export function timesHints(data) {
   if (together) {
     why('Movements share a time where one of them was passed too quickly to have been done. Only their time together is '
       + 'known, and a round they run across has no time of its own.');
+  }
+  if (data.movements.some((m) => m.estimatedSeconds != null)) {
+    why('About is an estimate, put in afterwards. The time it is part of is what was measured.');
   }
   if (skipped) why('Skipped means it was passed too quickly to have been done.');
   // `least` in the board's session.js.

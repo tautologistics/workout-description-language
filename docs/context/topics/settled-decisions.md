@@ -2694,6 +2694,39 @@ block. Chris did not accept losing the labels.
 - **Not covered:** in an analysis (`wdl result --goals`), a pick that changes in rounds inside rounds or in an
   AMRAP counts as the one picked most. Nor can a pick change between the rounds of an AMRAP that comes again.
 
+### DEC-085 A forgotten press gets an estimate that the person takes, beside the time that was measured
+*Status: active. Chris, 2027-01-01: "when there's like a forgotten button press for a movement, at the end have a button when editing that allows one to take a look at the trend of that movement across all reps, as well as infer previous rows or previous movements to kind of derive what the likely time split is amongst the grouped movements that are missing an individual time."*
+
+- **An estimate never passes for a measurement.** DEC-050 records a shared time over all its movements
+  because dividing it "would be making it up". That holds: the time over them stays, `seconds` stays `null`, and a
+  round that the time runs across still has none. What is new stands beside it, is called *about* wherever it
+  shows, and is there only once the person took it. An estimate is never evidence for another one.
+- **The smallest change to the record: `, about 0:47` after a movement under `together`.** WDL 0.6. A reader from before
+  takes it into the movement's text, still finds the movement and its amount, shows the words, and writes them back.
+  *Rejected: `in about 0:47`*, which reads better and which the old reader makes part of the movement's name.
+  *Rejected: a section of its own*, which older readers refuse with the whole record. In the JSON it is `estimatedSeconds`, a field of
+  its own, so `wdl-result/1` stays.
+- **The method** (`src/estimate.ts`): the middle one of a movement's paces (seconds a rep, a meter, a calorie) in the rounds
+  where it was timed alone, moved along one slope for how the whole session slowed down, and then stretched so that the parts
+  come to the time that was measured. Whatever a clock ends (a rest, a timed hold) is not stretched.
+- **Cleverer ways did no better** on made-up sessions with times taken out. The nearest rounds alone, or a line
+  between them, were worse (9 against 7.5% off), because one round is mostly noise. The stretching does nearly all the work: a pace
+  that is off for everything cancels out. The slope earns its place where somebody slows a lot, and for what is left over.
+- **How far off:** one press missed, 5 to 10% of a movement's time, where halves are 17 to 45% off. Two in a row, 7 to 12%. In
+  seconds 2 to 5 for movements under two minutes. `node packages/core/test/made-sessions.ts` prints the table. **These are made-up
+  sessions.** They were made by other rules than the method's, and still say nothing of how real people go.
+- **So the app says it from the session itself:** the same movements in the rounds that were timed are split as if they had not
+  been, and how far off that came out is under the estimate. On the made-up sessions that figure was 0.8 to 1.5 times the real one.
+- **One that was never timed alone gets what the others leave**, and the app says that this is rougher. Under 15% of the time
+  it is mostly the others' error, and there is no estimate. **Two of them can't be told apart**, so a workout that goes round once, or one
+  press a round, gets no numbers and a sentence that says why.
+- **Only after the clock has stopped,** in the panel where a session is corrected. Chris wants the workout itself "very, very
+  simple and minimal" (2026-12-31).
+- **Taking it back:** *Change the estimates*, and *Remove the estimates* there. A part changed by hand stays, and the others
+  take up the difference. Another pick for a movement in the group takes the estimate out, since it went by another pace.
+- **Not covered:** a weight that changes between rounds is not in the pace, other sessions of the same workout aren't
+  looked at, and a round that a shared time runs across gets no estimated total.
+
 ### DEC-050 One record of a session: the times are in the `.wdlr`, and JSON is printed from it
 *Status: active. Chris, 2026-12-27: "capture all of the metrics or all the stats, like time taken for every movement as it cycles through each round, time for every round, and total time", saved "to like a JSON file or something, or to their account", with "the weight or the scale of the equipment used, along with [...] the date and time".*
 

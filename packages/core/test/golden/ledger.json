@@ -3842,6 +3842,14 @@
   "text": "26664abc1654",
   "meaning": "a1204e210e19"
  },
+ "result :: times shared, with estimates": {
+  "since": "0.2",
+  "changed": [
+   "0.6"
+  ],
+  "text": "fdc0c0496569",
+  "meaning": "ff3b5780d3b8"
+ },
  "result :: times unfinished and skipped": {
   "since": "0.2",
   "text": "40c20d4304c5",

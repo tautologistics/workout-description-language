@@ -94,6 +94,10 @@ three movements say when the three were over and not how long each took, so they
 recorded as one time, *together*. A second is the least that counts as a time. The rules are in `session.js` and
 [results.md](../../spec/results.md), "Times".
 
+**For a press that was forgotten, the panel can estimate** (`estimates.js`, DEC-085), once the clock has
+stopped: it shows each movement's times over the rounds and how the shared one likely split, and says what
+that goes by. Nothing is changed until it is taken, and then it is `about 0:47` beside the measured time.
+
 **The weights are asked for when a workout is opened**, before Start, if any movement has one
 to put down. *Skip for now*, or Start, puts the question away for that session. A reload during
 a session doesn't ask, and **Weights** opens the same panel at any time. The workout that the front

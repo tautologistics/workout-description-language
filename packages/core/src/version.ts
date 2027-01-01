@@ -106,6 +106,13 @@ export const VERSIONS: Version[] = [
       { kind: 'added', what: 'In a result: `choices:`, the movement picked where the workout offers several, for each round', decision: 'DEC-083' },
     ],
   },
+  {
+    version: '0.6',
+    date: '2027-01-01',
+    changes: [
+      { kind: 'changed', what: 'In a result: `, about 1:10` after a movement under `together` is an estimate of its part of the time, where it was read into the name', decision: 'DEC-085', about: /, about \d/ },
+    ],
+  },
 ];
 
 /** The version this core reads and writes. */

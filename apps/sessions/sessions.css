@@ -129,8 +129,8 @@ main .quiet { border-color: transparent; background: none; padding-inline: 0; co
   border-top: 1px solid var(--rule);
   background: var(--page);
 }
-.record-actions .primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 600; }
-.record-actions .primary:disabled { border-color: var(--edge); background: none; color: var(--dim); cursor: default; }
+:is(.record-actions, .split-acts) .primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 600; }
+:is(.record-actions, .split-acts) .primary:disabled { border-color: var(--edge); background: none; color: var(--dim); cursor: default; }
 .said { color: var(--dim); }
 .said:empty { display: none; }
 

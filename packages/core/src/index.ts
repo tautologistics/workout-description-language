@@ -29,6 +29,9 @@ export {
   type Instantiated, type ResultCheck,
 } from './result.ts';
 export {
+  splitsOf, trendOf, adjust, withEstimates, keepEstimates, type Split, type TrendTime,
+} from './estimate.ts';
+export {
   choiceLines, choicesOf, picksOf, pickAt, withPicks, asPicked, unmatched,
   type ChoiceLine, type Picks, type ResultChoice,
 } from './choices.ts';

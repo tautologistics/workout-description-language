@@ -389,7 +389,7 @@ describe('sessions — side by side', () => {
   const all = overTime(list);
   it('a column for each movement', () => eq(all.movements, ['Thruster', 'Pull-Up']));
   it('a movement’s time over the session, and its weight', () => {
-    eq(all.rows[1].movements, [{ used: '75lb, 65lb', seconds: 70, shared: false, skipped: false }, { used: '', seconds: 40, shared: false, skipped: false }]);
+    eq(all.rows[1].movements, [{ used: '75lb, 65lb', seconds: 70, about: 0, shared: false, skipped: false }, { used: '', seconds: 40, about: 0, shared: false, skipped: false }]);
   });
   it('says when part of it was only timed together', () => {
     eq(all.rows[0].movements.map((m: any) => [m.seconds, m.shared]), [[30, true], [25, true]]);

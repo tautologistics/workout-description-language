@@ -107,7 +107,12 @@ export function cuesDone(cues, levels, times) {
 export function renamed(times, was, now) {
   const to = new Map(stepsDone(was.cues, was.levels, times)
     .map(({ work, cue, lap, inner }) => [work, now.cues[cue] ? textOn(now.cues[cue], lap, inner) : work.text]));
-  return times.map((t) => ({ ...t, work: t.work.map((w) => (to.has(w) ? { ...w, text: to.get(w) } : w)) }));
+  return times.map((t) => {
+    const work = t.work.map((w) => (to.has(w) ? { ...w, text: to.get(w) } : w));
+    // How the time of these was split went by the movement that was there before.
+    const same = work.every((w, i) => w.text === t.work[i].text);
+    return { ...t, work: same ? work : work.map(({ about, ...w }) => w) };
+  });
 }
 
 /**
@@ -148,18 +153,20 @@ export function merge(rows, waiting) {
 export const newestFirst = (a, b) => time(b.at) - time(a.at) || (a.sessionId < b.sessionId ? 1 : -1);
 
 /**
- * How long each movement took over the whole session. Where part of it was only
- * timed together with others, `shared` says the seconds are not all of it, and
- * `skipped` that the board was moved past it every time.
+ * How long each movement took over the whole session. `about` is what was estimated of
+ * it, apart from the seconds that were measured. Where part of it was only timed
+ * together with others, `shared` says that these are not all of it, and `skipped` that
+ * the board was moved past it every time.
  */
 function perMovement(data) {
   const out = new Map();
   for (const m of data.movements) {
     if (m.kind === 'rest') continue;
-    const e = out.get(m.movement) ?? { seconds: 0, shared: false, skipped: true };
+    const e = out.get(m.movement) ?? { seconds: 0, about: 0, shared: false, skipped: true };
     if (!m.skipped) e.skipped = false;
-    if (m.together && !m.skipped) e.shared = true;
+    if (m.together && !m.skipped && m.estimatedSeconds == null) e.shared = true;
     e.seconds += m.seconds ?? 0;
+    e.about += m.estimatedSeconds ?? 0;
     out.set(m.movement, e);
   }
   return out;
@@ -191,7 +198,7 @@ export function overTime(list) {
     word: rows.find((r) => r.rounds.length)?.rounds[0].name ?? 'round',
     rows: rows.map((r) => ({
       ...r,
-      movements: movements.map((name) => ({ used: r.used.get(name) ?? '', ...(r.times.get(name) ?? { seconds: null, shared: false, skipped: false }) })),
+      movements: movements.map((name) => ({ used: r.used.get(name) ?? '', ...(r.times.get(name) ?? { seconds: null, about: 0, shared: false, skipped: false }) })),
     })),
   };
 }

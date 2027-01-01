@@ -218,6 +218,20 @@ then presses three times has told it when the three were over, and nothing about
 one ended and the next began. The time is recorded once, over all of them. It may run
 over the end of a round, and then neither of those rounds has a time.
 
+**Somebody may put down afterwards how that time likely fell**, as `about` after the
+movement:
+
+```
+  together in 1:19:
+    - 9 Hang Power Cleans, about 0:47
+    - 6 Push Jerks, about 0:32
+```
+
+That is an estimate and never a measurement. It stands only under `together`, whose own time
+is the one that was measured and stays. No sum is made of it: a round that a shared time
+runs across still has no time. Estimates that come to another time than the one over them
+are reported.
+
 | After the time | Means |
 |---|---|
 | `, unfinished` | the clock or the athlete stopped the session, or its section, partway through this |
@@ -266,7 +280,7 @@ file is a print of it.
 |---|---|
 | `workout`, `title`, `date`, `athlete`, `division`, `slot`, `score`, `notes`, `splits`, `wdl`, `snapshot` | the fields above. `date` is local time, `2026-12-27T18:05` |
 | `totalSeconds`, `pausedSeconds` | the sum of the times, and what was left out of it |
-| `movements` | one entry for each movement and rest, in order: `text`, `movement` by its registry name, `quantity`, the `rounds` it was in, `startsAt`, `seconds`, `finished`, `skipped`, and `used`, the weight or size of that round |
+| `movements` | one entry for each movement and rest, in order: `text`, `movement` by its registry name, `quantity`, the `rounds` it was in, `startsAt`, `seconds`, `estimatedSeconds`, `finished`, `skipped`, and `used`, the weight or size of that round |
 | `rounds` | every round: `name`, `round`, `of`, the rounds it is `within`, `seconds`, `finished` |
 | `choices` | the `choices:`, each with the alternatives it is `of` and what was `picked`, `null` where nobody said |
 | `used` | the `loads:`, each value with its `weight`, `unit`, `count` and total `kilograms`, or its `height` |
@@ -275,7 +289,8 @@ file is a print of it.
 of those runs across, and work that was skipped. The time that is known is in the
 movement's `together`, `{ "group": 1, "startsAt": 95, "seconds": 256 }`, the same for
 everything that shares it. A program adding up `seconds` never adds a number that was
-not measured. A round's `index` is its place in `rounds`, since two blocks may each
+not measured. What somebody estimated, `about 0:47`, is in `estimatedSeconds`, a field of its own
+that is `null` everywhere else. A round's `index` is its place in `rounds`, since two blocks may each
 have a round 1.
 
 ## Checking
@@ -297,6 +312,7 @@ Per record:
 | a `score:` whose shape is not what the workout declares | warning |
 | a `loads:` value that is neither a load nor a height | note |
 | a time `score:` that is not what the `times:` add up to | note |
+| estimates under a `together` that don't come to its time | note |
 | both `splits:` and `times:`, which say one thing twice | note |
 | no snapshot, no date, or no score where one was declared | note |
 
