@@ -15,7 +15,13 @@
 .times-table tbody th { font-weight: 400; }
 .times-table .sum { font-weight: 650; }
 .times-table caption { caption-side: bottom; padding-top: .4rem; color: var(--dim); font-size: .85rem; text-align: left; }
-.times-table .amount, .partial, td.together { color: var(--dim); }
+.times-table .amount, .partial { color: var(--dim); }
+
+/* One time for several movements: a thin box around them, and the time in the middle of it. */
+.shared-box { border: 1px solid var(--ink); border-radius: .4rem; }
+.times-table .shared-box { margin: -.15rem 0 -.15rem -.5rem; padding: .1rem .5rem; text-align: center; }
+.shared-time { font-variant-numeric: tabular-nums; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .times-list { margin: .6rem 0 0; padding: 0; list-style: none; max-width: 34rem; font-variant-numeric: tabular-nums; }
 .times-list li {
@@ -27,8 +33,11 @@
 }
 .times-list .round { font-weight: 650; }
 .times-list .time { flex: none; max-width: 60%; text-align: right; }
-.times-list .shared .time, .times-list .untimed .time { color: var(--dim); font-weight: 400; }
-.times-table .guess { display: block; }
+.times-list .shared-box { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .75rem; margin: .4rem 0; padding: 0 .75rem 0 0; border-bottom: 1px solid var(--ink); }
+.times-list .shared-box ul { margin: 0; padding: 0 0 0 .5rem; list-style: none; }
+.times-list .shared-box li:last-child { border-bottom: 0; }
+.times-list .untimed .time { color: var(--dim); font-weight: 400; }
+.times-table .guess { display: block; color: var(--dim); font-size: .9rem; }
 
 /* A forgotten press: what the shared time may split into, in `../display/estimates.js`. */
 .estimates { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--rule); max-width: 34rem; }

@@ -2726,6 +2726,9 @@ block. Chris did not accept losing the labels.
   notes and weights typed since: the review of the pull request ran it.
 - **Taking it back:** *Change the estimates*, and *Remove the estimates* there. A part changed by hand stays, and the others
   take up the difference. Another pick for a movement in the group takes the estimate out, since it went by another pace.
+- **A thin box around the movements that share a time, with the time in the middle** (Chris, the same day: "a thin line white box
+  around all the groups and center the time in the center of that box"), in place of `2:23 together`. In a list the time
+  is beside the movements, halfway down. A round on a phone that holds only some of them says `part of 2:31`.
 - **Not covered:** a weight that changes between rounds is not in the pace, other sessions of the same workout aren't
   looked at, and a round that a shared time runs across gets no estimated total.
 

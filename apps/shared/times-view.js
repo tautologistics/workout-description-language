@@ -4,8 +4,8 @@
  *
  * Takes what `resultData` makes of a record, so it needs nothing from the core
  * and shows exactly what the saved file says. A time that belongs to several
- * movements together is one cell across them, or said once and pointed at in
- * words by every other line it covers. Nothing with a time missing is left blank.
+ * movements together has a thin box around them, with the time in the middle of it
+ * (Chris, 2027-01-01), in the table and in the list.
  */
 
 export const clock = (seconds) => {
@@ -26,21 +26,29 @@ const node = (tag, text, cls) => {
   return e;
 };
 
-/** What a movement's own time says, with the word that qualifies it. */
+/**
+ * What a movement's line says. In a time that several share it has only what somebody put its
+ * part at, if they did: the time itself is the box's.
+ */
 export const timeText = (m) => (m.skipped ? 'skipped'
-  : m.together ? `${clock(m.together.seconds)} together`
+  : m.together ? (m.estimatedSeconds == null ? '' : `about ${clock(m.estimatedSeconds)}`)
   : clock(m.seconds) + (m.finished ? '' : ', unfinished'));
 
 /**
- * The same for a line of the list: the first line of a shared time gives it, the others say
- * they are in it. What somebody put a part of it at goes before that, and is never alone.
+ * What the box around movements that share a time says. Where it holds only some of them,
+ * as a round on a phone may, the time isn't how long these took, and it says so.
  */
-export function lineText(m, data, first) {
-  if (!m.together || m.skipped) return timeText(m);
-  const guess = m.estimatedSeconds == null ? '' : `about ${clock(m.estimatedSeconds)}, `;
-  if (!first) return `${guess}part of the ${clock(m.together.seconds)}`;
-  const count = data.movements.filter((x) => x.together?.group === m.together.group).length;
-  return `${guess}${guess ? 'of ' : ''}${clock(m.together.seconds)} for ${count} together`;
+export function boxText(boxed, data) {
+  const { group, seconds } = boxed[0].together;
+  const all = data.movements.filter((m) => m.together?.group === group).length;
+  return `${boxed.length < all ? 'part of ' : ''}${clock(seconds)}${boxed[0].finished ? '' : ', unfinished'}`;
+}
+
+/** The time in its box. Seen, the box says that it is for all of them, and a screen reader is told. */
+function boxTime(boxed, data) {
+  const time = node('span', boxText(boxed, data), 'shared-time');
+  time.append(node('span', ' together', 'unseen'));
+  return time;
 }
 
 /** What a round's time says. One that was not timed by itself says which shared times it is in. */
@@ -114,7 +122,7 @@ function columns(rounds, choices = []) {
 /** `21` of `21 Thrusters`, `400m` of `400m Run`. */
 export const amount = (m) => (m.text.match(/^[\d:]+\S*(?=\s)/)?.[0] ?? '');
 
-function table(rounds, cols) {
+function table(rounds, cols, data) {
   const t = node('table', undefined, 'times-table');
   const head = t.createTHead().insertRow();
   for (const text of ['', 'Time', ...cols.map((c) => c.name)]) head.append(Object.assign(node('th', text), { scope: 'col' }));
@@ -131,14 +139,19 @@ function table(rounds, cols) {
         let end = i;
         while (r.cells[end + 1]?.together?.group === m.together.group) end++;
         cell.colSpan = end - i + 1;
-        cell.className = 'together';
         i = end;
+        if (!m.skipped) {
+          const these = r.movements.filter((x) => x.together?.group === m.together.group);
+          const box = node('div', undefined, 'shared-box');
+          box.append(boxTime(these, data));
+          if (these.every((x) => x.estimatedSeconds != null)) box.append(node('span', `about ${these.map((x) => clock(x.estimatedSeconds)).join(' + ')}`, 'guess'));
+          cell.append(box);
+          continue;
+        }
       }
-      if (cols[i].which && !m.together) cell.append(node('span', `${cap(m.text)} in `, 'amount'));
-      if (cols[i].varies && !m.together && amount(m)) cell.append(node('span', `${amount(m)} in `, 'amount'));
-      cell.append(m.skipped || m.together ? timeText(m) : clock(m.seconds) + (m.finished ? '' : '…'));
-      const guesses = m.together && !m.skipped ? r.movements.filter((x) => x.together?.group === m.together.group).map((x) => x.estimatedSeconds) : [];
-      if (guesses.length && guesses.every((g) => g != null)) cell.append(node('span', `about ${guesses.map(clock).join(' + ')}`, 'guess'));
+      if (cols[i].which && !m.skipped) cell.append(node('span', `${cap(m.text)} in `, 'amount'));
+      if (cols[i].varies && !m.skipped && amount(m)) cell.append(node('span', `${amount(m)} in `, 'amount'));
+      cell.append(m.skipped ? timeText(m) : clock(m.seconds) + (m.finished ? '' : '…'));
       if (!m.finished || m.skipped) cell.classList.add('partial');
     }
   }
@@ -157,25 +170,32 @@ function table(rounds, cols) {
 export function timesList(movements, all, skip = 0) {
   const ul = node('ul', undefined, 'times-list');
   let open = [];
+  let into = ul;
   const line = (depth, name, time, cls) => {
     const li = node('li', undefined, cls);
     li.style.setProperty('--depth', depth);
     li.append(node('span', name), node('span', time, 'time'));
-    ul.append(li);
+    into.append(li);
   };
-  let group;
-  for (const m of movements) {
+  const shares = (a, b) => a?.together && !a.skipped && a.together.group === b?.together?.group;
+  movements.forEach((m, i) => {
     const rounds = m.rounds.slice(skip);
-    rounds.forEach((r, i) => {
-      if (open[i]?.index === r.index) return;
+    rounds.forEach((r, k) => {
+      if (open[k]?.index === r.index) return;
       const cls = all.rounds[r.index].seconds === null ? 'round untimed' : 'round';
-      line(i, roundName(r) + (r.of ? ` of ${r.of}` : ''), roundTime(r.index, all), cls);
+      line(k, roundName(r) + (r.of ? ` of ${r.of}` : ''), roundTime(r.index, all), cls);
     });
     open = rounds;
-    const first = m.together?.group !== group;
-    group = m.together?.group;
-    line(rounds.length, cap(m.text), lineText(m, all, first), !m.finished || m.skipped ? 'partial' : m.together && !first ? 'shared' : '');
-  }
+    // A round that opens with the box stays above it. One that opens further on is in it.
+    if (m.together && !m.skipped && !shares(m, movements[i - 1])) {
+      const box = node('li', undefined, 'shared-box');
+      into = node('ul');
+      box.append(into, boxTime(movements.filter((x) => shares(m, x)), all));
+      ul.append(box);
+    }
+    line(rounds.length, cap(m.text), timeText(m), !m.finished || m.skipped ? 'partial' : '');
+    if (!shares(m, movements[i + 1])) into = ul;
+  });
   return ul;
 }
 
@@ -186,7 +206,7 @@ export function timesHints(data) {
   const together = data.movements.some((m) => m.together && !m.skipped);
   const skipped = data.movements.some((m) => m.skipped);
   if (together) {
-    why('Movements share a time where one of them was passed too quickly to have been done. Only their time together is '
+    why('Movements in a box share its time, where one of them was passed too quickly to have been done. Only their time together is '
       + 'known, and a round they run across has no time of its own.');
   }
   if (data.movements.some((m) => m.estimatedSeconds != null)) {
@@ -218,7 +238,7 @@ export function timesView(data) {
   const flush = () => { if (loose.length) box.append(timesList(loose, data)); loose = []; };
   for (const s of sections(data)) {
     const cols = s.rounds && columns(s.rounds, data.choices);
-    if (cols) { flush(); box.append(table(s.rounds, cols)); } else loose.push(...(s.loose ? [s.loose] : s.rounds.flatMap((r) => r.movements)));
+    if (cols) { flush(); box.append(table(s.rounds, cols, data)); } else loose.push(...(s.loose ? [s.loose] : s.rounds.flatMap((r) => r.movements)));
   }
   flush();
   explain(box, data);
