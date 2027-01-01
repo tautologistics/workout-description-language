@@ -2722,6 +2722,8 @@ block. Chris did not accept losing the labels.
   press a round, gets no numbers and a sentence that says why.
 - **Only after the clock has stopped,** in the panel where a session is corrected. Chris wants the workout itself "very, very
   simple and minimal" (2026-12-31).
+- **The panel hands over the parts and not a record.** The first try gave back the record as it was last drawn, and lost the
+  notes and weights typed since: the review of the pull request ran it.
 - **Taking it back:** *Change the estimates*, and *Remove the estimates* there. A part changed by hand stays, and the others
   take up the difference. Another pick for a movement in the group takes the estimate out, since it went by another pace.
 - **Not covered:** a weight that changes between rounds is not in the pace, other sessions of the same workout aren't

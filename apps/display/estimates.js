@@ -6,7 +6,7 @@
  * it offers comes from `estimate.ts` in the core, can be changed a second at a time, and
  * goes into the record when the person takes it. The time that was measured stays beside it.
  */
-import { adjust, splitsOf, trendOf, withEstimates } from '../../build/web/core/estimate.js';
+import { adjust, splitsOf, trendOf } from '../../build/web/core/estimate.js';
 import { amount, cap, clock, nameOf, roundName } from '../shared/times-view.js';
 import { cannot, restsOn, whereOf } from './estimate-words.js';
 import { holdButton } from './hold.js';
@@ -49,10 +49,11 @@ function trend(data, here, guess) {
 
 /**
  *   button, box   where it is opened, and what it opens
- *   take(record)  the record with the estimates the person took, or with them taken out
+ *   take(parts)   the estimates the person took, by shared time, or none to take them out. The
+ *                 record they go in is the caller's, which has what was typed since
  */
 export function estimates({ button, box, take }) {
-  let record;
+  let over = false;   // the clock has stopped
   let data;
   let splits = [];
   let mine;   // what is on the screen, by group: `{ parts, held, out }`, while it is open
@@ -62,7 +63,7 @@ export function estimates({ button, box, take }) {
   const now = () => new Map(splits.filter((s) => s.parts).map((s) => [s.group, s]));
   const had = (s) => {
     const is = s.items.map((i) => data.movements[i].estimatedSeconds);
-    return is.every((n) => n !== null) && is.reduce((a, b) => a + b, 0) === s.seconds ? is : undefined;
+    return is.every((n) => n >= 1) && is.reduce((a, b) => a + b, 0) === s.seconds ? is : undefined;
   };
   const any = () => data.movements.some((m) => m.estimatedSeconds !== null);
   const fresh = (s, parts) => ({ parts, held: new Set(), out: false });
@@ -77,7 +78,7 @@ export function estimates({ button, box, take }) {
     mine = undefined;
     box.hidden = true;
     box.replaceChildren();
-    button.hidden = !now().size && !any();
+    button.hidden = !over || (!now().size && !any());
     if (focus && !button.hidden) button.focus({ preventScroll: true });
   }
 
@@ -145,7 +146,7 @@ export function estimates({ button, box, take }) {
     const boxes = list.map((s) => splitBox(s, list.length > 1, were.has(String(s.group))));
     const cant = cannot(splits, data).map((textContent) => node('p', { className: 'hint', textContent }));
     const use = node('button', { type: 'button', className: 'primary', onclick() {
-      const taken = withEstimates(record, new Map([...mine].filter(([, m]) => !m.out).map(([g, m]) => [g, m.parts])));
+      const taken = new Map([...mine].filter(([, m]) => !m.out).map(([g, m]) => [g, m.parts]));
       mine = undefined;
       take(taken);
       button.focus({ preventScroll: true });
@@ -156,7 +157,7 @@ export function estimates({ button, box, take }) {
     } });
     const remove = node('button', { type: 'button', textContent: 'Remove the estimates', hidden: !any(), onclick() {
       mine = undefined;
-      take(withEstimates(record, new Map()));
+      take(new Map());
       button.focus({ preventScroll: true });
     } });
     const leave = node('button', { type: 'button', textContent: 'Cancel', onclick: () => close(true) });
@@ -176,7 +177,7 @@ export function estimates({ button, box, take }) {
     /** The record moved on, or only its notes did: what is being worked on stays unless the times are others. */
     update(next, nextData, live) {
       const was = JSON.stringify([live, next.times]);
-      [record, data] = [next, nextData];
+      [over, data] = [!live, nextData];
       if (was === times) return;
       times = was;
       splits = live ? [] : splitsOf(data);

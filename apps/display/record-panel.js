@@ -18,7 +18,7 @@ import { pickAt } from '../../build/web/core/choices.js';
 import {
   asWritten, compose, fields, followPicks, join, recorded, withLoad,
 } from '../../build/web/core/weights.js';
-import { keepEstimates } from '../../build/web/core/estimate.js';
+import { keepEstimates, withEstimates } from '../../build/web/core/estimate.js';
 import { timesView } from '../shared/times-view.js';
 import { rechoose } from './choices.js';
 import { estimates } from './estimates.js';
@@ -457,7 +457,7 @@ export function recordPanel({
   const guesses = estimates({
     button: el('estimate-open'),
     box: el('estimates'),
-    take(next) { record = next; edited(); draw(); },
+    take(parts) { record = withEstimates(record, parts); edited(); draw(); },
   });
 
   // --- drawing ---------------------------------------------------------------

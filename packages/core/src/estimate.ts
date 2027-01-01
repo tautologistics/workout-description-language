@@ -119,7 +119,8 @@ function paces(data: ResultData, known: (m: Done, i: number) => boolean) {
 
 /** Whole seconds in these proportions, adding up to the total, and at least one for each. */
 function whole(weights: number[], total: number): number[] {
-  const exact = weights.map((w) => (w * total) / sum(weights));
+  const all = sum(weights);
+  const exact = weights.map((w) => (all ? (w * total) / all : total / weights.length));
   const out = exact.map(Math.floor);
   const order = out.map((_, i) => i).sort((a, b) => (exact[b] - out[b]) - (exact[a] - out[a]));
   for (let k = 0, over = total - sum(out); k < over; k++) out[order[k]]++;

@@ -257,6 +257,7 @@ describe('estimates: changed by hand', () => {
   });
   it('nothing goes under a second', () => {
     eq([adjust([47, 32], 0, 500), adjust([47, 32], 0, -5)], [[78, 1], [1, 78]]);
+    eq(adjust([79, 0], 0, 78), [78, 1]);
   });
 });
 
