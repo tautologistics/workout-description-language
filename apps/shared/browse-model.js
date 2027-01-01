@@ -8,7 +8,7 @@
  * registry, some hundred times the size of the whole library's text, and the
  * text is what this page is for.
  */
-import { LIBRARIES } from './libraries.js';
+import { LIBRARIES, byTitle as titles } from './libraries.js';
 
 /** Lower case, accents off, every run of anything else one space. */
 const fold = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -54,7 +54,7 @@ function batches(entries) {
   return entries;
 }
 
-const byTitle = (a, b) => a.title.localeCompare(b.title) || a.key.localeCompare(b.key);
+const byTitle = (a, b) => titles(a.title, b.title) || a.key.localeCompare(b.key);
 
 /**
  * The orders to choose from, by what the address calls them. The first is the

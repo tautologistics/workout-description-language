@@ -1031,7 +1031,8 @@ detailed in its own bullet below.**
   The constant is now **50**, enough to cover the largest curated library in one
   page (crossfit 31 / hyrox 9 / tabata 3), with the reason in the comment. If a
   library ever passes 50 this needs a real paging affordance, not a bigger
-  number.
+  number. *Breakfast Club did, at 53, and three were missing until 2026-12-31: a
+  library's prefix now asks for every page (`searchLibrary`).*
 
 ### Stage B — editor ergonomics (the visible win; V4 is the keystone)
 

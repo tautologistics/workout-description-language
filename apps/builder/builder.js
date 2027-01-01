@@ -3931,7 +3931,8 @@ let mineNote = '';
 // --- search over own + public workouts (task L4, DEC-021) -------------------
 // A debounced search box in the My-workouts panel. Non-empty query → the panel
 // shows `searchWorkouts` hits (own + any public, each labelled whose) instead
-// of the plain list; cleared → the plain list is back.
+// of the plain list; cleared → the plain list is back. Your own are newest edit
+// first, and a library is A to Z.
 
 /** `null` while not searching; otherwise `[{ rec, label }]` for the last query. */
 let mineSearchResults = null;
@@ -4105,11 +4106,10 @@ function renderSearchResults() {
 }
 
 // --- the Libraries chip row (task V2, DEC-021) -----------------------------
-// The three curated org accounts own the L5/L6 benchmark library. A chip is
-// pure sugar over the search box above: it types `<handle>:` into the field and
-// lets the normal debounced `searchWorkouts` path run (the filter matches a
-// `wdlId~` substring, so `crossfit:` returns exactly that namespace). No
-// separate `listOrgWorkouts` fetch.
+// The curated org accounts own the library. A chip is pure sugar over the search
+// box above: it types `<handle>:` into the field and lets the normal debounced
+// `searchWorkouts` path run, which takes that prefix as a search of the library:
+// all of its workouts, from A to Z.
 
 /** True when the live query is exactly `<handle>:` — the chip's lit state. */
 const libraryChipActive = (handle) =>
