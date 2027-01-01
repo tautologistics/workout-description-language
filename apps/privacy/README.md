@@ -18,5 +18,6 @@ anything for a page like this ([the listing](../../watch/garmin/store/README.md)
 | What a public session shows | `forOthers` in `../../packages/core/src/result.ts` (DEC-065) |
 | Erased, and hidden | `deleteAccount` and `removeSession` in `../shared/pocketbase.js` (DEC-079); hidden only: DEC-029, and [what is still to do](../../docs/deletion_plan.md) |
 | Removing a watch and what was sent to it erases it | `removeWatch`, `removeSent` in `../shared/pocketbase.js` |
+| What a report keeps, and who sees it | `1799000000_create_reports.js`, `../../deploy/pocketbase/pb_hooks/lib/reports.js` (DEC-084) |
 | Ten sent, 100 waiting | `../../deploy/pocketbase/pb_hooks/lib/watch.js` |
 | Backups | `../../deploy/README.md` §9: 30 days, then 365 and 90 |

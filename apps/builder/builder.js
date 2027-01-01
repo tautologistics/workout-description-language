@@ -55,6 +55,7 @@ import { readParts, rowParts } from '../shared/workout-parts.js';
 import { partNodes } from '../shared/workout-text.js';
 import { savePlan, withIdHandle } from '../shared/workout-id.js';
 import { copyLink } from '../shared/copy-link.js';
+import { askReport, CONTACT } from '../shared/report.js';
 import * as sets from '../shared/sets.js';
 import * as fragments from '../shared/set-fragments.js';
 import * as goalsStore from '../shared/goals-store.js';
@@ -4021,7 +4022,7 @@ function about(rec, mine) {
 }
 
 const attachment = (rec, org) =>
-  ({ id: rec.id, title: rec.title, visibility: rec.visibility, wdlId: rec.wdlId, org, by: currentUser()?.id });
+  ({ id: rec.id, title: rec.title, visibility: rec.visibility, hidden: rec.hidden, wdlId: rec.wdlId, org, by: currentUser()?.id });
 
 /**
  * A document was saved as `rec`. It may not be the one on screen any more, and
@@ -4096,6 +4097,9 @@ function renderHitList(hits, emptyMessage) {
     open.onclick = () => openFoundWorkout(hit);
 
     row.append(open, iconBtn('↗', 'Open on the board', () => openHitOnBoard(hit.rec)));
+    if (!hit.mine && !LIBRARIES.some((l) => l.id === hit.rec.owner)) {
+      row.append(iconBtn('⚑', 'Report', () => askReport({ kind: 'workout', item: hit.rec.id, name: title.textContent })));
+    }
     list.append(row);
   }
   return list;
@@ -4516,6 +4520,7 @@ function renderShareRow(open) {
   };
 
   row.append(label, sel);
+  if (open.hidden || currentUser()?.blocked) row.append(hintP(`WEX keeps this from everyone but you, whatever is picked here. To ask why, write to ${CONTACT}.`));
   return row;
 }
 

@@ -10,6 +10,7 @@ import { LIBRARIES } from '../shared/libraries.js';
 import { toEntries, select, preview, readView, writeView, sessionsBy, sessionsOf } from '../shared/browse-model.js';
 import { workoutText } from '../shared/workout-text.js';
 import { copyLink } from '../shared/copy-link.js';
+import { askReport } from '../shared/report.js';
 import { WATCH_APP_FOR, appFor } from '../shared/watch-app.js';
 
 const el = (id) => document.getElementById(id);
@@ -75,6 +76,7 @@ function drawWorkout(entry) {
   const key = encodeURIComponent(entry.key);
   el('run').href = `../display/?w=${key}`;
   el('copy').href = `../builder/?w=${key}`;
+  el('report').onclick = () => askReport({ kind: 'workout', item: entry.id, name: entry.title });
   el('said').textContent = '';
   el('as').hidden = el('sent').hidden = el('no-watch').hidden = true;
   drawDone(entry.key);

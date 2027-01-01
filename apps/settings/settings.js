@@ -9,6 +9,7 @@ import {
   sharesByDefault, signOut, updateHandle, waitingWatch,
 } from '../shared/pocketbase.js';
 import { sessionStore } from '../shared/session-store.js';
+import { CONTACT } from '../shared/report.js';
 import { OTHERS_SEE, publicPage } from '../shared/share.js';
 import { WATCH_APP, WATCH_APP_FOR } from '../shared/watch-app.js';
 
@@ -20,6 +21,9 @@ function draw() {
   el('settings').hidden = !user;
   if (!user) { askToLeave(false); return; }
   el('who').textContent = `Signed in as ${[user.name, user.email].filter(Boolean).join(', ') || 'yourself'}. Only you can see this page.`;
+  el('blocked').hidden = !user.blocked;
+  el('blocked').textContent = `Nobody else can see what you share, because of something that was reported. Your workouts and sessions are still yours. To ask about it, write to ${CONTACT}.`;
+  el('admin').hidden = !user.admin;
   if (document.activeElement !== el('handle')) el('handle').value = user.handle ?? '';
   // Not until the server has the setting to keep.
   el('sharing').hidden = !canShare();

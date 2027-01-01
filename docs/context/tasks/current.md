@@ -51,12 +51,11 @@ Need a design pass or a decision first:
 - **C1** — `fmt` leaves a comment where it found it.
 - **F1** — formatting levels for `fmt` and Canonicalise (would settle C1 too).
 - **TM1** — a proper token mapping.
-- **MOD1: reporting, hiding and blocking** (the privacy page is written, DEC-078), before strangers are asked to sign in, by
-  the front page or anywhere else.
-  The moderation basics in [goals.md](../goals.md), for public sessions as well as workouts (DEC-070).
-  Needs a migration. With it: whether PocketBase's rate limiter tells visitors apart behind DreamHost's
-  proxy (stage 4 of the browse plan), and the privacy page's address at Google, which asks for one before it
-  shows the app's name at sign-in. Not asked for by Chris yet.
+- **MOD1: what is left of reporting, hiding and blocking** (built, [DEC-084](../topics/settled-decisions.md#dec-084-anyone-signed-in-can-report-what-is-shared-and-an-admin-hides-it-or-blocks-the-person)),
+  before strangers are asked to sign in:
+  - Whether the email arrives. Chris can send a test from *Settings → Mail settings* on PocketBase's admin page.
+  - Whether PocketBase's rate limiter tells visitors apart behind DreamHost's proxy (stage 4 of the browse plan).
+  - The privacy page's address at Google, which asks for one before it shows the app's name at sign-in.
 
 - **FV1: stars, featured workouts, and sorting by most popular.** Chris, 2026-12-29, for "down the
   road": "favorite certain workouts, to star them. And then workouts could also be featured or sorted

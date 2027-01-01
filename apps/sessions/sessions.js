@@ -14,6 +14,7 @@ import {
   sharesByDefaultNow, shareSession,
 } from '../shared/pocketbase.js';
 import { copyLink } from '../shared/copy-link.js';
+import { CONTACT } from '../shared/report.js';
 import { sessionStore } from '../shared/session-store.js';
 import { collectRuns } from '../shared/watch-runs.js';
 import { cuesDone, merge, newestFirst, overTime } from '../shared/session-model.js';
@@ -166,7 +167,8 @@ async function drawSource(s) {
  * where a change may or may not have arrived, and then the way offered is the one that can't do harm. */
 function drawShare(s) {
   el('share').hidden = !s.id || !canShare();
-  el('share-is').textContent = s.open ? 'Everyone can see this session.'
+  el('share-is').textContent = s.open && (s.hidden || currentUser()?.blocked) ? `WEX keeps this session from everyone but you. To ask why, write to ${CONTACT}.`
+    : s.open ? 'Everyone can see this session.'
     : s.open === false ? 'Only you can see this session.' : 'Everyone may be able to see this session.';
   el('share-see').hidden = !s.open;
   el('share-see').href = publicPage(currentHandle() ?? '', s.id);
@@ -423,7 +425,7 @@ async function saveEdit() {
   keep.correct(s.sessionId, source, row && { owner, source });
   // Signed out meanwhile: the list went with the account.
   if (!sessions) { el('signed-out-why').textContent = why; closeEditor(); return; }
-  const now = toSession({ ...entry, id: row?.id ?? s.id, waiting: !row, open: row ? !!row.shared : s.open });
+  const now = toSession({ ...entry, id: row?.id ?? s.id, waiting: !row, open: row ? !!row.shared : s.open, hidden: s.hidden });
   sessions = sessions.map((x) => (x === s ? now : x)).sort(newestFirst);
   note = why || 'Saved.';
   leaveEditor(true);

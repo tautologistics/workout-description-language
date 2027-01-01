@@ -41,6 +41,7 @@
 
   <div id="settings" hidden>
     <p id="who" class="lead"></p>
+    <p id="blocked" class="notice" hidden></p>
 
     <form id="handle-form">
       <label for="handle">Your handle</label>
@@ -84,6 +85,12 @@
 
       <p id="watch-said" class="said" role="status"></p>
       <p>The watch changes the next time WEX is open on it with your phone near. Fran, Cindy, Barbara and Tabata come with the app.</p>
+    </section>
+
+    <!-- For an admin: what people reported (DEC-084). -->
+    <section id="admin" hidden>
+      <h2>Reports</h2>
+      <p>What people reported, and what you have hidden. <a href="../reports/">See the reports</a></p>
     </section>
 
     <button type="button" id="sign-out">Sign out</button>

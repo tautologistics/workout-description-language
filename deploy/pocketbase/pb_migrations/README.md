@@ -384,3 +384,11 @@ Binary and data discarded.
   Checked on a throwaway v0.40.1 instance by `../pb_rules.test.mjs`: the owner changes `keep` and nothing else,
   nobody else changes anything, one that is let go is an ordinary old one again, and what an app sends
   without `keep` behaves as before. `down 1` / `up` is clean, and down loses no row until the next one is sent.
+
+- `1799000000_create_reports.js` — `reports`, `workouts.hidden`, `sessions.hidden` and `users.blocked` (DEC-084), and only an
+  organization's movement sets in everyone's list. Goes with `../pb_hooks/wdl_reports.pb.js`, whose routes are
+  the only way to the reports. Checked on a throwaway v0.40.1 instance by `../pb_rules.test.mjs`, with a mail server of
+  its own: who may report what, one report a person and thing, the limits, what the email says and to whom, that nobody
+  but an admin reads or changes anything, and that neither an owner nor somebody blocked can undo it. Another test
+  rolls it back and compares every collection with one that never had it. `down` loses the reports, and **what was hidden
+  or blocked can be seen again**.

@@ -3944,3 +3944,38 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
   folded in the list for adding. A press on a movement there edits it, for an admin, and adds nothing.
 - **A set is added from the sheet,** line by line or all at once, and so the set card's ↧ is gone. A
   set's lines keep their own amounts unless one was typed (DEC-030).
+
+### DEC-084 Anyone signed in can report what is shared, and an admin hides it or blocks the person
+*Status: built 2026-12-31. Chris picked it over an email link and over showing only the libraries: "Let's do a report button. That also sends me an email so I know", with "how many people and which people have reported a workout" and "why they're reporting it". The rest is ours. Needs a database step (`1799000000_create_reports.js` and the hooks). Closes MOD1 but for what is left there.*
+
+- **What was there.** An admin could delete a row on PocketBase's own page, and whoever shared it could put it back at once. In
+  the apps an admin could do nothing about other people's things. The only address to write to was on the privacy page,
+  which only the settings link to.
+- **Where a stranger's text shows:** the builder's search, the board by a link, and public sessions, which Browse leads
+  to from a library workout too. Each has a Report button. On the board it is there before the start only, and not for
+  the library's, which have it on Browse.
+- **The movement sets were a hole.** Every signed-in builder lists the public ones as the library's. No app makes one
+  public, but the API took one from anybody, so a name of their choosing could be put in everybody's builder. Found by
+  reading, before anybody did it. Now the client asks for the libraries' own, and the list rule gives others only an
+  organization's. They have no Report button, because nobody can share one.
+- **Reporting needs an account,** so that Chris sees who it was and one person counts once. Without one, the dialog offers the sign-in and
+  the address. One report a person and thing, ten a day.
+- **Nothing hides itself,** however many report it: else five friends could take anything down.
+- **One email for each thing,** until an admin has dealt with it, and ten a day in all, so a crowd can't fill the mailbox.
+  **It has no word that the reporter or the owner wrote,** the title and the handle included: a mail program makes links
+  of addresses, and this mail is trusted. It says the reason and links to the page. It goes to every `users` row with
+  `admin`, at the address they sign in with. From the sender set in PocketBase's mail settings, or the address on
+  the privacy page while that is still PocketBase's example.
+  A report is kept whether or not the mail goes out, and the page says where none did.
+- **PocketBase sends it itself,** with the server's `sendmail` unless an SMTP server is set. *Not known:* whether that
+  reaches a mailbox from the VPS, as WEX has never sent a mail. PocketBase advises against it in production, because
+  such mail is often taken for spam. *Settings → Mail settings* on its admin page sends a test.
+- **Hidden is not deleted.** The owner still has it, sees that it is hidden and where to ask, and can't undo it. Nor is it
+  a visibility, which the owner can change.
+- **Blocked is one flag that the rules read,** not a change to each thing: what the person shares later is covered, and
+  unblocking brings all of it back as it was. They keep their account and can take their things with them. *The
+  cost:* somebody blocked can delete the account and sign up again. Stopping that means keeping something about a
+  deleted account, which the privacy page says we don't.
+- **An admin sees what is shared and nothing else.** A reported thing that was made private or deleted isn't on the page.
+  *Rejected:* keeping a copy of the text with the report, which would keep what its owner deleted.
+- **Copies stay.** Somebody's own copy of a hidden workout, or their session of it, is theirs, and can be reported itself.

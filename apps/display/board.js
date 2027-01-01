@@ -42,6 +42,8 @@ import {
 import { titleOf } from '../shared/session-model.js';
 import { markOf } from '../shared/edit-history.js';
 import { copyLink } from '../shared/copy-link.js';
+import { LIBRARIES } from '../shared/libraries.js';
+import { askReport } from '../shared/report.js';
 import { WATCH_APP_FOR, appFor } from '../shared/watch-app.js';
 import { levels, onPass, roundClock, slots } from './stats.js';
 import { measuredOf } from './measure.js';
@@ -366,6 +368,8 @@ function paint() {
   el('record-open').hidden = state.at < 0;
   el('weights-open').hidden = state.at >= 0 || lead || !state.cues.some((c) => c.kind === 'step');
   el('watch-send').hidden = !canSend();
+  el('report').hidden = state.at >= 0 || lead || !foreign();
+  el('ready-report').hidden = !foreign();
   el('countdown-pick').hidden = state.at >= 0 || lead;
   el('start').textContent = lead ? 'Cancel' : state.running ? 'Pause' : timeUp ? 'Time' : state.at < 0 ? 'Start' : 'Resume';
 
@@ -1102,6 +1106,8 @@ const sharedId = () => new URLSearchParams(location.search).get('w') || '';
 let saved;
 /** The last one that was fetched, and for which `?w=`: Back to it needs no network. */
 let fetched;
+/** The saved workout on the board, where somebody else shares it. The library's are reported on the browse page. */
+const foreign = () => (saved && saved.rec.owner !== currentUser()?.id && !LIBRARIES.some((l) => l.id === saved.rec.owner) ? saved.rec : undefined);
 const here = () => location.href;
 /**
  * The button beside the title, for a workout that is in the address with its text: that opens it
@@ -1142,7 +1148,8 @@ async function loadShared(id, show = showShared) {
 
 function showShared(rec) {
   load(rec.source, '', false);
-  saved = { key: linkKey(rec), source: rec.source, version: markOf(rec.source) };
+  saved = { rec, key: linkKey(rec), source: rec.source, version: markOf(rec.source) };
+  paint();
   // By its id, which outlives a changed `@id`. A division can only be given with the text, in the hash.
   if (rec.visibility !== 'private') boardLink.to(() => (state.division ? here() : shareUrl(rec.id)));
 }
@@ -1452,6 +1459,7 @@ el('record-open').onclick = () => panel.open();
 el('weights-open').onclick = () => panel.open();
 el('watch-send').onclick = sendWorkout;
 el('edit').onclick = el('ready-edit').onclick = () => editor.open();
+el('report').onclick = el('ready-report').onclick = () => askReport({ kind: 'workout', item: saved.rec.id, name: saved.rec.title || 'This workout' });
 picker.onchange = () => chooseDivision(picker.value);
 before.offer(el('countdown'), el('pad-countdown'));
 
