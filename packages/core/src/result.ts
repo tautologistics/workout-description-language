@@ -67,7 +67,7 @@ import { parse } from './parse.ts';
 import { compile } from './timeline.ts';
 import { checkVersion, WDL_VERSION } from './version.ts';
 import { loadKilograms, parseDuration, parseTarget } from './units.ts';
-import { asPicked, picksOf, unmatched, type ResultChoice } from './choices.ts';
+import { asPicked, namesIn, picksOf, unmatched, type ResultChoice } from './choices.ts';
 import { resolve, movementLookup, sameMovement, withTargets, type ResolveOptions } from './variants.ts';
 
 export type { ResultChoice } from './choices.ts';
@@ -236,9 +236,10 @@ export function parseResult(source: string): Result {
       case 'choices':
       case 'choice':
         for (const child of node.children) {
-          const text = child.text.replace(/^-\s*/, '').trim();
+          // One space for any, so that nothing after this has a run of them to go through.
+          const text = child.text.replace(/\s+/g, ' ').trim().replace(/^- ?/, '');
           if (!text) continue;
-          const said = /^(.+?\sor\s.+?):\s+(.+)$/i.exec(text);
+          const said = /^(.+? or .+?): (.+)$/i.exec(text);
           const picks = said?.[2].split(',').map((p) => p.trim()).filter(Boolean) ?? [];
           if (!said || !picks.length) { fail(child.line, `choices: expected "<movement> or <movement>: <the one picked>", got "${text}"`); continue; }
           r.choices.push({ of: said[1].trim(), picks, line: child.line });
@@ -591,9 +592,10 @@ export function instantiate(w: Workout, r: Result, opts: ResolveOptions = {}): I
       return step;
     });
   }
-  const loaded = (step: Step): Step => {
-    // Written out round by round, each weight goes with the round it was lifted in.
-    if (step.byRound) return { ...step, byRound: step.byRound.map(loaded) };
+  const loaded = (step: Step, holds = false): Step => {
+    // Written out round by round, each weight goes with the round it was lifted in. The last
+    // one stands for the rounds after it too, where nobody says how many there are.
+    if (step.byRound) return { ...step, byRound: step.byRound.map((s, i, all) => loaded(s, i === all.length - 1)) };
     let out = step;
     for (const entry of r.loads) {
       if (!sameMovement(entry.movement, step.movement, look)) continue;
@@ -602,13 +604,15 @@ export function instantiate(w: Workout, r: Result, opts: ResolveOptions = {}): I
       const nth = used.has(entry) ? seen.get(entry)! + 1 : 0;
       used.add(entry);
       seen.set(entry, nth);
-      const targets = read.length > 1 && read.length === lines.get(entry)
+      const left = holds ? read.slice(Math.min(nth, read.length - 1)) : [];
+      const targets = left.length > 1 ? heaviestOf(left.flatMap((v) => (v.targets ? [v.targets] : [])))
+        : read.length > 1 && read.length === lines.get(entry)
         ? read[nth].targets : rounds.has(step) ? read[Math.min(nth, read.length - 1)].targets : heaviestOf(read.flatMap((v) => (v.targets ? [v.targets] : [])));
       if (targets) out = withTargets(out, targets);
     }
     return out;
   };
-  const body = workout.body.map((n) => mapStep(n, loaded));
+  const body = workout.body.map((n) => mapStep(n, (s) => loaded(s)));
   for (const entry of r.loads) {
     for (const value of loadsOf(entry)) {
       if (!unread.has(`${entry.line}:${value}`) || isBand(value)) continue;
@@ -884,7 +888,7 @@ export function resultData(r: Result, opts: ResolveOptions = {}) {
       seconds: x.seconds ?? null, finished: !x.unfinished,
     })),
     movements,
-    choices: r.choices.map((c) => ({ of: c.of.split(/\s+or\s+/i).map(named), picked: c.picks.map((p) => (p === '?' ? null : named(p))) })),
+    choices: r.choices.map((c) => ({ of: namesIn(c.of).map(named), picked: c.picks.map((p) => (p === '?' ? null : named(p))) })),
     used: r.loads.map((l) => ({ movement: named(l.movement), each: loadsOf(l).map(measure) })),
     splits: r.splits,
     notes: r.notes,

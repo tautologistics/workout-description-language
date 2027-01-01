@@ -184,7 +184,7 @@ function layOut(source, division, core, choices = []) {
   const { workout } = core.parse(source);
   const read = division ? core.resolve(workout, division) : undefined;
   const done = read && !read.diagnostics.some((d) => d.severity === 'error') ? read.workout : workout;
-  return { ...laidOut(done, core.picksOf(done, choices), undefined, core), workout };
+  return { ...laidOut(done, core.picksOf(done, choices, core.look && ((name) => core.movementKey(name, core.look))), undefined, core), workout };
 }
 
 /** The record of a workout nobody has begun, as the board has it while no weights are set. */

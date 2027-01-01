@@ -3,6 +3,7 @@
  * workout, and how that workout went each time. Pure, and handed what the core
  * made of each record, so `packages/core/test/sessions.test.ts` can run it.
  */
+import { layOut } from '../display/choices.js';
 import { cueOn } from '../display/stats.js';
 import { board, time, toEntries, writeView } from './browse-model.js';
 
@@ -67,6 +68,29 @@ export function stepsDone(cues, levels, times) {
     at = next + 1;
   }
   return done;
+}
+
+/**
+ * The picks a session was laid out with when it was done, as far as they still matter: of
+ * `5x5 Back Squat or 3x10 Front Squat`, how many sets there were. A pick that was corrected
+ * afterwards says another number than the times have, so the times are asked.
+ */
+export function begunWith(workout, picks, times, core) {
+  const fits = (begun) => {
+    const { cues, levels } = layOut(workout, picks, begun, core);
+    return stepsDone(cues, levels, times).length;
+  };
+  let begun = new Map(picks);
+  for (const { line, names, whole } of core.choiceLines(workout)) {
+    if (!whole) continue;
+    let most = fits(begun);
+    for (const i of names.keys()) {
+      const other = new Map([...begun, [line, [i]]]);
+      const n = fits(other);
+      if (n > most) { most = n; begun = other; }
+    }
+  }
+  return begun;
 }
 
 /** The same with what was never reached after it, one pass of it, as on the board. */

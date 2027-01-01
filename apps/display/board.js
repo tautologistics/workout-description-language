@@ -117,6 +117,8 @@ const state = {
                       // what the file says and what a whiteboard shows.
   done: undefined,    // the workout as the division does it, its choices still open
   picks: new Map(),   // which movement was picked where it says `Run or Row`: see `choices.ts`
+  said: [],           // the record's `choices:` as last read, for what in it the workout doesn't know
+  clock: undefined,   // the clock of the step a pick was changed on, until it is left
   begun: undefined,   // the picks the session began with, which its marks go by
   errors: [],
   lines: [],
@@ -562,7 +564,11 @@ function goTo(index, by, at = totalElapsed()) {
 }
 
 /** In an AMRAP the movement picked may be another one each time it comes round. */
-const onThisPass = () => { state.cues = state.laid.map((c) => cueOn(c, state.lap)); };
+const onThisPass = () => {
+  state.cues = state.laid.map((c) => cueOn(c, state.lap));
+  const { at, lap, seconds, pacing } = state.clock ?? {};
+  if (at !== undefined && at === state.at && lap === state.lap) state.cues[at] = { ...state.cues[at], seconds, pacing };
+};
 
 /** The clock of the timed movement the board stands at. Pressed on a paused board, that goes on too. */
 function startCue(at = totalElapsed()) {
@@ -799,6 +805,7 @@ function reset() {
     saver.clear();
     state.picks = new Map();
     state.begun = undefined;
+    state.clock = undefined;
     lay();
   }
   inRounds.reset();
@@ -861,6 +868,7 @@ const snapshot = () => ({
   cue: onCue(),
   marks: log.marks,
   begun: [...state.begun ?? []],
+  clock: state.clock,
   paused: state.paused,
   pausedAt: state.pausedAt,
   record: panel.dump(),
@@ -883,7 +891,7 @@ function restore(kept) {
   panel.clear();
   state.id = kept.id;
   state.began = new Date(kept.began);
-  state.picks = picksOf(state.done, parseResult(kept.record ?? '').choices);
+  read(parseResult(kept.record ?? '').choices);
   state.begun = new Map(kept.begun ?? state.picks);
   state.lap = kept.lap;
   lay();
@@ -891,8 +899,9 @@ function restore(kept) {
   Object.assign(state, {
     at: kept.at, lap: kept.lap, passes: kept.passes, end: kept.end, timeUp: kept.timeUp, running: false,
     heldTotal: kept.total, heldCue: kept.cue, paused: kept.paused,
-    pausedAt: kept.pausedAt ?? kept.savedAt,
+    pausedAt: kept.pausedAt ?? kept.savedAt, clock: kept.clock,
   });
+  onThisPass();
   inRounds.reset();
   for (const mark of log.marks) inRounds.enter(onPass(state.levels[mark.cue], mark.lap), mark.at);
   panel.restore(kept.record);
@@ -950,7 +959,7 @@ const totalElapsed = () =>
 
 /** The half of the record the board can write, and what it has to leave open. */
 const measured = () => measuredOf({
-  ...state, choices: state.done ? choicesOf(state.done, state.picks) : [], marks: log.marks, total: totalElapsed(),
+  ...state, choices: state.done ? choicesOf(state.done, state.picks, state.said, byName) : [], marks: log.marks, total: totalElapsed(),
 }, { ...state, cues: state.laid }, core);
 
 let records = movementRecords();
@@ -966,9 +975,24 @@ const choices = () => (state.done ? choiceRows(state.done, state.picks, {
   begun: state.begun, laps: Math.max(0, ...log.marks.map((m) => m.lap)) + 1,
 }, core) : []);
 
-/** Other movements were picked. The workout is laid out again with them, and the session stands where it stood. */
+/** A name as the record reads it, so `Rower` is the `Row` that was offered. */
+const byName = (name) => core.movementKey(name, (n) => records(n));
+
+/** What a record says was picked. */
+function read(choices) {
+  state.said = choices;
+  state.picks = picksOf(state.done, choices, byName);
+}
+
+/**
+ * Other movements were picked. The workout is laid out again with them, and the session
+ * stands where it stood. The step it stands at keeps the clock it has, or had not: with
+ * another it could be over already, and nobody pressed Next.
+ */
 function pick(picks) {
-  state.picks = picks;
+  const on = !state.end && state.cues[state.at];
+  if (on) state.clock = { at: state.at, lap: state.lap, seconds: on.seconds, pacing: on.pacing };
+  if (picks) state.picks = picks;
   lay();
   paint();
   tick();
@@ -979,7 +1003,7 @@ const panel = recordPanel({
   rows: () => weightRows(steps(), records),
   choices,
   choose: (line, list) => pick(new Map([...state.picks, [line, list]])),
-  typed: (record) => { if (state.done) pick(picksOf(state.done, record.choices)); },
+  typed: (record) => { if (state.done) { read(record.choices); pick(); } },
   look: (name) => records(name),
   live: () => state.running,
   small: () => phone.on,
@@ -1395,7 +1419,9 @@ function load(source, division = '', toUrl = true, pickUp = true) {
   panel.clear();
   said();
   state.picks = new Map();
+  state.said = [];
   state.begun = undefined;
+  state.clock = undefined;
   state.source = source;
   state.division = division;
   state.lines = source.replace(/\n$/, '').split('\n');

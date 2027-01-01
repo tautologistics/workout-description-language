@@ -2674,12 +2674,19 @@ block. Chris did not accept losing the labels.
   corrected afterwards is the session's reading, told to Chris.)*
 - **A session that has begun keeps its number of steps** (`begun`), because its marks are places in the list of cues.
   `Front Squat` picked afterwards for five sets of back squats is five sets of front squats.
-- **An AMRAP** has no number of rounds, so the panel shows three and *One more round*.
+- **An AMRAP** has no number of rounds, so the panel shows three and *One more round*. **An AMRAP that
+  comes again** (`3 rounds: AMRAP 3min:`) has one pick each, for all its passes. *The first try counted
+  passes over all of them, and gave the second pass of the first AMRAP the third one's pick: the review of the
+  pull request ran it.*
+- **The step the board stands at keeps its clock when its pick is changed**, until it is left. `400m Run` after 95
+  seconds, changed to `1min Bike`, would otherwise be over at once.
+- **What the workout doesn't know stays in the record** (`choicesOf`, `was`): an entry it offers no choice for, and a pick
+  that is none of them, until another is picked there.
 - **The watch shows the picked movement** with no change to its app. Where the pick changes in an AMRAP
   it shows the whole choice, since it has one label for every pass. The record that comes back
   has each round's pick all the same.
 - **Not covered:** in an analysis (`wdl result --goals`), a pick that changes in rounds inside rounds or in an
-  AMRAP counts as the one picked most.
+  AMRAP counts as the one picked most. Nor can a pick change between the rounds of an AMRAP that comes again.
 
 ### DEC-050 One record of a session: the times are in the `.wdlr`, and JSON is printed from it
 *Status: active. Chris, 2026-12-27: "capture all of the metrics or all the stats, like time taken for every movement as it cycles through each round, time for every round, and total time", saved "to like a JSON file or something, or to their account", with "the weight or the scale of the equipment used, along with [...] the date and time".*

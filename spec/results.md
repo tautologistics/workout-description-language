@@ -134,7 +134,10 @@ picked follows the colon.
 **A pick that changed is written once for each time that step came round**, in order, with
 commas between. The last one holds for every round after it, as in `loads:`. `?` is a round
 nobody said anything of, and a choice with no entry is the same for all of them: nothing is
-assumed, and the first alternative is not a default here.
+assumed, and the first alternative is not a default here. An AMRAP that is done more than
+once (`3 rounds:` around `AMRAP 3min:`) has one value for each AMRAP, for all its rounds:
+how many rounds one had is not known before it is over, so a list could not be counted on
+into the next.
 
 Where several lines of the workout offer the same choice, as many entries go line by line,
 so a buy-in and a buy-out each have their own. One entry speaks for all of them.

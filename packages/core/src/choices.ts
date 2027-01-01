@@ -60,7 +60,7 @@ export const pickAt = (list: number[] | undefined, n: number): number =>
   (list?.length ? list[Math.min(n, list.length - 1)] : UNSAID);
 
 /** A list with its last one written once, since that holds for the rest. */
-const short = (list: number[]) => {
+const short = <T>(list: T[]) => {
   const out = [...list];
   while (out.length > 1 && out[out.length - 1] === out[out.length - 2]) out.pop();
   return out;
@@ -108,7 +108,8 @@ export function choiceLines(w: Workout): ChoiceLine[] {
 
 /** The same alternatives are the same choice, in whichever order they are named. */
 const keyOf = (names: string[], key: Key) => names.map(key).sort().join('|');
-const namesIn = (of: string) => of.split(/\s+or\s+/i);
+/** What a choice is between, from `Run or Row`. The reader has made every space in it one. */
+export const namesIn = (of: string) => of.split(/ or /i);
 
 /** Which of a line's alternatives a name is. */
 function indexOf(name: string, { names }: ChoiceLine, key: Key): number {
@@ -155,16 +156,29 @@ export function unmatched(w: Workout, choices: ResultChoice[], key: Key = spelle
     : entry.picks.filter((p) => p !== '?' && indexOf(p, lines[0], key) === UNSAID).map((pick) => ({ entry, pick }))));
 }
 
-/** And back: the picks as a record writes them. */
-export function choicesOf(w: Workout, picks: Picks): ResultChoice[] {
+/**
+ * And back: the picks as a record writes them. `was` is what the record said before, for
+ * what in it the workout doesn't know: it says nothing here, and stays in the record.
+ */
+export function choicesOf(w: Workout, picks: Picks, was: ResultChoice[] = [], key: Key = spelled): ResultChoice[] {
   const lines = choiceLines(w);
-  const said = (l: ChoiceLine) => (picks.get(l.line) ?? []).some((i) => i !== UNSAID);
-  return lines.flatMap((l) => {
+  const before = spokenFor(lines, was, key);
+  const heard = new Map(before.flatMap(({ entry, lines: of }) => of.map((l) => [l.line, entry.picks] as const)));
+  const namesOn = (l: ChoiceLine): string[] => {
+    const list = picks.get(l.line);
+    // Taken back by hand, so nothing of it is left.
+    const then = list && !list.length ? [] : heard.get(l.line) ?? [];
+    const unknown = (n: number) => (then[n] && then[n] !== '?' && indexOf(then[n], l, key) === UNSAID ? then[n] : '?');
+    const out = Array.from({ length: Math.max(list?.length ?? 0, then.length) }, (_, n) => l.names[pickAt(list, n)] ?? unknown(n));
+    return out.some((n) => n !== '?') ? short(out) : [];
+  };
+  const named = new Map(lines.map((l) => [l, namesOn(l)]));
+  return [...lines.flatMap((l) => {
     // One entry would speak for every line with this choice, so the others have one too.
     const same = lines.filter((x) => keyOf(x.names, spelled) === keyOf(l.names, spelled));
-    if (!same.some(said)) return [];
-    return [{ of: l.of, picks: said(l) ? short(picks.get(l.line)!).map((i) => l.names[i] ?? '?') : ['?'], line: 0 }];
-  });
+    if (!same.some((x) => named.get(x)!.length)) return [];
+    return [{ of: l.of, picks: named.get(l)!.length ? named.get(l)! : ['?'], line: 0 }];
+  }), ...before.flatMap(({ entry, lines: of }) => (of.length ? [] : [entry]))];
 }
 
 /** The one alternative picked every time, or nothing where it changes or isn't said. */
@@ -206,18 +220,23 @@ export function withPicks(w: Workout, picks: Picks, begun?: Picks): Workout {
  */
 export function asPicked(w: Workout, picks: Picks): Workout {
   if (!picks.size) return w;
-  const walk = (nodes: Node[], counted: boolean, inside: boolean): Node[] => nodes.map((n) => {
+  /** `counted` is a block with rounds right around it, and `of` how many, where it says. */
+  const walk = (nodes: Node[], counted: boolean, inside: boolean, of = 0): Node[] => nodes.map((n) => {
     if (n.node === 'block') {
       // A clock has a count only where its window holds a whole number of rounds, and
       // `compile` knows that. Where it has none it keeps the choice.
       const counted = ['repeat', 'ladder', 'clock'].includes(n.type) && !n.untilFailure;
       const again = counted || ['clock', 'amrap', 'attempts', 'build'].includes(n.type);
-      return { ...n, children: walk(n.children, counted && !inside, inside || again) };
+      const times = n.type === 'clock' ? 0 : n.scheme?.length ?? n.count ?? 0;
+      return { ...n, children: walk(n.children, counted && !inside, inside || again, typeof times === 'number' ? times : 0) };
     }
     const list = n.node === 'step' ? picks.get(n.line) : undefined;
     if (n.node !== 'step' || !list || always(list) !== undefined) return n;
     const alts = alternatives(n).map((a) => ({ ...a, comments: n.comments, line: n.line }));
-    if (counted && alts.every((a) => !a.sets || a.sets === 1)) return { ...n, byRound: list.map((i) => alts[i] ?? n) };
+    if (counted && alts.every((a) => !a.sets || a.sets === 1)) {
+      // One for every round, where it says how many: each has a weight of its own.
+      return { ...n, byRound: Array.from({ length: Math.max(of, list.length) }, (_, r) => alts[pickAt(list, r)] ?? n) };
+    }
     const often = (i: number) => list.filter((x) => x === i).length;
     return alts[list.filter((i) => i !== UNSAID).reduce((a, b) => (often(b) > often(a) ? b : a))];
   });

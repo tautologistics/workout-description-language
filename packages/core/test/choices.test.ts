@@ -20,7 +20,7 @@ import { measuredOf } from '../../../apps/display/measure.js';
 // @ts-ignore
 import { planFor, recordOf } from '../../../apps/display/watch.js';
 // @ts-ignore
-import { renamed } from '../../../apps/shared/session-model.js';
+import { begunWith, renamed, stepsDone } from '../../../apps/shared/session-model.js';
 
 const { choiceLines, choicesOf, picksOf } = picking;
 const look = movementRecords();
@@ -219,5 +219,52 @@ describe('choices — a watch', () => {
   it('shows the choice where the pick changes in an AMRAP, which is one line there', () => {
     const label = (c: string) => planFor({ record: record('AMRAP 10min:\n  - 200m Run or Row\n  - 5 Burpees', c), title: 'x' }, core).cues[0].label;
     eq([label('Run or Row: Row, Run'), label('Run or Row: Row')], ['200m Run or Row', '200m Row']);
+  });
+});
+
+describe('choices — what a review found', () => {
+  const INTERVALS = '3 rounds:\n  AMRAP 3min:\n    - 12cal Run or Row or Bike\n    - 5 Burpees\n  - rest 1min';
+  it('an AMRAP that comes again has a pick of its own, for all its passes', () => {
+    const picks = picked(INTERVALS, 'Run or Row or Bike: Run, Row, Bike');
+    const { cues } = laid(INTERVALS, picks);
+    const mine = cues.filter((c: any) => c.turn);
+    eq([0, 1, 2].map((lap) => mine.map((c: any) => cueOn(c, lap).label)), [0, 1, 2].map(() => ['12cal Run', '12cal Row', '12cal Bike']));
+    const [r] = choiceRows(of(INTERVALS), picks, { laps: 4 }, core);
+    eq([r.times, r.goesOn, r.switches], [['Round 1', 'Round 2', 'Round 3'], undefined, 'rounds']);
+  });
+  it('a long run of spaces is read in no time', () => {
+    const from = Date.now();
+    checkResult(parseResult(`result: x\nchoices:\n  - Run${' '.repeat(80000)}x or Row: Row\nsnapshot:\n  - 400m Run or Row`));
+    ok(Date.now() - from < 1000);
+    eq(said('Run  or   Row:  Row')[0], { of: 'Run or Row', picks: ['Row'], line: 3 });
+  });
+  const heaviest = (w: string, lines: string, loads: string) => {
+    const read = parseResult(`result: x\nchoices:\n  - ${lines}\nloads:\n  - ${loads}\nsnapshot:\n  ${w.replace(/\n/g, '\n  ')}`);
+    const { workout } = records.instantiate(of(w), read) as any;
+    return workout.body[0].children[0].byRound.map((s: any) => s.targets?.[0]?.load?.value ?? null);
+  };
+  it('a pick that holds for the rounds after it has a weight in each', () => {
+    eq(heaviest('5 rounds:\n  - 5 Deadlift or Kettlebell Swing', 'Deadlift or Kettlebell Swing: Kettlebell Swing, Deadlift', 'Deadlift @ 135lb, 155lb, 185lb, 205lb'), [null, 135, 155, 185, 205]);
+  });
+  it('what the workout does not know stays in the record, and goes with a pick in its place', () => {
+    const w = of(MACHINES);
+    const was = said('Run or Row or Ski Erg or Bike: Swim, Run\nSwim or Walk: Walk');
+    const text = (p: picking.Picks) => choicesOf(w, p, was).map((c) => `${c.of}: ${c.picks.join(', ')}`);
+    const MORE = 'Swim or Walk: Walk';
+    eq(text(picksOf(w, was)), ['Run or Row or Ski Erg or Bike: Swim, Run', MORE]);
+    eq(text(new Map([[2, [3, 0]]])), ['Run or Row or Ski Erg or Bike: Bike, Run', MORE]);
+    eq(text(new Map([[2, []]])), [MORE]);
+  });
+  it('a correction to another number of sets can be corrected again', () => {
+    const W = '- 5x5 Back Squat or 3x10 Front Squat';
+    const [back, front] = [new Map([[1, [0]]]), new Map([[1, [1]]])];
+    const marks = [0, 1, 2, 3, 4].map((cue) => ({ cue, lap: 0, at: cue * 60, by: cue ? 'next' : 'start' }));
+    const at = laid(W, back, back);
+    const { times } = measuredOf({ source: W, division: '', marks, paused: 0, total: 300, end: 'done' }, { ...at, workout: of(W) }, core).fields;
+    const fixed = renamed(times, at, laid(W, front, back));
+    const begun = begunWith(of(W), front, fixed, core);
+    eq(laid(W, front, begun).cues.length, 5);
+    eq(stepsDone(laid(W, front, begun).cues, laid(W, front, begun).levels, fixed).length, 5);
+    eq(renamed(fixed, laid(W, front, begun), laid(W, back, begun)), times);
   });
 });

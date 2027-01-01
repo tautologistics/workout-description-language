@@ -71,7 +71,9 @@ export interface Cue {
   choices?: string[];
   /**
    * Which time this line with a choice comes round, from 0, and how many there are in
-   * one pass of a section that repeats, where it is in one.
+   * one pass of a section that repeats, where it is in one. Where that section itself
+   * comes again (`3 rounds: AMRAP 3min:`) a pick is for all its passes, and has no `each`:
+   * nobody knows how many the first had, so a later one could not be counted to.
    */
   turn?: { nth: number; each?: number };
   /**
@@ -271,10 +273,12 @@ export function run(t: Timeline, opts: RunOptions = {}): Run {
   // An interval's rest is in every round (spec §5.2), so that it stands between one
   // movement and the next. After the last work of all there is nothing to rest for.
   if (closing === cues.length && cues.length && !cycles.some((c) => c.to === undefined || c.to === closing)) cues.pop();
+  const around = ({ index }: Cue) => cycles.find((c) => index >= c.from && index < (c.to ?? cues.length));
+  const sections = new Map<number, Set<unknown>>();
+  for (const { cue } of choosing) sections.set(cue.line!, (sections.get(cue.line!) ?? new Set()).add(around(cue)));
   for (const { cue, each } of choosing) {
     const { index, line, rounds } = cue;
-    const around = cycles.find((c) => index >= c.from && index < (c.to ?? cues.length));
-    const turn = { nth: cue.turn!.nth, ...(around ? { each: met.get(line!)! } : {}) };
+    const turn = { nth: cue.turn!.nth, ...(around(cue) && sections.get(line!)!.size === 1 ? { each: met.get(line!)! } : {}) };
     cue.turn = turn;
     const list = opts.picks?.get(line!);
     if (!list) continue;

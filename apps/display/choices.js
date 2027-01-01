@@ -82,7 +82,9 @@ export function choiceRows(workout, picks, { begun, laps = 1 }, core) {
     const on = cues.flatMap((c, i) => (c.line === l.line && c.turn ? [i] : []));
     const turn = on.length ? cues[on[0]].turn : { nth: 0 };
     const n = turn.each ? Math.max(passes(turn, list), laps) : 1;
-    const times = Array.from({ length: n }, (_, lap) => on.map((i) => whereOf(rounds[i], lap))).flat();
+    // An AMRAP that comes again has one pick for all its passes, so it isn't for a round of it.
+    const named = (i) => (turn.each ? rounds[i] : rounds[i].filter((r) => !r.loops));
+    const times = Array.from({ length: n }, (_, lap) => on.map((i) => whereOf(named(i), lap))).flat();
     const amount = amountOf(l.labels);
     const same = lines.filter((x) => x.of === l.of && x.labels.join() === l.labels.join());
     return {

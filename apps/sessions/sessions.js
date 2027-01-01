@@ -15,7 +15,7 @@ import {
 import { copyLink } from '../shared/copy-link.js';
 import { sessionStore } from '../shared/session-store.js';
 import { collectRuns } from '../shared/watch-runs.js';
-import { cuesDone, merge, newestFirst, overTime, renamed } from '../shared/session-model.js';
+import { begunWith, cuesDone, merge, newestFirst, overTime, renamed } from '../shared/session-model.js';
 import {
   boardLink, make, plural, reading, sessionCard, sessionParts, sourceLine, summary, toSession, when,
 } from '../shared/session-view.js';
@@ -311,10 +311,10 @@ async function discard(s) {
  * The session in the editor, and its form, which is the board's and made when it is first
  * wanted. `over` is every text of it that a save may replace: the one shown, and one the
  * person was told of. `workout` is the one that was done, its choices open, with `picks`
- * what was picked there now and `begun` when the session was opened here. The `times` name
- * the movements, so another pick is another name in them.
+ * what was picked there now, `begun` the ones its steps were laid out with, and `said` what
+ * the record says of it. The `times` name the movements, so another pick is another name in them.
  */
-const editor = { open: undefined, panel: undefined, busy: false, over: [], workout: undefined, picks: new Map(), begun: new Map(), times: [] };
+const editor = { open: undefined, panel: undefined, busy: false, over: [], workout: undefined, picks: new Map(), said: [], begun: new Map(), times: [] };
 const changed = () => editor.open && editor.panel.now.source !== editor.open.source;
 const mayLeave = () => !changed() || confirm('Leave without saving your changes?');
 
@@ -347,10 +347,13 @@ function choose(line, list, { times }) {
 /** What a record says by itself: one that was opened, or that was changed as text. */
 function typed(record) {
   editor.workout = workoutOf(record);
-  editor.picks = picksOf(editor.workout, record.choices);
+  editor.said = record.choices;
+  editor.picks = picksOf(editor.workout, record.choices, byName);
   editor.times = record.times;
 }
 let look;
+/** A name as the record reads it, so `Rower` is the `Row` that was offered. */
+const byName = (name) => core.movementKey(name, look);
 
 function form() {
   look = movementRecords();
@@ -359,7 +362,7 @@ function form() {
     title: () => `Edit ${editor.open.title}`,
     measured: () => {
       const { paused, division, score, snapshot } = editor.open.result;
-      return { fields: { times: editor.times, paused, division, score, choices: choicesOf(editor.workout, editor.picks) }, scoredBy: declaredScore(parse(snapshot ?? '').workout) };
+      return { fields: { times: editor.times, paused, division, score, choices: choicesOf(editor.workout, editor.picks, editor.said, byName) }, scoredBy: declaredScore(parse(snapshot ?? '').workout) };
     },
     rows: rowsOf,
     choices: choicesIn,
@@ -388,7 +391,7 @@ function openEditor(s) {
   editor.open = s;
   editor.over = [s.source];
   typed(s.result);
-  editor.begun = new Map(editor.picks);
+  editor.begun = begunWith(editor.workout, editor.picks, editor.times, core);
   editor.panel.clear();
   editor.panel.restore(s.source);
   editor.panel.open();
