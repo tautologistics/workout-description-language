@@ -39,7 +39,7 @@ make vocab:load      # vocab-to-db.mjs — idempotent upsert of registry/{equipm
 make deploy      # node scripts/deploy-web.mjs — static apps into pb_public/  (WDL_DEPLOY_SSH defaults to <ssh-alias> — see "## Hosting")
 make deploy:dry  # same, rsync with -n
 make deploy:db   # rsync deploy/pocketbase/pb_migrations/*.js and pb_hooks/ to the VPS + restart PocketBase to apply; no backup first (the Deploy workflow's "database" box has one)
-make test:deploy # the scripts that run on the VPS, deploy.sh, database.sh and backup-to-s3.mjs, against a pretend one, and the hooks and rules (Linux, with age and sqlite3 installed; ~1 min). WDL_TEST_POCKETBASE=<binary> is needed for database.sh and the rules, and also asks a real PocketBase about the hook
+make test:deploy # the scripts that run on the VPS, deploy.sh, database.sh and backup-to-s3.mjs, against a pretend one, and the hooks and rules (Linux, with age and sqlite3 installed; ~1 min). WDL_TEST_POCKETBASE=<binary> is needed for database.sh and the rules, and also asks a real PocketBase about the hook. One that hangs is ended, and the log says where it stood (test-server.mjs)
 make deploy:unit # install deploy/pocketbase/pocketbase.user.service on the VPS, daemon-reload, restart (since 2026-11-21, SEC-7)
 make backups:pull  # rsync the VPS DB backups off the box into db-backups/ (WDL_BACKUP_DIR; no --delete)
 make backups:check # is a downloaded snapshot fit to restore? FILE=path, default the newest in db-backups/

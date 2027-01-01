@@ -8,12 +8,13 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { cpSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { serve } from './test-server.mjs';
 
 const binary = process.env.WDL_TEST_POCKETBASE;
 const HERE = import.meta.dirname;
@@ -25,8 +26,8 @@ async function pocketbase(ask) {
   const dir = mkdtempSync(join(tmpdir(), 'wdl-rules-'));
   const dirs = ['--dir', join(dir, 'pb_data'), '--migrationsDir', join(HERE, 'pb_migrations'), '--hooksDir', join(HERE, 'pb_hooks')];
   const root = { identity: 'root@example.com', password: 'throwaway-1234' };
-  execFileSync(binary, ['superuser', 'upsert', root.identity, root.password, ...dirs], { stdio: 'ignore' });
-  const server = spawn(binary, ['serve', '--http', base.slice(7), ...dirs], { stdio: 'ignore' });
+  execFileSync(binary, ['superuser', 'upsert', root.identity, root.password, ...dirs], { stdio: 'ignore', timeout: 30_000, killSignal: 'SIGKILL' });
+  const server = await serve(binary, base, dir, dirs);
   const send = async (method, path, token, body) => {
     const res = await fetch(`${base}/api/collections/${path}`, {
       method, body: body && JSON.stringify(body),
@@ -35,11 +36,6 @@ async function pocketbase(ask) {
     return { status: res.status, ...(res.status === 204 ? {} : await res.json()) };
   };
   try {
-    for (let i = 0; ; i++) {
-      if (await fetch(`${base}/api/health`).then((r) => r.ok, () => false)) break;
-      assert.ok(i < 100, 'PocketBase did not start');
-      await new Promise((done) => setTimeout(done, 100));
-    }
     const { token: su } = await send('POST', '_superusers/auth-with-password', null, root);
     const person = async (handle, admin) => {
       const password = 'throwaway-1234';
@@ -50,9 +46,7 @@ async function pocketbase(ask) {
     const sql = (text) => { const db = new DatabaseSync(join(dir, 'pb_data/data.db')); try { db.exec(`PRAGMA busy_timeout = 5000; ${text}`); } finally { db.close(); } };
     await ask({ send, su, person, sql });
   } finally {
-    const gone = new Promise((done) => server.once('exit', done));
-    server.kill();
-    await gone;
+    await server.stop();
     rmSync(dir, { recursive: true, force: true });
   }
 }

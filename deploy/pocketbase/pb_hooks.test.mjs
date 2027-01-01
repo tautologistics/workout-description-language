@@ -10,11 +10,11 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import vm from 'node:vm';
+import { serve } from './test-server.mjs';
 
 const HOOKS = join(import.meta.dirname, 'pb_hooks');
 const CHECKED = ['/', '/apps/display/', '/apps/display', '/apps/display/board.js', '/build/web/core/parse.js',
@@ -51,15 +51,10 @@ test('a real PocketBase sends it, answers 304 for what has not changed and 200 f
   for (const [path, text] of [['index.html', 'front'], ['apps/display/index.html', 'board'], ['apps/display/board.js', 'old']]) writeFileSync(at(path), text);
   cpSync(HOOKS, join(dir, 'pb_hooks'), { recursive: true });
   const base = 'http://127.0.0.1:18098';
-  const server = spawn(binary, ['serve', '--http', '127.0.0.1:18098', '--dir', join(dir, 'pb_data'),
-    '--hooksDir', join(dir, 'pb_hooks'), '--publicDir', site, '--migrationsDir', join(import.meta.dirname, 'pb_migrations')], { stdio: 'ignore' });
+  const server = await serve(binary, base, dir, ['--dir', join(dir, 'pb_data'),
+    '--hooksDir', join(dir, 'pb_hooks'), '--publicDir', site, '--migrationsDir', join(import.meta.dirname, 'pb_migrations')]);
   try {
     const get = (path, headers) => fetch(base + path, { headers, redirect: 'manual' });
-    for (let i = 0; ; i++) {
-      if (await get('/api/health').then((r) => r.ok, () => false)) break;
-      assert.ok(i < 100, 'PocketBase did not start');
-      await new Promise((done) => setTimeout(done, 100));
-    }
     for (const path of CHECKED) assert.equal((await get(path)).headers.get('cache-control'), 'no-cache', path);
     for (const path of LEFT_ALONE) assert.notEqual((await get(path)).headers.get('cache-control'), 'no-cache', path);
 
@@ -73,9 +68,7 @@ test('a real PocketBase sends it, answers 304 for what has not changed and 200 f
     const changed = await get('/apps/display/board.js', ask);
     assert.deepEqual([changed.status, await changed.text()], [200, 'new']);
   } finally {
-    const gone = new Promise((done) => server.once('exit', done));
-    server.kill();
-    await gone;
+    await server.stop();
     rmSync(dir, { recursive: true, force: true });
   }
 });
