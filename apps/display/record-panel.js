@@ -525,7 +525,7 @@ export function recordPanel({
     panel.classList.toggle('before', !begun);
     panel.classList.toggle('asking', asking);
     el('record-title').textContent = begun ? title() : TITLES[what()][asking ? 0 : 1];
-    const rounds = roundsOf(record).filter((r) => !r.within.length && !r.unfinished && !r.skipped);
+    const rounds = roundsOf(record).filter((r) => !r.within.length && !r.unfinished && !r.skipped && !r.partly);
     el('record-when').textContent = begun ? [
       dayAndTime(data.date), record.times.length ? clockText(totalOf(record)) : '', rounds.length > 1 ? `${rounds.length} ${rounds[0].is.word}s` : '',
       record.paused ? `paused ${clockText(record.paused)}` : '',

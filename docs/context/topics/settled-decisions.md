@@ -2740,8 +2740,9 @@ block. Chris did not accept losing the labels.
   Chris wants the workout itself "very, very simple and minimal" (2026-12-31), so there is no question and no second button for
   one movement. The number is on it because during a rest it means the round that comes next.
 - **What one press skips** is what is left of the innermost counted round: a round, a set, a minute of an EMOM, a tier of 21-15-9. What was
-  done of it before stays done. In no round it is the one movement, *Skip this*. **Not in an AMRAP**, where nobody owes another round,
-  and a pass with a hole in it would count for the score; an AMRAP that is itself a round of something can be skipped before it begins.
+  done of it before stays done. At the start of a round that has sets or rounds in it, it is the whole of that one, and further in it is *Skip set 2* or
+  *Skip inner round 2*. In no round it is the one movement, *Skip this*. **Not in an AMRAP**, where nobody owes another round,
+  and a pass with a hole in it would count for the score; an AMRAP that is itself a round of something can be skipped until it begins.
   Never the whole workout.
 - **A second press within 0.7 seconds is not another skip**, as the second half of a double press on Next isn't.
 - **The record uses `, skipped`, which was there.** Until now only the board wrote it, for work that it was moved past sooner than anybody
@@ -2759,7 +2760,10 @@ block. Chris did not accept losing the labels.
 - **Afterwards:** a round or any movement, in the board's result and a saved session's editor, and *I did it* takes it off. On the board the mark is on the presses, so
   the times come back as they were. In a saved session what was done after all and has no time shares the one before it, which is what the board would have made of it.
 - **A rest is never skipped work.** One in a skipped round that was passed at once is left out. One that was taken keeps its time.
-- **The bars on a phone** show a skipped round as an outline, and not as done.
+- **A round that is partly skipped is no whole round.** It isn't in the number of rounds done, its bar on a phone is half filled, and its line in the
+  result says how many movements were skipped beside its time. One that was skipped is an outline.
+- **The next round's clock waits for a press,** also in intervals, where everything goes on by itself otherwise. Skipping the round after this rest mustn't cut
+  the rest short and start the work (found in the review: it did). On a cadence it starts with its interval, as always.
 - **Not covered:** the watch has no button for it. A session from the watch can be marked on the board or after it is saved. On the watch it takes the way to do it
   there, a letter for it in the link it hands back (`readRun` in `watch.js`), and a new version in Garmin's store. And the volume and muscle figures of `wdl result`
   still count the workout as it is written, as they do for one that was stopped halfway (known-debts.md). The check says so.
@@ -3658,6 +3662,7 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
   there the rest is the person's: with none at all it would be one plank of 90 seconds.
 - **It doesn't wait** as the first movement or after a rest, taken or skipped, since that was the
   time to get ready. Nor after another timed movement in a block with nothing but clocks in it.
+  *(Since 2027-01-01 it does wait after a round skipped with the button, in any workout: DEC-086.)*
 - **Why the block and not only the movement before.** `1min Wall Ball` then `1min Row` in Fight Gone
   Bad is a running clock, and so are two efforts on one bike. The same two lines after a run and
   between burpees, `1min Plank, 1min Wall Sit`, are two places to get to, for someone who is pressing

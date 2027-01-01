@@ -451,6 +451,8 @@ export interface RoundTotal {
   unfinished?: true;
   /** Nothing in it was done. */
   skipped?: true;
+  /** Some of it was, and some was skipped. */
+  partly?: true;
 }
 
 /** Whether this work, in this time, was not done. */
@@ -475,7 +477,7 @@ export function roundsOf(r: Result): RoundTotal[] {
   for (const is of unknown) delete out.get(is)!.seconds;
   const done = new Set(r.times.flatMap((t) => t.work.filter((w) => !isSkipped(t, w) && w.text !== 'rest').flatMap((w) => w.rounds)));
   const said = new Set(r.times.flatMap((t) => t.work.filter((w) => isSkipped(t, w)).flatMap((w) => w.rounds)));
-  for (const [is, total] of out) if (said.has(is) && !done.has(is)) total.skipped = true;
+  for (const [is, total] of out) if (said.has(is)) total[done.has(is) ? 'partly' : 'skipped'] = true;
   return [...out.values()];
 }
 

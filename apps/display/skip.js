@@ -15,7 +15,7 @@ import { onPass } from './stats.js';
 
 export const placeOf = ({ cue, lap }) => `${cue}/${lap}`;
 
-/** The counted rounds a cue is in, outermost first, or nothing where a section that repeats has begun. */
+/** The counted rounds a cue is in, outermost first, or nothing in a section that repeats, once it is `entered`. */
 function countedAt(levels, cycles, at, entered) {
   const cycle = cycles.find((c) => at >= c.from && at < (c.to ?? levels.length));
   if (!cycle) return levels[at];
@@ -25,22 +25,26 @@ function countedAt(levels, cycles, at, entered) {
 
 /**
  * What one press skips, from where the board stands: the rest of the innermost round, or the one
- * movement where it is in none. During a rest it is about the work after it. `{ to, name }`, where
- * `to` is the cue it goes on with. Nothing where that would be the whole workout.
+ * movement where it is in none. At the start of a round that has others in it, it is that one.
+ * During a rest it is about the work after it. `{ to, name }`, where `to` is the cue it goes on
+ * with. Nothing where that would be the whole workout.
  */
-export function skipFrom({ cues, cycles, levels }, at, lap = 0) {
+export function skipFrom({ cues, cycles, levels }, at) {
   const on = cues.findIndex((c, i) => i >= at && c.kind === 'step');
   if (at < 0 || on < 0) return undefined;
   const around = (i) => cycles.find((c) => i >= c.from && i < (c.to ?? cues.length));
   // The rest at the end of a pass is followed by another pass, and not by what stands after it.
   if (around(at) && around(at) !== around(on)) return undefined;
-  const rounds = countedAt(levels, cycles, on, on === at && lap > 0);
+  const rounds = countedAt(levels, cycles, on, on === at);
   if (!rounds || (!rounds.length && cycles.some((c) => c.from === on))) return undefined;
-  const round = rounds[rounds.length - 1];
+  const opens = (l) => on === cues.findIndex((c, i) => c.kind === 'step' && levels[i].some((x) => x.key === l.key));
+  const round = rounds.find(opens) ?? rounds[rounds.length - 1];
+  // The board's bar calls it that too, where a round is in a round.
+  const inner = rounds.some((l) => l !== round && l.word === round.word && rounds.indexOf(l) < rounds.indexOf(round));
   let to = on + 1;
   if (round) while (to < cues.length && levels[to].some((l) => l.key === round.key)) to++;
   if (!cues.some((c, i) => c.kind === 'step' && (i < on || i >= to))) return undefined;
-  return { to, name: round ? `${round.word.toLowerCase()} ${round.round}` : '' };
+  return { to, name: round ? `${inner ? 'inner ' : ''}${round.word.toLowerCase()} ${round.round}` : '' };
 }
 
 /** Whether there is anything to skip in this workout, wherever the board stands. */

@@ -685,7 +685,7 @@ function advance(by) {
 
 const standing = () => ({ cues: state.laid, cycles: state.cycles, levels: state.levels });
 /** What the button would skip now: the rest of this round, or the one that comes after this rest. */
-const skipHere = () => (state.at < 0 || state.end || leading() ? undefined : skipFrom(standing(), state.at, state.lap));
+const skipHere = () => (state.at < 0 || state.end || leading() ? undefined : skipFrom(standing(), state.at));
 const skipSays = ({ name }) => `Skip ${name || 'this'}`;
 
 let skippedAt = -Infinity;

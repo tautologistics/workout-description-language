@@ -70,7 +70,8 @@ export const visits = (marks) => marks.filter((m) => m.by !== 'go');
  * - its round is on a cadence. Then it starts with its interval, and one reached
  *   early waits for that;
  * - it follows another timed movement in a block with nothing but clocks in it.
- *   Fight Gone Bad and intervals on a bike go on by themselves. Where the block has
+ *   Fight Gone Bad and intervals on a bike go on by themselves, though not over a round that
+ *   was skipped. Where the block has
  *   work that ends with a press too, the person is at the board anyway.
  *
  * The same line again, `3x30s Plank`, waits even there: the rest between the sets is
@@ -85,8 +86,9 @@ export function startsBy({ marks, cues, levels }) {
     return due > at ? due : undefined;
   }
   const was = marks[i - 1].cue;
-  // A rest that was skipped gave no time to get there.
-  if (cues[was].kind === 'rest' && !marks[i - 1].skipped) return undefined;
+  // Somebody who skipped a round may be anywhere, and a clock that would have gone on by itself was of that round.
+  if (marks[i - 1].skipped === true) return 'press';
+  if (cues[was].kind === 'rest') return undefined;
   if (cues[was].line === cues[cue].line && cues[was].label === cues[cue].label) return 'press';
   return allClocked(was, cue, cues, levels) ? undefined : 'press';
 }

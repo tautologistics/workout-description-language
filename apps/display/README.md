@@ -95,7 +95,7 @@ recorded as one time, *together*. A second is the least that counts as a time. T
 [results.md](../../spec/results.md), "Times".
 
 **Skipped a round? *Skip round 3* goes on to the next one** (`skip.js`, DEC-086), and Back takes the whole of it back.
-It skips what is left of the innermost round, during a rest the round that comes next, and where there are no rounds the
+It skips what is left of the innermost round (at the start of an outer one, that one), during a rest the round that comes next, and where there are no rounds the
 one movement. The record says `, skipped` of each, and nothing counts it. Inside an AMRAP there is nothing to skip. The panel
 can mark any round or movement afterwards: the mark is on the presses, so taking it off brings the times back.
 

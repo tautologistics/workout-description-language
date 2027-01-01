@@ -24,9 +24,9 @@ const lay = (source: string) => {
   return { ...laid, levels: levels(laid.cues, laid.cycles) };
 };
 /** What the button says at each step, `-` where there is none. */
-const says = (source: string, lap = 0) => {
+const says = (source: string) => {
   const laid = lay(source);
-  return laid.cues.map((_, i) => skipFrom(laid, i, lap)?.name ?? '-');
+  return laid.cues.map((_, i) => skipFrom(laid, i)?.name ?? '-');
 };
 const body = (r: Result) => formatResult(r).split('\n').slice(3, -1).map((l) => l.slice(2).replace(/ +\/\/.*/, '')).join('\n');
 const read = (times: string) => parseResult(`result: x:y\n\ntimes:\n${times}\n`);
@@ -41,7 +41,7 @@ function session(source: string, moves: (number | 'skip' | 'back')[], stop?: num
     if (m === 'back') {
       if (over) { over = false; if (ends !== undefined) log.unskip(ends); ends = undefined; at = log.last.cue; } else at = log.undo(clock).cue;
     } else if (m === 'skip') {
-      const { to } = skipFrom(laid, at, 0);
+      const { to } = skipFrom(laid, at);
       const past = Array.from({ length: to - at - 1 }, (_, i) => at + 1 + i);
       log.skip(past, 0, clock);
       if (to >= laid.cues.length) { over = true; ends = past.length; } else { log.add(to, 0, clock, 'press'); log.note({ over: past.length }); }
@@ -85,8 +85,9 @@ const CHIPPER = 'for time:\n  - 50 Burpee\n  - 40 Dip\n  - 30 Curl';
 describe('skip: what one press skips', () => {
   it('the round, by its number', () => eq(says(TWO), ['round 1', 'round 1', 'round 2', 'round 2', 'round 3', 'round 3']));
   it('a rep scheme is rounds', () => eq(says(FRAN), ['round 1', 'round 1', 'round 2', 'round 2', 'round 3', 'round 3']));
-  it('the inner one of rounds in rounds, and a set', () => {
-    eq(says('2 rounds:\n  - 400m Run\n  2 rounds:\n    - 5 Dip\n    - 5 Curl').slice(0, 5), ['round 1', 'round 1', 'round 1', 'round 2', 'round 2']);
+  it('the whole of a round that is only starting, and after that the one in it', () => {
+    eq(says('2 rounds:\n  - 400m Run\n  2 rounds:\n    - 5 Dip\n    - 5 Curl').slice(0, 6), ['round 1', 'inner round 1', 'inner round 1', 'inner round 2', 'inner round 2', 'round 2']);
+    eq(says('2 rounds:\n  - 3x5 Back Squat\n  - 400m Run').slice(0, 5), ['round 1', 'set 2', 'set 3', 'round 1', 'round 2']);
     eq(says('5x5 Back Squat'), ['set 1', 'set 2', 'set 3', 'set 4', 'set 5']);
   });
   it('the movement, where there are no rounds', () => eq(says(CHIPPER), ['', '', '']));
@@ -101,7 +102,7 @@ describe('skip: what one press skips', () => {
   });
   it('but a whole one that is a round of something, before it has begun', () => {
     const laid = lay('3 rounds:\n  AMRAP 3min:\n    - 5 Dip\n    - 5 Curl\n  rest 1min');
-    eq([skipFrom(laid, 3)?.name, skipFrom(laid, 3, 1), skipFrom(laid, 4)], ['round 2', undefined, undefined]);
+    eq([2, 3, 4].map((i) => skipFrom(laid, i)?.name), ['round 2', undefined, undefined]);
   });
   it('and never all there is', () => ok(!canSkip(lay('for time:\n  - 100 Burpee'))));
 });
@@ -149,6 +150,11 @@ describe('skip: the record', () => {
     const marks = (skipped?: boolean) => [{ cue: 4, at: 9 }, { cue: 5, at: 9, skipped }, { cue: 6, at: 9 }].map((m) => ({ ...m, lap: 0, by: 'press' }));
     eq([startsBy({ marks: marks(), cues, levels: lv }), startsBy({ marks: marks(true), cues, levels: lv })], [undefined, 'press']);
   });
+  it('and so does one in a workout that is all clocks, which went on by itself', () => {
+    const { cues, levels: lv } = lay('5 rounds:\n  - 1min Row\n  rest 1min');
+    const at = (skipped?: boolean) => [{ cue: 2, at: 60, skipped }, { cue: 3, at: 67, skipped }, { cue: 4, at: 67 }].map((m) => ({ ...m, lap: 0, by: 'press' }));
+    eq([startsBy({ marks: at(), cues, levels: lv }), startsBy({ marks: at(true), cues, levels: lv })], [undefined, 'press']);
+  });
   it('a round with something skipped is not a round of the score', () => {
     const s = session(TWO, [40, 30, 42, 'skip', 45, 35]);
     eq(roundsClosed(s.log.marks, s.laid.cues, true), 2);
@@ -160,7 +166,7 @@ describe('skip: on the screen', () => {
   const list = (source: string, at: number, not: number[]) => { const { round, step } = bars({ ...lay(source), at, skipped: new Set(not) }); return [round && row(round), step && row(step)]; };
   it('a skipped round is no done one, and neither is one movement of a list', () => {
     eq(list(TWO, 4, [2, 3]), [['done', 'skipped', 'now'], ['now', 'ahead']]);
-    eq(list(TWO, 4, [3])[0], ['done', 'done', 'now']);
+    eq(list(TWO, 4, [3])[0], ['done', 'partly', 'now']);
     eq(list(CHIPPER, 2, [0]), [undefined, ['skipped', 'done', 'now']]);
   });
 });
@@ -249,6 +255,7 @@ describe('skip: what reads the record', () => {
   it('a skipped round has no time, and the others are as many as were done', () => {
     eq(resultData(r).rounds.map((x) => [x.seconds, x.skipped]), [[150, false], [null, true], [70, false]]);
     eq(roundsOf(r).filter((x) => !x.skipped).length, 2);
+    eq(roundsOf(session(TWO, [40, 30, 42, 'skip', 45, 35]).record()).map((x) => [x.seconds, x.partly]), [[70, undefined], [42, true], [80, undefined]]);
   });
   it('a weight is not one that was used in it', () => {
     const data = resultData({ ...r, loads: parseResult('result: x:y\nloads:\n  - Thruster @ 95lb, 85lb, 75lb').loads });

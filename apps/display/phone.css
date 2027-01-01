@@ -160,7 +160,8 @@ header > :is(.now, .bodymap) { display: none; }
 body { --ahead: #3a404c; --left-of: #ff9d3c; }
 #bars .done { background: var(--ink); }
 #bars .now { background: var(--now); }
-#bars .skipped { border: 2px solid var(--ink); background: none; }
+#bars :is(.skipped, .partly) { border: 2px solid var(--ink); background: none; }
+#bars .partly { background: linear-gradient(90deg, var(--ink) 50%, transparent 0); }
 #bars .fill { background: linear-gradient(90deg, var(--ink) calc(var(--at) * 100%), var(--now) 0 calc(var(--at) * 100% + max(6px, var(--one) * 100%)), var(--ahead) 0); }
 #bars .left { background: linear-gradient(90deg, var(--left-of) var(--left), var(--ahead) 0); }
 #bars [hidden] { display: none; }
@@ -342,6 +343,7 @@ body:not(.editing) #problems:not([hidden]) + #problems-hide { display: block; wi
 #times details { border-bottom: 1px solid var(--rule); }
 #times summary { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr) auto; align-items: center; gap: .7rem; min-height: 2.9rem; font-weight: 400; font-variant-numeric: tabular-nums; list-style: none; }
 #times summary::-webkit-details-marker { display: none; }
+#times summary small { margin-right: .5rem; color: var(--dim); font-size: .9375rem; font-weight: 400; }
 #times summary.untimed { grid-template-columns: 5.6rem minmax(0, 1fr); }
 #times .bar { display: block; height: .9rem; border-radius: .3rem; background: var(--now); }
 #times b { font-weight: 650; font-size: 1.125rem; }
