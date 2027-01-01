@@ -232,14 +232,16 @@ jobs:
         run: *get-models
 
       # This takes half a minute, and once took nine. So a try gets a minute, and the next one goes past the mirror that
-      # GitHub's machines ask first. Only the download is cut off, never the install. The last try has no limit.
+      # the machine asks first. Only the download is cut off, never the install. The last try has every mirror and no limit.
       - name: Get what the simulator needs from Ubuntu
         if: steps.have.outputs.all == 'true'
         run: |
           needs='xvfb dbus-x11 libwebkit2gtk-4.1-0 libsecret-1-0 libusb-1.0-0'
+          mirrors=/etc/apt/apt-mirrors.txt
           get() { sudo timeout "$1" sh -c "apt-get update -qq && apt-get install -y -qq --download-only $needs > /dev/null"; }
-          elsewhere() { echo "::notice::Ubuntu's packages didn't come within a minute, so this asks another mirror"; sudo sed -i /priority:1/d /etc/apt/apt-mirrors.txt; }
-          get 60 || { elsewhere; get 120; } || get 0
+          elsewhere() { echo "::notice::Ubuntu's packages didn't come, or not within a minute, so this asks another mirror"; sudo sed -i.all /priority:1/d $mirrors; }
+          everywhere() { sudo mv $mirrors.all $mirrors || true; }
+          get 60 || { elsewhere; get 120; } || { everywhere; get 0; }
           sudo apt-get install -y -qq $needs > /dev/null
 
       # The simulator is a program with a window, so it gets a screen that nobody sees.
