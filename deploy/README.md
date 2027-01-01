@@ -504,7 +504,8 @@ instead, in the admin UI, *Settings → Mail settings*:
 | Password | that mailbox's own (password manager). Never in this repo |
 
 *On 2027-01-01 Chris reported a workout on the live site and the email arrived.* These are the settings Chris was
-given, and nothing was said of changing one. Nobody has compared them with the admin UI since.
+given, and nothing was said of changing one. Nobody has looked in the admin UI whether it was
+this server or `sendmail` that sent it. The `Received` lines of the email would say so too.
 
 Save, then **Send test email**, to the same mailbox. To try a real one, report a library workout on Browse, then press
 **Leave it** on `/apps/reports/`. While a report is open, the same person's next one on the same thing sends nothing.

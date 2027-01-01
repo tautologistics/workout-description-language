@@ -4130,7 +4130,8 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
 - **PocketBase sends it itself,** with the server's `sendmail` unless an SMTP server is set. PocketBase advises
   against `sendmail` in production, because such mail is often taken for spam. So Chris was given the settings for DreamHost's
   mail server, in [deploy/README.md](../../../deploy/README.md) §8a. *Corrected 2027-01-01:* whether any mail arrives was not
-  known, and now one has, from a report on the live site. Whether `sendmail` alone would do was never found out.
+  known, and now one has, from a report on the live site. Which of the two
+  sent it was not checked.
 - **Hidden is not deleted.** The owner still has it, sees that it is hidden and where to ask, and can't undo it. Nor is it
   a visibility, which the owner can change.
 - **Blocked is one flag that the rules read,** not a change to each thing: what the person shares later is covered, and
