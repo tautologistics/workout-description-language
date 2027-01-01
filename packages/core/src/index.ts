@@ -29,7 +29,11 @@ export {
   type Instantiated, type ResultCheck,
 } from './result.ts';
 export {
-  movementRecords, weightRows, sizesOf, asWritten, fields, compose, join, recorded, withLoad, movementKey,
+  choiceLines, choicesOf, picksOf, pickAt, withPicks, asPicked, unmatched,
+  type ChoiceLine, type Picks, type ResultChoice,
+} from './choices.ts';
+export {
+  movementRecords, weightRows, sizesOf, asWritten, fields, compose, join, recorded, withLoad, followPicks, movementKey,
   type WeightRow, type WeightFields, type Sizes, type Look,
 } from './weights.ts';
 export { importZwo, zwoDurationSeconds } from './adapters/zwo.ts';

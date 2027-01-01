@@ -2648,6 +2648,52 @@ block. Chris did not accept losing the labels.
 - **Not covered:** charts, importing a `.wdlr` made by hand, and finding a
   session by name.
 
+### DEC-083 A pick is a reading of the workout, given before the start and kept in the record
+*Status: active. Chris, 2026-12-31: "there should be, while entering the weights, the option to specify which was used or which will be used in the workout", and "the option to switch out or alternate or change what exercise was selected for a given round". The same day, on where: "the dialogue for entering the weights before the workout starts should be where that's done. I want to keep the actual interactions during the actual workout very, very simple and minimal."*
+
+- **What was wrong.** The panel asked for a weight for each alternative, so which one was done could
+  only be guessed from which had one. A run, a row, a ski and a bike weigh nothing, so that choice
+  was never asked about and the record held the four names.
+- **A pick is read into the workout as a division is** (`withPicks` in `choices.ts`), before it is
+  laid out. So the label, the clock of `400m Run or 1min Bike`, the sets of `5x5 Back Squat or 3x10 Front
+  Squat`, the weights asked for, the watch's plan and the names in `times:` are all the picked
+  movement's, and none of them knows about picks. *Rejected: a pick as a label over the choice.* Each of
+  those would have needed a rule of its own.
+- **Its own field, `choices:`, shaped like `loads:`**: one value for each time round, the last
+  holding. The times name the movement too, as they do where a division swaps one. The field
+  is what says it before there are times (the board before Start, a plan on its way to a watch, a
+  record kept by hand). *Rejected: only the name in the times*, for those three. *Rejected: a movement
+  with a weight is the one that was done*, since most choices have nothing to weigh.
+- **An entry is for a line of the workout, and not for a movement as `loads:` is.** A buy-in and a buy-out may
+  offer the same choice, and a list over all of it in order would give the buy-out's pick to a
+  round of the AMRAP between them as soon as that came round once more than planned.
+- **Nothing is assumed.** No pick is offered as the default, a round nobody said anything of is `?`,
+  and old records read as they did, with the choice's own name and no pick.
+- **A round that was never given goes by the one before it**, drawn as an outline in place of a filled button.
+  That is the record's own rule, and switching for good from round 3 is one press.
+- **The weights are asked for what was picked**, in the rounds it is done. Until then an alternative's
+  weight isn't asked. It can still be given under *Add a weight to…*. A weight given by the round
+  stays with its round when a pick changes (`followPicks`).
+- **Nothing to press during the workout.** The board shows the movement picked for the round. The
+  panel is where it always was, under *Result* and *More*, and a pick can be corrected there and on
+  the sessions page, as a weight can. There the times are renamed (`renamed` in `session-model.js`). *(That it can be
+  corrected afterwards is the session's reading, told to Chris.)*
+- **A session that has begun keeps its number of steps** (`begun`), because its marks are places in the list of cues.
+  `Front Squat` picked afterwards for five sets of back squats is five sets of front squats.
+- **An AMRAP** has no number of rounds, so the panel shows three and *One more round*. **An AMRAP that
+  comes again** (`3 rounds: AMRAP 3min:`) has one pick each, for all its passes. *The first try counted
+  passes over all of them, and gave the second pass of the first AMRAP the third one's pick: the review of the
+  pull request ran it.*
+- **The step the board stands at keeps its clock when its pick is changed**, until it is left. `400m Run` after 95
+  seconds, changed to `1min Bike`, would otherwise be over at once.
+- **What the workout doesn't know stays in the record** (`choicesOf`, `was`): an entry it offers no choice for, and a pick
+  that is none of them, until another is picked there.
+- **The watch shows the picked movement** with no change to its app. Where the pick changes in an AMRAP
+  it shows the whole choice, since it has one label for every pass. The record that comes back
+  has each round's pick all the same.
+- **Not covered:** in an analysis (`wdl result --goals`), a pick that changes in rounds inside rounds or in an
+  AMRAP counts as the one picked most. Nor can a pick change between the rounds of an AMRAP that comes again.
+
 ### DEC-050 One record of a session: the times are in the `.wdlr`, and JSON is printed from it
 *Status: active. Chris, 2026-12-27: "capture all of the metrics or all the stats, like time taken for every movement as it cycles through each round, time for every round, and total time", saved "to like a JSON file or something, or to their account", with "the weight or the scale of the equipment used, along with [...] the date and time".*
 

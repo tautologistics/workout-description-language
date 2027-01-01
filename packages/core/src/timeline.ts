@@ -71,6 +71,8 @@ export interface TimelineStep {
   perRound?: PerRound;
   /** Alternatives the athlete picks between; the first is the prescription. */
   options?: StepOption[];
+  /** Each of them as the step it is when it is picked. */
+  each?: TimelineStep[];
   flags: string[];
   notes: string[];
   /** Human-readable line for a display. */
@@ -258,9 +260,9 @@ interface Ctx {
   warnings: string[];
 }
 
-/** A step whose count, load, distance or time differs from one round to the next. */
+/** A step whose count, load, distance, time or movement differs from one round to the next. */
 export const changesEachRound = (n: Node): boolean =>
-  n.node === 'step' && (!!n.perRound || !!n.options?.some((o) => o.perRound || o.parts?.perRound));
+  n.node === 'step' && (!!n.perRound || !!n.byRound || !!n.options?.some((o) => o.perRound || o.parts?.perRound));
 
 /** This step in the round it is being compiled for: its count, its targets with the
  *  header's under them, and whatever change is still to be said. */
@@ -315,6 +317,9 @@ function partsLabel(s: Step): string {
   return label;
 }
 
+/** A step with no alternatives, as a cue says it. */
+export const aloneLabel = (s: Step): string => countName(s) + partsLabel(s);
+
 function compileStep(s: Step, ctx: Ctx, enclosing: { clock?: boolean; capped?: boolean }): TimelineStep {
   let quantity = s.quantity;
 
@@ -344,7 +349,7 @@ function compileStep(s: Step, ctx: Ctx, enclosing: { clock?: boolean; capped?: b
   // cue naming only the first is a cue that has quietly made it for them. What is
   // one's own stands beside it and what they share stands last, as `fmt` has it.
   const { own, shared, nameOnly } = factor(alts);
-  const label = alts.length === 1 ? countName(alts[0]) + partsLabel(alts[0])
+  const label = alts.length === 1 ? aloneLabel(alts[0])
     : alts.map((a, i) => {
       const sets = own[i].sets ? `${own[i].sets}x` : '';
       return (nameOnly[i] ? nameLabel(a) : sets + countName(a)) + partsLabel(own[i]);
@@ -368,6 +373,7 @@ function compileStep(s: Step, ctx: Ctx, enclosing: { clock?: boolean; capped?: b
     flags: s.flags,
     notes: s.notes,
     options: alts.length > 1 ? combine(alts, s.optionsForm).options : undefined,
+    each: alts.length > 1 ? alternatives(s).map((a) => compileStep({ ...a, line: s.line }, ctx, enclosing)) : undefined,
     label,
     line: s.line,
   };
@@ -404,7 +410,9 @@ function pacingFor(q: Unit, enclosing: { clock?: boolean; capped?: boolean }): P
 
 function compileNodes(nodes: Node[], ctx: Ctx, enclosing: { clock?: boolean; capped?: boolean }): TimelineItem[] {
   const out: TimelineItem[] = [];
-  for (const n of nodes) {
+  for (const node of nodes) {
+    const n = node.node === 'step' && node.byRound && ctx.round !== undefined
+      ? node.byRound[Math.min(ctx.round, node.byRound.length) - 1] : node;
     if (n.node === 'step') {
       const compiled = compileStep(n, ctx, enclosing);
       // With a rest between them the sets are the block `5 sets:` makes, so that
@@ -611,16 +619,17 @@ function compileBlock(b: Block, parent: Ctx, enclosing: { clock?: boolean; cappe
       group.type = 'sequence';
       group.label = `work ${window !== undefined ? fmtClock(window) : ''}`.trim();
       // A `work 20s:` wrapper makes its single child a timed step.
-      group.items = compileNodes(children, ctx, { ...here, clock: true }).map((it) =>
-        it.kind === 'step' && it.quantity.kind === 'open'
-          ? { ...it, quantity: { kind: 'duration', seconds: window ?? 0 } as Unit,
+      group.items = compileNodes(children, ctx, { ...here, clock: true }).map((it) => {
+        const clocked = (s: TimelineStep): TimelineStep => (s.quantity.kind === 'open'
+          ? { ...s, quantity: { kind: 'duration', seconds: window ?? 0 } as Unit,
               pacing: 'timed' as Pacing, seconds: window,
-              label: `${fmtClock(window ?? 0)} ${it.movement}` }
+              label: `${fmtClock(window ?? 0)} ${(s.options ?? [s]).map((o) => o.movement).join(' or ')}` }
           // `work 20s: max Row` and `work 20s: 10 Burpee` take as long.
-          : it.kind === 'step' && children.length === 1 && window !== undefined && it.seconds === undefined
-            ? { ...it, pacing: 'timed' as Pacing, seconds: window }
-            : it,
-      );
+          : children.length === 1 && window !== undefined && s.seconds === undefined
+            ? { ...s, pacing: 'timed' as Pacing, seconds: window }
+            : s);
+        return it.kind !== 'step' ? it : { ...clocked(it), ...(it.each ? { each: it.each.map(clocked) } : {}) };
+      });
       return group;
     case 'cycleEntry':
       group.type = 'sequence';

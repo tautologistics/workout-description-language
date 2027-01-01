@@ -85,6 +85,9 @@ export function levels(cues, cycles) {
   return out;
 }
 
+/** What a cue is on this pass of its section: another movement, where the pick for it changes. */
+export const cueOn = (cue, lap) => cue?.atLap?.(lap) ?? cue;
+
 /** The levels a cue is in on this pass: a round inside an AMRAP is a new one each time. */
 export function onPass(list, lap) {
   let inside = false;

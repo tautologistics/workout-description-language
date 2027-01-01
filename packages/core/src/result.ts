@@ -39,6 +39,9 @@
  *     splits: 2:50, 3:01, 2:51
  *     notes: grip gave out in round 3
  *
+ *     choices:
+ *       - Run or Row: Row
+ *
  *     loads:
  *       - Thruster @ 95lb
  *
@@ -56,6 +59,7 @@
  */
 
 import type { Workout, Node, Step, Target } from './ast.ts';
+import { depluralize, fold } from './fold.ts';
 import type { Diagnostic } from './validate.ts';
 import type { SeriesEntry } from './goals.ts';
 import { readLines, type Line } from './lines.ts';
@@ -63,7 +67,10 @@ import { parse } from './parse.ts';
 import { compile } from './timeline.ts';
 import { checkVersion, WDL_VERSION } from './version.ts';
 import { loadKilograms, parseDuration, parseTarget } from './units.ts';
+import { asPicked, namesIn, picksOf, unmatched, type ResultChoice } from './choices.ts';
 import { resolve, movementLookup, sameMovement, withTargets, type ResolveOptions } from './variants.ts';
+
+export type { ResultChoice } from './choices.ts';
 
 /** One movement and what it actually weighed, keyed the way a `variants:` entry is. */
 export interface ResultLoad {
@@ -134,6 +141,8 @@ export interface Result {
   score?: string;
   /** Per-round or per-checkpoint times, as written. */
   splits: string[];
+  /** What was picked where the workout offers a choice. See `choices.ts`. */
+  choices: ResultChoice[];
   loads: ResultLoad[];
   /**
    * What the clock saw, in the order it happened. The times follow each other with
@@ -163,7 +172,7 @@ export interface Result {
   errors: { line: number; message: string }[];
 }
 
-const empty = (): Result => ({ splits: [], loads: [], times: [], notes: [], errors: [] });
+const empty = (): Result => ({ splits: [], choices: [], loads: [], times: [], notes: [], errors: [] });
 
 const DATE = /^\d{4}-\d{2}-\d{2}(?:[ T]\d{2}:\d{2})?$/;
 
@@ -223,6 +232,18 @@ export function parseResult(source: string): Result {
       case 'notes':
       case 'note':
         if (value) r.notes.push(value.replace(/^"|"$/g, ''));
+        return;
+      case 'choices':
+      case 'choice':
+        for (const child of node.children) {
+          // One space for any, so that nothing after this has a run of them to go through.
+          const text = child.text.replace(/\s+/g, ' ').trim().replace(/^- ?/, '');
+          if (!text) continue;
+          const said = /^(.+? or .+?): (.+)$/i.exec(text);
+          const picks = said?.[2].split(',').map((p) => p.trim()).filter(Boolean) ?? [];
+          if (!said || !picks.length) { fail(child.line, `choices: expected "<movement> or <movement>: <the one picked>", got "${text}"`); continue; }
+          r.choices.push({ of: said[1].trim(), picks, line: child.line });
+        }
         return;
       case 'loads':
       case 'load':
@@ -474,6 +495,10 @@ export function formatResult(r: Result): string {
   if (r.paused) line('paused', clockText(r.paused));
   if (r.splits.length) out.push(`splits: ${r.splits.join(', ')}`);
   for (const n of r.notes) out.push(`notes: ${n}`);
+  if (r.choices.length) {
+    out.push('', 'choices:');
+    for (const c of r.choices) out.push(`  - ${c.of}: ${c.picks.join(', ')}`);
+  }
   if (r.loads.length) {
     out.push('', 'loads:');
     for (const l of r.loads) out.push(`  - ${l.movement} @ ${l.value}`);
@@ -489,13 +514,13 @@ export function formatResult(r: Result): string {
 
 /**
  * The record as it may be shown to people it isn't about: what was done, how long it
- * took, the weights and the day. The notes, the time of day, who it says did it and
+ * took, the picks, the weights and the day. The notes, the time of day, who it says did it and
  * what it is part of are left out. What is let through is named, so a field added
  * later is held back until somebody decides otherwise.
  */
 export function forOthers(r: Result): Result {
-  const { workout, division, score, splits, loads, times, paused, wdl, snapshot } = r;
-  return { workout, date: r.date?.slice(0, 10), division, score, splits, loads, times, paused, wdl, snapshot, notes: [], errors: [] };
+  const { workout, division, score, splits, choices, loads, times, paused, wdl, snapshot } = r;
+  return { workout, date: r.date?.slice(0, 10), division, score, splits, choices, loads, times, paused, wdl, snapshot, notes: [], errors: [] };
 }
 
 // --- the instantiation ------------------------------------------------------
@@ -509,9 +534,10 @@ export interface Instantiated {
 /**
  * The class, with one person's execution written onto it.
  *
- * Two layers, in order, and the order is the argument. A **division** is part of
+ * Three layers, in order, and the order is the argument. A **division** is part of
  * the class — the author wrote both weights into the file, so `resolve()` is
- * reading the file rather than adding to it (spec §10.1). A **load** from the
+ * reading the file rather than adding to it (spec §10.1). So is a **choice**: every
+ * alternative is in the file, and the record says which one it was. A **load** from the
  * result is not in the file at all; it is what this person lifted, so it is
  * applied second and wins over whatever the division prescribed. That is the
  * whole shape of scaling: the workout says 145lb, you did 125lb, and the record
@@ -531,9 +557,21 @@ export function instantiate(w: Workout, r: Result, opts: ResolveOptions = {}): I
     if (!res.diagnostics.some((d) => d.severity === 'error')) workout = res.workout;
   }
 
+  const look = movementLookup(opts.registry);
+  if (r.choices.length) {
+    const key = (name: string) => look(name)?.id ?? depluralize(fold(name));
+    for (const { entry, pick } of unmatched(workout, r.choices, key)) {
+      diagnostics.push({
+        severity: 'warning', code: 'result-choice-unmatched', line: entry.line,
+        message: pick === undefined ? `this workout offers no choice of \`${entry.of}\`: what was picked is recorded and unused`
+          : `\`${pick}\` is not one of \`${entry.of}\`: that time is read as not said`,
+      });
+    }
+    workout = asPicked(workout, picksOf(workout, r.choices, key));
+  }
+
   if (!r.loads.length) return { workout, diagnostics };
 
-  const look = movementLookup(opts.registry);
   const used = new Set<ResultLoad>();
   const seen = new Map<ResultLoad, number>();
   const unread = new Set<string>();
@@ -542,15 +580,22 @@ export function instantiate(w: Workout, r: Result, opts: ResolveOptions = {}): I
   // more than once has room for one weight, and it is the heaviest, which is what
   // `measure: load` asks of a session.
   const lines = new Map<ResultLoad, number>();
+  const rounds = new Set<Step>();
   for (const n of workout.body) {
     mapStep(n, (step) => {
-      for (const entry of r.loads) {
-        if (sameMovement(entry.movement, step.movement, look)) lines.set(entry, (lines.get(entry) ?? 0) + 1);
+      for (const one of step.byRound ?? [step]) {
+        if (step.byRound) rounds.add(one);
+        for (const entry of r.loads) {
+          if (sameMovement(entry.movement, one.movement, look)) lines.set(entry, (lines.get(entry) ?? 0) + 1);
+        }
       }
       return step;
     });
   }
-  const body = workout.body.map((n) => mapStep(n, (step) => {
+  const loaded = (step: Step, holds = false): Step => {
+    // Written out round by round, each weight goes with the round it was lifted in. The last
+    // one stands for the rounds after it too, where nobody says how many there are.
+    if (step.byRound) return { ...step, byRound: step.byRound.map((s, i, all) => loaded(s, i === all.length - 1)) };
     let out = step;
     for (const entry of r.loads) {
       if (!sameMovement(entry.movement, step.movement, look)) continue;
@@ -559,12 +604,14 @@ export function instantiate(w: Workout, r: Result, opts: ResolveOptions = {}): I
       const nth = used.has(entry) ? seen.get(entry)! + 1 : 0;
       used.add(entry);
       seen.set(entry, nth);
-      const targets = read.length > 1 && read.length === lines.get(entry)
-        ? read[nth].targets : heaviestOf(read.flatMap((v) => (v.targets ? [v.targets] : [])));
+      const left = holds ? read.slice(Math.min(nth, read.length - 1)) : [];
+      const targets = read.length > 1 && read.length === lines.get(entry) ? read[nth].targets
+        : left.length > 1 ? heaviestOf(left.flatMap((v) => (v.targets ? [v.targets] : []))) : rounds.has(step) ? read[Math.min(nth, read.length - 1)].targets : heaviestOf(read.flatMap((v) => (v.targets ? [v.targets] : [])));
       if (targets) out = withTargets(out, targets);
     }
     return out;
-  }));
+  };
+  const body = workout.body.map((n) => mapStep(n, (s) => loaded(s)));
   for (const entry of r.loads) {
     for (const value of loadsOf(entry)) {
       if (!unread.has(`${entry.line}:${value}`) || isBand(value)) continue;
@@ -840,6 +887,7 @@ export function resultData(r: Result, opts: ResolveOptions = {}) {
       seconds: x.seconds ?? null, finished: !x.unfinished,
     })),
     movements,
+    choices: r.choices.map((c) => ({ of: namesIn(c.of).map(named), picked: c.picks.map((p) => (p === '?' ? null : named(p))) })),
     used: r.loads.map((l) => ({ movement: named(l.movement), each: loadsOf(l).map(measure) })),
     splits: r.splits,
     notes: r.notes,

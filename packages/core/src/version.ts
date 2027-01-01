@@ -99,6 +99,13 @@ export const VERSIONS: Version[] = [
       { kind: 'changed', what: '`Tabata:` gives each movement under it 8 rounds of 20 seconds on and 10 off, where it was only a name', spec: '§5.5.1', decision: 'DEC-081', about: /\btabata/i },
     ],
   },
+  {
+    version: '0.5',
+    date: '2026-12-31',
+    changes: [
+      { kind: 'added', what: 'In a result: `choices:`, the movement picked where the workout offers several, for each round', decision: 'DEC-083' },
+    ],
+  },
 ];
 
 /** The version this core reads and writes. */

@@ -94,6 +94,12 @@ const part = (heading, ...content) => {
 /** The weights, the times, the notes and the workout, each where there is any. */
 export function sessionParts({ result, data }) {
   const parts = [];
+  // The times name what was done. A record kept by hand may have none.
+  if (result.choices.length && !data.movements.length) {
+    const list = make('ul', 'plain');
+    list.append(...result.choices.map((c) => make('li', '', `${c.of}: ${c.picks.join(', ')}`)));
+    parts.push(part('Movements picked', list));
+  }
   if (result.loads.length) {
     const list = make('ul', 'plain');
     list.append(...result.loads.map((l) => make('li', '', used(l))));

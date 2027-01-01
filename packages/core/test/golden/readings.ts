@@ -111,6 +111,7 @@ function said(n: any): any {
       is: 'step', movement: n.movement, quantity: n.quantity, sets: n.sets, targets: n.targets, rx: n.rx,
       measures: n.measures, laterality: n.laterality, side: n.side, limb: n.limb, tempo: n.tempo,
       rest: n.rest && said(n.rest), perRound: n.perRound, team: n.team, flags: n.flags, notes: n.notes,
+      byRound: n.byRound?.map(said),
       options: n.options?.map((o: any) => said({ ...o, ...o.parts, node: 'step', options: undefined })),
     };
   }

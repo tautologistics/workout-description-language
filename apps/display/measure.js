@@ -3,6 +3,7 @@
  * with this, and a session that came from a watch is written with it too, on a page
  * with no board. Pure, like `session.js`: `core` is what the caller has of the core.
  */
+import { cueOn } from './stats.js';
 import { roundsClosed, stay, timesOf } from './session.js';
 
 /**
@@ -55,25 +56,26 @@ function scoreOf({ marks, end, total, timeUp }, { cues, cycles }, declared, cloc
 /**
  * The half of the record the board can write, and what it has to leave open.
  *
- *   session  `{ source, division, began, marks, end, timeUp, total, paused }`, as the board
+ *   session  `{ source, division, choices, began, marks, end, timeUp, total, paused }`, as the board
  *            keeps it. `marks` is empty before the start
  *   laid     the workout as it was done: `{ workout, cues, cycles, levels }`
  */
 export function measuredOf(session, { workout, cues, cycles, levels }, { clockText, declaredScore, WDL_VERSION }) {
-  const { source, division, began, marks, end, total, paused } = session;
+  const { source, division, choices = [], began, marks, end, total, paused } = session;
   const scoredBy = declaredScore(workout);
   const { score, note } = marks.length ? scoreOf(session, { cues, cycles }, scoredBy, clockText) : {};
-  const last = marks[marks.length - 1]?.cue;
+  const { cue: last, lap } = marks[marks.length - 1] ?? {};
   return {
     note,
     scoredBy,
     // Where a workout scored in rounds and reps was left, for the reps to be asked by.
     partway: scoredBy === 'rounds + reps' && end && cycles.some((c) => last >= c.from && last < (c.to ?? cues.length))
-      ? { rounds: score, at: cues[last].work } : undefined,
+      ? { rounds: score, at: cueOn(cues[last], lap).work } : undefined,
     fields: {
       workout: workout?.directives?.id,
       date: began && stamp(new Date(began)),
       division: division || undefined,
+      choices,
       score,
       times: marks.length ? timesOf({ marks, end: end ?? { at: total, how: 'cut' }, cues, levels }) : [],
       paused: Math.round(paused) || undefined,

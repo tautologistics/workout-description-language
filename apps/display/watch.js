@@ -16,6 +16,7 @@
  * Pure, like `session.js`, so it can be tested without a browser.
  */
 
+import { layOut as laidOut } from './choices.js';
 import { parts } from './glance.js';
 import { measuredOf } from './measure.js';
 import { least, startsBy, timed } from './session.js';
@@ -174,12 +175,16 @@ function withWeights(cues, loads, { compose, fields, formatTarget, loadsOf, look
   });
 }
 
-/** The workout as this division does it. */
-function layOut(source, division, core) {
+/**
+ * The workout as this division does it, with the movements that were picked. Where the pick
+ * changes in a section that comes round again the watch shows the choice: it has one line
+ * for every pass of it. The record still has which one each was.
+ */
+function layOut(source, division, core, choices = []) {
   const { workout } = core.parse(source);
   const read = division ? core.resolve(workout, division) : undefined;
-  const laid = core.run(core.compile(read && !read.diagnostics.some((d) => d.severity === 'error') ? read.workout : workout));
-  return { ...laid, workout, levels: levels(laid.cues, laid.cycles) };
+  const done = read && !read.diagnostics.some((d) => d.severity === 'error') ? read.workout : workout;
+  return { ...laidOut(done, core.picksOf(done, choices, core.look && ((name) => core.movementKey(name, core.look))), undefined, core), workout };
 }
 
 /** The record of a workout nobody has begun, as the board has it while no weights are set. */
@@ -189,15 +194,15 @@ export const recordOf = (source, division, core) => core.formatResult({
 });
 
 /**
- * The plan of a workout on the board, with the division and the weights somebody chose.
+ * The plan of a workout on the board, with the division, the movements and the weights somebody chose.
  *
- *   record  the session's own record before it began, as text: the workout, the division
- *           and the weights. It comes back with the run, which so has them already
+ *   record  the session's own record before it began, as text: the workout, the division,
+ *           the picks and the weights. It comes back with the run, which so has them already
  *   core    the core, and `look`, which finds a movement by name. Without weights it isn't asked
  */
 export function planFor({ record, title }, core) {
-  const { snapshot = '', division = '', loads } = core.parseResult(record);
-  const laid = layOut(snapshot, division, core);
+  const { snapshot = '', division = '', choices, loads } = core.parseResult(record);
+  const laid = layOut(snapshot, division, core, choices);
   if (!laid.cues.length) throw new Error('there is nothing to do in it');
   return planOf({ text: record, title, laid, shown: withWeights(laid.cues, loads, core), source: snapshot, division });
 }
@@ -315,7 +320,7 @@ export function sessionOf(run, laid, { source = run.text, division = '' } = {}) 
 
 /**
  * What the watch sent, as a session the board can `restore`, `record` included: the times,
- * the score, and the weights and the division it was sent there with.
+ * the score, and the picks, the weights and the division it was sent there with.
  *
  * Throws where it can't be read, or doesn't fit its workout.
  */
@@ -324,9 +329,9 @@ export function sessionFrom(said, core) {
   const sent = /^result:/.test(run.text);
   const before = core.parseResult(sent ? run.text : 'result: x');
   if (before.errors.length || (sent && !before.snapshot)) throw new Error('its workout is missing');
-  const { division = '' } = before;
+  const { division = '', choices } = before;
   const source = sent ? before.snapshot : run.text;
-  const laid = layOut(source, division, core);
+  const laid = layOut(source, division, core, choices);
   const session = sessionOf(run, laid, { source, division });
-  return { ...session, record: core.formatResult({ ...before, ...measuredOf(session, laid, core).fields }) };
+  return { ...session, record: core.formatResult({ ...before, ...measuredOf({ ...session, choices }, laid, core).fields }) };
 }
