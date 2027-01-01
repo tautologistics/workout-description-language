@@ -33,9 +33,11 @@ const mailLink = (name) => make('a', {
   textContent: CONTACT,
 });
 
-/** Opens the dialog, and takes it off the page again when it closes. */
+/**
+ * Opens the dialog, and takes it off the page again when it closes. It opens before the server has
+ * said whether it takes reports, so that a second press, or a workout started meanwhile, can't get in.
+ */
 export async function askReport({ kind, item, name }) {
-  const canSend = await takesReports();
   const dialog = make('dialog', { className: 'report' });
   const title = make('h2', { id: 'report-title', textContent: `Report this ${kind}` });
   dialog.setAttribute('aria-labelledby', title.id);
@@ -44,7 +46,17 @@ export async function askReport({ kind, item, name }) {
   const close = make('button', { type: 'button', textContent: 'Cancel' });
   close.onclick = () => dialog.close();
   const about = make('p', { className: 'report-about', textContent: name });
+  said.textContent = 'One moment…';
+  dialog.append(title, about, said, make('div', { className: 'report-acts' }, close));
+  // What is typed here is not for the page under it: on the board the space bar is Next.
+  dialog.addEventListener('keydown', (e) => e.stopPropagation());
+  dialog.addEventListener('close', () => dialog.remove());
+  document.body.append(dialog);
+  dialog.showModal();
 
+  const canSend = await takesReports();
+  if (!dialog.open) return;
+  said.textContent = '';
   if (canSend) {
     const reasons = Object.entries(REASONS).map(([value, label]) =>
       make('label', {}, make('input', { type: 'radio', name: 'reason', value, required: true }), label));
@@ -70,24 +82,19 @@ export async function askReport({ kind, item, name }) {
         go.disabled = false;
       }
     };
-    dialog.append(title, about, form);
+    dialog.replaceChildren(title, about, form);
   } else if (currentUser()) {
     close.textContent = 'Close';
-    dialog.append(title, about, make('p', {}, 'To report it, write to ', mailLink(name), '.'), make('div', { className: 'report-acts' }, close));
+    dialog.replaceChildren(title, about, make('p', {}, 'To report it, write to ', mailLink(name), '.'), make('div', { className: 'report-acts' }, close));
   } else {
     const go = make('button', { type: 'button', className: 'primary', textContent: 'Sign in with Google' });
     go.onclick = async () => {
       try { await beginGoogleSignIn(location.href); }
       catch (err) { said.textContent = `Sign-in could not start: ${err.message}`; }
     };
-    dialog.append(title, about,
+    dialog.replaceChildren(title, about,
       make('p', {}, 'Sign in to send a report from here, or write to ', mailLink(name), '.'),
       said, make('div', { className: 'report-acts' }, go, close));
   }
-
-  // What is typed here is not for the page under it: on the board the space bar is Next.
-  dialog.addEventListener('keydown', (e) => e.stopPropagation());
-  dialog.addEventListener('close', () => dialog.remove());
-  document.body.append(dialog);
-  dialog.showModal();
+  dialog.querySelector('input, a, button').focus();
 }

@@ -633,6 +633,10 @@ test('what is reported reaches an admin, by email too, and nobody else; hiding a
     sql("UPDATE reports SET at = '2026-01-01 00:00:00.000Z', mailed = ''");
     assert.equal((await report(bob.token, on(many[8])))[0], 200);
     assert.equal(box.mails.length, 16);
+    // Left alone, and then the same person reports it again that day, nobody else: a new email.
+    assert.equal((await report(boss.token, on(many[8]), 'leave'))[0], 200);
+    assert.equal((await report(bob.token, on(many[8])))[0], 200);
+    assert.equal(box.mails.length, 17);
 
     // A report is kept where no email can be sent, and the next one about it tries again.
     assert.equal(await settings({ enabled: true, host: '127.0.0.1', port: 1, tls: false }), 200);
@@ -640,7 +644,7 @@ test('what is reported reaches an admin, by email too, and nobody else; hiding a
     assert.equal((await seen()).reported.find((t) => t.item === many[9].id).mailed, false);
     assert.equal(await settings({ enabled: true, host: '127.0.0.1', port: box.port, tls: false }), 200);
     assert.equal((await report(cat.token, on(many[9])))[0], 200);
-    assert.equal(box.mails.length, 17);
+    assert.equal(box.mails.length, 18);
   } finally { await box.close(); }
 }));
 

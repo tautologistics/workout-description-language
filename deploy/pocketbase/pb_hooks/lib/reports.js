@@ -64,6 +64,9 @@ function report(app, who, body) {
 
 const open = (app, kind, item) => app.findRecordsByFilter("reports", "kind = {:kind} && item = {:item} && settled = ''", "at", 0, 0, { kind, item });
 
+/** Whether an email went out about this report. One from before its person reported the thing anew is not about this one. */
+const told = (r) => r.getString("mailed") !== "" && r.getString("mailed") >= r.getString("at");
+
 /**
  * One email when something is reported, and no more about it that day, unless an admin dealt with it
  * and it is reported again. Not "until it is dealt with": its owner could make it private for a while,
@@ -74,7 +77,7 @@ const open = (app, kind, item) => app.findRecordsByFilter("reports", "kind = {:k
 function tell(app, row) {
   const kind = row.getString("kind");
   try {
-    if (open(app, kind, row.getString("item")).some((r) => r.getString("mailed") >= yesterday())) return;
+    if (open(app, kind, row.getString("item")).some((r) => told(r) && r.getString("mailed") >= yesterday())) return;
     const sent = app.countRecords("reports", $dbx.exp("mailed >= {:since}", { since: yesterday() }));
     if (sent >= MAILS) return;
     const to = app.findRecordsByFilter("users", "admin = true && email != ''", "", 0, 0).map((who) => ({ address: who.email() }));
@@ -125,7 +128,7 @@ function list(app) {
     // It comes back here if it is shared again.
     if (!shared(kind, row)) { if (now[0].getString("at") >= stamp(Date.now() - 7 * 24 * 60 * 60000)) gone++; continue; }
     reported.push({
-      ...show(kind, row), before: all.length - now.length, mailed: now.some((r) => r.getString("mailed") !== ""),
+      ...show(kind, row), before: all.length - now.length, mailed: now.some(told),
       reports: now.map((r) => ({ handle: who(r.getString("by")).handle, reason: r.getString("reason"), note: r.getString("note"), at: r.getString("at") })),
     });
   }
