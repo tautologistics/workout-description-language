@@ -337,6 +337,7 @@ body:not(.editing) #problems:not([hidden]) + #problems-hide { display: block; wi
 .value-fields .stepper input { flex: 1; width: 0; min-width: 0; text-align: center; font-size: 1.5rem; font-weight: 650; }
 .rest-length { flex: 1; width: 0; min-width: 0; height: 3.25rem; border-color: var(--edge); border-radius: .8rem; background: var(--deep); text-align: center; font-size: 1.5rem; font-weight: 650; }
 .value-fields .of-what { font-size: 1rem; }
+.value-fields .of-weight { flex: 1 0 100%; }
 .weight > .quiet { margin-top: .3rem; font-size: 1rem; }
 .pick-one { flex: 1 0 100%; gap: .4rem; }
 .pick-one button { flex: 1 1 auto; min-width: 4rem; min-height: 3.25rem; border-color: var(--edge); border-radius: .8rem; background: var(--deep); font-size: 1.125rem; font-weight: 600; }

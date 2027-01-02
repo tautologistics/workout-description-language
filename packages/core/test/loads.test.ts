@@ -38,6 +38,7 @@ describe('loads — who takes what', () => {
   });
   it('how heavy and how high are two questions', () => {
     eq(under('DB 50lb, box 20in', '10 DB Box Step-Ups', '10 Burpee Box Jump-Overs'), ['10 DB Box Step-Ups @ 50lb @ 20in', '10 Burpee Box Jump-Overs @ 20in']);
+    eq(under('DB 50lb, box 24in', '10 DB Step-Ups', '10 Step-Ups', '10 Weighted Step-Ups'), ['10 DB Step-Ups @ 50lb @ 24in', '10 Step-Ups @ 24in', '10 Weighted Step-Ups @ 24in']);
     eq(under('wall ball 20lb to 10ft', '10 Wall Balls'), ['10 Wall Balls @ 20lb @ 10ft']);
   });
   it('more of the name beats less of it', () => {
@@ -231,6 +232,7 @@ describe('loads — what check says', () => {
   it('a question where two fit, or the movement is done without one too', () => {
     eq(said('loads: KB 50lb, DB 30lb\nfor time:\n  - 9 KB Swings\n  - 9 DB Snatches\n  - 200m Farmers Carry'), ['question loads-which']);
     eq(said('loads: KB 50lb\nfor time:\n  - 9 KB Swings\n  - 20 Russian Twists\n  - 20 Russian Twists @ unloaded'), ['question loads-which']);
+    eq(said('loads: DB 50lb, box 24in\nfor time:\n  - 9 DB Snatches\n  - 20 Step-Ups').sort(), ['note loads-by-list', 'question loads-which']);
   });
   it('an entry nobody takes, and a lift that takes none', () => {
     eq(said('loads: KB 50lb, sandbag 100lb\nfor time:\n  - 9 KB Swings\n  - 5 Deadlifts').sort(), ['note loads-none', 'warning loads-unused']);

@@ -915,7 +915,7 @@ Work that says how heavy it is in another way takes no weight: `@ bodyweight`, `
    `barbell`), and the entry that is more of the name wins, so an entry can be a movement as well (`Goblet Squat
    35lb`). What is jumped over or faced isn't lifted (`Bar-Facing Burpee`).
 2. **By the movement list,** where the name says nothing: `Goblet Squat` is done with a kettlebell and `Deadlift` with
-   a barbell. `wdl check` notes which steps went this way.
+   a barbell. Any step-up takes the `box`. `wdl check` notes which steps went this way.
 3. **Not at all,** where two entries fit (`Farmers Carry`, beside `KB` and `DB`) or the movement is done without one
    as well (`Russian Twist`). The step has no weight, and `wdl check` asks. Name the implement on the line (`KB
    Farmers Carry`), or write the weight there.

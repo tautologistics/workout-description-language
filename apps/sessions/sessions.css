@@ -141,6 +141,7 @@ main .quiet { border-color: transparent; background: none; padding-inline: 0; co
   .weight-value .where { flex: 1 0 100%; }
   .value-fields { flex: 1 1 11rem; }
   .value-fields .stepper { flex: 1 1 9.5rem; }
+  .value-fields .of-weight { flex: 1 0 100%; }
   .value-fields .stepper input { flex: 1; min-width: 0; font-size: 1.25rem; font-weight: 600; }
   .record .nudge { display: inline-flex; min-width: 3rem; padding: 0; font-size: 1.5rem; }
   .record-actions .primary { flex: 1 1 100%; min-height: 3.5rem; font-size: 1.125rem; }
