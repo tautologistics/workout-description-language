@@ -4215,6 +4215,9 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
   workout no longer starts as `# New workout`, which hid that it had no name of its own; saved without one
   it is "Untitled workout" in the lists, as any other was. *Rejected:* putting an empty `#` line in the
   text on the press, because it stays there if nothing is typed.
+  *Found in review:* `# Day 1:` was read as a block with the whole workout inside it, without an error,
+  and deleting that title deleted the workout. An open `{` did the same. The words of a title or an `@`
+  line are now only words (WDL 0.9, `words` in `lines.ts`), wherever the line is written.
 - **A swap keeps the amount, the weight and the notes,** but not what the new movement can't have:
   400 m of Pull-Up, or a count split between the sides of a squat. With nothing typed it offers what
   works the same muscles in the same way.

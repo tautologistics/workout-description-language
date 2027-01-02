@@ -43,10 +43,11 @@ export function splitComment(raw: string): { text: string; comment?: string } {
 }
 
 /** Join physical lines while `{` … `}` remains unbalanced, so an inline block may wrap. */
-function joinContinuations(raw: string[]): (string | null)[] {
+function joinContinuations(raw: string[], words: (text: string) => boolean): (string | null)[] {
   const out: (string | null)[] = [];
   let depth = 0;
   for (const line of raw) {
+    if (!depth && words(line.trim())) { out.push(line); continue; }
     const opens = (line.match(/\{/g) ?? []).length;
     const closes = (line.match(/\}/g) ?? []).length;
     if (depth > 0) {
@@ -86,11 +87,13 @@ export interface ReadOptions {
   opens?: (at: Place) => boolean;
   /** Asked of a line with one: does it open nothing all the same? */
   shut?: (at: Place) => boolean;
+  /** Asked of any line: is it somebody's own words, where a `:` at the end or a `{` means nothing? */
+  words?: (text: string) => boolean;
   /** Asked of a line said about the work around it, and no work: where it stands changes nothing for the rest. */
   aside?: (text: string) => boolean;
 }
 
-export function readLines(source: string, { wraps = true, opens, shut, aside }: ReadOptions = {}): Line[] {
+export function readLines(source: string, { wraps = true, opens, shut, aside, words = () => false }: ReadOptions = {}): Line[] {
   const roots: Line[] = [];
   const stack: Line[] = [];
   /**
@@ -102,7 +105,7 @@ export function readLines(source: string, { wraps = true, opens, shut, aside }: 
   let pending: string[] = [];   // comments seen on their own lines, awaiting an owner
 
   const raw = source.split(/\r?\n/);
-  const physical = wraps ? joinContinuations(raw) : raw;
+  const physical = wraps ? joinContinuations(raw, words) : raw;
   // Comment-stripped content per physical line, `null` where there is nothing
   // that nests — a blank, a comment on its own, or a folded continuation.
   const content = physical.map((raw) => {
@@ -127,7 +130,7 @@ export function readLines(source: string, { wraps = true, opens, shut, aside }: 
       ...(next !== undefined && indentAt(next) >= indentAt(i)
         ? { below: { text: content[next]!.trim(), gap: gap(i, next), deeper: indentAt(next) > indentAt(i) } } : {}),
     };
-    if (opensContainer(text) ? !shut?.(at) : opens?.(at)) opening.add(i);
+    if (!words(text) && (opensContainer(text) ? !shut?.(at) : opens?.(at))) opening.add(i);
     prev = i;
   });
 

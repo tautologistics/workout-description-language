@@ -2886,6 +2886,22 @@
   "text": "fa758945180e",
   "meaning": "3c2391fa113f"
  },
+ "preamble :: a title that ends in a colon": {
+  "since": "0.1",
+  "changed": [
+   "0.9"
+  ],
+  "text": "a566c4dd7799",
+  "meaning": "f539cfa4f59d"
+ },
+ "preamble :: a title with an open brace": {
+  "since": "0.1",
+  "changed": [
+   "0.9"
+  ],
+  "text": "d13830935957",
+  "meaning": "280add6b37de"
+ },
  "preamble :: directive": {
   "since": "0.1",
   "text": "e3c521c3691e",

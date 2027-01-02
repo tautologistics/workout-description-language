@@ -571,3 +571,26 @@ describe('edit: every move of every library workout', () => {
     eq([...wrong], []);
   });
 });
+
+describe('edit — a title is only words', () => {
+  const body = ['', '5 rounds:', '  - 10 Burpee', '  - 5 Pull-Up'];
+  for (const title of ['# Day 1:', '# Partner WOD {', '# 21-15-9:', '@source The board:']) {
+    it(`\`${title}\` takes nothing in`, () => {
+      const lines = [title, ...body];
+      const { workout, errors } = parse(T(lines));
+      eq(errors, []);
+      eq(workout.body.length, 1);
+      eq(logicalEnd(lines, 1), 1);
+      eq(remove(lines, 1), body.slice(1));
+      eq(replaceLogical(lines, 1, '# Day 2:'), ['# Day 2:', ...body]);
+      const tidy = format(workout);
+      eq(format(parse(tidy).workout), tidy);
+      eq(parse(tidy).workout.body.length, 1);
+    });
+    it(`\`${title}\` goes on top, and nothing with it`, () => {
+      const lines = body.slice(1);
+      eq(moveTo(lines, title, 1, 'before').filter((l) => l), [title, ...lines]);
+      eq(add([title, ...body], null, 'AMRAP 5min:').slice(0, 5), [title, ...body]);
+    });
+  }
+});

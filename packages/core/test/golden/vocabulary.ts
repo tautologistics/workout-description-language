@@ -945,6 +945,8 @@ export const SOURCES: { group: string; name: string; src: string }[] = [
 
   // --- preamble ---
   { group: 'preamble', name: 'title', src: '# Fran\nfor time:\n  - 21 Thruster @ 95lb' },
+  { group: 'preamble', name: 'a title that ends in a colon', src: '# Day 1:\nfor time:\n  - 21 Thruster @ 95lb' },
+  { group: 'preamble', name: 'a title with an open brace', src: '# Day {1\nfor time:\n  - 21 Thruster @ 95lb' },
   { group: 'preamble', name: 'directive', src: '@id fran\nfor time:\n  - 21 Thruster @ 95lb' },
   { group: 'preamble', name: 'directives many', src: '@id fran\n@author chris\nfor time:\n  - 21 Thruster @ 95lb' },
   // Not one of the 190 corpus workouts writes a directive, so these five are the

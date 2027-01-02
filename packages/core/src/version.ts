@@ -129,6 +129,13 @@ export const VERSIONS: Version[] = [
       { kind: 'changed', what: '`loads:` over lines of its own is that too, where it was a part of the workout called `loads`', spec: '§7.2', decision: 'DEC-090', about: /^\s*loads\s*:|"loads":/im },
     ],
   },
+  {
+    version: '0.9',
+    date: '2027-01-02',
+    changes: [
+      { kind: 'changed', what: 'A title or an `@` line that ends in `:` or has an open `{` is only words, where it took in the workout under it: `# Day 1:`', spec: '§2', decision: 'DEC-061', about: /^\s*[#@].*(?::|\{[^}\n]*)\s*$/m },
+    ],
+  },
 ];
 
 /** The version this core reads and writes. */

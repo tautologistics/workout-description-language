@@ -157,6 +157,7 @@ function change(next, typing) {
 /** Open another document in place of this one. `about` is `edit-history.js`'s. */
 function openDocument(source, about) {
   const unsaved = history.dirty;
+  nameInput.blur();   // what is typed there goes to the workout it was opened on
   lines = toLines(source);
   history.replace(text(), about);
   picked = null;
@@ -772,6 +773,7 @@ nameInput.addEventListener('keydown', (e) => {
 
 /** Start typing the name, in its row if it has an empty one. */
 function startNaming() {
+  if (typed) render();
   if (shownView !== 'outline') setView('outline');
   const line = titleLine();
   if (line) pickLine(line, { type: true }); else nameInput.focus();
