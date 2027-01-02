@@ -7,7 +7,7 @@
  */
 
 /** The row a cue is on, by what `rowsOf` calls it. */
-export const rowOf = ({ line, under }) => (under === undefined ? String(line) : `${under}+`);
+export const rowOf = ({ line, under }) => (under === undefined ? String(line) : `${under}+${line}`);
 
 /** `, rest 1min` or `, 1 min rest` on a step, which ends with the next comma or a comment. */
 const REST = /,\s*(?:rest\b[^,/"()]*?|[^,/"()]*?\srest)(?=\s*(?:,|\/\/|$))/i;
@@ -18,9 +18,14 @@ const indentOf = (text) => text.length - text.trimStart().length;
  * and a rest has none of its own.
  */
 export function rowsOf(lines, cues) {
-  /** The rest under each line that has one there, and whether it is that line's own. */
+  /** The rests under each line that has some there, and whether one is that line's own. */
   const rests = new Map();
-  for (const c of cues) if (c.under !== undefined && !rests.has(c.under)) rests.set(c.under, { id: rowOf(c), label: c.label, own: c.line === c.under });
+  for (const c of cues) {
+    if (c.under === undefined) continue;
+    const list = rests.get(c.under) ?? [];
+    if (!list.some((r) => r.id === rowOf(c))) list.push({ id: rowOf(c), label: c.label, own: c.line === c.under });
+    rests.set(c.under, list);
+  }
   const rows = [];
   let waiting = [];
   const put = (upTo) => {
@@ -29,11 +34,13 @@ export function rowsOf(lines, cues) {
   lines.forEach((text, i) => {
     // What is written under an exercise is about it, and comes before the rest.
     if (text.trim()) put(indentOf(text));
-    const rest = rests.get(i + 1);
-    rows.push({ id: String(i + 1), line: i + 1, text: rest?.own ? text.replace(REST, '') : text });
-    if (!rest) return;
+    const here = rests.get(i + 1) ?? [];
+    rows.push({ id: String(i + 1), line: i + 1, text: here.some((r) => r.own) ? text.replace(REST, '') : text });
     const at = indentOf(text);
-    waiting.push({ in: at, row: { id: rest.id, rest: true, text: `${' '.repeat(at + (rest.own ? 2 : 0))}${rest.label}` } });
+    // Its own comes first, so it goes in last.
+    for (const rest of [...here].sort((a, b) => a.own - b.own)) {
+      waiting.push({ in: at, row: { id: rest.id, rest: true, text: `${' '.repeat(at + (rest.own ? 2 : 0))}${rest.label}` } });
+    }
   });
   put(-1);
   return rows;

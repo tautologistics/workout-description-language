@@ -11,6 +11,7 @@ import { blankStep } from './grammar/step-semantics.ts';
 import { alternatives, readAlternatives } from './options.ts';
 import { alsoSaid, clockTabata } from './tabata.ts';
 import { loadsLines } from './loads.ts';
+import { hasSets } from './rests.ts';
 import { isImplement } from './sizes.ts';
 
 export interface ParseError { line: number; message: string; text: string; }
@@ -477,7 +478,7 @@ function readRestsLine(line: Line, into: { rests?: Rest }, errors: ParseError[])
  */
 function restOfRounds(block: Block): void {
   if (!block.rests || !['repeat', 'ladder', 'attempts'].includes(block.type)) return;
-  if (block.children.some((c) => c.node === 'rest' || (c.node === 'step' && (c.sets ?? 0) > 1))) return;
+  if (block.children.some((c) => c.node === 'rest' || hasSets(c))) return;
   block.children.push(block.rests);
   delete block.rests;
 }

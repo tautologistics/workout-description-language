@@ -23,7 +23,7 @@ Before 1.0 any of the three makes the next minor version. From 1.0 a change make
 - Sets, reps and weight in one go: `5x5x225lb Back Squat` (§4, DEC-092)
 - A weight by its unit, with no `@`: `21 Thrusters 95lb`, `10 95lb Thrusters` (§4, DEC-092)
 - The rest between all the sets, said once: `rest 2min between sets`, or with no length for one that is given before the start (§6.1, DEC-093)
-- A rest on the line of a step with no sets, which comes after it: `10 Back Squat, rest 3min` in `5 rounds:` (§4, DEC-093)
+- A rest on the line of a step with no sets, which comes after it: `10 Back Squat, rest 3min` in `5 rounds:`. In a Tabata it is the break after that movement (§4, DEC-093)
 - A rest with no length on a sets line, `5x5 Back Squat, rest`, and one with two ends, `rest 2-3min` (§6, DEC-093)
 - A superset with its sets: `superset x3` (§5.7, DEC-093)
 - In a result: `rests:`, the rest between sets that was given before the start (DEC-093)

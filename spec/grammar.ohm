@@ -166,7 +166,7 @@ WDL {
   // `5x5x225lb Back Squat` — sets, reps and weight in one go, the way a training log
   // has them. The weight may leave its unit out, as it may after an `@`, and is then
   // pounds. Nothing else may: the `100m` of `3x5x100m` is how far.
-  setsByWeight = setsLead setCount spaces timesSign spaces byWeight
+  setsByWeight = setsLead setCount (unitGap repWord ~wordChar)? spaces timesSign spaces byWeight
   setCount = integer rangeTo integer  -- range
            | integer "+"              -- floor
            | maxWord                  -- max

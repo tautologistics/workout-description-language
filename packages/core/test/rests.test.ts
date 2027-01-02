@@ -207,6 +207,39 @@ describe('strength — rests given before the start', () => {
   });
 });
 
+describe('strength — what the review of it found', () => {
+  it('a line of work that ends in `between sets` stays where it is', () => {
+    const src = '3 rounds:\n- 5x5 Back Squat\n- 3x10 Curl, rest 60s between sets\n- 3x10 Row';
+    eq(canon(src), '3 rounds:\n  - 5 Back Squats x5\n  - 10 Curls x3, rest 1min\n  - 10 Rows x3');
+    const parts = read('Strength:\n- 5x5 Curl, rest 2min between sets\n- 3x10 Dip, 1 min rest between sets\nConditioning:\n- 400m Run').body;
+    eq(parts.map((n: any) => [n.name, n.children.length]), [['strength', 2], ['conditioning', 1]]);
+  });
+  it('sets inside rounds have their rest, and the rounds around them have none', () => {
+    eq(order('rest 2min between sets\n2 rounds:\n  400m Run\n  superset x2:\n    10 Curl\n    10 Dip'), 'R C D 120 C D R C D 120 C D');
+    eq(order('2 sets:\n  strength:\n    rest 1min between sets\n    2x10 Dip'), 'D 60 D D 60 D');
+  });
+  it('a rest on a line of a Tabata is the break after its rounds', () => {
+    const src = 'tabata:\n  - Row, rest 1min\n  - Burpee';
+    eq(canon(src), canon('tabata:\n  - Row\n  rest 1min\n  - Burpee'));
+    eq(canon('tabata:\n  - 40s Row, rest 20s\n  - 20s Burpee'), canon('tabata:\n  - 40s Row\n  rest 20s\n  - 20s Burpee'));
+  });
+  it('a length that is given keeps `after last`', () =>
+    eq(order('3x5 Dip, rest 2-3min after last', given([undefined, '1:30'])), 'D 90 D 90 D 90'));
+  it('what comes every minute has its rest too', () =>
+    eq(order('AMRAP 3min:\n  10 Curl\n  every 1min: 5 Burpee, rest 10s'), 'C B 10'));
+  it('a superset takes its picks round by round, with a rest given or without', () => {
+    const w = read('superset:\n  3x10 Curl or Dip\n  3x10 Row');
+    const picks = picking.picksOf(w, [{ of: 'Curl or Dip', picks: ['Curl', 'Dip', 'Curl'], line: 0 } as any]);
+    eq(run(compile(picking.asPicked(w, picks))).cues.map((c) => c.label), ['10 Curls', '10 Rows', '10 Dips', '10 Rows', '10 Curls', '10 Rows']);
+  });
+  it('two rests under one line have a row each', () => {
+    const rows = rowsOf(['- 10 Curl, rest 30s'], [{ line: 1, label: '10 Curls' }, { line: 1, under: 1, label: 'rest 30s' }, { line: 9, under: 1, label: 'rest 3:00' }]);
+    eq(rows.map((r: any) => [r.id, r.text]), [['1', '- 10 Curl'], ['1+1', '  rest 30s'], ['1+9', 'rest 3:00']]);
+  });
+  it('the words can be written out with the signs', () =>
+    eq(canon('- 5 sets x 5 reps x 225lb Back Squat'), canon('- 5x5x225lb Back Squat')));
+});
+
 describe('strength — on the board', () => {
   const board = (src: string, rests = given()) => {
     const laid = layOut(read(src), new Map(), undefined, { compile, run, ...picking, ...resting }, rests);
@@ -215,7 +248,7 @@ describe('strength — on the board', () => {
   it('a rest on a line has a row of its own under it', () => {
     const { rows, on } = board('5 Rounds:\n  - 10 Back Squats @ 50lbs, rest 3min');
     eq(rows.map((r: any) => r.text), ['5 Rounds:', '  - 10 Back Squats @ 50lbs', '    rest 3:00']);
-    eq(on.slice(0, 3), ['2', '2+', '2']);
+    eq(on.slice(0, 3), ['2', '2+2', '2']);
   });
   it('and so has one that is said once for all sets, or given before the start', () => {
     eq(board('rest between sets\n- 2x5 Curl // light\nsuperset x2:\n  - 5 Dip\n    // slow\n  - 5 Row', given([undefined, '90s'])).rows.map((r: any) => r.text),

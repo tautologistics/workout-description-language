@@ -38,7 +38,7 @@ const TIMES = String.raw`\s*[x×]\s*`;
 const WEIGHT = String.raw`${N}${GAP}(?:pounds?|kilograms?|kilos?|lbs?|kgs?|#)(?!\w)`;
 const BY_WEIGHT = String.raw`(?:(?:\d+${TIMES})?${WEIGHT}|${N}%(?:\s+(?:1rm|tm)\b)?|${N}x\s+bw\b|${N}(?!${GAP}(?:${UNIT}|reps?)\b))(?=\s|,|$)`;
 /** `5x5x225lb`: the sets and reps, the sign, and the weight. */
-const SETS_BY_WEIGHT = sticky(String.raw`(${SETS}(?:\d+(?:\s*[-–]\s*\d+|\+)?|max))(${TIMES})(${BY_WEIGHT})`);
+const SETS_BY_WEIGHT = sticky(String.raw`(${SETS}(?:\d+(?:\s*[-–]\s*\d+|\+)?|max)(?:${GAP}reps?\b)?)(${TIMES})(${BY_WEIGHT})`);
 const WEIGHT_FIRST = sticky(String.raw`\s+(?:2${TIMES})?${WEIGHT}(?=\s+\S)`);
 const WEIGHT_ALONE = sticky(String.raw`\s*${WEIGHT}(?=\s+\S)`);
 

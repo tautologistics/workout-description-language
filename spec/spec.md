@@ -537,7 +537,7 @@ Tabata:
     rest 10s
 ```
 
-**Each movement under it gets its own 8 rounds**, one after the other, so four movements take 16 minutes. That is what CrossFit's "Tabata Something Else" is. A rest between two of them is a break between them.
+**Each movement under it gets its own 8 rounds**, one after the other, so four movements take 16 minutes. That is what CrossFit's "Tabata Something Else" is. A rest between two of them is a break between them, on a line of its own or at the end of one (`- Pull-Up, rest 1min`).
 
 ```wdl
 Tabata:
@@ -779,7 +779,7 @@ It may also be written `rests: 2min`, `rests:`, `rest between sets: 2min`, `2min
 
 **Who it is for.** The whole workout, or one block where it is indented in it. In a file written flat, one that comes first under a header is that block's, and any other is the workout's. What a line or a block says of its own rest always wins.
 
-**What counts as sets.** A line with a set count, `5x5 Back Squat`. The rounds of `5 sets:`, `superset x3:`, attempts and a rep scheme. Lines one after another of the same movement, which is how 5/3/1 is written. And `5 rounds:`, when everything in them is counted in reps.
+**What counts as sets.** A line with a set count, `5x5 Back Squat`. The rounds of `5 sets:`, `superset x3:`, attempts and a rep scheme. Lines one after another of the same movement, which is how 5/3/1 is written. And `5 rounds:`, when everything in them is counted in reps. Where sets stand inside other rounds, the ones inside are the sets, and there is no rest from one of the outer rounds to the next.
 
 **What doesn't.** Work for time or on a clock: `5 rounds for time:`, an AMRAP, an EMOM, intervals, or anything in a workout with `score: time`. Teams and partners, any order, a build, a complex, a warm-up and a cool-down. `3 rounds:` with a run in them is conditioning as often as not, so it takes none, and `wdl check` says so (`rests-not-sets`): write `3 sets:` if they are. A line that no sets take is a warning (`rests-unused`).
 

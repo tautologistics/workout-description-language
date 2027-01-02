@@ -104,7 +104,7 @@ export function installStep(semantics: Semantics): void {
     leadQuantity_amount(amount, tail, weight) { for (const part of [amount, tail, ...weight.children]) part.addTo(this.args.step); },
 
     // `5x5x225lb`: sets, reps and weight. What an `@` would say, so it is read as one.
-    setsByWeight(sets, count, _s1, _x, _s2, weight) { for (const part of [sets, count, weight]) part.addTo(this.args.step); },
+    setsByWeight(sets, count, _gap, _reps, _s1, _x, _s2, weight) { for (const part of [sets, count, weight]) part.addTo(this.args.step); },
     setCount_range(a, _to, b) { this.args.step.quantity = { kind: 'range', min: num(a), max: num(b) }; },
     setCount_floor(n, _plus) { this.args.step.quantity = { kind: 'floor', value: num(n) }; },
     setCount_max(_max) { this.args.step.quantity = { kind: 'max' }; },

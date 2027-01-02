@@ -57,6 +57,8 @@ const lastLine = (nodes: Node[]): number => Math.max(...nodes.map((n) => Math.ma
 const keyOf = (s: Step) => `${alternatives(s).map((a) => depluralize(fold(a.movement))).join('|')} ${s.side ?? ''}`;
 
 const isRepeat = (b: Block) => (b.type === 'repeat' || b.type === 'attempts' ? (b.count ?? 1) > 1 : b.type === 'ladder' && (b.scheme?.length ?? 1) > 1);
+/** Whether there are sets in it: a line with a set count, or rounds. */
+export const hasSets = (n: Node): boolean => (n.node === 'step' ? setsOf(n) > 1 : n.node === 'block' && (isRepeat(n) || n.children.some(hasSets)));
 /** Blocks whose work is on a clock, or against one, or is no order to rest in. */
 const UNFIT = new Set(['amrap', 'clock', 'work', 'cycleEntry', 'team', 'partnerRotation', 'tally', 'build', 'superset', 'complex']);
 const isUnfit = (b: Block) => UNFIT.has(b.type) || b.score?.primary === 'time' || b.untilFailure
@@ -86,6 +88,12 @@ function asRounds(b: Block): Block {
   };
 }
 
+/** Every `superset:` with the sets on its lines as the rounds it is, for who reads the tree and not what `compile` makes of it. */
+export function supersetsAsRounds(w: Workout): Workout {
+  const walk = (n: Node): Node => (n.node === 'block' ? asRounds({ ...n, children: n.children.map(walk) }) : n);
+  return { ...w, body: w.body.map(walk) };
+}
+
 /** The rest on a line with no sets for it to go between. */
 function after(s: Step): Rest | undefined {
   const alts = alternatives(s);
@@ -104,7 +112,9 @@ function after(s: Step): Rest | undefined {
 function settled(w: Workout): Workout {
   const walk = (nodes: Node[], ends: boolean): Node[] => nodes.flatMap((n, i): Node[] => {
     const final = ends && i === nodes.length - 1;
+    if (n.node === 'interrupt') return [{ ...n, body: walk(n.body, false) }];
     if (n.node === 'block') return [asRounds({ ...n, children: walk(n.children, final && !isRepeat(n) && !UNFIT.has(n.type)) })];
+    if (n.node === 'rest' && n.under !== undefined && final) return [];
     const rest = n.node === 'step' ? after(n) : undefined;
     if (n.node !== 'step' || !rest) return [n];
     const work = mapAlternatives(n, ({ rest: _, ...a }) => a as Step);
@@ -161,13 +171,14 @@ function fill(w: Workout, give: (at: RestPlace) => Rest | undefined, pass: (b: B
     const inside: Scope = { shared: b.rests ?? scope.shared, free };
     const rounds = isRepeat(b);
     const interval = b.children.some((c) => c.node === 'block' && c.type === 'work');
-    const within = b.children.some((c) => c.node === 'step' && setsOf(c) > 1);
-    if (!rounds || interval || within) return { ...b, children: walk(b.children, inside, again || rounds) };
+    if (!rounds || interval) return { ...b, children: walk(b.children, inside, again || rounds) };
+    /** Sets inside it are the sets, and a round of it is not another one. */
+    const within = b.children.some(hasSets);
     const last = b.children[b.children.length - 1];
     const own = last?.node === 'rest' ? last : undefined;
-    const children = walk(own ? b.children.slice(0, -1) : b.children, { ...inside, free: false }, true);
-    if (!own && free && scope.shared && !isSets(b)) pass(b);
-    if (!own && (!free || !isSets(b) || b.children.some((c) => c.node === 'rest') || !children.length)) return { ...b, children };
+    const children = walk(own ? b.children.slice(0, -1) : b.children, inside, true);
+    if (!own && free && scope.shared && !within && !isSets(b)) pass(b);
+    if (!own && (!free || within || !isSets(b) || b.children.some((c) => c.node === 'rest') || !children.length)) return { ...b, children };
     const names = [...new Set(stepsIn(b.children).map(nameOf))];
     const rest = give({ line: b.line, of: names.join(' + '), rest: said(own, { shared: scope.shared, free }) });
     return { ...b, children: rest ? [...children, own ? { ...rest, line: own.line, under: own.under, comments: own.comments } : put(rest, b.line, lastLine(children))!] : children };
@@ -228,6 +239,7 @@ export function giveRests(w: Workout, given: ResultRest[]): Workout {
   let n = 0;
   return fill(settled(w), (at) => {
     const entry = entries[n++];
-    return (entry && readRest(entry.value)) ?? at.rest;
+    const rest = entry && readRest(entry.value);
+    return rest ? { ...rest, afterLast: at.rest?.afterLast ?? false } : at.rest;
   });
 }

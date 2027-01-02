@@ -2808,6 +2808,13 @@ block. Chris did not accept losing the labels.
 - **The board says when part of a workout isn't acted on:** the findings in `NOT_ACTED_ON` (`validate.ts`), where errors already stood. None of the 190 workouts of the corpus has one. Words that are only kept aren't among them, since they are on the board as written.
 - **Not covered:** see queue item ST1.
 
+*Settled in the review of #105, the same day.* Where sets stand inside other rounds, the inner ones are
+the sets and the outer rounds take no shared rest (`2 rounds:` over a run and a `superset x3:`). In a
+Tabata a rest on a movement's line is the break after that movement's rounds, as a `rest` line there is,
+and never the ten seconds. And whether a line is the shared rest is for the grammar to say
+(`saysRests` asks `tryRests`): a pattern over the words also took `- 3x10 Curl, rest 60s between sets`,
+and moved the curls out of their block without a word.
+
 ### DEC-092 Sets, reps and weight in one go, and a weight is known by its unit
 *Status: active. Chris, 2027-01-02, asked to write "5 sets of 5 reps at 25 pounds" as one thing. WDL 0.9.*
 

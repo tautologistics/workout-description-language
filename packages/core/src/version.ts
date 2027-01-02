@@ -136,7 +136,7 @@ export const VERSIONS: Version[] = [
       { kind: 'added', what: 'Sets, reps and weight in one go: `5x5x225lb Back Squat`', spec: '§4', decision: 'DEC-092' },
       { kind: 'added', what: 'A weight by its unit, with no `@`: `21 Thrusters 95lb`, `10 95lb Thrusters`', spec: '§4', decision: 'DEC-092' },
       { kind: 'added', what: 'The rest between all the sets, said once: `rest 2min between sets`, or with no length for one that is given before the start', spec: '§6.1', decision: 'DEC-093' },
-      { kind: 'added', what: 'A rest on the line of a step with no sets, which comes after it: `10 Back Squat, rest 3min` in `5 rounds:`', spec: '§4', decision: 'DEC-093' },
+      { kind: 'added', what: 'A rest on the line of a step with no sets, which comes after it: `10 Back Squat, rest 3min` in `5 rounds:`. In a Tabata it is the break after that movement', spec: '§4', decision: 'DEC-093' },
       { kind: 'added', what: 'A rest with no length on a sets line, `5x5 Back Squat, rest`, and one with two ends, `rest 2-3min`', spec: '§6', decision: 'DEC-093' },
       { kind: 'added', what: 'A superset with its sets: `superset x3`', spec: '§5.7', decision: 'DEC-093' },
       { kind: 'added', what: 'In a result: `rests:`, the rest between sets that was given before the start', decision: 'DEC-093' },
