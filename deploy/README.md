@@ -216,7 +216,8 @@ Ctrl-C ends the tunnel.
 
 ### Telling visitors apart
 
-**On since 2027-01-02:** the setting below is made, and `visitors.mjs` said that a made-up address is not believed.
+**On since 2027-01-02:** the setting below is made, and `visitors.mjs` said that a made-up address is not believed. Two
+visitors at once (step 4) were seen on a copy only.
 
 PocketBase's request limit counts by address, and without the setting every visitor behind the proxy has the server's own. So all of them would share one
 limit: two sign-ins in three seconds, with PocketBase's own rules, for the whole site. Tried on a copy of 0.40.1 behind Apache and nginx
@@ -566,7 +567,7 @@ curl -sS 'https://wex.androidempathy.com/api/collections/users/auth-methods'
 # -> the response should list an oauth2 provider "google"
 ```
 
-Then drive the flow with a test-user Google account — the admin UI's provider
+Then drive the flow with any Google account — the admin UI's provider
 "Test" button, or the builder's **Sign in with Google** (item 20): complete
 Google, confirm the redirect lands back on the app (`.../api/oauth2-redirect`
 for the Test button, `.../apps/builder/auth-callback.html` for the builder)
