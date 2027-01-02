@@ -73,6 +73,11 @@ describe('workout parts — the same workout the parser reads', () => {
 });
 
 describe('workout parts — what is what', () => {
+  it('a rest, whichever way round and with a dash or not', () => {
+    eq(said('rest 3min\n- rest 3min\n3min rest\n- 90 sec rest after last'),
+      ['rest:rest 3min', 'mark:- rest:rest 3min', 'rest:3min rest', 'mark:- rest:90 sec rest after last']);
+    ok(!said('- 400m rest\n- 5 Rest-Pause Squat\n- Rest-Pause Curl').some((l) => l.includes('rest:')));
+  });
   it('a header, by what makes it end', () => {
     eq(said('5 rounds for time @ 155lb:'), ['repeat:5 rounds clock:for time load:@ 155lb mark::']);
     eq(said('AMRAP 20min:\n21-15-9:\nany order:\nBarbell work:'),
@@ -118,7 +123,10 @@ describe('workout parts — what is what', () => {
     eq(said('3 rounds, rest 1min:\n5 rounds, 1min rest:'), ['repeat:3 rounds mark:, rest:rest 1min mark::', 'repeat:5 rounds mark:, rest:1min rest mark::']);
   });
   it('a comment with a brace in it takes the lines after it, as it does for the parser', () => {
-    eq(said('# A { // b\nfor time:\n  - 5 Squat'), ['title:# A { comment:// b', 'comment:for time:', 'comment:  - 5 Squat']);
+    eq(said('3 rounds: { // b\n- 5 Squat').slice(1), ['comment:- 5 Squat']);
+  });
+  it('but not in a title, whose words are its own', () => {
+    eq(said('# A { // b\nfor time:\n  - 5 Squat'), ['title:# A { comment:// b', 'clock:for time mark::', 'mark:- amount:5 movement:Squat']);
   });
   it('a row says every word of its line, right or wrong', () => {
     const plain = (s: string) => s.replace(/\s+/g, ' ').trim();

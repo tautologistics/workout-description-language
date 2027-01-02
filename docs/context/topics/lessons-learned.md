@@ -989,3 +989,9 @@ Chris's in a workout. A clicked mouse stays still, is quick and is alone; a tire
 decides what becomes of it before the page hears of a `click`. *Where a finger is the input, try it with one that slides,
 stays long, has a palm beside it, or is taken by the browser for scrolling, and say plainly which part only the
 device can show.* Recorded 2026-12-29.
+
+**A bare class in `builder.css` reaches every element that has it.** `.steps` was written for the undo and redo buttons
+and laid the cue list of *Reads as* out sideways, for days, until Chris said so. A review then found `.name`, for the box
+a workout's name is typed in, doing the same to every movement in the Movements window. Neither showed where it was
+written. *Before a new class goes in that file, search `builder.js` and `index.html` for it as a whole word; for one
+element use its id.* Recorded 2027-01-02.

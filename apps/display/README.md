@@ -144,7 +144,7 @@ and a reload opens the text as it stood (DEC-082).
 
 ## The way to the workout
 
-A saved workout has **Workout page ↗** beside its title, in a tab of its own: to see it, edit it or give its link (DEC-094).
+A saved workout has **Workout page ↗** beside its title, in a tab of its own: to see it, edit it or give its link (DEC-095).
 The button with the two squares gives the board itself.
 
 ## On a phone
@@ -235,7 +235,7 @@ validation hints go quiet and it says so in the console.
 
 | | |
 |---|---|
-| `space` | start, or skip the countdown; then advance an athlete-paced cue, start a timed one that waits, or pause one that runs |
+| `space` | start, or skip the countdown; then advance an athlete-paced cue, start a timed one that waits, or pause one that runs (a rest too; the second half of a double press doesn't) |
 | `→` `←` | next, back |
 | `e` | end the section you are in, when one repeats |
 | `r` | reset |

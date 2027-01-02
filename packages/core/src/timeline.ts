@@ -23,9 +23,10 @@ import { pluralize } from './fold.ts';
 // The same renderers `fmt` uses. A cue and a canonical line say a target the
 // same way, and until 2026-08-18 they said it in two places that happened to
 // agree — `targetLabel` here was a verbatim copy of `formatTarget`.
-import { formatTarget, formatRx, formatPerRound, formatCount, applyPerRound } from './units.ts';
+import { formatRestRange, formatTarget, formatRx, formatPerRound, formatCount, applyPerRound } from './units.ts';
 import { alternatives, combine, factor } from './options.ts';
 import { withLoads } from './loads.ts';
+import { withRests } from './rests.ts';
 
 /**
  * A movement reads plural when more than one of it is prescribed — `21
@@ -94,6 +95,10 @@ export interface TimelineRest {
   afterLast: boolean;
   pacing: Pacing;
   label: string;
+  /** `rest 2-3min`: when it may end, where `seconds` is when it does. */
+  atLeast?: number;
+  /** The line it comes after, where it has none of its own. */
+  under?: number;
   /** What is done in an active one, `rest 400m Run`. */
   movement?: string;
   /** The source line this came from. */
@@ -385,10 +390,13 @@ function compileStep(s: Step, ctx: Ctx, enclosing: { clock?: boolean; capped?: b
 function compileRest(r: Rest): TimelineRest {
   const seconds = secondsOf(r.duration);
   const threshold = r.duration?.kind === 'threshold';
+  const range = r.atLeast !== undefined && seconds !== undefined;
   return {
     kind: 'rest',
     line: r.line,
+    ...(r.under !== undefined ? { under: r.under } : {}),
     seconds,
+    ...(range ? { atLeast: r.atLeast } : {}),
     dynamic: r.dynamic,
     afterLast: r.afterLast,
     pacing: threshold ? 'threshold' : seconds !== undefined ? 'timed' : 'athlete',
@@ -396,6 +404,7 @@ function compileRest(r: Rest): TimelineRest {
       : r.active ? `rest — ${quantityLabel(r.active.quantity)} ${r.active.movement}`
       : r.dynamic === 'equal-to-work' ? 'rest (equal to work)'
       : r.dynamic === 'as-needed' ? 'rest as needed'
+      : range ? `rest ${formatRestRange(r.atLeast!, seconds)}`
       : `rest ${seconds !== undefined ? fmtClock(seconds) : ''}`.trim(),
     ...(r.active && { movement: r.active.movement }),
   };
@@ -733,7 +742,7 @@ function estimate(item: TimelineItem): number | undefined {
     }
   }
   // The same between-rounds rule where the rounds were written out.
-  if (item.unrolled === 'repeat') {
+  if (item.unrolled === 'repeat' || item.unrolled === 'ladder') {
     const final = item.items[item.items.length - 1];
     const last = final?.kind === 'group' ? final.items[final.items.length - 1] : undefined;
     if (last?.kind === 'rest' && !last.afterLast && last.seconds !== undefined) total -= last.seconds;
@@ -742,7 +751,7 @@ function estimate(item: TimelineItem): number | undefined {
 }
 
 export function compile(workout: Workout): Timeline {
-  const w = withLoads(workout);
+  const w = withRests(withLoads(workout));
   const warnings: string[] = [];
   const ctx: Ctx = { inherited: [], warnings };
   const root: TimelineGroup = {

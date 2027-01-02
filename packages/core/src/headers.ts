@@ -13,14 +13,18 @@
 
 import { readLines, type Line, type Place } from './lines.ts';
 import { wdl } from './grammar/parser.ts';
-import type { Block, Step } from './ast.ts';
+import type { Block, Rest, Step } from './ast.ts';
 
 const undashed = (text: string) => text.replace(/^-\s+/, '');
 const DASHED = /^-(?:\s|$)/;
+/** `rest 2min between sets`, `rests: 2min`: said of every set around it. The grammar's `restsLine` reads it. */
+export const saysRests = (text: string): boolean => /^(?:-\s+)?rests\s*:/i.test(text)
+  // Not `- 3x10 Dip, rest 60s between sets`, which is work, and says it of its own.
+  || (/\brest\b/i.test(text) && /\bbetween\b/i.test(text) && wdl().tryRests(undashed(text)).ok);
+/** Said of the work around it, so it may come first in a block: `AMRAP 12`, `loads: KB 50lb`, `10 KB Swing`. */
+const isShared = (text: string) => /^(?:-\s+)?loads\s*:/i.test(text) || saysRests(text);
 /** Lines about the workout. They are nobody's work. */
-const ABOUT = /^(?:[#@]|(?:score|on cap|tiebreak|variants|loads)\s*:)/i;
-/** And the one that may come first in a block: `AMRAP 12`, `loads: KB 50lb`, `10 KB Swing`. */
-const LOADS = /^(?:-\s+)?loads\s*:/i;
+const isAbout = (text: string) => /^(?:[#@]|(?:score|on cap|tiebreak|variants|loads)\s*:)/i.test(text) || saysRests(text);
 /** Kinds that need their lines indented, or a colon: see `opensBare`. */
 const INDENTED = new Set(['build', 'work', 'cycleEntry']);
 /** Kinds that are only a number of times, which is said of a movement as well. */
@@ -47,12 +51,50 @@ export function bareHeader(text: string): Block | undefined {
   return got.value;
 }
 
-const REST = /^rest\b/i;
+/** The word itself, and not the start of a name: `Rest-Pause Squat` is a movement. */
+const REST = /^rest(?!\w|-[a-z])/i;
+
+/**
+ * A line as the rest it is, without its dash, or undefined where it is something else.
+ *
+ * A dash says step, and nobody does a movement called "rest": in a list where every line
+ * has one, the rest has one too. So `- rest 3min` is `rest 3min`, and `- 3min rest` is
+ * as well. *Until 0.10 both were a movement by that name, and the board held its clock for
+ * a press, as it does for a plank.*
+ */
+export function restOf(text: string): string | undefined {
+  const said = undashed(text);
+  if (REST.test(said)) return said;
+  return /\srest\b/i.test(said) && readRest(said) ? said : undefined;
+}
+
+/** What may be said behind a rest that a rest has no use for: `(walk)`, `@ easy`, `x 3`, `each`. */
+const AFTER = String.raw`(?:[(@]|x\s*\d|(?:each|per)\b)`;
+const TAIL = new RegExp(String.raw`,|\s(?=${AFTER})`, 'i');
+const NO_MOVEMENT = new RegExp(`^${AFTER}`, 'i');
+
+/**
+ * A rest, and the words behind it that nothing reads. `rest 3min (walk)` is three minutes:
+ * without this it was active recovery by a movement called `(walk)`, which no clock ends.
+ * `rest 200m (easy jog)` is that recovery, and stays it.
+ */
+export function readRest(said: string, line?: { line: number; comments: string[] }): { rest: Rest; tail?: string } | undefined {
+  const whole = wdl().tryRest(said, line);
+  const active = whole.ok ? whole.value.active : undefined;
+  if (whole.ok && !(active?.quantity.kind === 'duration' && NO_MOVEMENT.test(active.movement))) return { rest: whole.value };
+  const at = said.search(TAIL);
+  const head = at > 0 ? wdl().tryRest(said.slice(0, at), line) : undefined;
+  if (!head?.ok || !(head.value.duration || head.value.dynamic || head.value.active)) return whole.ok ? { rest: whole.value } : undefined;
+  const tail = said.slice(at).replace(/^[,\s]+/, '');
+  // Which rest it is can still be said behind the words: `rest 3min (walk) after last`.
+  const which = tail.replace(/\safter\s+last$/i, '').trimEnd();
+  return { rest: which === tail ? head.value : { ...head.value, afterLast: true }, tail: which };
+}
 const isHeader = (text: string) => text.endsWith(':') || (!DASHED.test(text) && !!bareHeader(text));
 
 /** A line as the step it would be, or undefined where it is something else. */
 function stepOf(text: string): Step | undefined {
-  if (ABOUT.test(text) || isHeader(text) || REST.test(text)) return undefined;
+  if (isAbout(text) || isHeader(text) || restOf(text) !== undefined) return undefined;
   const got = wdl().tryStep(undashed(text));
   return got.ok ? got.value : undefined;
 }
@@ -94,16 +136,16 @@ function isTabata(text: string): boolean {
  *   the scheme is said of the squat and not of what comes next.
  */
 export function opensBare({ text, above, below }: Place): boolean {
-  if (!below || (ABOUT.test(below.text) && !LOADS.test(below.text)) || ABOUT.test(text)) return false;
+  if (!below || (isAbout(below.text) && !isShared(below.text)) || isAbout(text)) return false;
   const said = undashed(text);
   const header = bareHeader(said);
   if (below.deeper) {
     const work = undashed(below.text);
-    return !!header || isTabata(said) || (!DASHED.test(text) && isLabel(text) && (isHeader(work) || LOADS.test(work) || hasAmount(stepOf(work)) || wdl().tryTabataLine(work).ok));
+    return !!header || isTabata(said) || (!DASHED.test(text) && isLabel(text) && (isHeader(work) || isShared(work) || hasAmount(stepOf(work)) || wdl().tryTabataLine(work).ok));
   }
   if (!header || DASHED.test(text) || INDENTED.has(header.type)) return false;
   const count = COUNTS.has(header.type) && !header.score;
-  if (count && above && !above.gap && stepOf(above.text) && /^(?:-\s+)?rest\b|\srest$/i.test(below.text)) return false;
+  if (count && above && !above.gap && stepOf(above.text) && (restOf(below.text) !== undefined || /\srest$/i.test(below.text))) return false;
   if (header.type === 'section' || !below.gap || !above || above.gap) return true;
   const before = stepOf(above.text);
   if (hasAmount(before)) return false;
@@ -119,7 +161,7 @@ export function opensBare({ text, above, below }: Place): boolean {
  */
 export function marked(lines: string[]): string[] {
   const out = [...lines];
-  const isWork = (l: string | undefined) => !!l?.trim() && !/^\s*\/\//.test(l) && !ABOUT.test(l.trim());
+  const isWork = (l: string | undefined) => !!l?.trim() && !/^\s*\/\//.test(l) && !isAbout(l.trim());
   const last = lines.findLastIndex(isWork) + 1;
   const walk = (nodes: Line[]) => {
     for (const { text, line, opens, children } of nodes) {
@@ -137,8 +179,11 @@ export function marked(lines: string[]): string[] {
   return out;
 }
 
-/** `loads:` holds what is indented under it, and never takes in the work that comes next. */
-const emptyLoads = ({ text, below }: Place) => LOADS.test(text) && !below?.deeper;
+/** `loads:` holds what is indented under it, and never takes in the work that comes next. `rests:` holds nothing. */
+const holdsNone = ({ text, below }: Place) => isShared(text) && (!below?.deeper || saysRests(text));
+
+/** The title and the `@` lines. `# Day 1:` is a name, and the workout under it is not inside it. */
+export const isPreamble = (text: string) => /^[#@]/.test(text);
 
 /** Phase 1 for a workout: the line tree, with the headers that have no colon in it. */
-export const readTree = (source: string): Line[] => readLines(source, { opens: opensBare, shut: emptyLoads, aside: (text) => LOADS.test(text) });
+export const readTree = (source: string): Line[] => readLines(source, { opens: opensBare, shut: holdsNone, aside: isShared, words: isPreamble });

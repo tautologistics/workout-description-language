@@ -65,7 +65,7 @@ import * as goalsStore from '../shared/goals-store.js';
 import { editHistory, changedAt, draftStore, handedOver, markOf } from '../shared/edit-history.js';
 import { drawer } from './drawer.js';
 import { addSheet } from './add-sheet.js';
-import { asked, written, swapped, blockAsked, loadsAsked, similar, partsOf } from './add-line.js';
+import { asked, written, swapped, blockAsked, loadsAsked, restsAsked, similar, partsOf } from './add-line.js';
 import { rowDrag } from './row-drag.js';
 
 const GRAMMAR = '../../spec/grammar.ohm';
@@ -88,8 +88,7 @@ try {
   throw e;
 }
 
-const START = `# New workout
-5 rounds for time:
+const START = `5 rounds for time:
   - 10 Push-Up
   - 15 Air Squat
 `;
@@ -159,6 +158,7 @@ function change(next, typing) {
 /** Open another document in place of this one. `about` is `edit-history.js`'s. */
 function openDocument(source, about) {
   const unsaved = history.dirty;
+  nameInput.blur();   // what is typed there goes to the workout it was opened on
   lines = toLines(source);
   history.replace(text(), about);
   picked = null;
@@ -167,7 +167,7 @@ function openDocument(source, about) {
   notice(unsaved ? 'Your unsaved changes are one Undo away.' : '', { undo: unsaved });
 }
 
-/** The line whose tools are open, and what "add" goes after. */
+/** The line whose tools are open, and where ⌘K adds. */
 let picked = null;
 /** The curated registry, for per-row movement suggestions. Empty until it loads. */
 let curatedMovements = [];
@@ -237,6 +237,7 @@ function step(moved) {
   if (here) rowOf(line)?.scrollIntoView({ block: 'nearest' });
   renderMinePanel();
   if (typing) el('text').setSelectionRange(end, end);
+  if (document.activeElement === nameInput) nameInput.value = currentTitle();
 }
 const undo = () => step(history.undo());
 const redo = () => step(history.redo());
@@ -408,7 +409,7 @@ const movementSuggestions = (fragment) => {
 };
 
 /** Rows that say something about the workout and are no work: they can just go. */
-const SAYS = /^(?:[#@]|(?:score|on cap|tiebreak|loads)\s*:)/i;
+const SAYS = /^(?:[#@]|(?:score|on cap|tiebreak|loads|rests)\s*:|rest\b.*\bbetween\b.*\bsets?\b)/i;
 
 /**
  * The directive keys the builder recognises on a zero-indent `@` line. This is
@@ -472,6 +473,9 @@ const titleMatchLen = (fragment, entryTitle) => {
   const [tail] = fragment.slice(entryTitle.length).match(/^[a-z']*/i);
   return entryTitle.length + tail.length;
 };
+
+/** Whether a line says a weight that has no `@`, like `5x5x225lb Back Squat`. */
+const weightOn = (line) => parse(line).workout.body.some((n) => n.node === 'step' && n.targets.length > 0);
 
 /**
  * What one curated movement supports, as insertable defaults — derived from
@@ -597,11 +601,13 @@ function readOutline() {
       else if (n.node === 'block') {
         read.blockOf.set(n.line, n);
         read.kindOf.set(n.line, n.type === 'section' ? 'section' : 'header');
+        if (n.rests) read.kindOf.set(n.rests.line, 'rest');
         collect(n.children);
       } else if (n.node === 'interrupt') { read.kindOf.set(n.line, 'header'); collect(n.body); }
     }
   };
   collect(workout.body);
+  if (workout.rests) read.kindOf.set(workout.rests.line, 'rest');
 }
 
 /** A line that doesn't parse is still a header if it ends like one, or else a step. */
@@ -610,9 +616,12 @@ const kindOfRow = (line, value) => (value.startsWith('//') ? 'comment'
   : value.startsWith('@') ? 'directive'
   : read.kindOf.get(line) ?? (value.endsWith(':') ? 'header' : 'step'));
 
+/** What stands where the name goes while there is none. Only ever shown, never written. */
+const NAME_IT = 'Name of workout';
+
 /** The line as it is read: no `- `, no `#`, no `//` and no colon, each part in its color. */
 function rowText(line, value) {
-  const instead = value === '-' ? 'Empty line' : /^\/\/\s*$/.test(value) ? 'Empty comment' : /^#+\s*$/.test(value) ? 'No title' : '';
+  const instead = value === '-' ? 'Empty line' : /^\/\/\s*$/.test(value) ? 'Empty comment' : /^#+\s*$/.test(value) ? NAME_IT : '';
   if (instead) {
     const e = document.createElement('i');
     e.textContent = instead;
@@ -656,7 +665,7 @@ function makeRow(line, { grip = true } = {}) {
 }
 
 /** Said of the workout and not work in it: it stays where it is written. */
-const STAYS = /^(?:[#@]|(?:score|on cap|tiebreak|variants|loads)\s*:)/i;
+const STAYS = /^(?:[#@]|(?:score|on cap|tiebreak|variants|loads|rests)\s*:|rest\b.*\bbetween\b.*\bsets?\b)/i;
 
 function renderOutline() {
   const held = focusInTools();
@@ -720,10 +729,53 @@ function renderOutline() {
   walk(readTree(text()), all, false);
   // Comments with nothing after them have nothing to stand above.
   for (let k = 1; k <= lines.length; k++) if (isCommentLine(k) && !shown.has(k)) all.append(commentRow(k));
-  outline.replaceChildren(all);
+  outline.querySelector(':scope > .kids').replaceWith(all);
+  outline.classList.toggle('named', titleLine() != null);
 
   showTools();
   held?.();
+}
+
+// --- a name for a workout that has none ---
+// A box to type it in, at the top of the rows. The name is written as it is
+// typed. Its row stands aside until the box is left, so that leaving it draws
+// nothing anew under a press that is on its way to something.
+
+const nameInput = el('name');
+/** The line with the workout's name, or null. */
+function titleLine() {
+  const i = lines.findIndex((l) => /^\s*#/.test(l));
+  return i < 0 ? null : i + 1;
+}
+
+function rename(name) {
+  const line = titleLine();
+  const first = readTree(text()).find((n) => n.line)?.line ?? null;
+  const next = !name ? (line ? removeLines(lines, line).lines : lines)
+    : line ? lines.map((l, i) => (i === line - 1 ? `# ${name}` : l))
+    : moveToLine(lines, `# ${name}`, first, first ? 'before' : 'end').lines;
+  if (next === lines) return;
+  change(next, 'name');
+  render(null);
+}
+
+nameInput.addEventListener('input', () => rename(nameInput.value.replace(/^[#\s]+/, '').trimEnd()));
+nameInput.addEventListener('focus', () => { pickLine(null); outline.classList.add('naming'); });
+nameInput.addEventListener('blur', () => { outline.classList.remove('naming'); nameInput.value = ''; });
+nameInput.addEventListener('keydown', (e) => {
+  if (e.isComposing || (e.key !== 'Enter' && e.key !== 'Escape')) return;
+  e.preventDefault();
+  const line = titleLine();
+  nameInput.blur();
+  rowOf(line)?.querySelector('.line').focus({ preventScroll: true });
+});
+
+/** Start typing the name, in its row if it has an empty one. */
+function startNaming() {
+  if (typed) render();
+  if (shownView !== 'outline') setView('outline');
+  const line = titleLine();
+  if (line) pickLine(line, { type: true }); else nameInput.focus();
 }
 
 /** Pick a line, or none. With `type`, start typing in it. */
@@ -751,6 +803,7 @@ const ICONS = {
   up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
   down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  insert: '<path d="M4 5h16M12 10v10M7 15h10"/>',
   group: '<path d="M8 4H5v16h3M16 4h3v16h-3M9 9h6M9 15h6"/>',
   ungroup: '<path d="M8 4H5v16h3" stroke-dasharray="3 3"/><path d="M11 9h8M11 15h8"/>',
   cancel: '<path d="m6 6 12 12M18 6 6 18"/>',
@@ -771,7 +824,6 @@ function button(key, label, act, { className = '', icon, say } = {}) {
 
 /** Put the tools where the picked line is, showing what it can take. */
 function showTools() {
-  el('add').textContent = `+ ${placeName(placeOf(picked))}`;
   const row = rowOf(picked);
   if (!row) picked = null;
   tools.hidden = !row;
@@ -833,6 +885,7 @@ function showControls() {
     button('up', 'Up', () => move(line, -1), { icon: 'up' }),
     button('down', 'Down', () => move(line, 1), { icon: 'down' }),
     button('copy', 'Copy', () => duplicate(line), { icon: 'copy' }),
+    button('insert', 'Insert', () => openAdd(), { icon: 'insert', say: 'Insert a line after this one (Ctrl or ⌘ K)' }),
     button('group', 'Group', () => startGrouping(line), { icon: 'group', say: 'Group: put lines in a block' }),
     button('ungroup', 'Ungroup', () => ungroup(line), { icon: 'ungroup', say: 'Ungroup: take the block away and keep its lines' }),
     button('delete', 'Delete', () => remove(line), { icon: 'delete' }),
@@ -841,7 +894,7 @@ function showControls() {
   acts[2].disabled = !can(1);
   acts[3].disabled = STAYS.test(value);
   const row = rowOf(line);
-  const has = { swap: namesMovement(line), group: canGroup(row), ungroup: canGroup(row) && isBlockRow(row) };
+  const has = { swap: namesMovement(line), insert: !!placeOf(line).after, group: canGroup(row), ungroup: canGroup(row) && isBlockRow(row) };
   el('line-acts').replaceChildren(...acts.filter((b) => has[b.dataset.key] ?? true));
 }
 
@@ -862,7 +915,6 @@ const setGrouping = (next) => {
   grouping = next;
   outline.classList.toggle('grouping', !!next);
   tools.classList.toggle('grouping', !!next);
-  el('add').parentElement.hidden = !!next;
 };
 
 const isBlockRow = (row) => !!row.closest('.item')?.classList.contains('block') && row.parentElement.dataset.line === row.dataset.line;
@@ -1023,7 +1075,7 @@ function lineChips(line, value) {
         act: () => rewrite(withModifier(value, entry.title, { addition: m.text, position: 'end' }).next),
       });
     }
-    if (mods.load && !value.includes('@') && !numbersIn(value).some((n) => n.who)) {
+    if (mods.load && !value.includes('@') && !weightOn(value) && !numbersIn(value).some((n) => n.who)) {
       chips.push({
         label: 'Add a weight', say: mods.load.label,
         act: () => {
@@ -1495,7 +1547,8 @@ function renderReading() {
   const { workout, errors } = parse(text());
   // The document title lives in the header now; `render()` repaints this pane
   // on every edit, so this is where it stays current.
-  el('doc-title').textContent = workout.title ?? '';
+  if (workout.title) el('doc-title').textContent = workout.title;
+  else if (!el('doc-title').querySelector('button')) el('doc-title').replaceChildren(button('name', NAME_IT, startNaming, { className: 'no-name' }));
   // The directive metadata block repaints on the same path as the summary and
   // the cue list, so it survives outline edits, text edits, Canonicalise, file
   // open and tab switches. A parse that throws never reaches here (`parse`
@@ -2017,7 +2070,8 @@ showViews();
 // --- adding and swapping -----------------------------------------------------
 // One sheet for both (add-sheet.js): type a line, see what it would write, and
 // Enter adds the first. It stays open for the next line. ⌘K / Ctrl-K opens it
-// anywhere, and so does the Add under a block or at the end of the workout.
+// anywhere, and so do the Add under a block and at the end of the workout, and
+// Insert among a step's tools.
 
 const sheet = addSheet({
   dialog: el('add-sheet'), title: el('add-title'), form: el('add-form'), input: el('add-input'), hint: el('add-hint'),
@@ -2169,7 +2223,7 @@ function toAdd(value, put) {
   if (part && part.part !== 'maybe') special.push({ text: part.text, note: part.part ? 'a new part of the workout' : 'a new block', act: () => put(part.text, part.text.replace(/:$/, '')) });
   const loads = loadsAsked(typedLine, wdl(), (name) => isImplement(name) && !isKnown(name));
   if (loads) special.push({ text: loads, note: 'once, for every line that uses it', act: () => put(loads, loads) });
-  if (wdl().tryRest(typedLine).ok) special.push({ text: typedLine, act: () => put(typedLine, typedLine) });
+  for (const { text, note } of restsAsked(typedLine, wdl())) special.push({ text, note, act: () => put(text, text) });
   if (special.length) return special;
 
   // Nothing named yet: what the workout has already, then the everyday ones.
@@ -2207,7 +2261,8 @@ function showFilters(where) {
   el(where).querySelector('.filters').prepend(el('muscle-filter'));
 }
 
-el('add').onclick = () => openAdd();
+// Always the workout itself, whatever is picked. It stands under the last row as the Add of a block does.
+el('add').onclick = () => openAdd({ into: null });
 el('add-set').addEventListener('change', () => { sheet.draw(); el('add-input').focus(); });
 
 // --- the Movements window ------------------------------------------------------

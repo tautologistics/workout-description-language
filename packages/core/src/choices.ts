@@ -24,6 +24,7 @@ import type { Workout, Node, Step } from './ast.ts';
 import { alternatives, combine } from './options.ts';
 import { aloneLabel, countName } from './timeline.ts';
 import { depluralize, fold } from './fold.ts';
+import { supersetsAsRounds } from './rests.ts';
 
 /** One choice of the workout and what was picked, as the record writes it. */
 export interface ResultChoice {
@@ -243,6 +244,6 @@ export function asPicked(w: Workout, picks: Picks): Workout {
     const often = (i: number) => list.filter((x) => x === i).length;
     return alts[list.filter((i) => i !== UNSAID).reduce((a, b) => (often(b) > often(a) ? b : a))];
   });
-  const fixed = withPicks(w, picks);
+  const fixed = withPicks(supersetsAsRounds(w), picks);
   return { ...fixed, body: walk(fixed.body, false, false) };
 }

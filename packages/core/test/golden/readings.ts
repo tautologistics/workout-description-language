@@ -97,7 +97,7 @@ const loadsOf = (l: any) => l && { items: l.items.map(({ of, rx, targets, unread
 function said(n: any): any {
   switch (n?.node) {
     case 'rest': return {
-      is: 'rest', duration: n.duration, dynamic: n.dynamic, active: n.active, afterLast: n.afterLast, until: n.until,
+      is: 'rest', duration: n.duration, atLeast: n.atLeast, dynamic: n.dynamic, active: n.active, afterLast: n.afterLast, until: n.until,
     };
     case 'interrupt': return {
       is: 'interrupt', every: n.every, count: n.count, duration: n.duration, untilFailure: n.untilFailure,
@@ -107,7 +107,7 @@ function said(n: any): any {
       is: n.type, count: n.count, scheme: n.scheme, schemeUnit: n.schemeUnit, duration: n.duration, every: n.every,
       untilFailure: n.untilFailure, onOverrun: n.onOverrun, cap: n.cap, label: n.label, buildTarget: n.buildTarget,
       name: n.name, targets: n.inherited, equipment: n.equipment, flags: n.flags, score: scoreOf(n.score), loads: loadsOf(n.loads),
-      children: n.children.map(said),
+      rests: n.rests && said(n.rests), children: n.children.map(said),
     };
     default: return {
       is: 'step', movement: n.movement, quantity: n.quantity, sets: n.sets, targets: n.targets, rx: n.rx,
@@ -157,7 +157,7 @@ function recordReading(core: Core, src: string, is: 'goals' | 'program' | 'resul
   return read([...r.errors, ...diagnostics.filter((d) => d.code === 'result-load-unread')], {
     ran: instance?.body.map(said), workout: r.workout, date: r.date, athlete: r.athlete, division: r.division, slot: r.slot, score: r.score,
     splits: r.splits, loads: r.loads.map(({ movement, value }) => ({ movement, value })), times: r.times,
-    paused: r.paused, notes: r.notes, wdl: r.wdl, snapshot: r.snapshot,
+    rests: r.rests?.map(({ of, value }) => ({ of, value })), paused: r.paused, notes: r.notes, wdl: r.wdl, snapshot: r.snapshot,
   }, core.formatResult(r));
 }
 
@@ -190,6 +190,7 @@ export function readingFrom(core: Core) {
         body: workout.body.map(said),
         score: scoreOf(workout.score),
         loads: loadsOf(workout.loads),
+        rests: workout.rests && said(workout.rests),
         variants: workout.variants,
         directives: workout.directives,
         title: workout.title,

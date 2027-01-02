@@ -73,6 +73,8 @@ export interface WdlParser {
   tryQualifier(text: string, o?: Origin): Attempt<ScoreQualifier>;
   /** One `loads: …` line, keyword included: what it says of each implement. */
   tryLoads(text: string): Attempt<SharedLoad[]>;
+  /** One `rest 2min between sets` line, said of every set around it. */
+  tryRests(text: string, o?: Origin): Attempt<Rest>;
   tryDirective(text: string, o?: Origin): Attempt<Directive>;
   tryTitle(text: string, o?: Origin): Attempt<string>;
   tryVariant(text: string, o?: Origin): Attempt<Variant>;
@@ -143,6 +145,7 @@ export function makeParser(grammarSource: string): WdlParser {
   const tryQualifier = at<ScoreQualifier>('scoreQualifierLine',
     (n) => (n as { qualifier(): ScoreQualifier }).qualifier());
   const tryLoads = at<SharedLoad[]>('loadsLine', (n) => (n as { sharedLoads(): SharedLoad[] }).sharedLoads());
+  const tryRests = at<Rest>('restsLine', (n, o) => (n as { toRest(o: Origin): Rest }).toRest(o));
   const tryDirective = at<Directive>('directiveLine',
     (n) => (n as { directive(): Directive }).directive());
   const tryTitle = at<string>('titleLine', (n) => (n as { title(): string }).title());
@@ -180,6 +183,7 @@ export function makeParser(grammarSource: string): WdlParser {
     tryScore,
     tryQualifier,
     tryLoads,
+    tryRests,
     tryDirective,
     tryTitle,
     tryVariant,

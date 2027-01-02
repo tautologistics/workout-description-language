@@ -4,12 +4,14 @@ import type {
   Workout, Node, Step, Rest, Block, Interrupt, Score, TabataSaid, LoadsLine,
 } from './ast.ts';
 import { expandInline, type Line } from './lines.ts';
-import { bareHeader, readTree } from './headers.ts';
+import { bareHeader, readRest, readTree, restOf, saysRests } from './headers.ts';
+import { restsText } from './format.ts';
 import { wdl } from './grammar/parser.ts';
 import { blankStep } from './grammar/step-semantics.ts';
 import { alternatives, readAlternatives } from './options.ts';
 import { alsoSaid, clockTabata } from './tabata.ts';
 import { loadsLines } from './loads.ts';
+import { hasSets } from './rests.ts';
 import { isImplement } from './sizes.ts';
 
 export interface ParseError { line: number; message: string; text: string; }
@@ -69,23 +71,26 @@ class Parser {
   // ---------- rest ----------
 
   /**
-   * One `rest …` line, read by the grammar's `restLine` rule.
-   *
-   * Unlike a step or a header this line carries its own keyword, so the rule
-   * selects the lines it applies to rather than being pointed at them — the
-   * dispatch above still keys on `rest` because phase 1 hands over lines and
-   * something has to choose, but the reading is one rule.
+   * One rest line, without its dash, read by the grammar's `restLine` rule. Which
+   * lines those are is `restOf`'s to say.
    *
    * A rest is bounded five ways — a clock, the athlete, the work before it, a
-   * sensor reading, or work of its own — and the failure below is the sixth
-   * case: a bound written in a spelling the language does not accept there. The
-   * spelled-out duration words (`rest 45 seconds`) are the known one, and they
-   * are a debt rather than a swap casualty: neither implementation read them
-   * before this change either.
+   * sensor reading, or work of its own — and the failures below are a sixth and a
+   * seventh case: something behind it that a rest has no use for (`rest 3min,
+   * easy`), and a bound in a spelling the language does not accept there (`rest
+   * a while`).
    */
   parseRest(text: string, line: Line): Rest {
-    const got = wdl().tryRest(text, line);
-    if (got.ok) return got.value;
+    const got = readRest(text, line);
+    if (got && !got.tail) return got.rest;
+    if (got) {
+      this.errors.push({
+        line: line.line,
+        message: `\`${got.tail}\` is kept, but nothing reads it on a rest. For a note, write it after \`//\`.`,
+        text: line.text,
+      });
+      return { ...got.rest, unknown: [got.tail!] };
+    }
 
     const rest: Rest = { node: 'rest', afterLast: false, comments: line.comments, line: line.line };
     let t = text.replace(/^rest\s*/i, '').trim();
@@ -94,7 +99,10 @@ class Parser {
     // quietly cost the "only after the last round" as well.
     if (/after\s+last$/i.test(t)) { rest.afterLast = true; t = t.replace(/after\s+last$/i, '').trim(); }
     if (t) {
-      this.errors.push({ line: line.line, message: `unreadable rest duration "${t}"`, text: line.text });
+      const length = /^:\s*(\S.*)$/.exec(t)?.[1];
+      this.errors.push({ line: line.line, text: line.text, message: length && wdl().tryRest(`rest ${length}`).ok
+        ? `\`rest: ${length}\` could be one rest here or the one between all the sets. Write \`rest ${length}\`, or \`rest ${length} between sets\``
+        : `unreadable rest duration "${t}"` });
       // Held, not dropped: a rest with no bound reads as *unbounded*, so losing
       // the text would flip the meaning when `wdl fmt` rewrites the line (W1).
       rest.unknown = [t];
@@ -218,7 +226,7 @@ class Parser {
     if (!opensBlock) {
       const stepText = text.replace(/^-\s+/, '');
       const colon = stepText.indexOf(':');
-      if (colon > 0 && !/^rest\b/i.test(stepText)) {
+      if (colon > 0 && restOf(stepText) === undefined) {
         const before = stepText.slice(0, colon);
         const probe = wdl().tryHeader(before, line);
         // A recognized kind — not the catch-all `headerName`, which sets a `name`
@@ -241,8 +249,9 @@ class Parser {
       }
     }
 
+    const rest = opensBlock ? undefined : restOf(text);
+    if (rest !== undefined) return this.holdStray(this.parseRest(rest, line), line);
     if (/^-\s+/.test(text)) return this.holdStray(this.parseStep(text.replace(/^-\s+/, ''), line), line);
-    if (/^rest\b/i.test(text)) return this.parseRest(text, line);
 
     // `every 1min: 5 Burpee` with inline body is an interrupt overlay (spec §5.8);
     // `choice:` with alternatives under it. Still one step — the athlete does
@@ -299,8 +308,9 @@ class Parser {
     const m = text.match(CHILD_BODY);
     if (m) {
       const block = this.parseHeader(m[1], line);
-      const child = /^rest\b/i.test(m[2])
-        ? this.parseRest(m[2], line)
+      const off = restOf(m[2]);
+      const child = off !== undefined
+        ? this.parseRest(off, line)
         : this.parseStep(m[2].replace(/^-\s+/, ''), line);
       block.children.push(child);
       return block;
@@ -325,6 +335,7 @@ class Parser {
         }
         const loads = readLoadsLine(k, block.loads, this.errors);
         if (loads) { block.loads = loads; continue; }
+        if (readRestsLine(k, block, this.errors)) continue;
         // Which score an `on cap:` qualifies is a question about several lines,
         // so the grammar reads the line and the answer is here: the one above it.
         // With no score above it the line is not a qualifier at all and falls
@@ -348,6 +359,7 @@ class Parser {
       }
       const tailScore = tail ? readScore(tail) : null;
       if (tailScore) block.score = tailScore;
+      restOfRounds(block);
       if (tabata) this.clocked(block, tabata, facts, line);
       return block;
     }
@@ -381,13 +393,13 @@ class Parser {
   }
 
   /**
-   * Lines indented under a step. A step is not a container and has no child
+   * Lines indented under a step, or a rest. Neither is a container or has a child
    * form, so each is text the language cannot read. They used to vanish — `check`
    * clean, `fmt` deleting them — which for `note: "easy"` lost what the author
    * wrote (DEC-038). Held verbatim on `Step.strayLines`, written back by `fmt`,
    * and reported as an error per line, the shape W1 gave an unreadable rest.
    */
-  holdStray(step: Step, line: Line): Step {
+  holdStray<T extends Step | Rest>(node: T, line: Line): T {
     const held: string[] = [];
     const walk = (kids: Line[], depth: number) => {
       for (const k of kids) {
@@ -396,16 +408,17 @@ class Parser {
         held.push(`${pad}${k.text}`);
         this.errors.push({
           line: k.line,
-          message: `\`${k.text}\` is indented under a step, and a step takes no child lines — `
-            + 'kept as written, read by nothing. Put a note on the step line: `, note: "…"`.',
+          message: `\`${k.text}\` is indented under a ${node.node}, and a ${node.node} takes no child lines — `
+            + `kept as written, read by nothing. ${node.node === 'rest' ? 'Put a note after `//`.'
+              : 'Put a note on the step line: `, note: "…"`.'}`,
           text: k.text,
         });
         walk(k.children, depth + 1);
       }
     };
     walk(line.children, 0);
-    if (held.length) step.strayLines = held;
-    return step;
+    if (held.length) node.strayLines = held;
+    return node;
   }
 }
 
@@ -441,6 +454,39 @@ function readLoadsLine(line: Line, before: LoadsLine | undefined, errors: ParseE
     }
   }
   return out;
+}
+
+/**
+ * A `rest 2min between sets` line, if this is one, put on the block or workout it is in
+ * (spec §6.1).
+ */
+function readRestsLine(line: Line, into: { rests?: Rest }, errors: ParseError[]): boolean {
+  const text = line.text.trim().replace(/^-\s+/, '');
+  if (!saysRests(text)) return false;
+  const got = wdl().tryRests(text, line);
+  if (!got.ok) return false;
+  for (const c of line.children) {
+    errors.push({ line: c.line, text: c.text, message: `\`${c.text}\` is indented under the rest between sets, which takes no lines of its own` });
+  }
+  if (into.rests) {
+    errors.push({
+      line: line.line, text: line.text,
+      message: `\`${restsText(into.rests)}\` already says the rest between sets here. Put another one on the line of its own sets `
+        + '(`5x5 Back Squat, rest 3min`), or indent it in the part it is for',
+    });
+  } else into.rests = got.value;
+  return true;
+}
+
+/**
+ * Right in `5 sets:` the rest between sets is the rest between those, which is what a
+ * `rest` line there has always been. Where its steps have sets of their own it is theirs.
+ */
+function restOfRounds(block: Block): void {
+  if (!block.rests || !['repeat', 'ladder', 'attempts'].includes(block.type)) return;
+  if (block.children.some((c) => c.node === 'rest' || hasSets(c))) return;
+  block.children.push(block.rests);
+  delete block.rests;
 }
 
 /**
@@ -508,7 +554,9 @@ function liftScores(roots: Line[]): Line[] {
     for (const n of nodes) {
       const kept = n.children.filter((c) => {
         const t = c.text.trim();
-        if (!c.adopted || !(readScore(t) || wdl().tryQualifier(t).ok || wdl().tryLoads(t).ok)) return true;
+        // First in its block, the rest between sets is that block's: a flat file may have one for each part.
+        const rests = saysRests(t) && c !== n.children.find((k) => !wdl().tryLoads(k.text.trim()).ok);
+        if (!c.adopted || !(readScore(t) || wdl().tryQualifier(t).ok || wdl().tryLoads(t).ok || rests)) return true;
         lifted.push(c);
         return false;
       });
@@ -573,6 +621,7 @@ export function parse(source: string): { workout: Workout; errors: ParseError[] 
     }
     const loads = readLoadsLine(line, workout.loads, p.errors);
     if (loads) { workout.loads = loads; continue; }
+    if (readRestsLine(line, workout, p.errors)) continue;
     // `on cap:` and `tiebreak:` are continuations of the score above them.
     const cont = wdl().tryQualifier(text);
     if (cont.ok) {

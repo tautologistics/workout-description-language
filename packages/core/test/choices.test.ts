@@ -8,6 +8,7 @@ import { resolve, divisions } from '../src/variants.ts';
 import { checkResult, forOthers, formatResult, parseResult, resultData } from '../src/result.ts';
 import * as records from '../src/result.ts';
 import * as picking from '../src/choices.ts';
+import * as resting from '../src/rests.ts';
 import { compose, fields, followPicks, movementKey, movementRecords, recorded, weightRows } from '../src/weights.ts';
 import { formatTarget } from '../src/units.ts';
 import { WDL_VERSION } from '../src/version.ts';
@@ -24,7 +25,7 @@ import { begunWith, renamed, stepsDone } from '../../../apps/shared/session-mode
 
 const { choiceLines, choicesOf, picksOf } = picking;
 const look = movementRecords();
-const core = { parse, compile, run, divisions, resolve, ...records, ...picking, WDL_VERSION, compose, fields, formatTarget, movementKey, look };
+const core = { parse, compile, run, divisions, resolve, ...records, ...picking, ...resting, WDL_VERSION, compose, fields, formatTarget, movementKey, look };
 
 const MACHINES = '5 rounds:\n  - 400m Run or Row or Ski Erg or Bike\n  - 10 Burpees';
 const AROUND = '800m Run or Row\nAMRAP 10min:\n  - 200m Run or Row\n  - 5 Burpees\n800m Run or Row';

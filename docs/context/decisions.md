@@ -456,10 +456,27 @@ Status: built 2027-01-02, stage 2 of the browse plan.
 Facts of another text count as none. A movement stands for all with its words in the name, except Row. *Without Run* keeps `Run or Row`. No duration.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-087-what-a-workout-is-filtered-by-is-worked-out-once-and-stored-beside-its-text)
 
+## DEC-092 — A rest with a dash is the same rest as without one
+Status: built 2027-01-02, on Chris's report. WDL 0.10.
+`- rest 3min`, `3min rest` and `- 3min rest` are `rest 3min`, and `fmt` writes that. They were a timed movement called "rest", which waited for a press and came after the last round too.
+Space pauses a rest, but not with the second half of a double press.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-092-a-rest-with-a-dash-is-the-same-rest-as-without-one)
+
 ## DEC-091 — The browse page opens on one org, and the org and the type are one pill each
 Status: built 2027-01-02, after Chris found the filters of DEC-087 hard to discover.
 *Org* on CrossFit and *Type* on All, one row, each a pill that opens its list. `START` in `browse-model.js` sets the two. A search looks in every org. The best known come first.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-091-the-browse-page-opens-on-one-org-and-the-org-and-the-type-are-one-pill-each)
+
+## DEC-094 — The rest between sets: on the line, once for all of them, or given before the start
+Status: built 2027-01-02 on Chris's ask. WDL 0.11.
+`rest 2min between sets`, for the workout or a block; with no length it is asked for before the start. After each round of a superset (`superset x3:`), and not in work for time or on a clock.
+`- 10 Back Squat, rest 3min` with no sets rests after the step, which reverses a part of DEC-042. The board gives such a rest a row of its own, and says when something isn't acted on.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-094-the-rest-between-sets-on-the-line-once-for-all-of-them-or-given-before-the-start)
+
+## DEC-093 — Sets, reps and weight in one go, and a weight is known by its unit
+Status: built 2027-01-02 on Chris's ask. WDL 0.11.
+`5x5x225lb Back Squat`. Sets first, always. `21 Thrusters 95lb` needs no `@`. `fmt` writes it.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-093-sets-reps-and-weight-in-one-go-and-a-weight-is-known-by-its-unit)
 
 ## DEC-090 — A weight for each implement is said once, on a line of its own
 Status: built 2027-01-02, on Chris's pick of the notation. WDL 0.8.
@@ -491,7 +508,7 @@ number at the end stays in the name.
 ## DEC-042 — A rest on a sets line is the rest between the sets
 Status: active. Chris's call, 2026-12-26.
 `5x5 Back Squat, rest 3min` is the block `5 sets:` over the step and the rest:
-same cues, total and export. Without a set count it is held and reported.
+same cues, total and export. Without a set count it was held and reported until DEC-094.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-042-a-rest-on-a-sets-line-is-the-rest-between-the-sets)
 
 ## DEC-049 — A run on a step, `8..1 Burpee`, is ±1 each round with a stated end
@@ -638,11 +655,11 @@ Two overlapping squares, the same on every page that shows something others can 
 the thing there is no button.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-072-one-small-button-beside-the-title-copies-the-link)
 
-## DEC-094 — Every saved workout has a page, and that is the link to give
+## DEC-095 — Every saved workout has a page, and that is the link to give
 Status: built 2027-01-02 on Chris's ask.
 `apps/browse/?w=` opens any workout that the server gives whoever asks, and not the libraries' alone. The builder's copy button gives
 that page, and the board links to it beside the title. The board's own copy button goes on giving the board.
--> [topics/settled-decisions.md](topics/settled-decisions.md#dec-094-every-saved-workout-has-a-page-and-that-is-the-link-to-give)
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-095-every-saved-workout-has-a-page-and-that-is-the-link-to-give)
 
 ## DEC-066 — After a bare number, `fmt` writes a set count behind a comma
 Status: active. Built 2026-12-29 on Chris's yes to fixing the lost sets.
@@ -694,7 +711,8 @@ test holds them to the parser.
 Status: built 2026-12-29, part 5 of the editor redesign.
 Type `20 wall ball 14lb`, press Enter, and go on with the next line. Swap uses the same sheet and
 keeps the count and the weight. Movement sets and the admin's movement tools moved to their own
-window, Chris's pick.
+window, Chris's pick. Since 2027-01-02 the workout's own Add is a link under the last block, and a
+workout without a name shows a placeholder for one.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-061-one-sheet-adds-lines-and-swaps-movements-and-movements-is-a-window-of-its-own)
 
 ## DEC-060 — The text stands beside the blocks, and on a phone the rest is a drawer

@@ -19,7 +19,7 @@
 // select the lines they apply to.
 //
 // Start rules, one per kind: `step`, `blockHeader`, `restLine`, `scoreLine`,
-// `scoreQualifierLine`, `loadsLine`, `directiveLine`, `titleLine`, `variantLine`, `fieldLine`,
+// `scoreQualifierLine`, `loadsLine`, `restsLine`, `directiveLine`, `titleLine`, `variantLine`, `fieldLine`,
 // `tabataLine`, `tabataFacts` —
 // and `amountLast` and `bareHeader`, which are not kinds of line but questions about
 // one: see them.
@@ -105,7 +105,7 @@ WDL {
   // An amount after the name ends it (`Back Squat 5x5`, `Run 5k`), but only once
   // there is a name: a line that is nothing but `400m` still names something.
   // And only after a space, or the `20 reps` of `15-20 reps` is one.
-  movement = movChar (~(space+ amountAfter amountAfterEnd) movChar)*
+  movement = movChar (~(space+ (amountAfter | weightAfter) amountAfterEnd) movChar)*
   amountAfterEnd = partEnd
 
   // The separators (`or`, `|`, `/`) and the qualifier words (`each arm`, `first
@@ -155,11 +155,38 @@ WDL {
   // Until 2026-12-26 the set count was fused to a bare integer (`5x5` and nothing
   // else), and every other pairing fell into the movement name — `3x8-12 DB Row`
   // was three sets of eight of a movement called `-12 DB Row`.
-  leadQuantity = threshold                    -- threshold
-               | setsLead amount amountTail   -- sets
-               | setsOnly amountTail          -- setsOnly
-               | xReps amountTail             -- xReps
-               | amount amountTail            -- amount
+  leadQuantity = threshold                                 -- threshold
+               | setsByWeight amountTail                   -- byWeight
+               | setsLead amount amountTail weightFirst?   -- sets
+               | setsOnly amountTail                       -- setsOnly
+               | xReps amountTail weightFirst?             -- xReps
+               | amount amountTail weightFirst?            -- amount
+               | weightAlone                               -- weight
+
+  // `5x5x225lb Back Squat` — sets, reps and weight in one go, the way a training log
+  // has them. The weight may leave its unit out, as it may after an `@`, and is then
+  // pounds. Nothing else may: the `100m` of `3x5x100m` is how far.
+  setsByWeight = setsLead setCount (unitGap repWord ~wordChar)? spaces timesSign spaces byWeight
+  setCount = integer rangeTo integer  -- range
+           | integer "+"              -- floor
+           | maxWord                  -- max
+           | integer                  -- reps
+  byWeight = (integer spaces timesSign spaces)? weightSaid &(space | "," | end)              -- said
+           | number "%" (space+ loadsMax)? &(space | "," | end)                              -- percent
+           | number caseInsensitive<"x"> space+ caseInsensitive<"bw"> ~wordChar              -- multiple
+           | number &(space | "," | end) ~(unitGap (measureWord | repWord) ~wordChar)        -- bare
+
+  // **A weight says what it is by its unit, so it needs no `@`**: `21 Thrusters 95lb`,
+  // `10 95lb Thrusters`, `95lb Thruster` under a rep scheme. Only with its unit, since a
+  // bare number beside a name is as often the name. A pair goes after an amount and not
+  // alone: `2x50lb DB Press` may be two reps.
+  weightSaid = number unitGap weightUnit ~wordChar
+  weightUnit = caseInsensitive<"pounds"> | caseInsensitive<"pound">
+             | caseInsensitive<"kilograms"> | caseInsensitive<"kilogram">
+             | caseInsensitive<"kilos"> | caseInsensitive<"kilo"> | loadUnit
+  weightFirst = ("2" spaces timesSign spaces)? weightSaid &space spaces
+  weightAlone = weightSaid &space spaces
+  weightAfter = weightSaid
 
   amount = timedMax | maxAmount | unreadableRange | repRun | heldScheme | quantityBody
 
@@ -364,7 +391,7 @@ WDL {
 
   // ---------- what may trail a movement ----------
 
-  stepPart = targetGroup<never> | amountAfter | laterality | rxSplit | unreadableParen | thresholdPart | trailingQualifier
+  stepPart = targetGroup<never> | amountAfter | weightAfter | laterality | rxSplit | unreadableParen | thresholdPart | trailingQualifier
 
   // A threshold trailing a movement becomes that step's completion condition.
   thresholdPart = threshold
@@ -555,7 +582,8 @@ WDL {
   // bare `x 20` is a set count already (`trailingSets`). A target gives way to a set
   // count only: `@ 95% 5k` is a pace and `@ 225lb 5x5` is a load and five sets.
   amountAfter = setsAfter | oneAfter
-  setsAfter = setsLead (timedMax | maxAmount | quantityBody) amountSide?
+  setsAfter = setsByWeight amountSide?                                      -- byWeight
+            | setsLead (timedMax | maxAmount | quantityBody) amountSide?    -- plain
   oneAfter = lastJoin? (timedMax | repRun | statedAmount) amountSide?  -- stated
            | bareCount amountSide                             -- perSide
 
@@ -661,6 +689,11 @@ WDL {
             | caseInsensitive<"partner"> spaces
               caseInsensitive<"rotation"> headEnd                 -- partnerRotation
             | caseInsensitive<"any"> spaces caseInsensitive<"order"> headEnd -- tally
+            // `superset x3` is three sets of what is under it, one exercise after another.
+            | caseInsensitive<"superset"> spaces timesSign spaces
+              integer (unitGap roundWord)? headEnd                -- supersetTimes
+            | integer spaces (timesSign | roundWord) spaces (ofWord spaces)?
+              caseInsensitive<"superset"> headEnd                 -- timesSuperset
             | caseInsensitive<"superset"> headEnd                 -- superset
             | caseInsensitive<"complex"> headEnd                  -- complex
             | caseInsensitive<"sequence"> headEnd                 -- sequence
@@ -925,25 +958,46 @@ WDL {
   // differs is that a comma ends it. Whether there are sets for it to be between
   // is a question about the whole step, so it is the semantics' and not this
   // rule's.
-  stepRest = restWord ~wordChar spaces stepRestSpec trailingAfterLast?  -- first
-           | headerDuration space+ restWord ~wordChar                   -- last
+  stepRest = restWord ~wordChar (spaces stepRestSpec)? betweenSets? trailingAfterLast?  -- first
+           | (restRange | headerDuration) space+ restWord ~wordChar betweenSets?        -- last
   stepRestSpec = threshold                        -- threshold
                | asNeeded                         -- asNeeded
                | equalToWork                      -- equalToWork
+               | restRange ~moreRest              -- range
                | headerDuration ~moreRest         -- duration
                | anyQuantity spaces stepRestName  -- active
-  stepRestName = (~"," ~(space+ afterLast) any)+
+  stepRestName = ~(caseInsensitive<"between"> space) (~"," ~(space+ afterLast) ~betweenSets any)+
 
-  restLine = restWord ~wordChar restBody? trailingAfterLast?
+  // The time may come first here too: `3min rest`. A dash in front is the caller's to take
+  // off, as on a step, and says nothing (`headers.ts`, `restOf`). The time has to
+  // say its unit there, since `90 rest` is seconds to most people, and `50m rest` is a
+  // distance, though `3m rest` is minutes.
+  restLine = ~(digit digit+ spaces caseInsensitive<"m"> space) (restRange | durationQty) space+ restWord ~wordChar trailingAfterLast?  -- timeFirst
+           | restWord ~wordChar restBody? betweenSets? trailingAfterLast?  -- restFirst
   restWord = caseInsensitive<"rest">
   restBody = spaces restSpec
   trailingAfterLast = spaces afterLast
   afterLast = caseInsensitive<"after"> spaces caseInsensitive<"last"> ~wordChar
 
+  // `rest 3min between sets` says in full what a rest in a set's line or a round's block
+  // is anyway.
+  betweenSets = space+ caseInsensitive<"between"> space+ everyOne? (setsWords | roundsWords)
+  everyOne = (caseInsensitive<"all"> | caseInsensitive<"each"> | caseInsensitive<"every"> | caseInsensitive<"the">) space+
+  setsWords = (caseInsensitive<"sets"> | caseInsensitive<"set">) ~wordChar
+  roundsWords = (caseInsensitive<"rounds"> | caseInsensitive<"round">) ~wordChar
+
+  // `rest 2-3min`, `rest 60-90 sec`, `rest 90s to 2min`, `rest 1:30-2:00`, and in minutes
+  // `rest 2-3`. The one amount with two ends and a unit: a rest is over when whoever
+  // takes it is ready, which a distance or a time at work is not.
+  restRange = number rangeTo durationQty         -- shared
+            | durationQty rangeTo durationQty    -- full
+            | integer rangeTo integer ~wordChar  -- minutes
+
   restSpec = threshold                 -- threshold
            | asNeeded                  -- asNeeded
            | equalToWork               -- equalToWork
-           | headerDuration spaces ~moreRest  -- duration
+           | restRange ~moreRest       -- range
+           | headerDuration ~moreRest  -- duration
            | activeRecovery            -- active
 
   asNeeded = caseInsensitive<"as"> spaces caseInsensitive<"needed">
@@ -954,14 +1008,28 @@ WDL {
 
   // A duration *is* the whole of a rest line — nothing follows it — so
   // `rest 2 Push-Up` is two push-ups of active recovery and not two minutes with
-  // a movement left over. Only `after last` may trail it. A bare number is
-  // minutes, as in every other duration position.
-  moreRest = spaces ~afterLast ~"," any
+  // a movement left over. Only `between sets` and `after last` may trail it. A bare
+  // number is minutes, as in every other duration position.
+  moreRest = ~betweenSets spaces ~afterLast ~"," any
 
   // `rest 400m Jog` — the interval is work, not a clock.
   activeRecovery = anyQuantity spaces restMovement
-  restMovement = restMovChar+
-  restMovChar = ~(space+ afterLast) any
+  restMovement = ~(caseInsensitive<"between"> space) restMovChar+
+  restMovChar = ~(space+ afterLast) ~betweenSets any
+
+  // ================== the rest between all the sets ==================
+  //
+  // `rest 2min between sets`, on a line of its own, is said once of every set in the
+  // workout or the part it is in. "Between sets" is what tells it from `rest 2min`, one
+  // rest where it stands. With no length, `rest between sets`, whoever does the workout
+  // gives one before they start. Which sets take it is in `src/rests.ts`.
+  restsLine = restsWord spaces ":" restsSpec?                                    -- word
+            | restWord betweenAllSets (spaces ":")? restsSpec?                   -- last
+            | restWord restsSpec betweenAllSets (spaces ":")?                    -- first
+            | (restRange | headerDuration) space+ restWord betweenAllSets        -- trailing
+  restsWord = caseInsensitive<"rests">
+  restsSpec = spaces stepRestSpec
+  betweenAllSets = space+ caseInsensitive<"between"> space+ everyOne? setsWords
 
   // ================== the loads line ==================
   //

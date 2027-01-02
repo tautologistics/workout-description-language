@@ -1807,7 +1807,7 @@ movement editor offers.*
   held-and-inert must not also be lossy). DEC-010 / `Step.unknown`, one construct
   over.
 - Still an error, not a note: a rest bound is read-or-wrong, and `check` already
-  said so. Whether a rest range becomes syntax is not decided here.
+  said so. Whether a rest range becomes syntax is not decided here. *It did, 2027-01-02 (DEC-094).*
 - Tests: `errors.test.ts`, "fmt round-trips an unreadable rest".
 
 What was *tried* and turned out wrong is in
@@ -2536,6 +2536,11 @@ block. Chris did not accept losing the labels.
 - **The handle is changed on a settings page,** `apps/settings/`, reached by your name on every page
   and from the choice on the board. It was a pencil in the builder's menu, and it is now also the
   address of a page.
+- **Each group of settings is a card, with its title in it** (2027-01-02). Chris: "It's not clear, for example, that always on it is
+  talking about what is always on your watch", and to make them "into cards so that like each has like a little border and a
+  distinguishing background". *General* (the handle, who sees a new session), *Your watch* (with one or without), *Reports* (an
+  admin's) and *Account* (sign out, and deleting it under a line). A new setting goes in one of them or gets a card. A title
+  inside a card names its thing, and doesn't say "it".
 - **It waits for the server.** Until the migration has run, a user's record has no `shareSessions`, and
   the apps then offer nothing to do with sharing (`canShare`). So the merge and `make deploy:db` can
   come in either order.
@@ -2787,6 +2792,42 @@ block. Chris did not accept losing the labels.
 - **Not covered:** the volume and muscle figures of `wdl result`
   still count the workout as it is written, as they do for one that was stopped halfway (known-debts.md). The check says so.
 
+### DEC-094 The rest between sets: on the line, once for all of them, or given before the start
+*Status: active. Chris, 2027-01-02: "if we're going to say that we're supporting strength training, then being able to properly and efficiently express a strength training session is important." The spelling is a pick of the session that Chris has been shown.*
+
+- **`rest 2min between sets`**, [spec §6.1](../../../spec/spec.md), WDL 0.11, for the workout or for a block. Chris: it "would cover breaks between sets only".
+  `rests: 2min` reads as well, in the image of `loads:`. *Why it isn't what `fmt` writes:* beside `rest 2min`, which is one rest, a single `s` is easy to miss on a board. `rest: 2min` is an error for the same reason.
+- **Both ways to train.** All the sets of one exercise and then the next, each on one line with no block around it. And supersets, "the way I actually do things a lot of times": the rest comes after each
+  round but the last, and not between the exercises. `superset x3:` says the rounds, which `superset:` couldn't. With `3x10` on each of its lines a `superset:` is three rounds too. It was all the sets of one and then all of the next, which is no superset.
+- **Which rounds are sets.** `5 sets:` always. `5 rounds:` only when everything in it is counted in reps and nothing is for time, because Chris writes lifting as `5 Rounds:` and a run in a round mostly means conditioning.
+  `check` says which rounds were passed over, and the board shows that. *Rejected: only the word `sets`*, which would have left out the workout Chris was running. Not taken by: work for time or on a clock, teams, any order, builds, complexes, warm-ups and cool-downs.
+- **A rest on the line of a step with no sets comes after that step,** in rounds and outside them. This reverses the third bullet of DEC-042. Chris ran `5 Rounds:` with `- 10 Back Squats @ 50lbs, rest 3min` and had no rest. `check` had said so, and nobody runs `check` from the board.
+  With a rest line right under it too, there is one rest, the one on its own line.
+- **Open rests are asked for before the start,** in the form that asks for the weights, one for all or one for each exercise. Once begun they stay as they were, since the marks of a session are places in its list of steps. They are `rests:` in the record.
+  The form opens by itself only where the workout leaves a rest open. Sets that say nothing of a rest can be given one there too, and nobody is asked. `90` typed is 90 seconds and `2` is two minutes.
+- **A range is one rest with two ends.** The clock runs to the longer and the person can go on sooner. *Rejected: a second clock, or a mark at the shorter end.* Chris wants the workout itself "very, very simple and minimal".
+- **The line stays in the tree as written,** as `loads:` does. `withRests` in `packages/core/src/rests.ts` puts the rests where they are taken, and `compile()` calls it, so the board, the totals, the exports and the watch see ordinary rests.
+- **Two flaws went with it.** In the last round every rest was left out, also one in the middle of it; now only the last thing of the round is. And a rep scheme rested after its last tier.
+- **On the board a rest that is said on an exercise's line has a row of its own,** indented under it, and the marker is on it during the rest (`apps/display/rows.js`). Chris, the same day, "more inclined to move the rest to the line below it and indent it", over two shades of one line.
+  The text stays one line. A rest said once for all sets gets its row too. Under a superset it stands level with the exercises, since it is the round's.
+- **The board says when part of a workout isn't acted on:** the findings in `NOT_ACTED_ON` (`validate.ts`), where errors already stood. None of the 190 workouts of the corpus has one. Words that are only kept aren't among them, since they are on the board as written.
+- **Not covered:** see queue item ST1.
+
+*Settled in the review of #105, the same day.* Where sets stand inside other rounds, the inner ones are
+the sets and the outer rounds take no shared rest (`2 rounds:` over a run and a `superset x3:`). In a
+Tabata a rest on a movement's line is the break after that movement's rounds, as a `rest` line there is,
+and never the ten seconds. And whether a line is the shared rest is for the grammar to say
+(`saysRests` asks `tryRests`): a pattern over the words also took `- 3x10 Curl, rest 60s between sets`,
+and moved the curls out of their block without a word.
+
+### DEC-093 Sets, reps and weight in one go, and a weight is known by its unit
+*Status: active. Chris, 2027-01-02, asked to write "5 sets of 5 reps at 25 pounds" as one thing. WDL 0.11.*
+
+- **`5x5x225lb Back Squat`**, before the name or after it, with a percentage, bodyweight or a pair as well. It makes the tree that `5x5 Back Squat @ 225lb` makes, and `fmt` writes the `@`.
+- **The third number is pounds where it has no unit** (DEC-022), and no weight where it has another one: `3x5x100m`.
+- **Sets come first, always.** Some logs have the weight first, `225x5x5`. Telling the two apart by size would read `50x5x5` one way and `45x5x5` another, so it is 225 sets and `check` warns. The board shows that too.
+- **A weight with its unit needs no `@` beside a movement,** which closes an entry of [known-debts.md](known-debts.md). `lb` and `kg` measure nothing else a step can have. *Not* heights, since `24in` can be how far, and not a pair with no count before it, since the `2` may be the count.
+
 ### DEC-091 The browse page opens on one org, and the org and the type are one pill each
 
 *Status: active. Built 2027-01-02. Chris that day, on the filters of DEC-087 behind a button: not "easily discoverable", newcomers get "blasted with a bunch of not necessarily interesting to
@@ -2889,6 +2930,29 @@ useful workouts", and "I think it will be a bad experience for someone new".*
 - **The form for weights says both weights of a split** until women or men is picked. It was empty, which looked as if the weight wasn't read.
 - **Not covered:** a height for women and another for men, which a step can't say either (a `variants:` table can). `medium` isn't a word for a weight, `moderate` is. Where a
   barbell and dumbbells are both listed, `Clean and Press` takes the barbell, as the movement list has it, and the note says so. The line can't be made from weights that are on the steps already.
+
+### DEC-092 A rest with a dash is the same rest as without one
+
+*Status: active. Chris, 2027-01-02, with `- rest 3min` under `- 10 Back Squats @ 50lbs` on the board: "it then moved to the 3-minute countdown for rest, but didn't just start. It waited for me to click space again", "There's no need for an explicit beginning of a rest." And: "Tidy" should make it "the normative `rest 3min`".*
+
+- **`- rest 3min`, `3min rest` and `- 3min rest` are `rest 3min`,** [spec §6](../../../spec/spec.md), WDL 0.10. `restOf` in `packages/core/src/headers.ts` says which lines those are,
+  and the parser, the headers without a colon and the tests all ask it. `fmt`, and so *Tidy up*, writes the one spelling.
+- **The fault was in the reading, not in the board.** A dash made a movement called "rest" with a time, and a timed movement waits for its press (DEC-063). It also came once more after the
+  last round, where a rest doesn't, and `fmt` settled it as `- 3min rest`. `check` only said that no movement is called that. *Rejected:* teaching the board that a movement
+  called "rest" is one. The total, the estimate, the exports and the watch would each have needed the same.
+- **No reason was found for keeping the two apart.** The spec said "a line beginning with `- ` is a step", and the dash was already decoration on a block. None of the corpus or library files has such a
+  rest, and none of their readings moved.
+- **A line that begins with the word is a rest even where its bound can't be read** (`- rest 2-3min`), and it is an error, as it was without the dash. What stands behind a rest it can read (`, easy`, `(walk)`, `@ easy`, `x3`, `each`)
+  is an error too, but the rest keeps its time. Before, `rest 3min, easy` was a rest with no end, and `rest 3min (walk)` recovery by a movement called `(walk)`. *The second was found in the review.* Lines indented under a rest were dropped without a word, and are held and reported now, as under a step (DEC-038).
+- **Left as steps:** `400m rest` and `50m rest`, which are distances, `90 rest`, whose unit is anybody's guess, `2-3 min rest`, `max rest`, `2min active rest` and `2min rest between rounds`.
+  Nothing reads those as rests yet, and they still wait for a press. So does a rest among the alternatives of a `choice:`, or as the body of an `every 2min:` overlay.
+- **Space during a rest still pauses it,** and the right arrow skips it. But the second half of a double press no longer does (`doubled` in `apps/display/session.js`): it left the rest it had just brought up standing at
+  3:00, which looks like the same fault. Next on a phone is still two moves for two taps, because Back undoes those.
+- **On the watch** nothing had to change: it plays what WEX worked out when the workout was sent, so one sent before this has to be sent again.
+- **Older sessions are still read.** A record that says `3:00 rest in 1:40` is a rest of three minutes in `resultData`. A session kept on the device whose text has lost its last rest
+  comes back without that mark, where it couldn't come back at all. Both found in the review. *Not covered:* with two such blocks the marks after the first stand one step
+  off, for a session begun before this and picked up after it within two hours.
+- Seen in Chromium and in WebKit, with the focus on Start and off it. Not in Firefox.
 
 ### DEC-050 One record of a session: the times are in the `.wdlr`, and JSON is printed from it
 *Status: active. Chris, 2026-12-27: "capture all of the metrics or all the stats, like time taken for every movement as it cycles through each round, time for every round, and total time", saved "to like a JSON file or something, or to their account", with "the weight or the scale of the equipment used, along with [...] the date and time".*
@@ -3185,7 +3249,7 @@ is queued as C1 (tasks/current.md).
 - **The link is for whoever gets it, not a copy of the address bar.** An owner's session page copies the
   session's public page. The board and the builder give a saved workout by its record's id, which outlives a
   changed `@id` and a move from public to unlisted. *Since 2027-01-02 the builder gives the workout's own page
-  and not the board (DEC-094).*
+  and not the board (DEC-095).*
 - **Where nobody else could open it there is no button,** rather than one that is off: a private session or
   workout, one that *may* be public (the answer was lost), your own list of sessions, the settings.
 - **Where it is:** the browse list, with its search, libraries and order; a workout there; a person's page; everyone's
@@ -3201,7 +3265,7 @@ is queued as C1 (tasks/current.md).
   browser refuses, the link is shown there instead, to copy by hand.
 - **It is 44 px for a thumb, and doesn't make the title's line taller:** `--title-line` says how tall that is.
 
-### DEC-094 Every saved workout has a page, and that is the link to give
+### DEC-095 Every saved workout has a page, and that is the link to give
 *Status: built 2027-01-02. Chris, that day: "in general, the link that we'd want to share or grab is the workout details
 page", and "the dashboard should have a clickable link to the workout itself if one wanted to see it or edit it". The
 dashboard is the board. How it works is ours.*
@@ -3399,7 +3463,8 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
   under `5 sets:`, and it is what the rest on a sets line means in all five of the
   everyday lines that carry one.
 - **Only with sets.** `10 Curl, rest 60s` could be a rest after the step or between
-  sets nobody wrote, so it is held and reported.
+  sets nobody wrote, so it is held and reported. *Reversed 2027-01-02 by DEC-094:* it is the rest
+  after the step. Chris wrote one in `5 Rounds:`, and a report that only `check` makes didn't reach them.
 - **Cost.** `Step` gains one optional field, `rest`, and a rest can now be written
   two ways. `fmt` keeps whichever was written.
 
@@ -4236,6 +4301,22 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
   writes a workout without touching the rows.
 - **The end of the workout is outside its last block.** `add()` with nothing picked went into it. The
   button now says where it adds, "to 5 rounds", "after 10 Push-Up" or "to the workout", and does that.
+  *Corrected 2027-01-02: that button was the only way to the end of the workout, and with any row picked
+  it said something else, so Chris couldn't find a way to add a top-level line. It also stood at the foot
+  of the window, "where no one is ever going to look". Now* + Add to the workout *is a link under the last
+  row, level with the edge of the blocks, and goes to the workout itself whatever is picked. Adding after
+  a step is* Insert*, among that step's tools. Ctrl or ⌘ K still goes by the row that is picked.*
+- **A workout without a name says so** *(2027-01-02, Chris: "people not realize that titles are, you know,
+  something to do").* "Name of workout" stands dimmed in the header and above the blocks, and a press on
+  either starts typing it. It is a placeholder and never in the text, so it isn't saved or shared. A new
+  workout no longer starts as `# New workout`, which hid that it had no name of its own; saved without one
+  it is "Untitled workout" in the lists, as any other was. *Rejected:* putting an empty `#` line in the
+  text on the press, because it stays there if nothing is typed.
+  *Found in review:* `# Day 1:` was read as a block with the whole workout inside it, without an error,
+  and deleting that title deleted the workout. An open `{` did the same. The words of a title or an `@`
+  line over the workout are now only words (WDL 0.9, `words` in `lines.ts`), also where the workout is
+  indented under it, which was lost the same way. A `#` line in the middle of a flat block is still read
+  as a line of that block, with an error.
 - **A swap keeps the amount, the weight and the notes,** but not what the new movement can't have:
   400 m of Pull-Up, or a count split between the sides of a squat. With nothing typed it offers what
   works the same muscles in the same way.

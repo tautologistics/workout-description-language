@@ -105,6 +105,11 @@ export function sessionParts({ result, data }) {
     list.append(...result.loads.map((l) => make('li', '', used(l))));
     parts.push(part('Weights used', list));
   }
+  if (result.rests.length) {
+    const list = make('ul', 'plain');
+    list.append(...result.rests.map((r) => make('li', '', r.of ? `${r.of}: ${r.value}` : r.value)));
+    parts.push(part('Rest between sets', list));
+  }
   if (data.movements.length) parts.push(part('Times', timesView(data)));
   if (result.notes.length) parts.push(part('Notes', make('p', 'notes', result.notes.join('\n'))));
   if (result.snapshot) {

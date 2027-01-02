@@ -33,6 +33,13 @@ No order has been set by Chris. Dispatchable as they stand:
 
 Need a design pass or a decision first:
 
+- **ST1: what lifting still can't say** (found 2027-01-02, after DEC-093 and DEC-094). Put to Chris as a list; none is decided. In the order they are worth building:
+  - *Another weight for each set, on one line:* `5-3-1 Back Squat @ 185-205-225lb`, or `5@185, 3@205, 1@225`. Today it takes a line for each set, and those rest as sets do. The commonest of these by far.
+  - *What `fmt` writes:* `5x5 Back Squats @ 225lb` in place of `5 Back Squats @ 225lb x5`. See [known-debts.md](../topics/known-debts.md), "whether the leading `NxM` spelling should be the canonical one". It respells library workouts.
+  - *More each set:* `5x5 Back Squat @ 185lb, +10lb each set`. `+10lb each round` reads in a block.
+  - *Supersets by letters:* `A1`, `A2`, as coaches write them. `superset x3:` says the same.
+  - *Inside a set:* drop sets, rest-pause, clusters (known-gaps 5 in the wdl-author skill). The record would have to hold them too.
+
 - **GW1: a Garmin watch app.** The proof of concept is written ([DEC-068](../topics/settled-decisions.md#dec-068-the-watch-walks-a-list-wex-prepared-and-hands-back-presses-in-a-link)),
   and Chris's watch is connected to the account and got a workout sent to it on 2026-12-30 (DEC-075, stages 1 and 2 of
   [the plan](../../garmin_watch_plan.md)). Next is one real workout with it ([steps](../../../watch/garmin/README.md)).

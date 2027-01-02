@@ -37,7 +37,11 @@ line, the registry and the grammar, never off a list of properties.
 
 Pick a line and its tools open: under it on a computer, at the foot of the screen
 on a phone. They hold the line as text, − and + for every number in it, what else
-the line can take, and Swap, Up, Down, Copy, Group and Delete. See DEC-058.
+the line can take, and Swap, Up, Down, Copy, Insert, Group and Delete. *Close*, at the end of
+the picked row, puts them away, and so does Escape. See DEC-058.
+
+A workout without a name shows "Name of workout" in the header and above its blocks. Press
+either and type it. Until then that is only a hint, and not in the text.
 
 A row drags by its dots, with a finger or a mouse, and a mouse can take it
 anywhere. The mark shows the gap it will land in, and the block it will land in
@@ -67,8 +71,9 @@ a new tab picks up the last unsaved draft of a closed one. **New** starts over. 
 
 ## Adding and swapping
 
-**Add** is under every block and at the end of the workout, and Ctrl or ⌘ K opens it
-where you are. Type the line the way you would say it, `20 wall ball 14lb` or
+**Add** is under every block, and **Add to the workout** is under the last one and always
+adds a line of the workout's own. **Insert**, among a step's tools, adds right after that
+step, and Ctrl or ⌘ K adds where you are. Type the line the way you would say it, `20 wall ball 14lb` or
 `row 400m`, and Enter adds the first match. The list shows each line as it would be
 written. The sheet stays open for the next one, and after a block (`5 rounds`,
 `AMRAP 12`) the next line goes into that block. A movement the registry doesn't have

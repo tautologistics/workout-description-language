@@ -76,9 +76,8 @@ the tests only the step's 5 minutes would end it, without the stacks.
   `Step.strayLines`, written back by `fmt`, and reported as an error per line.
   *Original entry:* `- Bike` then `note: "easy"` indented: `check` silent, `fmt`
   removed the note.
-- **Indented children under a `rest` line may be dropped the same way.** *Found
-  while fixing the step case; not checked.* `parseRest` takes the line, not its
-  children. Unfixed; not queued.
+- ~~**Indented children under a `rest` line may be dropped the same way.**~~ They were.
+  **Closed 2027-01-02 (DEC-092):** held, written back and reported, as under a step.
 
 - **Some registry titles do not survive a round trip through the parser.**
   *Found while building MS1 (2026-12-01).* The parser strips modifier words from
@@ -384,7 +383,7 @@ audit doc only, not filed here.)
   is pounds (DEC-022). `@ RPE 7-8` reads right; spaced, `@ RPE 7 - 8 x5` is eight sets of five.
 - **`for time` after a team word on a header is moved in front of the target.** Found 2026-12-29.
   `3 rounds @ 95lb each for time:` formats to `3 rounds for time @ 95lb each:`, which is an unreadable header.
-- **A rest at the end of a rep scheme's last tier is kept, and one inside rounds is not.**
+- ~~**A rest at the end of a rep scheme's last tier is kept, and one inside rounds is not.**~~ **Closed 2027-01-02 (DEC-094).**
   Found 2026-12-27, left as it was. §5.3 calls a rep scheme sugar for a repeat, so
   `21-15-9:` with a `rest 1min` should rest twice, and both `run()` and `estimate()` rest
   three times. Inside `3 rounds:` the opposite: in the last round `run()` drops all three,
@@ -1394,8 +1393,8 @@ audit doc only, not filed here.)
 - **Everyday lines that still do not read (found 2026-12-26, from the 88 lines in
   `everyday.test.ts`).** Each is a different rule from DEC-040's and none is
   reported as well as it should be:
-  - *A load before the movement*: `10 95lb Thruster`, `5x5 225lb Back Squat`,
-    `2x35lb Farmers Carry`. The load is in the name.
+  - ~~*A load before the movement*: `10 95lb Thruster`, `5x5 225lb Back Squat`.~~ **Closed 2027-01-02 (DEC-093).**
+    `2x35lb Farmers Carry` still has the load in the name, and so has a height, `Box Jump 24in`.
   - *`at` for `@`*: `5 Squat at 65%`.
   - *`Push-Up x 20`*: a trailing `x20` is twenty sets (Chris, 2026-09-03), and with
     no other amount on the line the author nearly always meant reps. Silent.

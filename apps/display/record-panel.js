@@ -18,6 +18,8 @@ import { pickAt } from '../../build/web/core/choices.js';
 import {
   asWritten, compose, fields, followPicks, join, recorded, withLoad,
 } from '../../build/web/core/weights.js';
+import { readRest, restFor } from '../../build/web/core/rests.js';
+import { formatRestRange } from '../../build/web/core/units.js';
 import { keepEstimates, withEstimates } from '../../build/web/core/estimate.js';
 import { timesView } from '../shared/times-view.js';
 import { rechoose } from './choices.js';
@@ -57,6 +59,17 @@ const PARTS = `
         <button type="button" class="nudge" data-by="1" aria-label="One rep more">+</button>
       </span>
     </div>
+  </div>
+
+  <!-- Where the workout leaves the rest between sets open. Only before the start: during it the clock has them.
+       First of all, since the weights can wait and these can't. -->
+  <div class="record-part" id="rests-part" hidden>
+    <div class="part-head">
+      <h3>Rest between sets</h3>
+      <button id="rests-each" class="quiet" type="button"></button>
+    </div>
+    <div id="rests"></div>
+    <p class="hint" id="rests-hint"></p>
   </div>
 
   <div class="record-part" id="weights-part">
@@ -118,6 +131,8 @@ const PARTS = `
  *   choices()   the rows of `choiceRows` for it
  *   choose(line, list, record) takes the picks for one line with a choice: they are the page's,
  *               like the times, since they say which steps there are. `measured` has them after
+ *   rests()     the places between sets where the workout leaves the rest to be said, while it still can be
+ *   rest(list)  takes what was given for them, as a record has it. `measured` has it after
  *   skips(record) the rows of `skipRows` for it: what can be marked as skipped, and what is
  *   skip(row, on, record) marks one, or takes the mark off. The page's too, and in `measured` after
  *   typed(record) the text was edited, and this is what it says now
@@ -133,7 +148,7 @@ const PARTS = `
  *   saved       the record is of a session that is over and saved, so every part shows
  */
 export function recordPanel({
-  measured, rows, choices, choose, skips, skip, typed, look, live, small, undo, lists, changed, shown = () => {}, closed = () => {}, title = () => 'Result', saved = false,
+  measured, rows, choices, choose, rests = () => [], rest = () => {}, skips, skip, typed, look, live, small, undo, lists, changed, shown = () => {}, closed = () => {}, title = () => 'Result', saved = false,
 }) {
   const panel = el('record');
   panel.innerHTML = PARTS;
@@ -149,6 +164,7 @@ export function recordPanel({
   let drawn = '';     // the state of the session on the screen
   let asked = false;  // the weights have been put to this person, for this session
   let asking = false; // and are on the screen because the board opened them
+  let each = false;   // a rest for each exercise, and not one for all
   const byRound = new Set();
   const added = new Set();   // movements with nothing to choose, given a weight anyway
   const apart = new Set();   // lines with a choice made round by round
@@ -159,6 +175,7 @@ export function recordPanel({
     record = { ...parseResult('result: x'), workout: undefined };
     raw = undefined; broken = ''; seen = ''; scored = undefined; shape = '';
     asked = false;
+    each = false;
     byRound.clear();
     added.clear();
     apart.clear();
@@ -167,7 +184,7 @@ export function recordPanel({
   };
   empty();
 
-  const stateOf = ({ fields: f }) => JSON.stringify([f.times, f.paused, f.division, f.choices]);
+  const stateOf = ({ fields: f }) => JSON.stringify([f.times, f.paused, f.division, f.choices, f.rests]);
 
   /**
    * Take what the board has measured since the last time. Anything typed stays:
@@ -204,7 +221,7 @@ export function recordPanel({
     el('record-problem').textContent = broken;
     el('record-problem').hidden = !broken;
     // Asked for, there is one button, and it says whether anything was answered.
-    const skip = asking && !record.loads.length && !record.choices.length;
+    const skip = asking && !record.loads.length && !record.choices.length && !record.rests.length;
     el('record-done').textContent = skip ? 'Skip for now' : 'Done';
     el('record-done').classList.toggle('primary', !skip);
     for (const id of ['record-json', 'record-save', 'record-copy']) el(id).disabled = !!broken;
@@ -442,11 +459,12 @@ export function recordPanel({
     el('choices-title').hidden = !choosing.length;
     el('weights-title').hidden = !all.length;
     offer(all);
+    restFields();
     shape = shapeOf(all, choosing);
   }
   // The whole of each row, since any of it can change what is drawn: the larger movement list
   // may arrive after this opened, and give a lift its weight or take away its `pair of`.
-  const shapeOf = (all, choosing) => JSON.stringify([all, choosing]);
+  const shapeOf = (all, choosing) => JSON.stringify([all, choosing, rests()]);
 
   /** One press for a workout done as written, there while any of it is unrecorded. */
   function offer(all) {
@@ -458,6 +476,84 @@ export function recordPanel({
       edited();
       weights();
     };
+  }
+
+  // --- the rest between sets ---------------------------------------------------
+
+  const SECONDS = 15;
+  /** What was typed, in seconds: `2` is minutes and `90` is not. Undefined where it is no length. */
+  function lengthOf(typed) {
+    const text = typed.trim();
+    if (/^\d+([.,]\d+)?$/.test(text)) {
+      const n = Number(text.replace(',', '.'));
+      return Math.round(n <= 10 ? n * 60 : n);
+    }
+    const d = readRest(text)?.duration;
+    return d?.kind === 'duration' ? d.seconds : undefined;
+  }
+
+  function restFields() {
+    const open = rests();
+    el('rests-part').hidden = !open.length;
+    if (!open.length) return;
+    const names = [...new Set(open.map((p) => p.of))];
+    const given = restFor(open, record.rests);
+    const apart = names.length > 1 && (each || record.rests.some((r) => r.of !== undefined));
+    const fields = (apart ? names : [undefined]).map((name) => {
+      const at = open.findIndex((p) => name === undefined || p.of === name);
+      const { rest: said } = open[at];
+      const input = node('input', {
+        type: 'text', inputMode: 'decimal', autocomplete: 'off', className: 'rest-length',
+        value: given[at]?.value ?? '', placeholder: said?.atLeast ? formatRestRange(said.atLeast, said.duration.seconds) : 'min:sec',
+        onchange: () => save(),
+      });
+      input.setAttribute('aria-label', name ? `Rest between sets of ${name}` : 'Rest between sets');
+      const nudge = (sign) => {
+        const now = lengthOf(input.value);
+        const to = now === undefined ? said?.duration?.seconds ?? 120 : now + sign * SECONDS;
+        input.value = to > 0 ? clockText(to) : '';
+        save();
+      };
+      const button = (sign, text, label) => holdButton({ text, label: `${input.getAttribute('aria-label')}, ${label}`, className: 'phone nudge', act: () => nudge(sign) });
+      const state = node('span', { className: 'weight-state' });
+      const line = node('div', { className: 'weight' },
+        node('div', { className: 'weight-name' }, node('span', { textContent: name ?? 'All sets' }), state),
+        node('div', { className: 'weight-values' }, node('span', { className: 'stepper' }, button(-1, '−', 'less'), input, button(1, '+', 'more'))));
+      return { name, input, state, line };
+    });
+    const save = () => {
+      const list = [];
+      for (const { name, input, state } of fields) {
+        const typed = input.value.trim();
+        const seconds = lengthOf(typed);
+        const wrong = !!typed && seconds === undefined;
+        state.textContent = wrong ? 'not a length, like 2 or 1:30' : '';
+        input.toggleAttribute('aria-invalid', wrong);
+        if (!seconds) continue;
+        input.value = clockText(seconds);
+        list.push({ ...(name === undefined ? {} : { of: name }), value: clockText(seconds) });
+      }
+      rest(list);
+      refresh();
+      edited();
+    };
+    el('rests').replaceChildren(...fields.map((f) => f.line));
+    const b = el('rests-each');
+    b.hidden = names.length < 2;
+    b.textContent = apart ? 'Same for all' : 'Different for each';
+    b.onclick = () => {
+      const first = record.rests[0]?.value;
+      each = !apart;
+      rest(!first ? [] : each ? names.map((of) => ({ of, value: first })) : [{ value: first }]);
+      refresh();
+      edited();
+      restFields();
+    };
+    const said = open.filter((p) => p.rest);
+    const ranges = said.filter((p) => p.rest.atLeast).length;
+    el('rests-hint').textContent = ranges && ranges === said.length ? 'Left empty, a rest is the longest the workout gives.'
+      : ranges ? 'Left empty, a rest is the longest the workout gives, or lasts until you press Next.'
+      : said.length ? 'Left empty, a rest lasts until you press Next.' : 'Left empty, there is no rest on the clock.';
   }
 
   /** What wasn't done: what is marked, and the rest to choose from. */
@@ -513,12 +609,16 @@ export function recordPanel({
   /** What there is to fill in before the start, and what the panel is then called, asked and not. */
   const TITLES = {
     weights: ['What weights will you use?', 'Weights'],
-    picks: ['Which movements will you do?', 'Movements'],
-    both: ['What will you use?', 'Movements and weights'],
+    movements: ['Which movements will you do?', 'Movements'],
+    'movements and weights': ['What will you use?', 'Movements and weights'],
+    rests: ['How long will you rest?', 'Rests'],
   };
-  const what = () => {
-    const { picks: toPick, all } = api.tally();
-    return !toPick ? 'weights' : all > toPick || rows(record).some((r) => r.sized) ? 'both' : 'picks';
+  const titles = () => {
+    const { picks: toPick, rests: toRest, all } = api.tally();
+    const sized = all > toPick + toRest || rows(record).some((r) => r.sized);
+    const kinds = [rests().length && 'rests', toPick && 'movements', sized && 'weights'].filter(Boolean);
+    const list = [kinds.slice(0, -1).join(', '), kinds[kinds.length - 1]].filter(Boolean).join(' and ') || 'weights';
+    return TITLES[list] ?? [`What ${list} will you use?`, `${list[0].toUpperCase()}${list.slice(1)}`];
   };
 
   function draw() {
@@ -527,12 +627,13 @@ export function recordPanel({
     const begun = saved || record.times.length > 0;
     panel.classList.toggle('before', !begun);
     panel.classList.toggle('asking', asking);
-    el('record-title').textContent = begun ? title() : TITLES[what()][asking ? 0 : 1];
+    el('record-title').textContent = begun ? title() : titles()[asking ? 0 : 1];
     const rounds = roundsOf(record).filter((r) => !r.within.length && !r.unfinished && !r.skipped && !r.partly);
     el('record-when').textContent = begun ? [
       dayAndTime(data.date), record.times.length ? clockText(totalOf(record)) : '', rounds.length > 1 ? `${rounds.length} ${rounds[0].is.word}s` : '',
       record.paused ? `paused ${clockText(record.paused)}` : '',
     ].filter(Boolean).join(' · ')
+      : rests().length ? 'The clock has your rests from the start. Anything else can wait until afterwards.'
       : asking ? `For your own record${data.title ? ` of ${data.title}` : ''}, so you can compare next time. You can also do it afterwards.`
       : 'Set what you will use, or do it afterwards.';
     el('weights-as-written').textContent = begun ? 'Used the weights as written' : 'Use the weights as written';
@@ -630,30 +731,34 @@ export function recordPanel({
       if (panel.hidden) return;
       refresh();
       if (seen !== drawn) draw();
-      if (shape !== shapeOf(rows(record), choices()) && !el('weights').contains(document.activeElement)) weights();
+      if (shape !== shapeOf(rows(record), choices()) && ![el('weights'), el('rests')].some((e) => e.contains(document.activeElement))) weights();
     },
     /** The screen turned into a phone's, or out of one. */
     redraw() { if (!panel.hidden) draw(); },
-    /** How many choices and weights there are to give, how many of them are choices, and how many are given. */
+    /** How many choices, weights and open rests there are to give, how many are choices and how many rests, and how many are given. Open rests count as one, and only where the workout has them. */
     tally() {
       const list = showing(rows(record));
       const toPick = choices();
+      const open = rests();
+      const toRest = open.some((p) => p.rest) ? 1 : 0;
+      const rested = toRest && restFor(open, record.rests).every((r, i) => r || !open[i].rest) ? 1 : 0;
       return {
-        all: list.length + toPick.length,
+        all: list.length + toPick.length + toRest,
         picks: toPick.length,
-        set: list.filter((r) => recorded(record.loads, r, look)).length + toPick.filter((r) => r.list.some((i) => i >= 0)).length,
+        rests: toRest,
+        set: list.filter((r) => recorded(record.loads, r, look)).length + toPick.filter((r) => r.list.some((i) => i >= 0)).length + rested,
       };
     },
     /** What the button that opens it is called before the start. */
-    get name() { return TITLES[what()][1]; },
+    get name() { return titles()[1]; },
     clear() { empty(); api.close(); },
-    /** The picks and the weights set before the start, each with what it was set for, to go along to a changed text. */
+    /** The picks, the rests and the weights set before the start, each with what it was set for, to go along to a changed text. */
     set() {
       const weights = rows(record).flatMap((r) => {
         const load = recorded(record.loads, r, look);
         return load ? [{ key: r.key, asks: r.asks, value: load.value }] : [];
       });
-      return { asked, weights, picks: choices().filter((r) => r.list.length) };
+      return { asked, weights, rests: record.rests, picks: choices().filter((r) => r.list.length) };
     },
     /**
      * Take them, for a movement that is still there and asks for the same: each time, where the
@@ -665,6 +770,9 @@ export function recordPanel({
         const had = was.picks.find((r) => like(r) === like(row));
         if (had) choose(row.line, had.list, record);
       }
+      const open = rests();
+      const still = was.rests.filter((r) => open.length && (r.of === undefined || open.some((p) => p.of === r.of)));
+      if (still.length) rest(still);
       refresh();
       const all = rows(record);
       for (const { key, asks, value } of was.weights) {

@@ -10,7 +10,7 @@ import { compile } from '../src/timeline.ts';
 import { run } from '../src/run.ts';
 import { clockText, formatResult, parseResult, resultData, totalOf, type Result } from '../src/result.ts';
 import { fmt, levels } from '../../../apps/display/stats.js';
-import { roundsClosed, startsBy, stay, timesOf, trail } from '../../../apps/display/session.js';
+import { doubled, roundsClosed, startsBy, stay, timesOf, trail } from '../../../apps/display/session.js';
 
 /** The moves of `board.js`, with a clock that only goes when told to. */
 function session(source: string) {
@@ -258,6 +258,17 @@ describe('session — a timed movement waits to be started', () => {
     eq(waits('for time:\n  - 1min Plank\n  - 10 Push-Up', 2), '..');
     eq(waits('for time:\n  - 10 Push-Up\n  rest 1min\n  - 1min Plank', 3), '...');
     eq(waits('for time:\n  - 10 Push-Up\n  rest as needed\n  - 1min Plank', 3), '...');
+  });
+  it('a rest never waits, however it was written: the press that ends the set starts it', () => {
+    for (const rest of ['rest 3min', '- rest 3min', '- 3min rest']) {
+      const s = session(`5 Rounds:\n  - 10 Back Squats @ 50lbs\n  ${rest}`).done(40);
+      eq(s.starts(), undefined, rest);
+      eq(s.wait(12).since(), 12, rest);
+    }
+  });
+  it('the second half of a double press is no press of its own, so it doesn\'t pause the rest', () => {
+    for (const by of ['press', 'go', 'start']) eq([doubled({ at: 40, by }, 40.2), doubled({ at: 40, by }, 41)], [true, false], by);
+    eq(doubled({ at: 40, by: 'clock' }, 40.2), false, 'a clock moved the board, and nobody pressed');
   });
   it('not between timed movements in a block that is all clocks', () => {
     eq(waits('3 rounds:\n  - 1min Wall Ball\n  - 1min Row\n  rest 1min', 8), '........', 'Fight Gone Bad');

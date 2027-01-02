@@ -33,9 +33,18 @@ const UNTIL = String.raw`until\s+(?:hr|heart\s*rate|power)\s*(?:[<>]|below|under
 
 const sticky = (source, flags = 'iy') => new RegExp(source, flags);
 
+// --- a weight that needs no `@`, by its unit or behind the sets and reps ---
+const TIMES = String.raw`\s*[x×]\s*`;
+const WEIGHT = String.raw`${N}${GAP}(?:pounds?|kilograms?|kilos?|lbs?|kgs?|#)(?!\w)`;
+const BY_WEIGHT = String.raw`(?:(?:\d+${TIMES})?${WEIGHT}|${N}%(?:\s+(?:1rm|tm)\b)?|${N}x\s+bw\b|${N}(?!${GAP}(?:${UNIT}|reps?)\b))(?=\s|,|$)`;
+/** `5x5x225lb`: the sets and reps, the sign, and the weight. */
+const SETS_BY_WEIGHT = sticky(String.raw`(${SETS}(?:\d+(?:\s*[-–]\s*\d+|\+)?|max)(?:${GAP}reps?\b)?)(${TIMES})(${BY_WEIGHT})`);
+const WEIGHT_FIRST = sticky(String.raw`\s+(?:2${TIMES})?${WEIGHT}(?=\s+\S)`);
+const WEIGHT_ALONE = sticky(String.raw`\s*${WEIGHT}(?=\s+\S)`);
+
 /** The amount a step opens with. */
 const LEAD = [
-  sticky(String.raw`\d+\s+[x×](?!\w)(?=\s+(?!max\b|amrap\b)[^\s\d])`, 'y'),   // `10 X Abs` is ten of a movement called X Abs
+  sticky(String.raw`\d+\s+[x×](?!\w)(?=\s+(?!max\b|amrap\b)(?:[^\s\d]|${WEIGHT}))`, 'y'),   // `10 X Abs` is ten of a movement called X Abs
   sticky(String.raw`(?:${UNTIL}|${SETS}(?:${STATED}|${COUNT})|\d+${GAP}(?:rounds|sets)\b|\d+[x×](?!\w)|${STATED}|${COUNT})${SIDE}?(?:\s+of\b)?(?=\s+\S)`),
 ];
 
@@ -44,6 +53,8 @@ const TRAILING = [
   ['load', sticky(String.raw`\(\s*(?:(?:wo)?men|[wm])?\s*${N}\s*[a-z#]*\s*/\s*(?:(?:wo)?men|[wm])?\s*${N}\s*[a-z#]*\s*\)`)],
   ['detail', sticky(String.raw`\([^)]+\)`)],
   ['amount', sticky(UNTIL)],
+  ['amount', SETS_BY_WEIGHT, true],
+  ['load', sticky(WEIGHT)],
   ['amount', sticky(String.raw`${SETS}(?:${STATED}|${COUNT})${SIDE}?`), true],
   ['amount', sticky(String.raw`[x×]\s*\d+(?:${GAP}(?:rounds?|sets?))?(?!\w)`), true],
   ['amount', sticky(String.raw`(?:for\s+)?\d+${GAP}(?:rounds?|sets?)\b`), true],
@@ -77,7 +88,8 @@ function trailing(text, afterLoad = false) {
       const end = index + m[0].length;
       const next = end + text.slice(end).match(/^\s*/)[0].length;
       if (!from.has(next)) continue;
-      from.set(index, [[part, index, end], ...from.get(next)]);
+      const [sets, sign] = re === SETS_BY_WEIGHT ? [index + m[1].length, index + m[1].length + m[2].length] : [];
+      from.set(index, [...(sets ? [['amount', index, sets], ['mark', sets, sign], ['load', sign, end]] : [[part, index, end]]), ...from.get(next)]);
       break;
     }
   }
@@ -109,12 +121,22 @@ class Line {
   // --- a step ---
 
   step(text) {
-    let at = 0;
-    const lead = LEAD.map((re) => { re.lastIndex = text.search(/\S|$/); return re.exec(text); }).find(Boolean);
-    if (lead) {
+    let at = text.search(/\S|$/);
+    const weighed = past(SETS_BY_WEIGHT, text, at) > 0 && /^\s+\S/.test(text.slice(past(SETS_BY_WEIGHT, text, at)));
+    SETS_BY_WEIGHT.lastIndex = at;
+    const all = weighed && SETS_BY_WEIGHT.exec(text);
+    const lead = !all && LEAD.map((re) => { re.lastIndex = text.search(/\S|$/); return re.exec(text); }).find(Boolean);
+    if (all) {
+      this.add('amount', text.slice(0, at) + all[1]);
+      this.add('mark', all[2]);
+      this.add('load', all[3]);
+      at += all[0].length;
+    } else if (lead) {
       at = lead.index + lead[0].length;
       this.add('amount', text.slice(0, at));
-    }
+    } else at = 0;
+    const heavy = all ? -1 : past(lead ? WEIGHT_FIRST : WEIGHT_ALONE, text, at);
+    if (heavy > 0) { this.add('load', text.slice(at, heavy)); at = heavy; }
     const alt = text.slice(at).match(/^\s*alt(?:ernating)?\b(?=\s+\S)/i);
     if (alt) { this.add('detail', alt[0]); at += alt[0].length; }
 
@@ -216,6 +238,7 @@ class Line {
       this.add('score', score[2]);
       return 'score';
     }
+    if (!variant && !dash && RESTS.test(said)) { this.add('rest', said); return 'rest'; }
     const key = !variant && said.match(/^(loads\s*)(:)/i);
     if (loads || key) {
       this.add('mark', dash);
@@ -261,8 +284,8 @@ class Line {
       if (TABATA_OPENS.test(head)) return 'section';
       return this.parts.some((p) => /clock|repeat|order/.test(p.part)) ? 'header' : 'section';
     }
-    if (!dash && /^rest\b/i.test(said)) { this.add('rest', said); return 'rest'; }
     this.add('mark', dash);
+    if (REST_LINE.test(said)) { this.add('rest', said); return 'rest'; }
     this.step(said);
     return 'step';
   }
@@ -292,12 +315,15 @@ const CLOCK = /^(?:amrap|e\d*mom|every|work|cap|build|min(?:ute)?\s*\d+$|for\s+\
 const REPEAT = /^\d+(?:\s*(?:rounds?|sets?|attempts?)|(?:\.\.\d+|[-–]\d+)+(?:\s*[a-z]+)?)$/i;
 /** A rest after a comma, said either way round: `rest 90s`, `90s rest`. */
 const REST = /^(?:rest\b|\d[^]*\srest\s*$)/i;
-const ORDER = /^(?:team\s*of\s*\d+|partner\s*rotation|any\s*order|superset|complex|sequence|choice)$/i;
+const SUPERSET = String.raw`superset(?:\s*[x×]\s*\d+(?:\s*(?:rounds?|sets?))?)?|\d+\s*(?:[x×]|rounds?|sets?)\s*(?:of\s+)?superset`;
+const ORDER = new RegExp(String.raw`^(?:team\s*of\s*\d+|partner\s*rotation|any\s*order|${SUPERSET}|complex|sequence|choice)$`, 'i');
 
 // --- a header without its colon ---
 
 const LONG = String.raw`(?:${TIME}|\d+)`;
 const ROUNDS = String.raw`\d+\s*(?:rounds?|sets?|attempts?)|\d+(?:(?:\.\.\d+)+|(?:[-–]\d+){2,})(?:\s*(?:min|mi|km|ft|yd|cal|m|s))?`;
+/** A line that is a rest: `restOf` in the core, whose dash says nothing. `50m rest` is a distance. */
+const REST_LINE = new RegExp(String.raw`^(?:rest(?!\w|-[a-z])|(?!\d{2,}\s*m\s)(?:[\d:]+\s*[a-z]*\s*(?:[-–]|\bto\b)\s*)?${TIME}\s+rest(?!\w)(?:\s+after\s+last\b)?\s*(?:,|$|(?<=\s)(?:[(@]|x\s*\d|(?:each|per)\b)))`, 'i');
 // --- Tabata, as `tabata` in the grammar has it ---
 const SECS = String.raw`(?::\d\d|${TIME}|\d{2,3})(?!\w)`;
 const TURN = String.raw`\d+(?:-|\s*)(?:rounds?|sets?|intervals?)\b(?:\s+(?:of\s+)?each\b(?!\s*${LIMB}))?`;
@@ -368,7 +394,7 @@ function tabataAfter(text, before) {
 }
 
 const KIND = String.raw`(?:${ROUNDS}|\d+\s*rft|rft\s*[x×]?\s*\d+(?:\s*rounds?)?|amrap(?:\s*${LONG})?|e\d*mom\s*${LONG}|every\s*${LONG}(?:\s*(?:until\s*failure|for\s*${LONG}|[x×]\s*\d+))?`
-  + String.raw`|work\s*${LONG}|min(?:ute)?\s*\d+|for\s*${LONG}|team\s*of\s*\d+|partner\s*rotation|any\s*order|superset|complex|sequence|build\s+to\s+\S[^,@]*\sin\s+${LONG}(?:\s*as\s+[\w-]+)?)`;
+  + String.raw`|work\s*${LONG}|min(?:ute)?\s*\d+|for\s*${LONG}|team\s*of\s*\d+|partner\s*rotation|any\s*order|${SUPERSET}|complex|sequence|build\s+to\s+\S[^,@]*\sin\s+${LONG}(?:\s*as\s+[\w-]+)?)`;
 const PART = '(?:warm[- ]?up|cool[- ]?down|strength|skill|conditioning|accessory|(?:buy|cash)[- ](?:in|out)|metcon|wod|workout|finisher|part [a-z])';
 const TAIL = String.raw`(?:(?:\s*,)?\s*(?:for\s*time|@(?:(?!\s+for\s*time\b)[^,@])+)|\s*,\s*(?:cap\s*${LONG}|wearing[^,]+(?=,|$)|as\s+[\w-]+|(?:carry|cut|fail)\s*on\s*overrun|building|unbroken|synchronized|shared|${KIND}))*`;
 const BARE = new RegExp(String.raw`^(?:(?:${KIND}|${PART})\b|for\s*time\b)${TAIL}$`, 'i');
@@ -393,14 +419,18 @@ function bareAt(code, i) {
   if (depth(code[next]) < depth(code[i]) || /^(?:[#@]|(?:score|on cap|tiebreak|variants)\s*:)/i.test(below) || LOADS.test(words)) return false;
   const known = isBare(words) && !DATE.test(words);
   const work = below.replace(/^-\s+/, '');
-  const amount = (/^\d/.test(work) && !isBare(work)) || LOADS.test(work);
+  const amount = (/^\d/.test(work) && !isBare(work) && !REST_LINE.test(work)) || LOADS.test(work);
   if (depth(code[next]) > depth(code[i])) return known || /^(?:alt\w*\s+)?tabatas?\b!?\s+[a-z][a-z -]*$/i.test(words) || (/^(?!rest\b|(?:choice|variants)$)[a-z][a-z -]*$/i.test(said) && (amount || /:$/.test(work) || isBare(work) || tabataLine(work) > 0));
   if (!known || said !== words || /^(?:work\s*\d|min|build)/i.test(words)) return false;
   const above = code[i - 1]?.trim();
-  if (COUNT_BARE.test(words) && /^(?:-\s+)?rest\b|\srest$/i.test(below) && above && !/^[#@]|:$|^(?:score|rest)\b/i.test(above) && !isBare(above)) return false;
-  if (PART_BARE.test(words) || next === i + 1 || !above || /^[#@]|:$|^(?:score|rest)\b/i.test(above) || isBare(above)) return true;
+  const rested = !!above && REST_LINE.test(above.replace(/^-\s+/, ''));
+  if (COUNT_BARE.test(words) && (REST_LINE.test(work) || /\srest$/i.test(work)) && above && !/^[#@]|:$|^score\b/i.test(above) && !rested && !isBare(above)) return false;
+  if (PART_BARE.test(words) || next === i + 1 || !above || rested || /^[#@]|:$|^score\b/i.test(above) || isBare(above)) return true;
   return !/\d/.test(above) && (!COUNT_BARE.test(words) || amount);
 }
+
+/** The rest between all the sets, said once: `rest 2min between sets`, `rests: 2min`. */
+const RESTS = /^(?:rests\s*:|rest\b.*\sbetween\s.*\bsets?\b|\d.*\srest\s+between\s.*\bsets?\s*$)/i;
 
 /** What each implement weighs, said once: `loads: KB 50lb, box 24in`. */
 const LOADS = /^loads\s*:/i;
@@ -464,11 +494,11 @@ export function readParts(source) {
   /** Whether the lines may still be saying something of the Tabata over them. */
   let tabata = false;
   for (let i = 0; i < raw.length; i++) {
-    // A `{` keeps the next lines on this one until its `}`.
+    // A `{` keeps the next lines on this one until its `}`, but not in a title or an `@` line.
     let whole = raw[i];
     const from = i;
     const open = () => (whole.match(/\{/g)?.length ?? 0) - (whole.match(/\}/g)?.length ?? 0);
-    while (open() > 0 && i + 1 < raw.length) whole += `\n${raw[++i]}`;
+    while (!/^\s*[#@]/.test(raw[from]) && open() > 0 && i + 1 < raw.length) whole += `\n${raw[++i]}`;
     const code = whole.slice(0, commentAt(whole));
     const comment = whole.slice(code.length);
 

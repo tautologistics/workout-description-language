@@ -47,6 +47,9 @@ export interface Version {
   changes: VersionChange[];
 }
 
+/** A rest in the tree, or a line that 0.9 took for a movement by that name. */
+const A_REST = /"node":"rest"|^\s*(?:-\s+rest\b|(?:-\s+)?\d[\d:]*\s*[a-z]*\s+rest\b)/im;
+
 export const VERSIONS: Version[] = [
   // The parser as it stood the day the site first went public. Nobody could have
   // kept a workout in it before that, so its own history isn't numbered.
@@ -127,6 +130,40 @@ export const VERSIONS: Version[] = [
     changes: [
       { kind: 'added', what: 'The weight or height of each implement, said once: `loads: KB 50lb, DB (women 35lb / men 50lb), box 24in`', spec: '§7.2', decision: 'DEC-090' },
       { kind: 'changed', what: '`loads:` over lines of its own is that too, where it was a part of the workout called `loads`', spec: '§7.2', decision: 'DEC-090', about: /^\s*loads\s*:|"loads":/im },
+    ],
+  },
+  {
+    version: '0.9',
+    date: '2027-01-02',
+    changes: [
+      { kind: 'changed', what: 'A title or an `@` line is only words, and no longer takes in the work under it where it ends in `:`, has an open `{` or stands over lines indented more: `# Day 1:`', spec: '§2', decision: 'DEC-061', about: /^[ \t]*[#@].*(?:(?::|\{[^}\n]*)[ \t]*$|\n\s*\n?[ \t]+\S)/m },
+    ],
+  },
+  {
+    version: '0.10',
+    date: '2027-01-02',
+    changes: [
+      { kind: 'changed', what: 'A rest with a dash is the same rest as without one: `- rest 3min` is `rest 3min`, where it was a movement called `rest`', spec: '§6', decision: 'DEC-092', about: A_REST },
+      { kind: 'changed', what: 'The time of a rest may come first on its own line too: `3min rest`, where that was a movement as well', spec: '§6', decision: 'DEC-092', about: A_REST },
+      { kind: 'changed', what: 'More behind a rest is kept and is an error, and the rest keeps its time: `rest 3min, easy`, `rest 3min (walk)`', spec: '§6', decision: 'DEC-092', about: A_REST },
+      { kind: 'changed', what: 'A line indented under a rest is an error, where it was dropped', spec: '§6', decision: 'DEC-092', about: A_REST },
+      { kind: 'added', what: 'A movement whose name begins with "Rest" is one: `Rest-Pause Squat`', spec: '§6', decision: 'DEC-092' },
+    ],
+  },
+  {
+    version: '0.11',
+    date: '2027-01-02',
+    changes: [
+      { kind: 'added', what: 'Sets, reps and weight in one go: `5x5x225lb Back Squat`', spec: '§4', decision: 'DEC-093' },
+      { kind: 'added', what: 'A weight by its unit, with no `@`: `21 Thrusters 95lb`, `10 95lb Thrusters`', spec: '§4', decision: 'DEC-093' },
+      { kind: 'added', what: 'The rest between all the sets, said once: `rest 2min between sets`, or with no length for one that is given before the start', spec: '§6.1', decision: 'DEC-094' },
+      { kind: 'added', what: 'A rest on the line of a step with no sets, which comes after it: `10 Back Squat, rest 3min` in `5 rounds:`. In a Tabata it is the break after that movement', spec: '§4', decision: 'DEC-094' },
+      { kind: 'added', what: 'A rest with no length on a sets line, `5x5 Back Squat, rest`, and one with two ends, `rest 2-3min`', spec: '§6', decision: 'DEC-094' },
+      { kind: 'added', what: 'A superset with its sets: `superset x3`', spec: '§5.7', decision: 'DEC-094' },
+      { kind: 'added', what: 'In a result: `rests:`, the rest between sets that was given before the start', decision: 'DEC-094' },
+      { kind: 'changed', what: 'A `superset:` with one set count on all its lines is that many rounds of them, where it was all the sets of one and then of the next', spec: '§5.7', decision: 'DEC-094', about: /superset/i },
+      { kind: 'changed', what: 'A rest in the middle of a round is in the last round too, and one at the end of a rep scheme is not after its last tier', spec: '§5.2', decision: 'DEC-094', about: /^([ \t]+)rest\b.*\n(?:[ \t]*\n)*\1\S|^\s*(?:\d+(?:-\d+)+|\d+\.\.[\d.]+)\b[\s\S]*\brest\b/im },
+      { kind: 'changed', what: '`rest 2min between sets` is two minutes, where it was two minutes of a movement called `between sets`', spec: '§6.1', decision: 'DEC-094', about: /\brest\b.*\bbetween\b/i },
     ],
   },
 ];

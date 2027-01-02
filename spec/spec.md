@@ -4,7 +4,7 @@
 
 The test of this draft is §13 — the hardest workouts in the corpus, written out. If any of them reads badly, the notation is wrong, not the workout.
 
-File extension `.wdl`. This is WDL 0.8, and a file may say so with `@wdl 0.8`. What each version added and changed is in [versions.md](versions.md).
+File extension `.wdl`. This is WDL 0.11, and a file may say so with `@wdl 0.11`. What each version added and changed is in [versions.md](versions.md).
 
 ---
 
@@ -23,7 +23,7 @@ Restating from the spec development plan, because they decide every question bel
 ## 2. File structure
 
 ```wdl
-@wdl 0.8
+@wdl 0.11
 @id crossfit:fran
 @date 2026-08-09
 @tags conditioning, benchmark
@@ -40,7 +40,7 @@ score: time
 
 - **Directives** (`@key value`) carry metadata and identity. All optional. `@id` is any unique string with an optional `namespace:` prefix; it must be unique within the repository holding the file, and is never derived from the file's contents (roadmap §3.2.1). *Hosting convention, not a language rule:* when a file is saved to a hosted account the namespace is by convention that account's editable handle (`crossfit:fran`, `chris:fran`), and the host rewrites `@id` to match on every save — a local file on disk still uses any namespace or none.
 - **`@wdl`** says which version of the language a file was written for. A file without it is read as the current one, and that is the normal case. There is one parser, so an older file is read as the current version too, and a note says so where something has come to mean something else. A newer one is read as far as it can be, with a warning, and `wdl fmt -w` won't write over it. `wdl fmt` brings an older number up to date, since what it writes is today's spelling, and never adds one.
-- **Title** is a single `#` heading. Optional.
+- **Title** is a single `#` heading. Optional. Its words are its own, and so are a directive's: `# Day 1:` opens no block, a `{` in one holds nothing together, and lines indented under one are the workout's, not its own.
 - **Body** is one or more blocks, or a bare list of steps — a single-step workout (`- 1mi Run`) is a valid file.
 - **One file is one workout**, however many blocks its body holds. Top-level steps and blocks are parts of that workout and run in the order written (§5.1), with no wrapper around them: two consecutive `3 rounds:` blocks are two parts, never two workouts. The same holds when the parts are a warm-up, a lift and a metcon. A top-level `score:` is the whole workout's; a part that is scored on its own carries its `score:` on its block (§9).
 
@@ -55,7 +55,7 @@ score: time
 ```
 - **Sections** (optional) group blocks: `warmup:`, `strength:`, `conditioning:`, `accessory:`, `cooldown:`, or any custom label (§5.1) — a bare heading with no digit and no kind-word, read literally and noted.
 
-Nesting is by indentation (two spaces canonical). A line ending in `:` opens a block, and a line that can only be a block's header may leave it out (below). A line beginning with `- ` is a step. `//` begins a comment, which survives round-tripping.
+Nesting is by indentation (two spaces canonical). A line ending in `:` opens a block, and a line that can only be a block's header may leave it out (below). A line beginning with `- ` is a step, unless it says it is a rest (§6). `//` begins a comment, which survives round-tripping.
 
 **A line that is both wins on the colon.** `- AMRAP 3min:` opens a block, and the `- ` is decoration, exactly as it is on a step. *Stated 2026-08-15; the two rules above had collided since 0.1 was written and neither said which applied.* A step never ends in a colon, so the colon is the more specific signal — and reading the line as a step made a movement named `AMRAP 3min:` and dropped everything indented under it without a word. *Extended 2026-08-28 to the one-line forms that carry a body after the colon — `- min 1: 12cal Row`, `- work 20s: Pull-Up`, `- every 1min: 5 Burpee`: the dash is decoration there too, and `wdl fmt` writes it back without one. A *general* block header carrying an inline body (`AMRAP 3min: 10 Push-Up`, `for time: 50 Burpee`, `21-15-9: Thruster`, dashed or not) has no rule and stays a step — but as of 2026-08-28 it is **reported**, not silent: the parser sees a recognized block kind before the colon with text after it, and says the header opens a block whose body belongs on the next line (or in braces). Only `min`/`work`/`every` and the brace form put a body on the header line.*
 
@@ -180,6 +180,19 @@ strength:
 
 **A set count goes in front of any amount.** Sets are how many times and the amount is how much, and neither cares what the other is, so everything a step can be completed by may follow a set count: `3x8-12` (a range), `3x30s` (a time), `4x500m` (a distance), `3x15cal`, `1x5+`, `3xmax`. The count may be written `3x`, `3 x`, `3×`, `3 sets of`, `3 sets x` or `3 sets`, and `rounds` is the same word as `sets` here as it is on a header (§5.2). After the movement it is `x3`, `×3`, `x 3 sets`, `for 3 sets` or `, 3 sets`. All of them are the trailing `x3`, which is what canonical output writes.
 
+**Sets, reps and weight go in one go:** `5x5x225lb Back Squat` is five sets of five at 225lb, and so is `Back Squat 5x5x225lb`.
+
+```wdl
+- 5x5x225lb Back Squat
+- 4x8x80% Bench Press
+- 3x10x2x35lb DB Press
+- Goblet Squat 3 x 12 x 24kg
+```
+
+The weight may leave its unit out and is then pounds, as it is after an `@` (§7). It is a weight and nothing else, so `3x5x100m Run` is not read as one. It goes last: `225x5x5`, as some logs have it, is 225 sets, and `wdl check` warns (`weight-first`). Canonical output writes the weight behind an `@`. *Read as of 2027-01-02 (0.11, DEC-093); until then the weight was in the movement's name.*
+
+**A weight with its unit needs no `@`** beside a movement: `21 Thrusters 95lb`, `10 95lb Thrusters`, `5x5 Back Squat 100kg`, `10 2x35lb DB Snatch`. A weight is the one amount a step can't be completed by, so the unit says what it is. A pair needs the count in front of it, since `2x35lb Farmers Carry` may be two carries. A height still needs its `@`, because `Box Jump 24in` may be a distance. *Read as of 2027-01-02 (0.11, DEC-093).*
+
 **After a number with no unit, canonical output writes the count behind a comma:** `Bear Walk 2, 3 sets`, `5 Back Squats @ RPE 8, 5 sets`, and the same after `RPE 7.5`, `RPE 7-8` and `tempo 30X1`. An `x3` there would join the number: `Bear Walk 2 x3` is two sets of three. It is about how the text ends, whatever it says, so a target the language has no word for is safe too. After a unit or a word it is `x5` as ever: `@ 100kg x5`, `@ Z2 x5`. *As of 2026-12-29 (DEC-066).*
 
 ```wdl
@@ -202,7 +215,7 @@ It has to say what it is, with a set count or a unit. A bare number at the end s
 
 Some targets are a word and its number: `RPE 8`, `RIR 2`, `zone 2`, `level 5`, `tempo 30X1`. The number is the target's, so `5 Back Squat @ RPE 8 x5` is five sets of five, and so is `Back Squat @ RPE 8 5x5`. A target that is whole without a number leaves it to the amount, `Back Squat @ heavy 5 x 5`, and so does any where more than a set count follows: `Bike @ zone 2 x 20min`. *This read as `@ RPE` and eight sets of five from 2026-12-26 to 2026-12-29.*
 
-**A rest after a comma is the rest between the sets.** `5x5 Back Squat @ 225lb, rest 3min` is exactly the block below: four rests, not five (§5.2), the same cues, the same total and the same export. It is bounded any way a `rest` line is, `after last` included, and `3 min rest` reads as well. *Read as of 2026-12-26.*
+**A rest after a comma is the rest between the sets.** `5x5 Back Squat @ 225lb, rest 3min` is exactly the block below: four rests, not five (§5.2), the same cues, the same total and the same export. It is bounded any way a `rest` line is, `after last` included, and `3 min rest` reads as well. With no length, `5x5 Back Squat, rest`, it is given before the start (§6.1). *Read as of 2026-12-26.*
 
 ```wdl
 5 sets:
@@ -210,7 +223,19 @@ Some targets are a word and its number: `RPE 8`, `RIR 2`, `zone 2`, `level 5`, `
   rest 3min
 ```
 
-Without a set count there is nothing for it to be between, so `10 Curl, rest 60s` is held and reported (`step-rest`): put the rest on the next line.
+**On a step with no set count the rest comes after the step,** as if it were the next line. So at the end of a round it is between the rounds, and after the last work of all there is none (§5.2). Here are two rests of a minute and a half, then four of three minutes:
+
+```wdl
+3 rounds:
+  - 10 Dumbbell Row
+  - 10 Push-Up, rest 90s
+5 rounds:
+  - 10 Back Squat @ 135lb, rest 3min
+```
+
+Where a rest follows on a line of its own as well, that one is the rest there, and `wdl check` says so (`rest-twice`). *Read as of 2027-01-02 (0.11, DEC-094). Until then it was held and reported, and somebody who wrote it and pressed Start had no rest and no word of it.*
+
+A rest in words that say no length, `rest a bit`, is held and reported (`step-rest`).
 
 A bare `Nx` before the movement — `10x Curl`, which §3's unit table lists as a rep spelling — reads as the plain rep count: `10x Curl` is `10 Curl`, with no `sets` (that is `NxM`, matched first). Only in the leading position; a trailing `x3` is a set count. Canonical output writes the plain form (`10 Curls`). *Read as of 2026-09-03; before that it fell into the movement name.* The sign may be spaced off (`10 x Push-Up`), and then it must be `×` or a lower-case `x`: `10 X Abs` is ten of a movement called X Abs.
 
@@ -244,7 +269,7 @@ Accepted spellings: `<` / `>` or `below` / `above` / `under` / `over`, and `bpm`
 
 A rep range (`8-12`) is a step quantity; the same shape with a trailing colon (`21-15-9:`) is a block-level rep scheme. A range must ascend, which is what keeps `15-9` from being read as one.
 
-**A range does not carry a unit.** `8-12` is a rep range; `100-150ft` — a carry, or a rest, written as a band rather than a single figure — is not read at all. This is deliberate rather than an omission: reading it would mean every consumer of a rep range learning to handle a distance or duration range too, and that is a larger question than this line's parsing, left open in the roadmap. Reps are the one unit it may wear, since that is what it already counts: `8-12 reps`. What is not deliberate is silence — `100-150ft Farmers Carry` is *reported*, at the `note` severity unrecognized text already carries (§12), rather than swallowed into the movement name the way it was before this was stated. `wdl check` names it; `wdl fmt` keeps it verbatim, after a comma, rather than folding it into a pluralized movement name.
+**A range does not carry a unit.** `8-12` is a rep range; `100-150ft` — a carry written as a band rather than a single figure — is not read at all. Only a rest is (§6). This is deliberate rather than an omission: reading it would mean every consumer of a rep range learning to handle a distance or duration range too, and that is a larger question than this line's parsing, left open in the roadmap. Reps are the one unit it may wear, since that is what it already counts: `8-12 reps`. What is not deliberate is silence — `100-150ft Farmers Carry` is *reported*, at the `note` severity unrecognized text already carries (§12), rather than swallowed into the movement name the way it was before this was stated. `wdl check` names it; `wdl fmt` keeps it verbatim, after a comma, rather than folding it into a pluralized movement name.
 
 **A run is a step count that changes each round.** `- 8..1 Toes-to-Bar` in eight rounds is eight, seven … one. It is `8 Toes-to-Bar, -1 each round` said by its two ends, and §8.1 has its rules. A run is two whole numbers joined by `..`, one apart each round, and counts reps. `8-12` is not a run: it is a rep range, one count with some room in it.
 
@@ -386,7 +411,7 @@ Canonical output writes the long form. The abbreviation is *read*, not *preserve
 
 **A bare `RFT:` is not read, on purpose.** `RFT` names rounds without saying how many, and the language has no unbounded repeat — reading it as one round or quietly demoting it to `for time:` would both invent something the author did not write. So it stays an unrecognized header and is **reported**, which is loud rather than silent, and the author is one number away from a block that reads. This is the difference from `AMRAP:` with no window, which *is* accepted: an unbounded AMRAP is a real instruction — go until something else stops you — where an unbounded RFT is a missing count. It is also the difference from a bare label with no kind-word at all (`Barbell movements:`, §5.1), which *is* read — as a section: a head that opens with `RFT`, `rounds`, `every`, `build` or any other kind-word is a kind missing its parameter, not a grouping label, and stays the reported error.
 
-**Trailing rest fires between rounds, not after the last one.** `5 sets: [5 Back Squat] rest 3min` is four rests, not five — you finish the fifth set and move on, which is the common case by a wide margin. To rest after the final round, say so:
+**Trailing rest fires between rounds, not after the last one.** `5 sets: [5 Back Squat] rest 3min` is four rests, not five — you finish the fifth set and move on, which is the common case by a wide margin. It is about a rest at the **end** of a round: one between two steps is in every round, the last one too. In a rep scheme (§5.3) a tier is a round. *Both since 2027-01-02 (0.11): a rest in the middle was left out of the last round, and a rep scheme rested after its last tier.* To rest after the final round, say so:
 
 ```
 5 sets:
@@ -512,7 +537,7 @@ Tabata:
     rest 10s
 ```
 
-**Each movement under it gets its own 8 rounds**, one after the other, so four movements take 16 minutes. That is what CrossFit's "Tabata Something Else" is. A rest between two of them is a break between them.
+**Each movement under it gets its own 8 rounds**, one after the other, so four movements take 16 minutes. That is what CrossFit's "Tabata Something Else" is. A rest between two of them is a break between them, on a line of its own or at the end of one (`- Pull-Up, rest 1min`).
 
 ```wdl
 Tabata:
@@ -589,15 +614,26 @@ score: distance
 ### 5.7 Superset and complex
 
 ```
-superset:                      // no rest between elements
+superset x3:                   // no rest between elements
   - 8 Bench Press @ 185lb
   - 12 Bent-Over Row @ 135lb
+  rest 2min                    // after each round but the last
 
 complex, unbroken:             // load carried across, bar never grounded
   - 1 Power Clean
   - 1 Front Squat
   - 1 Push Press
 ```
+
+`superset x3` is three rounds of what is under it, like `3 sets:`. `3x superset:` and `3 sets of superset:` are the same. The sets may be on the lines too, when they all say the same number, and then a rest on the last line is the one after each round:
+
+```wdl
+superset:
+  - 3x8 Bench Press @ 185lb
+  - 3x12 Bent-Over Row @ 135lb, rest 2min
+```
+
+Where the lines say different numbers of sets there are no rounds to go by, so it is all the sets of the first and then of the next, and `wdl check` warns (`superset-sets`). *Since 2027-01-02 (0.11, DEC-094). Until then the sets on the lines were always done in turn.*
 
 ### 5.8 Interrupt overlay
 
@@ -707,10 +743,57 @@ score: best
 
 ```
 rest 3min             // prescribed
+rest 2-3min           // with some room in it
 rest as needed        // athlete discretion
 rest = work           // dynamic: matches the preceding work interval
 rest 400m Jog         // active recovery — the interval is work, not a clock
 ```
+
+`rest 2-3min`, `rest 60-90s`, `rest 1:30-2:00` and `rest 90s to 2min` are at least the one and at most the other. A clock runs to the longer, and so do the totals. *Read as of 2027-01-02 (0.11, DEC-094). It is the one amount besides reps that may be a range (§4): whoever rests ends it when they are ready.*
+
+**A rest is a rest with a dash in front, or with its time first.** `- rest 3min`, `3min rest` and `- 3min rest` are all
+`rest 3min`, at any depth and however the rest is bounded, and canonical output writes that. In a list where every line has
+a dash the rest gets one too, and nobody does a movement called "rest". *Since 2027-01-02 (0.10, DEC-092). Before that the dash
+made a movement by that name: it came after the last round as well, and a board waited for a press before it counted.*
+
+- With the time first it needs its unit. `400m rest` and `50m rest` are distances and stay steps (write `rest 400m Jog`), as `90 rest` does.
+- `Rest-Pause Squat` is a movement.
+- A rest takes nothing behind it but `after last`, and no lines under it. Both are kept and reported, and `rest 3min, easy`
+  and `rest 3min (walk)` are still three minutes. A note goes after `//`.
+
+### 6.1 The rest between sets, said once
+
+A strength session mostly has one rest, and it can be said once for all the sets, as the weights can (§7.2):
+
+```wdl
+rest 2min between sets
+- 5x5x225lb Back Squat
+- 5x5x155lb Bench Press
+- 3x10 Dumbbell Row, rest 60s
+superset x3:
+  - 10 Curl
+  - 10 Dip
+```
+
+It covers breaks **between sets** and nothing else. The squats get four rests of two minutes, and there is none before the bench press. In the superset it comes after each round but the last, and not between the curls and the dips.
+
+**With no length, it is given before the start.** Whoever does the workout says how long then, for all of it or for each exercise, and the record keeps it (`rests:`, [results.md](results.md)). One line can leave its own open with `, rest`. Where none is given the rest lasts until whoever does it goes on.
+
+```wdl
+rest between sets
+- 5x5x225lb Back Squat
+- 3x10 Dumbbell Row, rest 60s
+```
+
+It may also be written `rests: 2min`, `rests:`, `rest between sets: 2min`, `2min rest between sets` or `rest 2min between all sets`. The length may be anything a rest can be. Canonical output writes `rest 2min between sets`, before the work. `rest: 2min` is an error that names both spellings, since it could be one rest or all of them.
+
+**Who it is for.** The whole workout, or one block where it is indented in it. In a file written flat, one that comes first under a header is that block's, and any other is the workout's. What a line or a block says of its own rest always wins.
+
+**What counts as sets.** A line with a set count, `5x5 Back Squat`. The rounds of `5 sets:`, `superset x3:`, attempts and a rep scheme. Lines one after another of the same movement, which is how 5/3/1 is written. And `5 rounds:`, when everything in them is counted in reps. Where sets stand inside other rounds, the ones inside are the sets, and there is no rest from one of the outer rounds to the next.
+
+**What doesn't.** Work for time or on a clock: `5 rounds for time:`, an AMRAP, an EMOM, intervals, or anything in a workout with `score: time`. Teams and partners, any order, a build, a complex, a warm-up and a cool-down. `3 rounds:` with a run in them is conditioning as often as not, so it takes none, and `wdl check` says so (`rests-not-sets`): write `3 sets:` if they are. A line that no sets take is a warning (`rests-unused`).
+
+*Since 2027-01-02 (0.11, DEC-094).*
 
 ---
 
@@ -1479,6 +1562,28 @@ sequence:
   3 attempts: { - 1 Shoulder Press }  score: best
   3 attempts: { - 1 Deadlift }        score: best
 score: sum of blocks
+```
+
+**33a. Straight sets, with one rest for all of them**
+```wdl
+# Upper and lower
+rest 2min between sets
+- 5x5x225lb Back Squat
+- 4x8x155lb Bench Press
+- 3x12x50lb Dumbbell Row (each arm), rest 60s
+```
+
+**33b. Supersets, with the rest given before the start**
+```wdl
+# Supersets
+rest between sets
+superset x5:
+  - 8 Bench Press @ 155lb
+  - 8 Pull-Up
+  - 12 Goblet Squat @ 50lb
+superset x3:
+  - 15 Triceps Pushdown
+  - 15 Dumbbell Curl @ 25lb
 ```
 
 **34. Tempo Front Squat**

@@ -557,8 +557,29 @@ export const STEP_FORMS: { group: string; lines: string[] }[] = [
     '5x5 Back Squat @ 225lb, rest 3min', '4x500m Row, 2 min rest', '3x10 Curl, rest 90 sec, tempo 31X1',
     '10 Curl, rest 60s, 3 sets', '6x400m Run, rest 200m Jog', '3x10 Curl, rest as needed', '3x10 Curl, rest = work',
     '3x10 Curl, rest 2min after last', '3xmax Bike, rest until HR < 130bpm',
-    // No sets for it to be between, or a bound nothing reads.
-    '10 Curl, rest 60s', '1x5 Curl, rest 60s', '3x10 Curl, rest 2-3min',
+    // With no sets it comes after the line (DEC-094).
+    '10 Curl, rest 60s', '1x5 Curl, rest 60s',
+    // A range, and a rest whose length is asked for before the start.
+    '3x10 Curl, rest 2-3min', '3x10 Curl, rest 60-90s', '3x10 Curl, rest 90s to 2min', '3x10 Curl, rest 2-3', '3x10 Curl, 2-3min rest',
+    '3x10 Curl, rest', '3x10 Curl, rest 2min between sets', '3x10 Curl, 2min rest between sets',
+    '3x10 Curl, rest 3-2min',
+    // A bound nothing reads.
+    '3x10 Curl, rest a bit',
+  ] },
+  // Sets, reps and weight in one go (DEC-093).
+  { group: 'sets-by-reps-by-weight', lines: [
+    '5x5x225lb Back Squat', '5x5x225 Back Squat', 'Back Squat 5x5x225lb', '5 x 5 x 225 pounds Back Squat', '5 sets of 5 x 100kg Back Squat',
+    '5x5x80% Back Squat', '5x5x80% 1RM Back Squat', '5x5x1.5x BW Back Squat', '5x5x2x30lb DB Press', '3x8-12x50lb Curl', '3x5+x225lb Back Squat',
+    '3 x max x 45lb Curl', '5x5x30lb Curl, rest 90s', '10x10x10lb Curl',
+    // How far, and not how heavy.
+    '3x5x100m Run', 'Run 3x5x100m',
+    // The weight first, as some logs have it: 225 sets.
+    '225x5x5 Back Squat',
+  ] },
+  // A weight by its unit, with no `@` (DEC-093).
+  { group: 'a-weight-by-its-unit', lines: [
+    '21 Thruster 95lb', '10 95lb Thruster', '95lb Thruster', '5x5 30lb Curl', '5x5 Back Squat 225lb', 'Back Squat 225lb 5x5', '10 2x35lb DB Snatch',
+    '3 x 100kg Deadlift', '5 Back Squat 100 kilos', '10 50 pound Sandbag Clean', '95lb Thruster @ 65lb',
   ] },
   // A set count beside text that ends in a bare number (DEC-066): after a target
   // that is a word and its number, after a name that ends in one, and the targets
@@ -945,6 +966,9 @@ export const SOURCES: { group: string; name: string; src: string }[] = [
 
   // --- preamble ---
   { group: 'preamble', name: 'title', src: '# Fran\nfor time:\n  - 21 Thruster @ 95lb' },
+  { group: 'preamble', name: 'a title that ends in a colon', src: '# Day 1:\nfor time:\n  - 21 Thruster @ 95lb' },
+  { group: 'preamble', name: 'a title over an indented workout', src: '# Day 1\n  for time:\n    - 21 Thruster @ 95lb' },
+  { group: 'preamble', name: 'a title with an open brace', src: '# Day {1\nfor time:\n  - 21 Thruster @ 95lb' },
   { group: 'preamble', name: 'directive', src: '@id fran\nfor time:\n  - 21 Thruster @ 95lb' },
   { group: 'preamble', name: 'directives many', src: '@id fran\n@author chris\nfor time:\n  - 21 Thruster @ 95lb' },
   // Not one of the 190 corpus workouts writes a directive, so these five are the
@@ -1043,6 +1067,22 @@ export const SOURCES: { group: string; name: string; src: string }[] = [
   // one form where the fix could have left a double space behind, which is why
   // the pieces are joined rather than concatenated.
   { group: 'rest', name: 'after last with no bound', src: '5 sets:\n  - 30s Bike\n  rest after last' },
+  // With a dash, and with the time first (DEC-092): the same rest, whatever bounds it.
+  ...['rest 3min', 'rest', 'rest as needed', 'rest = work', 'rest until HR < 120bpm', 'rest 400m Jog', 'rest 1:30 after last',
+    '3min rest', '90 sec rest', '1 min 30 s rest', '3min rest after last']
+    .map((line) => ({ group: 'rest', name: `dashed, ${line}`, src: `5 sets:\n  - 5 Back Squat\n  - ${line}` })),
+  { group: 'rest', name: 'the time first, no dash', src: '5 sets:\n  - 5 Back Squat\n  3min rest' },
+  { group: 'rest', name: 'dashed, at the top level', src: '- 5 Back Squat\n- rest 3min\n- 5 Deadlift' },
+  { group: 'rest', name: 'dashed, in a one-line block', src: '4 rounds: { 10 Push-Up, - 30s rest }' },
+  { group: 'rest', name: 'dashed, in an EMOM', src: 'EMOM 9min:\n  min 1: 10 Push-Up\n  min 2: 30s rest\n  min 3: - rest' },
+  { group: 'rest', name: 'dashed, in an interval', src: '8 rounds:\n  work 20s: Row\n  - rest 10s' },
+  { group: 'rest', name: 'dashed, with more after a comma', src: '5 sets:\n  - 5 Back Squat\n  - 3min rest, note: "walk"' },
+  { group: 'rest', name: 'with brackets behind it', src: '5 sets:\n  - 5 Back Squat\n  - rest 3min (walk)' },
+  { group: 'rest', name: 'with a count behind it', src: '5 sets:\n  - 5 Back Squat\n  3min rest x3' },
+  { group: 'rest', name: 'dashed, with a line under it', src: '5 sets:\n  - 5 Back Squat\n  - rest 3min\n    - 10 Push-Up' },
+  { group: 'rest', name: 'a distance and a rest', src: '5 sets:\n  - 400m Run\n  - 400m rest' },
+  { group: 'rest', name: 'the number first and no unit', src: '5 sets:\n  - 5 Back Squat\n  - 90 rest' },
+  { group: 'rest', name: 'a name that begins with it', src: '5 sets:\n  - 5 Rest-Pause Squat\n  Rest-Pause Curl' },
   // Spelled-out duration words, which worked in a *step's* quantity position and
   // in none of these. `45 seconds Plank` was 45 seconds; `rest 45 seconds` was an
   // `unreadable rest duration` error **and** a rest with no bound at all, which
@@ -1186,6 +1226,32 @@ export const SOURCES: { group: string; name: string; src: string }[] = [
 
   { group: 'header', name: '`for time` after a comma', src: '3 rounds, for time:\n  - 5 Burpee' },
 
+  // --- the rest between sets, said once (DEC-094) ---
+  { group: 'rests', name: 'for the whole workout', src: 'rest 2min between sets\n- 5x5x225lb Back Squat\n- 3x10 Curl, rest 60s\n- 3x10 Dip' },
+  { group: 'rests', name: 'open', src: 'rest between sets\n- 5x5 Back Squat\n- 3x10 Curl' },
+  { group: 'rests', name: 'as a word with a colon', src: 'rests: 2-3min\n- 5x5 Back Squat' },
+  { group: 'rests', name: 'as a word with no length', src: 'rests:\n- 5x5 Back Squat' },
+  { group: 'rests', name: 'with a colon at the end', src: 'rest between all sets: 90s\n- 5x5 Back Squat' },
+  { group: 'rests', name: 'the length first', src: '2min rest between sets\n- 5x5 Back Squat' },
+  { group: 'rests', name: 'a range in full', src: 'rest 1:30-2:00 between each set\n- 5x5 Back Squat' },
+  { group: 'rests', name: 'a range of minutes', src: 'rest 2-3 between sets\n- 5x5 Back Squat' },
+  { group: 'rests', name: 'around rounds of sets', src: 'rest 2min between sets\n3 rounds:\n  - 10 Back Squat\n  - 10 Pull-Up\n5 sets:\n  - 5 Deadlift' },
+  { group: 'rests', name: 'not in rounds for time or on a clock', src: 'rest 2min between sets\n5 rounds for time:\n  - 10 Burpee\nAMRAP 5min:\n  - 5x5 Push-Up\nEMOM 5min:\n  - 3 Clean' },
+  { group: 'rests', name: 'a range on its own line', src: '5 sets:\n  - 5 Back Squat\n  rest 2-3min' },
+  { group: 'rests', name: 'in one block', src: '3 rounds:\n  rest 90s between sets\n  - 10 Curl\n  - 10 Dip\n- 5x5 Back Squat' },
+  { group: 'rests', name: 'one line after another of the same lift', src: 'rest 3min between sets\n- 5 Back Squat @ 65%\n- 3 Back Squat @ 75%\n- 1 Back Squat @ 85%\n- 10 Dip' },
+  { group: 'rests', name: 'a rest on a line in rounds', src: '5 Rounds:\n  - 10 Back Squats @ 50lbs, rest 3min' },
+  { group: 'rests', name: 'a rest on a line in the middle of a round', src: '3 rounds:\n  - 10 Curl, rest 30s\n  - 10 Dip' },
+  { group: 'rests', name: 'a rest on a line and under it', src: '3 rounds:\n  - 10 Curl, rest 30s\n  rest 2min' },
+
+  // --- supersets (DEC-094) ---
+  { group: 'superset', name: 'with its rounds', src: 'superset x3:\n  - 10x30lb Curl\n  - 10 Dip\n  rest 90s' },
+  { group: 'superset', name: 'with its rounds first', src: '3x superset:\n  - 10 Curl\n  - 10 Dip' },
+  { group: 'superset', name: 'sets of a superset', src: '3 sets of superset:\n  - 10 Curl\n  - 10 Dip' },
+  { group: 'superset', name: 'the sets on its lines', src: 'superset:\n  - 3x10 Curl\n  - 3x10 Dip, rest 90s' },
+  { group: 'superset', name: 'other sets on each line', src: 'superset:\n  - 3x10 Curl\n  - 2x10 Dip' },
+  { group: 'superset', name: 'and a rest for all sets', src: 'rest 2min between sets\nsuperset x3:\n  - 10 Curl\n  - 10 Dip' },
+
   // --- choices, a line each (DEC-053) ---
   { group: 'choice', name: 'each line says its own', src: 'choice:\n  - 5x5 Back Squat @ 80%, rest 2min\n  - 400m Run, unscored\n  - 20cal Row @ RPE 8' },
   { group: 'choice', name: 'sets from the line above', src: 'choice:\n  - 5x5 Back Squat\n  - Front Squat, rest 2min' },
@@ -1193,7 +1259,9 @@ export const SOURCES: { group: string; name: string; src: string }[] = [
 
   // --- what is refused, and what is kept of it ---
   { group: 'refused', name: 'an unknown block header', src: 'frobnicate 5:\n  - 10 Burpee' },
-  { group: 'refused', name: 'a rest it cannot read', src: '5 sets:\n  - 5 Back Squat\n  rest 60-90s' },
+  { group: 'refused', name: 'a rest it cannot read', src: '5 sets:\n  - 5 Back Squat\n  rest a while' },
+  { group: 'refused', name: 'one rest said as if of all', src: 'rest: 2min\n- 5x5 Back Squat' },
+  { group: 'refused', name: 'two rests for all sets', src: 'rest 2min between sets\n- 5x5 Back Squat\nrest 3min between sets' },
   { group: 'refused', name: 'a note under a step', src: 'for time:\n  - 5min Bike\n    note: "easy"\n  - 5 Pull-Up' },
   { group: 'refused', name: 'a step under a step', src: '- Bike\n  - 3 Air Squat' },
   { group: 'refused', name: 'two scores', src: 'for time:\n  - 10 Burpee\nscore: time\nscore: rounds + reps' },

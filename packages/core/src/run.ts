@@ -181,7 +181,7 @@ export function run(t: Timeline, opts: RunOptions = {}): Run {
   /** How many cues there were after the rest of an interval's last round. */
   let closing = 0;
   const rest = (item: TimelineRest, rounds: RoundContext[]) => cues.push({
-    index: cues.length, kind: 'rest', label: item.label, line: item.line,
+    index: cues.length, kind: 'rest', label: item.label, line: item.line, ...(item.under !== undefined ? { under: item.under } : {}),
     pacing: item.pacing, seconds: item.seconds, work: 'rest', rounds,
   });
 
@@ -197,7 +197,8 @@ export function run(t: Timeline, opts: RunOptions = {}): Run {
   const met = new Map<number, number>();
   const choosing: { cue: Cue; each: TimelineStep[] }[] = [];
 
-  const walk = (item: TimelineItem, rounds: RoundContext[], spine: boolean) => {
+  /** `closes` is whether nothing comes after it in a round of the nearest block that repeats. */
+  const walk = (item: TimelineItem, rounds: RoundContext[], spine: boolean, closes = false) => {
     if (cues.length >= maxCues) { truncated = true; return; }
 
     if (item.kind === 'step') {
@@ -212,11 +213,10 @@ export function run(t: Timeline, opts: RunOptions = {}): Run {
       return;
     }
     if (item.kind === 'rest') {
-      // A rest that only fires between rounds is not a cue after the last one.
-      // A rep scheme's tiers are looked past, so its last tier keeps its rest,
-      // as `estimate` counts it (known-debts.md).
-      const last = rounds.findLast((r) => r.type !== 'ladder');
-      if (!item.afterLast && last?.of !== undefined && last.round === last.of) return;
+      // A rest at the end of a round fires between rounds, so it is no cue after the
+      // last one. One in the middle of a round is between two pieces of work in every one.
+      const last = rounds[rounds.length - 1];
+      if (closes && !item.afterLast && last?.of !== undefined && last.round === last.of) return;
       rest(item, rounds);
       return;
     }
@@ -230,7 +230,7 @@ export function run(t: Timeline, opts: RunOptions = {}): Run {
       item.items.forEach((one, i) => {
         if (one.kind !== 'group') return;
         const inner = [...rounds, { label: item.label, type: item.unrolled!, round: i + 1, of, every: one.every }];
-        for (const child of one.items) walk(child, inner, false);
+        one.items.forEach((child, n) => walk(child, inner, false, n === one.items.length - 1));
       });
       return;
     }
@@ -259,9 +259,9 @@ export function run(t: Timeline, opts: RunOptions = {}): Run {
       const onSpine = spine && item.items.length === 1;
       const children = bounded ? itemsInRound(item, r) : item.items;
       const interval = isInterval(item);
-      for (const child of children) {
+      for (const [n, child] of children.entries()) {
         if (interval && child.kind === 'rest') { rest(child, inner); closing = r === passes && !child.afterLast ? cues.length : 0; }
-        else walk(child, inner, onSpine);
+        else walk(child, inner, onSpine, n === children.length - 1 && (repeats || closes));
       }
       // An interrupt is a periodic overlay rather than a position in the order;
       // it is emitted after the round's contents so it appears at all, and the

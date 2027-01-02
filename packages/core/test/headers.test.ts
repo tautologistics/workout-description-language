@@ -14,7 +14,7 @@ import { parse } from '../src/parse.ts';
 import { format } from '../src/format.ts';
 import { validate } from '../src/validate.ts';
 import { readLines } from '../src/lines.ts';
-import { bareHeader, marked, readTree } from '../src/headers.ts';
+import { bareHeader, isPreamble, marked, readTree } from '../src/headers.ts';
 import { canonicalRegistry } from '../src/registry.ts';
 import * as edit from '../src/edit.ts';
 import { allCases } from './golden/vocabulary.ts';
@@ -45,7 +45,7 @@ describe('a header without its colon — every workout in the repo', () => {
       let text = src;
       try { text = format(parse(src).workout); } catch { continue; }
       if (parse(text).errors.length) continue;
-      eq(readTree(text), readLines(text), name);
+      eq(readTree(text), readLines(text, { words: isPreamble }), name);
     }
   });
 
@@ -150,7 +150,12 @@ describe('a header without its colon — what stays a step', () => {
     eq(steps('3 rounds:\n  10 Burpee\n  for time\n400m Run'), ['repeat', 'step']);
   });
   it('a count between a movement and a rest, and no other header over one', () => {
-    eq(steps('Back Squat\n5-5-5-5-5\n2 min rest\nBench Press\n3-3-3-3-3\n2 min rest'), ['step', 'step', 'step', 'step', 'step', 'step']);
+    eq(steps('Back Squat\n5-5-5-5-5\n2 min rest\nBench Press\n3-3-3-3-3\n2 min rest'), ['step', 'step', 'rest', 'step', 'step', 'rest']);
+    eq(steps('Back Squat\n5-5-5-5-5\n2-3 min rest\nBench Press'), ['step', 'step', 'rest', 'step']);
+    // Said of the squat also where nothing can read how long it is.
+    for (const rest of ['90" rest', 'full rest']) {
+      eq(steps(`Back Squat\n5-5-5-5-5\n${rest}\nBench Press\n3-3-3-3-3\n${rest}`), Array(6).fill('step'), rest);
+    }
     eq(steps('AMRAP 20\nRest as needed\n5 Pull-Up'), ['amrap']);
     eq(steps('3 rounds for time\nRest 1 min\n400m Run'), ['repeat']);
     eq(steps('Strength\nRest 2 min\n5x5 Back Squat'), ['section']);
