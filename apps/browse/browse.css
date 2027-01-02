@@ -290,6 +290,7 @@ pre {
 .button.primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 600; }
 
 .notice { padding: 2rem 1rem; border: 1px dashed var(--edge); border-radius: .75rem; text-align: center; }
+#elsewhere { margin: 0 .25rem .5rem; }
 .notice p { margin: 0 0 .75rem; }
 
 /* On a phone the order says for itself what it is, and is still named for a screen reader. */
