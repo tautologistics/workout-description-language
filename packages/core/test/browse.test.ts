@@ -193,9 +193,10 @@ describe('browse — what somebody new sees', () => {
       for (const id of (l as any).first ?? []) ok(entries.some((e: any) => e.key === `${l.handle}:${id}`), `${l.handle}:${id}`);
     }
   });
-  it('choosing an org keeps the type where it has any, and is never empty', () => {
+  it('choosing an org keeps the type where it has any, and the rest always', () => {
     eq(writeView(inOrg(entries, view({ formats: ['strength'] }), 'wex')), '?lib=wex&format=strength');
-    eq(writeView(inOrg(entries, view({ formats: ['strength'], q: 'run' }), 'hyrox')), '?lib=hyrox&format=all');
+    eq(writeView(inOrg(entries, view({ formats: ['strength'], q: 'run' }), 'hyrox')), '?q=run&lib=hyrox&format=all');
+    eq(writeView(inOrg(entries, view({ q: 'sled', without: ['run'] }), 'crossfit')), '?q=sled&lib=crossfit&without=run');
     eq(writeView(inOrg(entries, view({ libraries: ['hyrox'], formats: ['for-time'] }), 'all')), '?lib=all&format=for-time');
   });
 });

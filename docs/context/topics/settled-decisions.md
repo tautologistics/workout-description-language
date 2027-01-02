@@ -2801,6 +2801,8 @@ useful workouts", and "I think it will be a bad experience for someone new".*
 - **The best known come first** (Chris, the same day: "Best known first"). `first` in `apps/shared/libraries.js` names them, in order, and the rest follow by title. Title from A to Z is in the sort
   menu, at `?sort=title`. *Inferred:* the order of CrossFit's thirteen is a session's pick and not a count of anything. HYROX's is the race and then its stations as the race has them.
 - **All orgs show four workouts from each, under its name,** and one list as soon as somebody searches, asks for a movement or picks another order.
+- **Choosing an org keeps the search and the movements,** and says so where nothing matches, with a button to the other orgs. Only a type that the org has none of is dropped.
+  *Found in the review:* all of them were, so somebody leaving out running was shown runs again.
 - **"Org" on the page, `lib` in the address.** Links from before still work, except that one which names no org now shows CrossFit's.
 - **Breakfast Club has no `first`,** because this repo names none of its workouts (DEC-047).
 

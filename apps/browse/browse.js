@@ -44,7 +44,7 @@ const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 function card(entry, heading = 'h2') {
   const item = make('li');
   const box = make('div', 'card');
-  const title = make(heading, 'name');
+  const title = make(heading);
   const link = make('a', '', entry.title);
   link.href = `./${writeView({ ...view, workout: entry.key })}`;
   link.dataset.key = entry.key;
@@ -312,6 +312,8 @@ function draw({ moved = false } = {}) {
   } else if (closing) {
     const link = [...el('list').querySelectorAll('a[data-key]')].find((a) => a.dataset.key === left.key);
     (link ?? el('list-title')).focus({ preventScroll: true });
+    // Sideways in its row, which starts again at the first card.
+    link?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     scrollTo(0, left.y);
   }
 }

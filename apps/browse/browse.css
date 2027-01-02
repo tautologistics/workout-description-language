@@ -126,9 +126,9 @@ main .ask button { display: flex; min-width: 0; min-height: 2.75rem; padding: 0;
 /* The smallest phones have no room for the arrow, and the number says that there are more. */
 @media (max-width: 24rem) {
   .ask .rest::after { display: none; }
-  main .above { column-gap: .35rem; }
-  .above .count { font-size: .85rem; }
-  .above .sort select, main #toggle { padding-inline: .4rem; font-size: .9rem; }
+  main .above.close { column-gap: .35rem; }
+  .above.close .count { font-size: .85rem; }
+  .above.close .sort select, main #toggle { padding-inline: .4rem; font-size: .9rem; }
 }
 @media (min-width: 40rem) { .asks { column-gap: 1.5rem; } }
 
@@ -189,8 +189,11 @@ main .in-use button { gap: .5rem; padding: 0 .9rem; border-radius: 1.4rem; font-
 .count { margin: 1rem 0 .6rem; color: var(--dim); font-size: .95rem; }
 
 /* The count and the order, on the line above the cards. */
-.above { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: .5rem 0 .6rem; }
-.above .count { flex: 1 1 auto; margin: 0; }
+.above { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; margin: .75rem 0 .6rem; }
+.above .count { flex: 1 1 100%; margin: 0; }
+/* The same over the browse list, where the movements are in it too, and all of it has to fit on a phone. */
+.above.close { gap: .5rem; margin-top: .5rem; }
+.above.close .count { flex-basis: auto; }
 .sort { margin-left: auto; display: flex; align-items: center; gap: .5rem; font-size: .9rem; font-weight: 600; }
 .sort select, #movements select {
   min-height: 2.75rem;
@@ -225,11 +228,11 @@ main .in-use button { gap: .5rem; padding: 0 .9rem; border-radius: 1.4rem; font-
 }
 .card:hover { border-color: var(--edge); }
 
-.card .name { margin: 0; font-size: 1.125rem; line-height: 1.25; overflow-wrap: anywhere; }
-.card .name a { color: inherit; text-decoration: none; }
+.card h2, .row h3 { margin: 0; font-size: 1.125rem; line-height: 1.25; overflow-wrap: anywhere; }
+:is(.card h2, .row h3) a { color: inherit; text-decoration: none; }
 /* One link per card, stretched over it: one tab stop, and the title is its name. */
-.card .name a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
-.card .name a:focus-visible { outline: none; }
+:is(.card h2, .row h3) a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+:is(.card h2, .row h3) a:focus-visible { outline: none; }
 .card:has(a:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 .from { margin: 0 0 .6rem; color: var(--dim); font-size: .9rem; }
@@ -296,7 +299,8 @@ pre {
 /* On a phone the order says for itself what it is, and is still named for a screen reader. */
 @media (max-width: 39.99rem) { .sort span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .sort { position: relative; } }
 @media (min-width: 40rem) {
-  .above { column-gap: 1rem; }
+  .above .count { flex-basis: auto; }
+  .above.close { column-gap: 1rem; }
   main { padding-inline: 1.5rem; --title-line: 2.45rem; }
   h1 { font-size: 2.125rem; }
   .row { margin: 0 -1.5rem; padding-inline: 1.5rem; scroll-padding-inline: 1.5rem; }
@@ -305,7 +309,7 @@ pre {
 @media (min-width: 60rem) {
   #movements, #movements.open { display: flex; flex: 0 1 auto; order: 0; margin-left: auto; }
   #movements select { max-width: 12rem; }
-  .sort { margin-left: 0; }
+  .close .sort { margin-left: 0; }
   main #toggle { display: none; }
   .row { grid-auto-columns: calc((100% - 2.25rem) / 4); }
 }
