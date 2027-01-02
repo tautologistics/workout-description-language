@@ -30,7 +30,7 @@
   <span class="mark">WDL</span>
   <a id="browse" class="button" href="../browse/" target="_blank" rel="noopener">Browse ↗</a>
   <span id="doc-title" class="doc-title"></span>
-  <span id="steps" class="steps">
+  <span id="steps" class="undo-redo">
     <button id="undo" class="step-btn" title="Undo (Ctrl or ⌘ Z)" aria-label="Undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5 4 9l4 4M4 9h10a5 5 0 0 1 0 10h-3"/></svg></button>
     <button id="redo" class="step-btn" title="Redo (Ctrl or ⌘ Shift Z)" aria-label="Redo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m16 5 4 4-4 4M20 9H10a5 5 0 0 0 0 10h3"/></svg></button>
   </span>
@@ -69,9 +69,12 @@
         <button class="tab" role="tab" data-view="text">Text</button>
       </div>
       <div id="view-outline" class="editor-view" role="tabpanel">
-        <div id="outline" class="outline"></div>
-        <div class="add-row">
-          <button type="button" id="add" title="Add a line (Ctrl or ⌘ K)">+ Add to the workout</button>
+        <!-- The rows go between these two, in `.kids`. The box for the name shows
+             while the workout has none. -->
+        <div id="outline" class="outline named">
+          <input id="name" placeholder="Name of workout" aria-label="Name of workout" autocomplete="off" enterkeyhint="done">
+          <div class="kids"></div>
+          <button type="button" id="add" class="add-here" title="Add a line at the end of the workout. Ctrl or ⌘ K adds at the row that is picked.">+ Add to the workout</button>
         </div>
       </div>
     </section>

@@ -688,7 +688,8 @@ test holds them to the parser.
 Status: built 2026-12-29, part 5 of the editor redesign.
 Type `20 wall ball 14lb`, press Enter, and go on with the next line. Swap uses the same sheet and
 keeps the count and the weight. Movement sets and the admin's movement tools moved to their own
-window, Chris's pick.
+window, Chris's pick. Since 2027-01-02 the workout's own Add is a link under the last block, and a
+workout without a name shows a placeholder for one.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-061-one-sheet-adds-lines-and-swaps-movements-and-movements-is-a-window-of-its-own)
 
 ## DEC-060 — The text stands beside the blocks, and on a phone the rest is a drawer

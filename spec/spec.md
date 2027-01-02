@@ -4,7 +4,7 @@
 
 The test of this draft is §13 — the hardest workouts in the corpus, written out. If any of them reads badly, the notation is wrong, not the workout.
 
-File extension `.wdl`. This is WDL 0.8, and a file may say so with `@wdl 0.8`. What each version added and changed is in [versions.md](versions.md).
+File extension `.wdl`. This is WDL 0.9, and a file may say so with `@wdl 0.9`. What each version added and changed is in [versions.md](versions.md).
 
 ---
 
@@ -23,7 +23,7 @@ Restating from the spec development plan, because they decide every question bel
 ## 2. File structure
 
 ```wdl
-@wdl 0.8
+@wdl 0.9
 @id crossfit:fran
 @date 2026-08-09
 @tags conditioning, benchmark
@@ -40,7 +40,7 @@ score: time
 
 - **Directives** (`@key value`) carry metadata and identity. All optional. `@id` is any unique string with an optional `namespace:` prefix; it must be unique within the repository holding the file, and is never derived from the file's contents (roadmap §3.2.1). *Hosting convention, not a language rule:* when a file is saved to a hosted account the namespace is by convention that account's editable handle (`crossfit:fran`, `chris:fran`), and the host rewrites `@id` to match on every save — a local file on disk still uses any namespace or none.
 - **`@wdl`** says which version of the language a file was written for. A file without it is read as the current one, and that is the normal case. There is one parser, so an older file is read as the current version too, and a note says so where something has come to mean something else. A newer one is read as far as it can be, with a warning, and `wdl fmt -w` won't write over it. `wdl fmt` brings an older number up to date, since what it writes is today's spelling, and never adds one.
-- **Title** is a single `#` heading. Optional.
+- **Title** is a single `#` heading. Optional. Its words are its own, and so are a directive's: `# Day 1:` opens no block, a `{` in one holds nothing together, and lines indented under one are the workout's, not its own.
 - **Body** is one or more blocks, or a bare list of steps — a single-step workout (`- 1mi Run`) is a valid file.
 - **One file is one workout**, however many blocks its body holds. Top-level steps and blocks are parts of that workout and run in the order written (§5.1), with no wrapper around them: two consecutive `3 rounds:` blocks are two parts, never two workouts. The same holds when the parts are a warm-up, a lift and a metcon. A top-level `score:` is the whole workout's; a part that is scored on its own carries its `score:` on its block (§9).
 
