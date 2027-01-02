@@ -8,7 +8,7 @@ file. If anything here disagrees with the spec, the spec wins.
 ## Shape of a file
 
 ```wdl
-@wdl 0.7
+@wdl 0.8
 @tags conditioning
 
 # Fran
@@ -73,6 +73,7 @@ for time:
 | tempo | `, tempo 31X1` |
 | ramp within a step | `- 10min Bike, ramp 50% -> 75% FTP` |
 | men/women loads | `- 10 Deadlift (women 105lb / men 145lb)`, or a `variants:` table (§10) |
+| one weight per implement, said once | `loads: KB 50lb, DB (women 35lb / men 50lb), box 24in` before the work, or indented in a block (§7.2). Steps take it by the implement in their name, or by the movement list. A step's own `@` wins. Where two fit, the step gets none and `check` asks: write `KB Farmers Carry`, or the weight |
 | athlete builds the load | `- 2 Front Squat, building` · score `max load` |
 | total weight moved | `score: tonnage` · `- 8 Pull-Ups, unscored` (done, adds nothing) |
 | a load from an earlier block | `build to a heavy single in 12min as heavy-single:` then `@ 85% of heavy-single` (§8.3) |

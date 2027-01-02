@@ -91,6 +91,8 @@ const scoreOf = (s: any) => s && {
   primary: s.primary, perRound: s.perRound, aggregate: s.aggregate, onCap: s.onCap, tiebreak: s.tiebreak,
 };
 
+const loadsOf = (l: any) => l && { items: l.items.map(({ of, rx, targets, unread }: any) => ({ of, rx, targets, unread })) };
+
 /** One node, field by field. A new field of the tree that carries meaning belongs here too. */
 function said(n: any): any {
   switch (n?.node) {
@@ -104,7 +106,7 @@ function said(n: any): any {
     case 'block': return {
       is: n.type, count: n.count, scheme: n.scheme, schemeUnit: n.schemeUnit, duration: n.duration, every: n.every,
       untilFailure: n.untilFailure, onOverrun: n.onOverrun, cap: n.cap, label: n.label, buildTarget: n.buildTarget,
-      name: n.name, targets: n.inherited, equipment: n.equipment, flags: n.flags, score: scoreOf(n.score),
+      name: n.name, targets: n.inherited, equipment: n.equipment, flags: n.flags, score: scoreOf(n.score), loads: loadsOf(n.loads),
       children: n.children.map(said),
     };
     default: return {
@@ -187,6 +189,7 @@ export function readingFrom(core: Core) {
       meaning: JSON.stringify(plain({
         body: workout.body.map(said),
         score: scoreOf(workout.score),
+        loads: loadsOf(workout.loads),
         variants: workout.variants,
         directives: workout.directives,
         title: workout.title,

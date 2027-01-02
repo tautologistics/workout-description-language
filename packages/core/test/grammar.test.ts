@@ -101,9 +101,10 @@ const REST_REJECTS = new Map<string, string>([
  * interrupt overlay (spec §5.8); and a variant's `women:` is a key in a map,
  * which is why the walk below carries whether it is inside `variants:`.
  */
-const NOT_A_HEADER = /^(score|on\s+cap|tiebreak|variants|choice)\s*:/i;
+const NOT_A_HEADER = /^(score|on\s+cap|tiebreak|variants|choice|loads)\s*:/i;
 const IS_REST = /^rest\b/i;
 const IS_SCORE = /^score\s*:/i;
+const IS_LOADS = /^loads\s*:/i;
 const IS_DIRECTIVE = /^@/;
 const IS_TITLE = /^#/;
 
@@ -129,12 +130,12 @@ function headerText(text: string): string | null {
 
 interface Harvest {
   steps: string[]; headers: string[]; rests: string[];
-  scores: string[]; directives: string[]; titles: string[];
+  scores: string[]; loads: string[]; directives: string[]; titles: string[];
 }
 
 /** Every line in a tree, sorted into the areas the grammar claims. */
 function harvest(roots: Line[]): Harvest {
-  const out: Harvest = { steps: [], headers: [], rests: [], scores: [], directives: [], titles: [] };
+  const out: Harvest = { steps: [], headers: [], rests: [], scores: [], loads: [], directives: [], titles: [] };
   const walk = (nodes: Line[], inVariants: boolean) => {
     for (const n of nodes) {
       const text = n.text.trim();
@@ -144,6 +145,7 @@ function harvest(roots: Line[]): Harvest {
       else if (IS_TITLE.test(text)) out.titles.push(text);
       else if (IS_REST.test(text)) out.rests.push(text);
       else if (IS_SCORE.test(text)) out.scores.push(text);
+      else if (IS_LOADS.test(text)) out.loads.push(text);
       else {
         const head = headerText(text);
         if (head !== null) out.headers.push(head);
@@ -155,7 +157,7 @@ function harvest(roots: Line[]): Harvest {
   return out;
 }
 
-const AREA_KEYS = ['steps', 'headers', 'rests', 'scores', 'directives', 'titles'] as const;
+const AREA_KEYS = ['steps', 'headers', 'rests', 'scores', 'loads', 'directives', 'titles'] as const;
 
 function merge(parts: Harvest[]): Harvest {
   const out = {} as Harvest;
@@ -194,7 +196,7 @@ function vocabularyHarvest(): Harvest {
   return merge([
     {
       steps: STEP_FORMS.flatMap((g) => g.lines),
-      headers: [], rests: [], scores: [], directives: [], titles: [],
+      headers: [], rests: [], scores: [], loads: [], directives: [], titles: [],
     },
     ...SOURCES.map((s) => harvest(readLines(s.src))),
   ]);
@@ -216,6 +218,7 @@ const readStep: Read = (l) => g.tryStep(l);
 const readHeader: Read = (l) => g.tryHeader(l);
 const readRest: Read = (l) => g.tryRest(l);
 const readScore: Read = (l) => g.tryScore(l);
+const readLoads: Read = (l) => g.tryLoads(l);
 const readDirective: Read = (l) => g.tryDirective(l);
 const readTitle: Read = (l) => g.tryTitle(l);
 
@@ -287,6 +290,14 @@ const AREAS: Area[] = [
     read: readScore,
     rejects: new Map(),
     atLeast: [10, 4, 8],
+  },
+  {
+    what: 'loads lines',
+    lines: (h) => h.loads,
+    read: readLoads,
+    rejects: new Map(),
+    // New in 0.8, so no workout in the corpus has one.
+    atLeast: [0, 2, 8],
   },
   {
     what: 'directive lines',

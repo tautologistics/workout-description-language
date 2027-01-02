@@ -191,9 +191,9 @@ interface Item {
   kids: Item[];
   /** Comments after it that sit on nothing below. */
   trail: string[];
-  /** A `score:` that belongs to the workout, wherever in a flat file it stands. */
+  /** A `score:` or `loads:` that belongs to the workout, wherever in a flat file it stands. */
   loose: boolean;
-  /** In the workout's `variants:` table, which holds fields and no work. */
+  /** In the workout's `variants:` table, or the entries under a `loads:`, which holds fields and no work. */
   table: boolean;
 }
 interface Doc { head: string[]; kids: Item[]; tail: string[] }
@@ -208,9 +208,11 @@ const BLANK = '-';
 const opens = (item: Item) => item.text.endsWith(':');
 const isBlank = (item: Item) => item.text === BLANK && !item.kids.length;
 const isPreamble = (item: Item) => /^[#@]/.test(item.text);
-const TABLE = /^variants:$/i;
+const TABLE = /^(?:variants|loads):$/i;
 /** The lines `parse` lifts out to the workout when nobody indented them. */
-const SCORE = /^(?:score|on cap|tiebreak)\s*:/i;
+const SCORE = /^(?:score|on cap|tiebreak|loads)\s*:/i;
+/** The ones that say how the work is scored, which is said once. */
+const RATES = /^(?:score|on cap|tiebreak)\s*:/i;
 /** The ones that say more about the score above them, and mean nothing without it. */
 const QUALIFIER = /^(?:on cap|tiebreak)\s*:/i;
 
@@ -236,7 +238,7 @@ function toDoc(text: string[]): Doc {
         kids: [],
         trail: [],
         loose: SCORE.test(n.text) && (!parent || !!n.adopted),
-        table: parent ? parent.table : TABLE.test(n.text),
+        table: !!parent?.table || TABLE.test(n.text),
       };
       into.push(item);
       next = end + 1;
@@ -695,8 +697,8 @@ export function ungroup(lines: string[], line: number): Placed {
   const here = index(doc).at.get(line);
   if (!here || !opens(here.item) || !isWork(here)) return { lines, line };
   const { item, kids, index: i, parent } = here;
-  const scored = kids.some((k) => SCORE.test(k.text));
-  const inner = item.kids.filter((k) => !isBlank(k) && !(scored && SCORE.test(k.text)));
+  const scored = kids.some((k) => RATES.test(k.text));
+  const inner = item.kids.filter((k) => !isBlank(k) && !(scored && RATES.test(k.text)));
   if (!inner.length) return remove(lines, line);
   const [first, last] = [inner[0], inner.at(-1)!];
   for (const k of inner) {

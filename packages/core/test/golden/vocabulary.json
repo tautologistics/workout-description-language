@@ -18256,6 +18256,1119 @@
   },
   "fixpoint": true
  },
+ "loads :: one for each implement": {
+  "canonical": "loads: KB 50lb, DB 30lb, box 24in\n5 rounds for time:\n  - 12 KB Swings\n  - 8 DB Snatches\n  - 12 Box Jumps\n  - 10 Push-Ups",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "KB Swing",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 12
+       }
+      },
+      {
+       "movement": "DB Snatch",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 8
+       }
+      },
+      {
+       "movement": "Box Jump",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 12
+       }
+      },
+      {
+       "movement": "Push-Up",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 10
+       }
+      }
+     ],
+     "count": 5,
+     "flags": [
+      "rounds"
+     ],
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "time",
+      "raw": "time"
+     },
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "loads": {
+    "items": [
+     {
+      "of": "KB",
+      "targets": [
+       {
+        "kind": "load",
+        "load": {
+         "kind": "absolute",
+         "unit": "lb",
+         "value": 50
+        }
+       }
+      ]
+     },
+     {
+      "of": "DB",
+      "targets": [
+       {
+        "kind": "load",
+        "load": {
+         "kind": "absolute",
+         "unit": "lb",
+         "value": 30
+        }
+       }
+      ]
+     },
+     {
+      "of": "box",
+      "targets": [
+       {
+        "kind": "height",
+        "unit": "in",
+        "value": 24
+       }
+      ]
+     }
+    ]
+   },
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "loads :: the size first, and an @": {
+  "canonical": "loads: KB 50lb, DB 2x30lb, box 24in\n3 rounds:\n  - 12 KB Swings\n  - 8 DB Snatches",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "KB Swing",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 12
+       }
+      },
+      {
+       "movement": "DB Snatch",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 8
+       }
+      }
+     ],
+     "count": 3,
+     "flags": [
+      "rounds"
+     ],
+     "node": "block",
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "loads": {
+    "items": [
+     {
+      "of": "KB",
+      "targets": [
+       {
+        "kind": "load",
+        "load": {
+         "kind": "absolute",
+         "unit": "lb",
+         "value": 50
+        }
+       }
+      ]
+     },
+     {
+      "of": "DB",
+      "targets": [
+       {
+        "kind": "load",
+        "load": {
+         "implements": 2,
+         "kind": "absolute",
+         "unit": "lb",
+         "value": 30
+        }
+       }
+      ]
+     },
+     {
+      "of": "box",
+      "targets": [
+       {
+        "kind": "height",
+        "unit": "in",
+        "value": 24
+       }
+      ]
+     }
+    ]
+   },
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "loads :: women and men": {
+  "canonical": "loads: KB (women 35lb / men 53lb), DB (women 35 / men 50)\nAMRAP 12min:\n  - 12 KB Swings\n  - 8 DB Snatches",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "KB Swing",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 12
+       }
+      },
+      {
+       "movement": "DB Snatch",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 8
+       }
+      }
+     ],
+     "duration": {
+      "kind": "duration",
+      "seconds": 720
+     },
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "rounds + reps",
+      "raw": "rounds + reps"
+     },
+     "type": "amrap"
+    }
+   ],
+   "directives": {},
+   "loads": {
+    "items": [
+     {
+      "of": "KB",
+      "rx": {
+       "men": {
+        "kind": "absolute",
+        "unit": "lb",
+        "value": 53
+       },
+       "women": {
+        "kind": "absolute",
+        "unit": "lb",
+        "value": 35
+       }
+      }
+     },
+     {
+      "of": "DB",
+      "rx": {
+       "men": {
+        "kind": "absolute",
+        "value": 50
+       },
+       "women": {
+        "kind": "absolute",
+        "value": 35
+       }
+      }
+     }
+    ]
+   },
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "loads :: in words": {
+  "canonical": "loads: KB heavy, DB light\n3 rounds:\n  - 12 KB Swings\n  - 8 DB Snatches",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "KB Swing",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 12
+       }
+      },
+      {
+       "movement": "DB Snatch",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 8
+       }
+      }
+     ],
+     "count": 3,
+     "flags": [
+      "rounds"
+     ],
+     "node": "block",
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "loads": {
+    "items": [
+     {
+      "of": "KB",
+      "targets": [
+       {
+        "kind": "load",
+        "load": {
+         "kind": "qualitative",
+         "value": "heavy"
+        }
+       }
+      ]
+     },
+     {
+      "of": "DB",
+      "targets": [
+       {
+        "kind": "load",
+        "load": {
+         "kind": "qualitative",
+         "value": "light"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "loads :: a weight and a height": {
+  "canonical": "loads: wall ball 20lb to 10ft\n3 rounds:\n  - 12 Wall Balls",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Wall Ball",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 12
+       }
+      }
+     ],
+     "count": 3,
+     "flags": [
+      "rounds"
+     ],
+     "node": "block",
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "loads": {
+    "items": [
+     {
+      "of": "wall ball",
+      "targets": [
+       {
+        "kind": "load",
+        "load": {
+         "kind": "absolute",
+         "unit": "lb",
+         "value": 20
+        }
+       },
+       {
+        "kind": "height",
+        "unit": "ft",
+        "value": 10
+       }
+      ]
+     }
+    ]
+   },
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "loads :: a percentage": {
+  "canonical": "loads: barbell 75% 1RM\n3 rounds:\n  - 5 Barbell Rows",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Barbell Row",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 5
+       }
+      }
+     ],
+     "count": 3,
+     "flags": [
+      "rounds"
+     ],
+     "node": "block",
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "loads": {
+    "items": [
+     {
+      "of": "barbell",
+      "targets": [
+       {
+        "kind": "load",
+        "load": {
+         "kind": "percent",
+         "of": "1RM",
+         "value": 75
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "loads :: a percentage of a training max, and of bodyweight": {
+  "canonical": "loads: trap bar 80% TM, sandbag 0.5x BW\n3 rounds:\n  - 5 Trap Bar Deadlifts\n  - 5 Sandbag Carries",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Trap Bar Deadlift",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 5
+       }
+      },
+      {
+       "movement": "Sandbag Carry",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 5
+       }
+      }
+     ],
+     "count": 3,
+     "flags": [
+      "rounds"
+     ],
+     "node": "block",
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "loads": {
+    "items": [
+     {
+      "of": "trap bar",
+      "targets": [
+       {
+        "kind": "load",
+        "load": {
+         "kind": "percent",
+         "of": "TM",
+         "value": 80
+        }
+       }
+      ]
+     },
+     {
+      "of": "sandbag",
+      "targets": [
+       {
+        "kind": "load",
+        "load": {
+         "kind": "multiple",
+         "of": "BW",
+         "value": 0.5
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "loads :: a split with no space": {
+  "canonical": "loads: KB (women 35 / men 53)\n3 rounds:\n  - 12 KB Swings",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "KB Swing",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 12
+       }
+      }
+     ],
+     "count": 3,
+     "flags": [
+      "rounds"
+     ],
+     "node": "block",
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "loads": {
+    "items": [
+     {
+      "of": "KB",
+      "rx": {
+       "men": {
+        "kind": "absolute",
+        "value": 53
+       },
+       "women": {
+        "kind": "absolute",
+        "value": 35
+       }
+      }
+     }
+    ]
+   },
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "loads :: a bare number is pounds": {
+  "canonical": "loads: KB 50lb\n3 rounds:\n  - 12 KB Swings",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "KB Swing",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 12
+       }
+      }
+     ],
+     "count": 3,
+     "flags": [
+      "rounds"
+     ],
+     "node": "block",
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "loads": {
+    "items": [
+     {
+      "of": "KB",
+      "targets": [
+       {
+        "kind": "load",
+        "load": {
+         "kind": "absolute",
+         "unit": "lb",
+         "value": 50
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "loads :: in a block": {
+  "canonical": "loads: KB 50lb\n3 rounds:\n  loads: KB 35lb\n  - 12 KB Swings\n- 20 KB Swings",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "KB Swing",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 12
+       }
+      }
+     ],
+     "count": 3,
+     "flags": [
+      "rounds"
+     ],
+     "loads": {
+      "items": [
+       {
+        "of": "KB",
+        "targets": [
+         {
+          "kind": "load",
+          "load": {
+           "kind": "absolute",
+           "unit": "lb",
+           "value": 35
+          }
+         }
+        ]
+       }
+      ]
+     },
+     "node": "block",
+     "type": "repeat"
+    },
+    {
+     "movement": "KB Swing",
+     "node": "step",
+     "quantity": {
+      "kind": "reps",
+      "value": 20
+     }
+    }
+   ],
+   "directives": {},
+   "loads": {
+    "items": [
+     {
+      "of": "KB",
+      "targets": [
+       {
+        "kind": "load",
+        "load": {
+         "kind": "absolute",
+         "unit": "lb",
+         "value": 50
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "loads :: first under a header with no colon": {
+  "canonical": "AMRAP 12min:\n  loads: KB 50lb\n  - 12 KB Swings",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "bare": true,
+     "children": [
+      {
+       "movement": "KB Swing",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 12
+       }
+      }
+     ],
+     "duration": {
+      "kind": "duration",
+      "seconds": 720
+     },
+     "loads": {
+      "items": [
+       {
+        "of": "KB",
+        "targets": [
+         {
+          "kind": "load",
+          "load": {
+           "kind": "absolute",
+           "unit": "lb",
+           "value": 50
+          }
+         }
+        ]
+       }
+      ]
+     },
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "rounds + reps",
+      "raw": "rounds + reps"
+     },
+     "type": "amrap"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "loads :: last in a flat file": {
+  "canonical": "loads: KB 50lb\nAMRAP 12min:\n  - 12 KB Swings\n\nscore: rounds + reps",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "bare": true,
+     "children": [
+      {
+       "movement": "KB Swing",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 12
+       }
+      }
+     ],
+     "duration": {
+      "kind": "duration",
+      "seconds": 720
+     },
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "rounds + reps",
+      "raw": "rounds + reps"
+     },
+     "type": "amrap"
+    }
+   ],
+   "directives": {},
+   "loads": {
+    "items": [
+     {
+      "of": "KB",
+      "targets": [
+       {
+        "kind": "load",
+        "load": {
+         "kind": "absolute",
+         "unit": "lb",
+         "value": 50
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "node": "workout",
+   "score": {
+    "primary": "rounds + reps",
+    "raw": "rounds + reps"
+   }
+  },
+  "fixpoint": true
+ },
+ "loads :: between two headers in a flat file": {
+  "canonical": "loads: KB 50lb\nfor time:\n  21-15-9:\n    - KB Swings",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "adopted": true,
+       "children": [
+        {
+         "movement": "KB Swing",
+         "node": "step",
+         "quantity": {
+          "kind": "open"
+         }
+        }
+       ],
+       "node": "block",
+       "scheme": [
+        21,
+        15,
+        9
+       ],
+       "type": "ladder"
+      }
+     ],
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "time",
+      "raw": "time"
+     },
+     "type": "sequence"
+    }
+   ],
+   "directives": {},
+   "loads": {
+    "items": [
+     {
+      "of": "KB",
+      "targets": [
+       {
+        "kind": "load",
+        "load": {
+         "kind": "absolute",
+         "unit": "lb",
+         "value": 50
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "loads :: entries on lines of their own": {
+  "canonical": "loads: KB 50lb, DB 30lb\n3 rounds:\n  - 12 KB Swings\n  - 8 DB Snatches",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "KB Swing",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 12
+       }
+      },
+      {
+       "movement": "DB Snatch",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 8
+       }
+      }
+     ],
+     "count": 3,
+     "flags": [
+      "rounds"
+     ],
+     "node": "block",
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "loads": {
+    "items": [
+     {
+      "of": "KB",
+      "targets": [
+       {
+        "kind": "load",
+        "load": {
+         "kind": "absolute",
+         "unit": "lb",
+         "value": 50
+        }
+       }
+      ]
+     },
+     {
+      "of": "DB",
+      "targets": [
+       {
+        "kind": "load",
+        "load": {
+         "kind": "absolute",
+         "unit": "lb",
+         "value": 30
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "loads :: women and men, and a height": {
+  "canonical": "loads: wall ball (women 14lb / men 20lb) to 10ft\n3 rounds:\n  - 12 Wall Balls",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Wall Ball",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 12
+       }
+      }
+     ],
+     "count": 3,
+     "flags": [
+      "rounds"
+     ],
+     "node": "block",
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "loads": {
+    "items": [
+     {
+      "of": "wall ball",
+      "rx": {
+       "men": {
+        "kind": "absolute",
+        "unit": "lb",
+        "value": 20
+       },
+       "women": {
+        "kind": "absolute",
+        "unit": "lb",
+        "value": 14
+       }
+      },
+      "targets": [
+       {
+        "kind": "height",
+        "unit": "ft",
+        "value": 10
+       }
+      ]
+     }
+    ]
+   },
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "loads :: beside a lift to build": {
+  "canonical": "loads: barbell 95lb\nbuild to a heavy single in 12min:\n  - Back Squat\n3 rounds:\n  - 5 Deadlifts",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "buildTarget": "a heavy single",
+     "children": [
+      {
+       "movement": "Back Squat",
+       "node": "step",
+       "quantity": {
+        "kind": "open"
+       }
+      }
+     ],
+     "duration": {
+      "kind": "duration",
+      "seconds": 720
+     },
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "max load",
+      "raw": "max load"
+     },
+     "type": "build"
+    },
+    {
+     "children": [
+      {
+       "movement": "Deadlift",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 5
+       }
+      }
+     ],
+     "count": 3,
+     "flags": [
+      "rounds"
+     ],
+     "node": "block",
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "loads": {
+    "items": [
+     {
+      "of": "barbell",
+      "targets": [
+       {
+        "kind": "load",
+        "load": {
+         "kind": "absolute",
+         "unit": "lb",
+         "value": 95
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "loads :: an entry with no size": {
+  "canonical": "loads: KB, DB 30lb, box 24, KB 53/35lb\n3 rounds:\n  - 8 DB Snatches",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "DB Snatch",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 8
+       }
+      }
+     ],
+     "count": 3,
+     "flags": [
+      "rounds"
+     ],
+     "node": "block",
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "loads": {
+    "items": [
+     {
+      "of": "",
+      "unread": "KB"
+     },
+     {
+      "of": "DB",
+      "targets": [
+       {
+        "kind": "load",
+        "load": {
+         "kind": "absolute",
+         "unit": "lb",
+         "value": 30
+        }
+       }
+      ]
+     },
+     {
+      "of": "box",
+      "unread": "box 24"
+     },
+     {
+      "of": "",
+      "unread": "KB 53/35lb"
+     }
+    ]
+   },
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "loads :: in a one-line block": {
+  "canonical": "every 2min x 5:\n  work 40s:\n    loads: KB 50lb\n    - KB Swing",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "children": [
+        {
+         "movement": "KB Swing",
+         "node": "step",
+         "quantity": {
+          "kind": "open"
+         }
+        }
+       ],
+       "duration": {
+        "kind": "duration",
+        "seconds": 40
+       },
+       "loads": {
+        "items": [
+         {
+          "of": "KB",
+          "targets": [
+           {
+            "kind": "load",
+            "load": {
+             "kind": "absolute",
+             "unit": "lb",
+             "value": 50
+            }
+           }
+          ]
+         }
+        ]
+       },
+       "node": "block",
+       "type": "work"
+      }
+     ],
+     "count": 5,
+     "every": {
+      "kind": "duration",
+      "seconds": 120
+     },
+     "node": "block",
+     "type": "clock"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
  "score :: simple": {
   "canonical": "for time:\n  - 100 Burpees\n\nscore: time",
   "errors": [],
@@ -19103,7 +20216,7 @@
   "fixpoint": true
  },
  "preamble :: version directive": {
-  "canonical": "@wdl 0.7\n\nfor time:\n  - 21 Thrusters @ 95lb",
+  "canonical": "@wdl 0.8\n\nfor time:\n  - 21 Thrusters @ 95lb",
   "errors": [],
   "ast": {
    "body": [

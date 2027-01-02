@@ -1420,6 +1420,8 @@ function recue() {
     if (r.diagnostics.some((d) => d.severity === 'error')) state.division = '';
     else workout = r.workout;
   }
+  // A `loads:` line goes by what a movement is done with, which the small registry often leaves out.
+  if (core.loadsLines(workout).length) wantCanonical();
   picker.value = state.division;
 
   state.done = workout;

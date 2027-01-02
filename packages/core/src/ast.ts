@@ -280,6 +280,8 @@ export interface Block {
    */
   unknown?: string[];
   score?: Score;
+  /** A `loads:` line in this block, for the steps in it. */
+  loads?: LoadsLine;
   /**
    * This header was never indented into the block that holds it — it is here by
    * the adoption rule (spec §2), not because anyone wrote it here. Carried so
@@ -299,6 +301,29 @@ export interface Block {
 }
 
 export type Node = Step | Rest | Block | Interrupt;
+
+/**
+ * `loads: KB 50lb, DB 30lb, box 24in` — what each implement weighs or how high it is,
+ * said once for the steps that take it (spec §7.2). The line stays as it was written, and
+ * `withLoads` in `loads.ts` is what reads it onto the steps.
+ */
+export interface LoadsLine {
+  items: SharedLoad[];
+  comments: string[];
+  line: number;
+  /** The line after it, where that is read as work and looks like an entry. `validate` says so. */
+  next?: { line: number; text: string };
+}
+
+/** One entry of it. It says the same things a step does, in the same fields. */
+export interface SharedLoad {
+  /** The implement, in the author's words: `KB`, `barbell`, `Goblet Squat`. */
+  of: string;
+  rx?: Record<string, Load>;
+  targets: Target[];
+  /** The entry's text, where its size can't be read. Nothing takes it, and `fmt` writes it back. */
+  unread?: string;
+}
 
 /** The parts of `Tabata 40/20 x 6`. What is not said is 20 seconds, 10 seconds, 8 times. */
 export interface TabataSaid {
@@ -331,6 +356,8 @@ export interface Workout {
   title?: string;
   body: Node[];
   score?: Score;
+  /** A `loads:` line for the whole workout. */
+  loads?: LoadsLine;
   variants?: Record<string, Record<string, string>>;
   comments: string[];
 }

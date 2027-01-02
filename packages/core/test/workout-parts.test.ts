@@ -93,6 +93,11 @@ describe('workout parts — what is what', () => {
     eq(said('variants:\n  women:\n    sled-push: 102kg\nscore: time'),
       ['section:variants mark::', 'section:women mark::', 'movement:sled-push mark:: load:102kg', 'score:score: score:time']);
   });
+  it('the loads, on one line or under it', () => {
+    eq(said('loads: KB (35/53), box 24in\nAMRAP 12\n  loads: DB light\n  10 DB Snatch'),
+      ['load:loads mark:: load:KB (35/53) mark:, load:box 24in', 'clock:AMRAP 12', 'load:loads mark:: load:DB light', 'amount:10 movement:DB Snatch']);
+    eq(said('loads:\n  - KB 50lb\n  DB 30lb\n- 10 Burpee'), ['load:loads mark::', 'mark:- load:KB 50lb', 'load:DB 30lb', 'mark:- amount:10 movement:Burpee']);
+  });
   it('text nobody has finished typing', () => {
     for (const half of ['-', '- ', '- 10', '@', '#', ':', '{', '8 rounds: { work', '- 5 Squat @', '- 5 Squat,', '- 5 or', 'rest', '"', '- (', '\r', '- 5 x']) {
       eq(readParts(half).map(joined).join('\n'), half, JSON.stringify(half));

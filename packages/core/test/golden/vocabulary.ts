@@ -863,6 +863,26 @@ export const SOURCES: { group: string; name: string; src: string }[] = [
   { group: 'block/order', name: 'team for time', src: 'team of 2 for time:\n  - 100 Wall Ball @ 20lb shared' },
   { group: 'block/order', name: 'clock for time', src: 'every 3min x 5 for time:\n  - 400m Run' },
 
+  // --- loads, said once ---
+  { group: 'loads', name: 'one for each implement', src: 'loads: KB 50lb, DB 30lb, box 24in\n5 rounds for time:\n  - 12 KB Swing\n  - 8 DB Snatch\n  - 12 Box Jump\n  - 10 Push-Up' },
+  { group: 'loads', name: 'the size first, and an @', src: 'loads: 50lb KB, DB @ 2x30lb, 24" box\n3 rounds:\n  - 12 KB Swing\n  - 8 DB Snatch' },
+  { group: 'loads', name: 'women and men', src: 'loads: KB (women 35lb / men 53lb), DB (35/50)\nAMRAP 12min:\n  - 12 KB Swing\n  - 8 DB Snatch' },
+  { group: 'loads', name: 'in words', src: 'loads: KB heavy, DB light\n3 rounds:\n  - 12 KB Swing\n  - 8 DB Snatch' },
+  { group: 'loads', name: 'a weight and a height', src: 'loads: wall ball 20lb to 10ft\n3 rounds:\n  - 12 Wall Ball' },
+  { group: 'loads', name: 'a percentage', src: 'loads: barbell 75% 1RM\n3 rounds:\n  - 5 Barbell Row' },
+  { group: 'loads', name: 'a percentage of a training max, and of bodyweight', src: 'loads: trap bar 80% TM, sandbag 0.5x BW\n3 rounds:\n  - 5 Trap Bar Deadlift\n  - 5 Sandbag Carry' },
+  { group: 'loads', name: 'a split with no space', src: 'loads: KB(35/53)\n3 rounds:\n  - 12 KB Swing' },
+  { group: 'loads', name: 'a bare number is pounds', src: 'loads: KB 50\n3 rounds:\n  - 12 KB Swing' },
+  { group: 'loads', name: 'in a block', src: 'loads: KB 50lb\n3 rounds:\n  loads: KB 35lb\n  - 12 KB Swing\n- 20 KB Swing' },
+  { group: 'loads', name: 'first under a header with no colon', src: 'AMRAP 12\n  loads: KB 50lb\n  12 KB Swing' },
+  { group: 'loads', name: 'last in a flat file', src: 'AMRAP 12\n12 KB Swing\nloads: KB 50lb\nscore: rounds + reps' },
+  { group: 'loads', name: 'between two headers in a flat file', src: 'for time:\nloads: KB 50lb\n21-15-9:\n- KB Swing' },
+  { group: 'loads', name: 'entries on lines of their own', src: 'loads:\n  - KB 50lb\n  - DB 30lb\n3 rounds:\n  - 12 KB Swing\n  - 8 DB Snatch' },
+  { group: 'loads', name: 'women and men, and a height', src: 'loads: wall ball (14/20lb) to 10ft\n3 rounds:\n  - 12 Wall Ball' },
+  { group: 'loads', name: 'beside a lift to build', src: 'loads: barbell 95lb\nbuild to a heavy single in 12min:\n  - Back Squat\n3 rounds:\n  - 5 Deadlift' },
+  { group: 'loads', name: 'an entry with no size', src: 'loads: KB, DB 30lb, box 24, KB 53/35lb\n3 rounds:\n  - 8 DB Snatch' },
+  { group: 'loads', name: 'in a one-line block', src: 'every 2min x 5:\n  work 40s:\n    loads: KB 50lb\n    - KB Swing' },
+
   // --- scoring ---
   { group: 'score', name: 'simple', src: 'for time:\n  - 100 Burpee\nscore: time' },
   { group: 'score', name: 'rounds + reps', src: 'AMRAP 12min:\n  - 10 Burpee\nscore: rounds + reps' },

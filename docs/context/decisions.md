@@ -370,7 +370,7 @@ sets are listed for everyone.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-084-anyone-signed-in-can-report-what-is-shared-and-an-admin-hides-it-or-blocks-the-person)
 
 ## DEC-088 — A visitor's address is believed from the proxy alone
-Status: built 2027-01-02. Needs a database step, and then a setting that is Chris's.
+Status: built 2027-01-02, and the hook is live. What is left is a setting, Chris's.
 Behind DreamHost's proxy PocketBase's request limit counts every visitor as one. Trusting the proxy's `X-Forwarded-For` tells them apart,
 and a hook takes that header from requests that come straight to port 8090, where anybody could make one up.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-088-a-visitors-address-is-believed-from-the-proxy-alone)
@@ -455,6 +455,17 @@ Status: built 2027-01-02, stage 2 of the browse plan.
 `describe()` in the core gives the format and the movements, and every save stores them in one JSON column, `facts`, with a mark of the text they are of.
 Facts of another text count as none. A movement stands for all with its words in the name, except Row. *Without Run* keeps `Run or Row`. No duration.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-087-what-a-workout-is-filtered-by-is-worked-out-once-and-stored-beside-its-text)
+
+## DEC-090 — A weight for each implement is said once, on a line of its own
+Status: built 2027-01-02, on Chris's pick of the notation. WDL 0.8.
+`loads: KB 50lb, DB (women 35lb / men 50lb), box 24in`, for the workout or for a block. By the implement in the name, then by the movement list.
+Where two fit, or the movement is done without one too, the step has no weight and `check` asks. A step's own weight wins. `fmt` keeps the line.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-090-a-weight-for-each-implement-is-said-once-on-a-line-of-its-own)
+
+## DEC-089 — The WEX library holds strength and endurance workouts, and lifting is found under Strength
+Status: built 2027-01-02, the first part of stage 3 of the browse plan; Chris approved the list of 42.
+A fifth library account, `wex`, with its files in this repo. Sets of reps and a percentage of a max read as *Strength*, and a repeated distance with a rest as *Intervals*.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-089-the-wex-library-holds-strength-and-endurance-workouts-and-lifting-is-found-under-strength)
 
 ## DEC-040 — A set count goes in front of any amount, and a unit is one word however it is attached
 Status: active. Settled 2026-12-26.

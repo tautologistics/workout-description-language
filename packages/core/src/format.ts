@@ -2,7 +2,8 @@
 
 import { pluralize } from './fold.ts';
 import { alternatives, factor } from './options.ts';
-import type { Workout, Node, Step, Rest, Block, Interrupt, Score } from './ast.ts';
+import type { Workout, Node, Step, Rest, Block, Interrupt, Score, LoadsLine } from './ast.ts';
+import { loadsText } from './loads.ts';
 import { formatQuantity, formatCount, formatDuration, formatTarget, formatRx, formatPerRound } from './units.ts';
 import type { Unit } from './ast.ts';
 import { compareVersions, WDL_VERSION } from './version.ts';
@@ -385,6 +386,8 @@ export function headerText(b: Block): string {
   return [...unread, head, ...mods].join(', ') + ':';
 }
 
+const loadsLines = (l: LoadsLine) => [...l.comments.map((c) => `// ${c}`), loadsText(l)];
+
 function emit(n: Node, depth: number, out: string[], scheme?: Scheme) {
   const pad = IND.repeat(depth);
   for (const c of n.comments) out.push(`${pad}// ${c}`);
@@ -427,13 +430,14 @@ function emit(n: Node, depth: number, out: string[], scheme?: Scheme) {
     case 'block': {
       // `min 1: 12cal Row` and `work 20s: Burpee` stay on one line
       const c = n.children[0];
-      if ((n.type === 'cycleEntry' || n.type === 'work') && n.children.length === 1
+      if ((n.type === 'cycleEntry' || n.type === 'work') && n.children.length === 1 && !n.loads
         && !(c.node === 'step' && !fitsInline(c))) {
         const inner = c.node === 'step' ? stepText(c, scheme).replace(/^- /, '') : restText(c as Rest);
         out.push(`${pad}${headerText(n).replace(/:$/, '')}: ${inner}`);
         return;
       }
       out.push(pad + headerText(n));
+      if (n.loads) out.push(...loadsLines(n.loads).map((l) => pad + IND + l));
       // A rep scheme reaches the steps under it, which carry no count of their own.
       for (const c of n.children) emit(c, depth + 1, out, n.scheme ? { tiers: n.scheme, unit: n.schemeUnit } : scheme);
       if (n.score && !n.score.implied) for (const l of scoreLines(n.score)) out.push(`${pad}${IND}${l}`);
@@ -452,6 +456,7 @@ export function format(w: Workout): string {
   if (out.length) out.push('');
   if (w.title) { out.push(`# ${w.title}`); out.push(''); }
 
+  if (w.loads) out.push(...loadsLines(w.loads));
   for (const n of w.body) emit(n, 0, out);
 
   if (w.score) { out.push(''); out.push(...scoreLines(w.score)); }

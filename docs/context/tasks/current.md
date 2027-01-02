@@ -29,7 +29,7 @@ No order has been set by Chris. Dispatchable as they stand:
 7. **AGENTS.md names a tool that has been renamed** (loose bullets).
 8. **BP2: what is left of stage 2 of** [the browse plan](../../browse_page_plan.md): the clock a workout states and a small body map
    on each card. The filters are built (DEC-087); they show once the database step and `make workouts:describe` have run.
-   Each is one more thing in `describe()`, with `FACTS_VERSION` raised, and no database step. Stages 3 and 4 follow.
+   Each is one more thing in `describe()`, with `FACTS_VERSION` raised, and no database step. Of stage 3 the WEX library is built (DEC-089) and equipment isn't. Stage 4 follows.
 
 Need a design pass or a decision first:
 
@@ -54,8 +54,8 @@ Need a design pass or a decision first:
 - **MOD1: what is left of reporting, hiding and blocking** (built, [DEC-084](../topics/settled-decisions.md#dec-084-anyone-signed-in-can-report-what-is-shared-and-an-admin-hides-it-or-blocks-the-person)),
   before strangers are asked to sign in:
   - **The request limit counts all visitors as one** until a setting is changed, seen on a copy and on the live server on 2027-01-02
-    ([DEC-088](../topics/settled-decisions.md#dec-088-a-visitors-address-is-believed-from-the-proxy-alone)). Built, not live: the database step, then
-    the setting, both Chris's ([deploy/README.md](../../../deploy/README.md) §5, "Telling visitors apart"). `visitors.mjs` says on the server whether it worked.
+    ([DEC-088](../topics/settled-decisions.md#dec-088-a-visitors-address-is-believed-from-the-proxy-alone)). The hook is live since that day. Left:
+    the setting, Chris's ([deploy/README.md](../../../deploy/README.md) §5, "Telling visitors apart"). `visitors.mjs` says on the server whether it worked.
   - **Google shows "androidempathy.com" at sign-in and not WEX.** Strangers can sign in all the same. Four steps at Google, Chris's
     ([deploy/README.md](../../../deploy/README.md) §8, "Before strangers sign in").
 
@@ -366,7 +366,7 @@ and grammar, record it in `settled-decisions.md` (or
   ([DEC-047](../topics/settled-decisions.md#dec-047-breakfast-club-is-a-library-account-whose-workouts-are-only-in-the-database)).
   - **G6:** [the same work before each movement](../../syntax-gaps/2026-12-27-before-each-movement.md)
   - **G7:** [cumulative rounds](../../syntax-gaps/2026-12-27-cumulative-rounds.md)
-  - **G8:** [one load per implement, stated once](../../syntax-gaps/2026-12-27-load-per-implement.md), the most common
+  - ~~**G8:** one load per implement, stated once~~ **Landed 2027-01-02 (DEC-090)**, see [completed.md](completed.md).
   - **G9:** [one partner works a list while the other does something else](../../syntax-gaps/2026-12-27-partner-works-while.md)
 - ~~**G5: one `.wdl` file is one complete workout.**~~ **Landed 2026-12-04 (DEC-039)** — see [completed.md](completed.md).
 - **RD1: regenerate the static movement files from the database by script.**
