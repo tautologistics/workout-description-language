@@ -4221,7 +4221,7 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
 
 ### DEC-088 A visitor's address is believed from the proxy alone
 
-*Status: built 2027-01-02, the first half of what was left of MOD1. Needs a database step for the hook. The setting that makes it count is Chris's, in the admin UI.*
+*Status: built 2027-01-02, the first half of what was left of MOD1. The hook is live since that day. The setting that makes it count is Chris's, in the admin UI.*
 
 - **What was wrong.** PocketBase's request limit counts by address, and all that comes through DreamHost's proxy has one: the server's own. So
   every visitor shares one limit, and a few people signing in at once, or one who tries passwords, shut out the rest. Tried on PocketBase 0.40.1 behind Apache and behind nginx:

@@ -370,7 +370,7 @@ sets are listed for everyone.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-084-anyone-signed-in-can-report-what-is-shared-and-an-admin-hides-it-or-blocks-the-person)
 
 ## DEC-088 — A visitor's address is believed from the proxy alone
-Status: built 2027-01-02. Needs a database step, and then a setting that is Chris's.
+Status: built 2027-01-02, and the hook is live. What is left is a setting, Chris's.
 Behind DreamHost's proxy PocketBase's request limit counts every visitor as one. Trusting the proxy's `X-Forwarded-For` tells them apart,
 and a hook takes that header from requests that come straight to port 8090, where anybody could make one up.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-088-a-visitors-address-is-believed-from-the-proxy-alone)
