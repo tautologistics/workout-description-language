@@ -1,0 +1,17 @@
+import '../fold.test.ts';
+import '../tabata.test.ts';
+import '../rep-runs.test.ts';
+import '../corpus2.test.ts';
+import '../cycles.test.ts';
+import '../board-stats.test.ts';
+import '../watch-build.test.ts';
+import '../choices.test.ts';
+import '../accepted.test.ts';
+import '../variants.test.ts';
+import '../workouts-canonical.test.ts';
+import '../grammar.test.ts';
+import '../export.test.ts';
+import '../goals.test.ts';
+import '../result.test.ts';
+import '../set-fragments.test.ts';
+import '../movement-help.test.ts';

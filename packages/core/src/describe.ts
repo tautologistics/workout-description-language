@@ -1,12 +1,12 @@
 /**
  * What a list of workouts can be narrowed by: how a workout is done, and the
- * movements in it. The only place either is worked out, so the builder, the
- * loaders and a backfill can't disagree.
+ * movements in it. The only place either is worked out, for the builder, the
+ * loaders and a backfill alike. They can still name a movement differently, where
+ * the database has one that the registry's files don't have yet.
  *
  * It says what the text says. A workout that states no clock and no score is
  * `untimed`, and nothing here guesses how long one takes.
  */
-import type { Step, StepOption } from './ast.ts';
 import { depluralize } from './fold.ts';
 import { parse } from './parse.ts';
 import { canonicalRegistry } from './registry.ts';
@@ -54,7 +54,8 @@ function formatOf(root: TimelineGroup, seconds: number | undefined): WorkoutForm
   // Work on a clock all the way through is intervals, unless it is one piece: a 30 minute run has nothing between.
   if (has((g) => g.type === 'clock') || (seconds && count(root) > 1)) return 'intervals';
   if (has((g) => STRENGTH.has(g.type))) return 'strength';
-  return seconds ? 'other' : 'untimed';
+  // A cap or a score of reps says something about the clock or the aim, and not which of these it is.
+  return seconds || root.score || has((g) => g.cap !== undefined || g.score !== undefined) ? 'other' : 'untimed';
 }
 
 /** How many times work starts, up to two, which is all that is asked. */
@@ -69,10 +70,10 @@ function movesOf(root: TimelineGroup): string[][] {
   const walk = (items: TimelineItem[]) => {
     for (const i of items) {
       if (i.kind === 'group') { walk(i.items); walk(i.interrupt?.items ?? []); continue; }
-      if (i.kind !== 'step') continue;
-      const offered: (Pick<Step, 'movement'> | StepOption)[] = i.options?.length ? i.options : [i];
+      // An active rest, `rest 400m Run`, is running too.
+      const offered: { movement?: string }[] = i.kind === 'step' && i.options?.length ? i.options : [i];
       // `? squat` is a hole in a template, not a movement.
-      const names = [...new Set(offered.map((o) => o.movement).filter((m) => m && !m.startsWith('?')).map(nameOf))];
+      const names = [...new Set(offered.map((o) => o.movement).filter((m): m is string => !!m && !m.startsWith('?')).map(nameOf))];
       const line = [...names].sort().join('|');
       if (names.length && !found.has(line)) found.set(line, names);
     }

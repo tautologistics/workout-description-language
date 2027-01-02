@@ -18,7 +18,7 @@ open http://localhost:8081/apps/browse/
 - **What a view holds** is in [`../shared/browse-model.js`](../shared/browse-model.js),
   with no DOM, and is tested by `packages/core/test/browse.test.ts`.
 - **The filters** are by library, format, a movement it has and one it leaves out (DEC-087). The last three go by facts that are
-  stored beside each workout ([`../shared/facts.js`](../shared/facts.js)), and are hidden while no workout has any. A movement stands for
+  stored beside each workout ([`../shared/facts.js`](../shared/facts.js)), and are hidden until most workouts have some. A movement stands for
   every one with its words in the name, so *Burpee* is also the weighted burpee; *Without Run* keeps a line that says `Run or Row`.
 - **The address is the view:** `?q=` a search, `?lib=` libraries, `?format=` formats, `?has=` and `?without=` movements, `?sort=` an order
   (`SORTS` in `browse-model.js`; by title where it says nothing), `?w=` one workout. So

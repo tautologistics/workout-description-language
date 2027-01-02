@@ -8,7 +8,7 @@
 import { listLibrary, countWorkoutSessions, currentUser, beginGoogleSignIn, needWatch } from '../shared/pocketbase.js';
 import { LIBRARIES } from '../shared/libraries.js';
 import {
-  toEntries, select, choices, movementsIn, preview, readView, writeView, sessionsBy, sessionsOf, FORMATS,
+  toEntries, select, choices, described, movementsIn, preview, readView, writeView, sessionsBy, sessionsOf, FORMATS,
 } from '../shared/browse-model.js';
 import { workoutText } from '../shared/workout-text.js';
 import { copyLink } from '../shared/copy-link.js';
@@ -84,6 +84,7 @@ function drawFilters() {
     ...view.has.map((key) => ['has', key, `Has ${named(key)}`]),
     ...view.without.map((key) => ['without', key, `Without ${named(key)}`]),
   ];
+  const at = document.activeElement?.closest?.('#in-use button')?.textContent;
   el('in-use').hidden = !inUse.length;
   el('in-use').replaceChildren(...inUse.map(([part, value, label]) => {
     const button = make('button', '', label);
@@ -98,11 +99,11 @@ function drawFilters() {
     item.append(button);
     return item;
   }));
+  if (at) [...el('in-use').querySelectorAll('button')].find((b) => b.textContent === at)?.focus();
   el('toggle').textContent = inUse.length ? `Filters (${inUse.length})` : 'Filters';
 
   for (const box of el('filters').querySelectorAll('input')) box.checked = view[box.name].includes(box.value);
-  const known = entries?.some((e) => e.format);
-  el('formats').hidden = el('movements').hidden = !known;
+  el('formats').hidden = el('movements').hidden = !(entries && described(entries));
   if (!entries) return;
   const left = choices(entries, view);
   for (const box of el('filters').querySelectorAll('input')) {
@@ -268,6 +269,25 @@ addEventListener('popstate', () => { view = readView(location.search); draw({ mo
 
 el('find').addEventListener('submit', (e) => { e.preventDefault(); el('q').blur(); });
 el('q').addEventListener('input', () => go({ q: el('q').value, workout: '' }, { replace: true }));
+/**
+ * With the list closed, Windows and Linux change a select on every arrow key and letter, and each
+ * would be taken as a pick. So what the keys alone chose waits for Enter, or for leaving the list.
+ * A Mac opens the list first, as these keys do everywhere.
+ */
+for (const pick of [el('has'), el('without')]) {
+  let byKey = false;
+  const take = () => { if (pick.value) pick.dispatchEvent(new Event('change', { bubbles: true })); };
+  pick.addEventListener('pointerdown', () => { byKey = false; });
+  pick.addEventListener('keydown', (e) => {
+    const opens = e.altKey || e.key === ' ' || e.key === 'F4' || /Mac/.test(navigator.platform);
+    byKey = !opens && e.key !== 'Enter';
+    if (e.key === 'Enter' && pick.value) { e.preventDefault(); take(); }
+  });
+  pick.addEventListener('change', (e) => { if (byKey) e.stopPropagation(); });
+  // After the focus has moved on, since taking it draws the buttons above again.
+  pick.addEventListener('blur', () => { byKey = false; setTimeout(take); });
+}
+
 el('filters').addEventListener('change', ({ target }) => {
   const part = target.name || target.id;
   const next = target.type === 'checkbox'

@@ -1,0 +1,15 @@
+import '../../node.ts';
+await import('../listing.test.ts');
+await import('../workout-lists.test.ts');
+await import('../library-load.test.ts');
+await import('../library-dump.test.ts');
+await import('../org-save.test.ts');
+await import('../describe.test.ts');
+await import('../browse.test.ts');
+await import('../sessions.test.ts');
+await import('../awake.test.ts');
+await import('../countdown.test.ts');
+await import('../home.test.ts');
+await import('../press.test.ts');
+await import('../copy-link.test.ts');
+import { report } from '../lib.ts'; process.exit(report());

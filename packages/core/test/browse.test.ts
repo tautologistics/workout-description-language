@@ -7,7 +7,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it, eq, ok } from './lib.ts';
 // @ts-ignore plain browser modules with no types
-import { board, preview, toEntries, select, choices, movementsIn, readView, writeView, sessionsBy, sessionsOf, FORMATS } from '../../../apps/shared/browse-model.js';
+import { board, preview, toEntries, select, choices, described, movementsIn, readView, writeView, sessionsBy, sessionsOf, FORMATS } from '../../../apps/shared/browse-model.js';
 // @ts-ignore
 import { markOf } from '../../../apps/shared/facts.js';
 // @ts-ignore
@@ -117,6 +117,9 @@ describe('browse — by format and movement', () => {
     const edited = { ...made('f', 'amrap', 'Run'), source: 'something else' };
     for (const over of [{ formats: ['amrap'] }, { has: ['run'] }, { without: ['row'] }]) eq(select(toEntries([edited]), view(over)), []);
     eq(select(toEntries([edited]), view()).length, 1);
+  });
+  it('there is nothing to filter by while only a few are described', () => {
+    eq([described(entries), described(list), described(list.slice(3)), described([])], [true, true, false, false]);
   });
   it('each choice says how many it leaves, and one that changes nothing is not offered', () => {
     const all = choices(list, view());

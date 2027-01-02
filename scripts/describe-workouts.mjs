@@ -8,6 +8,9 @@
  *   make workouts:describe ARGS=--dry-run   # say which ones would change, and to what
  *   make workouts:describe
  *
+ * **Movements are named by the registry's files.** Where one was added or renamed in the movement
+ * editor, `make movements:dump` and `make registry` come first, or this stores the name as typed.
+ *
  * It writes the one column `facts` and nothing else, and only where that says something else
  * than the text does, so it can be run again at any time. Where the text and the facts come
  * from different moments, `apps/shared/facts.js` takes the facts as none.

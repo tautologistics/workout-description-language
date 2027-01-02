@@ -40,6 +40,9 @@ describe('describe — the format', () => {
     eq(format('- 10 Push-Ups\n'), 'untimed');
     eq(format(''), 'untimed');
   });
+  it('is neither where a cap or another score is written', () => {
+    for (const s of ['5 rounds, cap 20min:\n  - 10 Push-Ups\n', '21-15-9, cap 10min:\n  - Push-Ups\n', '5 rounds:\n  - max Pull-Up\n\nscore: reps\n']) eq(format(s), 'other', s);
+  });
   it('is not intervals for one piece of work', () => {
     eq(format('- 30min Run\n'), 'other');
     eq(format('5 rounds:\n  - 3min Run\n  rest 1min\n'), 'intervals');
@@ -55,6 +58,10 @@ describe('describe — the movements', () => {
   });
   it('are together where a line offers a choice, and each line once', () => {
     eq(moves('3 rounds:\n  - 400m Run or Row\n  - 10 Burpees\n- 200m Row or Run\n- 5 Burpees\n- 1mi Run\n'), [['Run', 'Row'], ['Burpee'], ['Run']]);
+  });
+  it('of an active rest count, since somebody does them', () => {
+    eq(moves('5 rounds:\n  - 10 Thrusters\n  rest 400m Run\n'), [['Thruster'], ['Run']]);
+    eq(moves('5 rounds:\n  - 10 Thrusters\n  rest 1min\n'), [['Thruster']]);
   });
   it('of a rep scheme, an interruption and a superset are all there', () => {
     eq(moves('for time:\n  21-15-9:\n    - Thrusters\n    - Pull-Ups\n'), [['Thruster'], ['Pull-Up']]);

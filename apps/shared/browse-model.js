@@ -148,6 +148,12 @@ export function select(entries, { q, libraries = [], formats = [], has = [], wit
     && matches(e)).sort(SORTS[sort]);
 }
 
+/**
+ * Whether enough of them are described to filter by. Until `make workouts:describe` has run, a
+ * few are, from a save in the builder, and a filter would answer as if the others weren't there.
+ */
+export const described = (entries) => entries.filter((e) => e.format).length * 2 > entries.length;
+
 /** Every movement in `entries`, by name: `{ key, name }`. */
 export function movementsIn(entries) {
   const found = new Map();
