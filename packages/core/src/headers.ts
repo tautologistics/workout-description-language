@@ -11,9 +11,9 @@
  * make it a header.
  */
 
-import { readLines, splitTopLevel, type Line, type Place } from './lines.ts';
+import { readLines, type Line, type Place } from './lines.ts';
 import { wdl } from './grammar/parser.ts';
-import type { Block, Step } from './ast.ts';
+import type { Block, Rest, Step } from './ast.ts';
 
 const undashed = (text: string) => text.replace(/^-\s+/, '');
 const DASHED = /^-(?:\s|$)/;
@@ -56,14 +56,30 @@ const REST = /^rest(?!\w|-[a-z])/i;
  * A dash says step, and nobody does a movement called "rest": in a list where every line
  * has one, the rest has one too. So `- rest 3min` is `rest 3min`, and `- 3min rest` is
  * as well. *Until 0.9 both were a movement by that name, and the board held its clock for
- * a press, as it does for a plank.* What follows a comma isn't read, but it is a rest all
- * the same.
+ * a press, as it does for a plank.*
  */
 export function restOf(text: string): string | undefined {
   const said = undashed(text);
   if (REST.test(said)) return said;
-  if (!/\srest\b/i.test(said)) return undefined;
-  return wdl().tryRest(splitTopLevel(said, ',')[0]).ok ? said : undefined;
+  return /\srest\b/i.test(said) && readRest(said) ? said : undefined;
+}
+
+/** What may be said behind a rest that a rest has no use for: `(walk)`, `@ easy`, `x 3`, `each`. */
+const AFTER = String.raw`(?:[(@]|x\s*\d|(?:each|per)\b)`;
+const TAIL = new RegExp(String.raw`,|\s(?=${AFTER})`, 'i');
+const NO_MOVEMENT = new RegExp(`^${AFTER}`, 'i');
+
+/**
+ * A rest, and the words behind it that nothing reads. `rest 3min (walk)` is three minutes:
+ * without this it was active recovery by a movement called `(walk)`, which no clock ends.
+ */
+export function readRest(said: string, line?: { line: number; comments: string[] }): { rest: Rest; tail?: string } | undefined {
+  const whole = wdl().tryRest(said, line);
+  if (whole.ok && !NO_MOVEMENT.test(whole.value.active?.movement ?? '')) return { rest: whole.value };
+  const at = said.search(TAIL);
+  const head = at > 0 ? wdl().tryRest(said.slice(0, at), line) : undefined;
+  if (!head?.ok || !(head.value.duration || head.value.dynamic || head.value.active)) return whole.ok ? { rest: whole.value } : undefined;
+  return { rest: head.value, tail: said.slice(at).replace(/^[,\s]+/, '') };
 }
 const isHeader = (text: string) => text.endsWith(':') || (!DASHED.test(text) && !!bareHeader(text));
 
@@ -120,7 +136,7 @@ export function opensBare({ text, above, below }: Place): boolean {
   }
   if (!header || DASHED.test(text) || INDENTED.has(header.type)) return false;
   const count = COUNTS.has(header.type) && !header.score;
-  if (count && above && !above.gap && stepOf(above.text) && restOf(below.text) !== undefined) return false;
+  if (count && above && !above.gap && stepOf(above.text) && (restOf(below.text) !== undefined || /\srest$/i.test(below.text))) return false;
   if (header.type === 'section' || !below.gap || !above || above.gap) return true;
   const before = stepOf(above.text);
   if (hasAmount(before)) return false;

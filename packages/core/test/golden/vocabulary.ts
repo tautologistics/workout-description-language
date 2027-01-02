@@ -1053,8 +1053,11 @@ export const SOURCES: { group: string; name: string; src: string }[] = [
   { group: 'rest', name: 'dashed, in an EMOM', src: 'EMOM 9min:\n  min 1: 10 Push-Up\n  min 2: 30s rest\n  min 3: - rest' },
   { group: 'rest', name: 'dashed, in an interval', src: '8 rounds:\n  work 20s: Row\n  - rest 10s' },
   { group: 'rest', name: 'dashed, with more after a comma', src: '5 sets:\n  - 5 Back Squat\n  - 3min rest, note: "walk"' },
+  { group: 'rest', name: 'with brackets behind it', src: '5 sets:\n  - 5 Back Squat\n  - rest 3min (walk)' },
+  { group: 'rest', name: 'with a count behind it', src: '5 sets:\n  - 5 Back Squat\n  3min rest x3' },
   { group: 'rest', name: 'dashed, with a line under it', src: '5 sets:\n  - 5 Back Squat\n  - rest 3min\n    - 10 Push-Up' },
   { group: 'rest', name: 'a distance and a rest', src: '5 sets:\n  - 400m Run\n  - 400m rest' },
+  { group: 'rest', name: 'the number first and no unit', src: '5 sets:\n  - 5 Back Squat\n  - 90 rest' },
   { group: 'rest', name: 'a name that begins with it', src: '5 sets:\n  - 5 Rest-Pause Squat\n  Rest-Pause Curl' },
   // Spelled-out duration words, which worked in a *step's* quantity position and
   // in none of these. `45 seconds Plank` was 45 seconds; `rest 45 seconds` was an

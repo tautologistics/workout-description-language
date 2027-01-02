@@ -138,7 +138,7 @@ export const VERSIONS: Version[] = [
     changes: [
       { kind: 'changed', what: 'A rest with a dash is the same rest as without one: `- rest 3min` is `rest 3min`, where it was a movement called `rest`', spec: '§6', decision: 'DEC-092', about: A_REST },
       { kind: 'changed', what: 'The time of a rest may come first on its own line too: `3min rest`, where that was a movement as well', spec: '§6', decision: 'DEC-092', about: A_REST },
-      { kind: 'changed', what: 'What comes after a comma on a rest is kept and is an error, and the rest keeps its time: `rest 3min, easy`', spec: '§6', decision: 'DEC-092', about: A_REST },
+      { kind: 'changed', what: 'More behind a rest is kept and is an error, and the rest keeps its time: `rest 3min, easy`, `rest 3min (walk)`', spec: '§6', decision: 'DEC-092', about: A_REST },
       { kind: 'changed', what: 'A line indented under a rest is an error, where it was dropped', spec: '§6', decision: 'DEC-092', about: A_REST },
       { kind: 'added', what: 'A movement whose name begins with "Rest" is one: `Rest-Pause Squat`', spec: '§6', decision: 'DEC-092' },
     ],

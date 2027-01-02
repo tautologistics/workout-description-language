@@ -717,10 +717,10 @@ rest 400m Jog         // active recovery — the interval is work, not a clock
 a dash the rest gets one too, and nobody does a movement called "rest". *Since 2027-01-02 (0.9, DEC-092). Before that the dash
 made a movement by that name: it came after the last round as well, and a board waited for a press before it counted.*
 
-- `400m rest` is a distance and stays a step. Write `rest 400m Jog`.
+- With the time first it needs its unit. `400m rest` and `50m rest` are distances and stay steps (write `rest 400m Jog`), as `90 rest` does.
 - `Rest-Pause Squat` is a movement.
-- A rest takes nothing after a comma and no lines under it. Both are kept and reported, and `rest 3min, easy` is still
-  three minutes. A note goes after `//`.
+- A rest takes nothing behind it but `after last`, and no lines under it. Both are kept and reported, and `rest 3min, easy`
+  and `rest 3min (walk)` are still three minutes. A note goes after `//`.
 
 ---
 

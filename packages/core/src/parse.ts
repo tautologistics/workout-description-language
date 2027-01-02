@@ -3,8 +3,8 @@
 import type {
   Workout, Node, Step, Rest, Block, Interrupt, Score, TabataSaid, LoadsLine,
 } from './ast.ts';
-import { expandInline, splitTopLevel, type Line } from './lines.ts';
-import { bareHeader, readTree, restOf } from './headers.ts';
+import { expandInline, type Line } from './lines.ts';
+import { bareHeader, readRest, readTree, restOf } from './headers.ts';
 import { wdl } from './grammar/parser.ts';
 import { blankStep } from './grammar/step-semantics.ts';
 import { alternatives, readAlternatives } from './options.ts';
@@ -74,24 +74,20 @@ class Parser {
    *
    * A rest is bounded five ways — a clock, the athlete, the work before it, a
    * sensor reading, or work of its own — and the failures below are a sixth and a
-   * seventh case: something after a comma, which a rest has no use for (`rest 3min,
+   * seventh case: something behind it that a rest has no use for (`rest 3min,
    * easy`), and a bound in a spelling the language does not accept there (`rest
    * 2-3min`).
    */
   parseRest(text: string, line: Line): Rest {
-    const got = wdl().tryRest(text, line);
-    if (got.ok) return got.value;
-
-    const [head, ...more] = splitTopLevel(text, ',');
-    const known = wdl().tryRest(head, line);
-    if (more.length && known.ok && (known.value.duration || known.value.dynamic || known.value.active)) {
-      const said = more.join(', ');
+    const got = readRest(text, line);
+    if (got && !got.tail) return got.rest;
+    if (got) {
       this.errors.push({
         line: line.line,
-        message: `\`${said}\` is kept, but nothing reads it on a rest. For a note, write it after \`//\`.`,
+        message: `\`${got.tail}\` is kept, but nothing reads it on a rest. For a note, write it after \`//\`.`,
         text: line.text,
       });
-      return { ...known.value, unknown: [said] };
+      return { ...got.rest, unknown: [got.tail!] };
     }
 
     const rest: Rest = { node: 'rest', afterLast: false, comments: line.comments, line: line.line };

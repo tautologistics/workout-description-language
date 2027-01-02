@@ -83,6 +83,7 @@ const STEP_REJECTS = new Map([
  * parser was wrong. Fixed by folding the spellings inside `parseDuration` itself.
  */
 const REST_REJECTS = new Map<string, string>([
+  ['3min rest x3', 'nor anything behind it, kept and reported the same way (DEC-092)'],
   ['3min rest, note: "walk"', 'a rest takes nothing after a comma; `parse.ts` keeps it and the time, and reports it (DEC-092)'],
   ['rest 60-90s', 'a rest as a band; `parse.ts` keeps the text and reports it (DEC-033)'],
 ]);

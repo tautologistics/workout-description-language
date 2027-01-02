@@ -9,6 +9,7 @@ import { parse } from '../src/parse.ts';
 import { format } from '../src/format.ts';
 import { compile } from '../src/timeline.ts';
 import { run } from '../src/run.ts';
+import { parseResult, resultData } from '../src/result.ts';
 import type { Node } from '../src/ast.ts';
 
 /** Each way to write one, and how `fmt` writes it. */
@@ -63,6 +64,23 @@ describe('a rest line', () => {
     ok(once.includes('\n  rest 3min, note: "walk", slowly\n'), once);
     eq(format(parse(once).workout), once);
   });
+  it('and with other words behind it, which are no movement to recover by', () => {
+    for (const [line, tidy] of [['rest 3min (walk)', 'rest 3min, (walk)'], ['3min rest @ easy', 'rest 3min, @ easy'],
+      ['rest 1min each', 'rest 1min, each'], ['30s rest x3', 'rest 30s, x3']]) for (const dash of ['', '- ']) {
+      const { workout, errors } = parse(`5 rounds:\n  - 10 Burpee\n  ${dash}${line}\n`);
+      const rest = all(workout.body).find((n) => n.node === 'rest')!;
+      eq([rest.node === 'rest' && rest.duration?.kind, errors.length], ['duration', 1], line);
+      const once = format(workout);
+      ok(once.includes(`\n  ${tidy}\n`), once);
+      eq(format(parse(once).workout), once);
+    }
+    eq(parse('rest 90s Walk').errors, [], 'a movement is');
+  });
+  it('is read in a record from when it was a movement', () => {
+    const r = parseResult('@snapshot\n  5 rounds:\n    - 10 Burpee\n    - rest 3min\n@date 2026-12-30\n\ntimes:\n  round 1 of 5:\n    - 10 Burpees in 0:40\n    - 3:00 rest in 1:40\n');
+    const [, rest] = resultData(r).movements;
+    eq([rest.kind, rest.movement, rest.seconds, rest.quantity], ['rest', null, 100, { kind: 'duration', seconds: 180 }]);
+  });
   it('loses nothing that is indented under it', () => {
     for (const dash of ['', '- ']) {
       const { workout, errors } = parse(`5 rounds:\n  - 10 Burpee\n  ${dash}rest 3min\n    - 10 Sit-Up\n`);
@@ -71,7 +89,7 @@ describe('a rest line', () => {
     }
   });
   it('is not a distance, nor a movement whose name begins with it', () => {
-    for (const line of ['400m rest', 'Rest-Pause Squat', '5 Rest-Pause Squat', '400m Jog rest', 'Restorative Yoga']) {
+    for (const line of ['400m rest', '50m rest', '90 rest', 'Rest-Pause Squat', '5 Rest-Pause Squat', '400m Jog rest', 'Restorative Yoga']) {
       for (const dash of ['', '- ']) eq(parse(dash + line).workout.body.map((n) => n.node), ['step'], dash + line);
     }
   });

@@ -3196,6 +3196,16 @@
   "text": "e49cd9d33336",
   "meaning": "b9f2a43c9184"
  },
+ "rest :: with brackets behind it": {
+  "since": null,
+  "text": "2e46084a7649",
+  "meaning": "c7217255c5bb"
+ },
+ "rest :: with a count behind it": {
+  "since": null,
+  "text": "af523c0215c5",
+  "meaning": "74573d3558bf"
+ },
  "rest :: dashed, with a line under it": {
   "since": null,
   "text": "3a2a7b46d4d7",
@@ -3205,6 +3215,11 @@
   "since": "0.1",
   "text": "7b1638e8e355",
   "meaning": "df6b59b90cc3"
+ },
+ "rest :: the number first and no unit": {
+  "since": "0.1",
+  "text": "72ea81db4a8f",
+  "meaning": "f3ab71b31266"
  },
  "rest :: a name that begins with it": {
   "since": "0.9",

@@ -298,8 +298,8 @@ const ORDER = /^(?:team\s*of\s*\d+|partner\s*rotation|any\s*order|superset|compl
 
 const LONG = String.raw`(?:${TIME}|\d+)`;
 const ROUNDS = String.raw`\d+\s*(?:rounds?|sets?|attempts?)|\d+(?:(?:\.\.\d+)+|(?:[-–]\d+){2,})(?:\s*(?:min|mi|km|ft|yd|cal|m|s))?`;
-/** A line that is a rest: `restOf` in the core, whose dash says nothing. `400m rest` is a distance. */
-const REST_LINE = new RegExp(String.raw`^(?:rest(?!\w|-[a-z])|(?!\d{3,}\s*m\s)${LONG}\s+rest(?!\w)(?:\s+after\s+last\b)?\s*(?:,|$))`, 'i');
+/** A line that is a rest: `restOf` in the core, whose dash says nothing. `50m rest` is a distance. */
+const REST_LINE = new RegExp(String.raw`^(?:rest(?!\w|-[a-z])|(?!\d{2,}\s*m\s)${TIME}\s+rest(?!\w)(?:\s+after\s+last\b)?\s*(?:,|$|(?<=\s)(?:[(@]|x\s*\d|(?:each|per)\b)))`, 'i');
 // --- Tabata, as `tabata` in the grammar has it ---
 const SECS = String.raw`(?::\d\d|${TIME}|\d{2,3})(?!\w)`;
 const TURN = String.raw`\d+(?:-|\s*)(?:rounds?|sets?|intervals?)\b(?:\s+(?:of\s+)?each\b(?!\s*${LIMB}))?`;
@@ -400,7 +400,7 @@ function bareAt(code, i) {
   if (!known || said !== words || /^(?:work\s*\d|min|build)/i.test(words)) return false;
   const above = code[i - 1]?.trim();
   const rested = !!above && REST_LINE.test(above.replace(/^-\s+/, ''));
-  if (COUNT_BARE.test(words) && REST_LINE.test(work) && above && !/^[#@]|:$|^score\b/i.test(above) && !rested && !isBare(above)) return false;
+  if (COUNT_BARE.test(words) && (REST_LINE.test(work) || /\srest$/i.test(work)) && above && !/^[#@]|:$|^score\b/i.test(above) && !rested && !isBare(above)) return false;
   if (PART_BARE.test(words) || next === i + 1 || !above || rested || /^[#@]|:$|^score\b/i.test(above) || isBare(above)) return true;
   return !/\d/.test(above) && (!COUNT_BARE.test(words) || amount);
 }

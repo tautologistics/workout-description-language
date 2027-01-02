@@ -26,7 +26,7 @@ Before 1.0 any of the three makes the next minor version. From 1.0 a change make
 
 - A rest with a dash is the same rest as without one: `- rest 3min` is `rest 3min`, where it was a movement called `rest` (§6, DEC-092)
 - The time of a rest may come first on its own line too: `3min rest`, where that was a movement as well (§6, DEC-092)
-- What comes after a comma on a rest is kept and is an error, and the rest keeps its time: `rest 3min, easy` (§6, DEC-092)
+- More behind a rest is kept and is an error, and the rest keeps its time: `rest 3min, easy`, `rest 3min (walk)` (§6, DEC-092)
 - A line indented under a rest is an error, where it was dropped (§6, DEC-092)
 
 <details>
@@ -516,4 +516,4 @@ Before 1.0 any of the three makes the next minor version. From 1.0 a change make
 
 2026-08-30.
 
-The first version with a number. It reads 449 of the 779 forms the tests hold.
+The first version with a number. It reads 450 of the 782 forms the tests hold.

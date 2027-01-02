@@ -76,9 +76,8 @@ the tests only the step's 5 minutes would end it, without the stacks.
   `Step.strayLines`, written back by `fmt`, and reported as an error per line.
   *Original entry:* `- Bike` then `note: "easy"` indented: `check` silent, `fmt`
   removed the note.
-- **Indented children under a `rest` line may be dropped the same way.** *Found
-  while fixing the step case; not checked.* `parseRest` takes the line, not its
-  children. Unfixed; not queued.
+- ~~**Indented children under a `rest` line may be dropped the same way.**~~ They were.
+  **Closed 2027-01-02 (DEC-092):** held, written back and reported, as under a step.
 
 - **Some registry titles do not survive a round trip through the parser.**
   *Found while building MS1 (2026-12-01).* The parser strips modifier words from

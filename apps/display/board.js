@@ -925,9 +925,12 @@ function restore(kept) {
   state.begun = new Map(kept.begun ?? state.picks);
   state.lap = kept.lap;
   lay();
-  for (const { cue, lap, at, by, starts, ...more } of kept.marks) { log.add(cue, lap, at, by, starts); log.note(more); }
+  // Kept by an older version, which may have read a step more into the same text: a dashed rest came
+  // after the last round too. What was done there joins what came before it.
+  const last = state.laid.length - 1;
+  for (const { cue, lap, at, by, starts, ...more } of kept.marks.filter((m) => m.cue <= last)) { log.add(cue, lap, at, by, starts); log.note(more); }
   Object.assign(state, {
-    at: kept.at, lap: kept.lap, passes: kept.passes, end: kept.end, timeUp: kept.timeUp, running: false,
+    at: Math.min(kept.at, kept.end ? last + 1 : last), lap: kept.lap, passes: kept.passes, end: kept.end, timeUp: kept.timeUp, running: false,
     heldTotal: kept.total, heldCue: kept.cue, paused: kept.paused,
     pausedAt: kept.pausedAt ?? kept.savedAt, clock: kept.clock,
   });
