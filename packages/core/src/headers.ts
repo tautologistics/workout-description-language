@@ -83,7 +83,7 @@ export function readRest(said: string, line?: { line: number; comments: string[]
   if (!head?.ok || !(head.value.duration || head.value.dynamic || head.value.active)) return whole.ok ? { rest: whole.value } : undefined;
   const tail = said.slice(at).replace(/^[,\s]+/, '');
   // Which rest it is can still be said behind the words: `rest 3min (walk) after last`.
-  const which = tail.replace(/\s+after\s+last$/i, '');
+  const which = tail.replace(/\safter\s+last$/i, '').trimEnd();
   return { rest: which === tail ? head.value : { ...head.value, afterLast: true }, tail: which };
 }
 const isHeader = (text: string) => text.endsWith(':') || (!DASHED.test(text) && !!bareHeader(text));
