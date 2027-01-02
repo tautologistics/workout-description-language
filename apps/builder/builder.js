@@ -24,7 +24,7 @@ import {
   add as addLines, move as moveLines, moveTo as moveToLine, remove as removeLines,
   duplicate as duplicateLines, group as groupLines, ungroup as ungroupLines, removeAll, logicalText, replaceLogical, logicalEnd,
 } from '../../build/web/core/edit.js';
-import { numbersIn, nudge } from '../../build/web/core/line-numbers.js';
+import { joinWeight, numbersIn, nudge, splitWeight } from '../../build/web/core/line-numbers.js';
 import { parse } from '../../build/web/core/parse.js';
 import { wdl } from '../../build/web/core/grammar/parser.js';
 import { blockModifierOptions, blockKindCompletions, blockTypes, retyped } from '../../build/web/core/block-affordances.js';
@@ -820,12 +820,18 @@ function showControls() {
     shown.textContent = n.text;
     const less = button(`less ${i}`, '−', press(-1), { say: `Less than ${n.text}` });
     less.disabled = nudge(value, n, -1) === value;
+    if (n.who) {
+      const who = document.createElement('span');
+      who.className = 'who';
+      who.textContent = n.who === 'women' ? 'Women' : 'Men';
+      box.append(who);
+    }
     box.append(less, shown, button(`more ${i}`, '+', press(1), { say: `More than ${n.text}` }));
     return box;
   }));
 
   showChips('line-types', typeChips(line, value));
-  showChips('line-chips', lineChips(line, value));
+  showChips('line-chips', [...weightChips(value), ...lineChips(line, value)]);
 
   const can = (dir) => moveLines(lines, line, dir).lines !== lines;
   const acts = [
@@ -976,6 +982,20 @@ function rewrite(value, at) {
   if (at !== undefined) typeInLine(at);
 }
 
+/** A weight made into the women's and the men's, and back again. */
+function weightChips(value) {
+  const weights = numbersIn(value).flatMap((n) => {
+    const split = splitWeight(value, n);
+    // Of the two in a split, the men's has the button, and is the one that stays.
+    const joined = n.who === 'men' ? joinWeight(value, n) : null;
+    return split ? [{ n, next: split, label: 'Women / men', say: `One weight for women and one for men, from ${n.text}` }]
+      : joined ? [{ n, next: joined, label: 'One weight for all', say: `The same weight for women and men, ${n.text}` }] : [];
+  });
+  return weights.map(({ n, next, label, say }) => ({
+    label: weights.length > 1 ? `${label}: ${n.text}` : label, say, act: () => rewrite(next),
+  }));
+}
+
 /**
  * What the line can take next, as things to press. A step's come from its
  * movement's registry entry and a header's from the grammar
@@ -1009,7 +1029,7 @@ function lineChips(line, value) {
         act: () => rewrite(withModifier(value, entry.title, { addition: m.text, position: 'end' }).next),
       });
     }
-    if (mods.load && !value.includes('@')) {
+    if (mods.load && !value.includes('@') && !numbersIn(value).some((n) => n.who)) {
       chips.push({
         label: 'Add a weight', say: mods.load.label,
         act: () => {

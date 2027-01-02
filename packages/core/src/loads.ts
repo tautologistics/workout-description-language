@@ -36,8 +36,13 @@ export interface Taken {
   listed?: boolean;
   /** Entries that fit, where that is no answer. One alone is a movement also done without. */
   ask?: SharedLoad[];
-  /** It would have taken this, and words of its own or around it say how heavy: `@ 1RM`, `@ RPE 8`. */
+  /** It would have taken this, and doesn't, for the reason in `why`. */
   kept?: SharedLoad;
+  /**
+   * Words of its own or around it say how heavy (`@ 1RM`, `@ RPE 8`), the athlete finds it
+   * (`build to`, `building`), or it has a weight already, its own or the block's.
+   */
+  why?: 'words' | 'found' | 'has';
   /** The registry says the movement has such a size, and no entry fits. */
   none?: boolean;
 }
@@ -91,11 +96,15 @@ const answers = (targets: Target[], size: Size) =>
   targets.some((t) => t.kind === size || (size === 'load' && (t.kind === 'raw' || t.kind === 'effort')));
 /** It says so in words, which may be about something else (`@ easy`), so `validate` mentions it. */
 const inWords = (targets: Target[]) => answers(targets, 'load') && !targets.some((t) => t.kind === 'load');
-/** Whether a step says its own, or that the athlete finds it: `building`, `ramp 50% -> 70%`. */
-const has = (s: Step, size: Size) => answers(s.targets, size)
-  || (size === 'load' && (!!s.rx || s.flags.includes('building') || s.notes.some((n) => /^ramp\b/i.test(n))));
-/** A block whose weight is what the athlete is there to find, so none from outside is its. */
-const finds = (b: Block) => b.type === 'build' || b.type === 'attempts' || b.flags.includes('building')
+/** The athlete finds it: `building`, `ramp 50% -> 70%`. */
+const climbs = (s: Step) => s.flags.includes('building') || s.notes.some((n) => /^ramp\b/i.test(n));
+/** Whether a step says its own, in whichever way. */
+const has = (s: Step, size: Size) => answers(s.targets, size) || (size === 'load' && (!!s.rx || climbs(s)));
+/**
+ * A block whose weight is what the athlete is there to find, so none from outside is its.
+ * Not `3 attempts`, which are as often at a weight that is set.
+ */
+const finds = (b: Block) => b.type === 'build' || b.flags.includes('building')
   || /\bload\b|^\d+ ?RM\b/i.test(b.score?.primary ?? '');
 
 type Answer = Pick<Taken, 'item' | 'listed' | 'ask' | 'none'>;
@@ -148,10 +157,10 @@ export function readLoads(w: Workout, look?: Look): { workout: Workout; taken: T
   if (!loadsLines(w).length) return { workout: w, taken };
   const records = look ?? movementRecords();
 
-  const kept = (s: Step, scopes: Scope[], line: number) => {
+  const kept = (s: Step, scopes: Scope[], line: number, why: Taken['why']) => {
     for (const { items } of [...scopes].reverse()) {
       const { item } = answer(s.movement, items, 'load', records);
-      if (item) { taken.push({ line, movement: s.movement, size: 'load', kept: item }); return; }
+      if (item) { taken.push({ line, movement: s.movement, size: 'load', kept: item, why }); return; }
     }
   };
   const one = (s: Step, scopes: Scope[], line: number): Step => {
@@ -159,7 +168,7 @@ export function readLoads(w: Workout, look?: Look): { workout: Workout; taken: T
     if (!s.movement || s.movement.startsWith('?')) return s;
     for (const size of ['load', 'height'] as const) {
       if (has(s, size)) {
-        if (size === 'load' && inWords(s.targets)) kept(s, scopes, line);
+        if (size === 'load') kept(s, scopes, line, inWords(s.targets) ? 'words' : s.rx || answers(s.targets, size) ? 'has' : 'found');
         continue;
       }
       let none = false;
@@ -171,7 +180,7 @@ export function readLoads(w: Workout, look?: Look): { workout: Workout; taken: T
           taken.push({ line, movement: s.movement, size, ...got });
           out = { ...out, targets: [...out.targets, ...got.item.targets.filter((t) => t.kind === size)], ...(size === 'load' && got.item.rx ? { rx: got.item.rx } : {}) };
         } else if (got.ask && !header) taken.push({ line, movement: s.movement, size, ...got });
-        else if (!got.item && size === 'load' && inWords(over)) kept(s, scopes, line);
+        else if (size === 'load' && header) kept(s, scopes, line, inWords(over) ? 'words' : answers(over, size) ? 'has' : 'found');
         if (got.item || got.ask || header) { none = false; break; }
       }
       if (none) taken.push({ line, movement: s.movement, size, none });
