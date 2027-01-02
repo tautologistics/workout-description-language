@@ -28,6 +28,7 @@
  *     namespaced. No same-owner suffix logic: each authored `@id` is distinct.
  *   - `title` = the `# Title` line; `source` = the file body (with the `@id`
  *     line forced as above); `visibility` = `"public"`.
+ *   - `facts` = what the browse page filters by (`apps/shared/facts.js`), worked out here.
  *
  * **The same run regenerates the committed fixtures** (unless `--dry-run`):
  *   - `fixtures/workouts.json` — the 43 library rows (deterministic 15-char
@@ -78,7 +79,10 @@
  */
 import { readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { database } from './lib/database.mjs';
 import { LIB_DIR, hash, readFolder, regenerateFixtures, unique, writeSynced } from './lib/workout-files.mjs';
+import { describe } from '../packages/core/node.ts';
+import { factsFor, sameFacts } from '../apps/shared/facts.js';
 
 const CMP_FIELDS = ['title', 'source', 'visibility', 'owner'];
 
@@ -89,19 +93,19 @@ const flag = (name) => {
 };
 const DRY_RUN = args.includes('--dry-run');
 const BASE = (flag('--api') ?? process.env.WDL_PB_URL ?? 'http://localhost:8081').replace(/\/+$/, '');
-const COLL = `${BASE}/api/collections/workouts/records`;
 const FROM = flag('--from');
 const LIBRARY = flag('--library');
 
 async function main() {
   if ((FROM === undefined) !== (LIBRARY === undefined)) throw new Error('--from <folder> and --library <handle> go together');
   const source = FROM === undefined ? `${LIB_DIR}/` : resolve(FROM);
-  const rows = FROM === undefined ? readLibrary() : unique(readFolder(source, LIBRARY));
+  const rows = (FROM === undefined ? readLibrary() : unique(readFolder(source, LIBRARY)))
+    .map((row) => ({ ...row, facts: factsFor(row.source, describe) }));
   if (!rows.length) throw new Error(`no .wdl files under ${source}`);
   console.log(`workouts:load: ${rows.length} file(s) -> ${BASE}${DRY_RUN ? '  (dry run — no writes)' : ''}`);
 
-  const token = await authenticate();
-  const existing = await fetchExisting(token);
+  const db = await database(BASE, 'workouts:load');
+  const existing = new Map((await db.rows()).filter((r) => r.wdlId).map((r) => [r.wdlId, r]));
   console.log(`  ${existing.size} row(s) already in the collection`);
 
   const tally = { created: 0, updated: 0, unchanged: 0 };
@@ -109,7 +113,7 @@ async function main() {
   for (const row of rows) {
     let have = existing.get(row.wdlId);
     if (!have) {
-      if (!DRY_RUN) have = await send('POST', COLL, token, createBody(row));
+      if (!DRY_RUN) have = await db.add(createBody(row));
       tally.created++;
       log('POST  ', row.wdlId);
     } else {
@@ -117,7 +121,7 @@ async function main() {
       if (Object.keys(patch).length === 0) {
         tally.unchanged++;
       } else {
-        if (!DRY_RUN) await send('PATCH', `${COLL}/${encodeURIComponent(have.id)}`, token, patch);
+        if (!DRY_RUN) await db.change(have.id, patch);
         tally.updated++;
         log('PATCH ', row.wdlId, `(${Object.keys(patch).join(', ')})`);
       }
@@ -155,63 +159,6 @@ function readLibrary() {
   return unique(orgs.flatMap((d) => readFolder(join(root, d.name), d.name)));
 }
 
-// --- auth (mirrors scripts/movements-to-db.mjs) -----------------------------
-
-async function authenticate() {
-  if (process.env.WDL_PB_ADMIN_TOKEN) {
-    return process.env.WDL_PB_ADMIN_TOKEN;
-  }
-  const email = process.env.WDL_PB_ADMIN_EMAIL;
-  const password = process.env.WDL_PB_ADMIN_PASSWORD;
-  if (email && password) {
-    const coll = process.env.WDL_PB_ADMIN_COLLECTION || '_superusers';
-    const out = await send('POST', `${BASE}/api/collections/${coll}/auth-with-password`, null, {
-      identity: email,
-      password,
-    });
-    if (!out?.token) throw new Error(`auth-with-password against '${coll}' returned no token`);
-    console.log(`  authed as ${email} (collection '${coll}')`);
-    return out.token;
-  }
-  // No explicit credentials. `make serve`'s mock accepts a stubbed OAuth
-  // exchange and does not gate `workouts` writes at all; a real PocketBase
-  // rejects both, and the catch below says what to set.
-  try {
-    const out = await send('POST', `${BASE}/api/collections/users/auth-with-oauth2`, null, {
-      provider: 'google',
-      code: 'workouts-load',
-      codeVerifier: 'workouts-load',
-      redirectURL: `${BASE}/`,
-    });
-    if (!out?.token) throw new Error('no token');
-    console.log('  authed via the dev mock (no WDL_PB_ADMIN_* set)');
-    return out.token;
-  } catch {
-    throw new Error(
-      'writing to a real PocketBase needs superuser auth (the workouts write rule is owner-only).\n' +
-      '  set WDL_PB_ADMIN_TOKEN, or WDL_PB_ADMIN_EMAIL + WDL_PB_ADMIN_PASSWORD\n' +
-      "  (WDL_PB_ADMIN_COLLECTION defaults to '_superusers' here).\n" +
-      `  target: ${BASE}  (override with --api <base> or WDL_PB_URL)`,
-    );
-  }
-}
-
-// --- fetch existing --------------------------------------------------------
-
-/** Every row already in the collection, as a Map keyed by `wdlId` (blank skipped). */
-async function fetchExisting(token) {
-  const map = new Map();
-  let page = 1;
-  for (;;) {
-    const url = `${COLL}?perPage=500&page=${page}&sort=wdlId`;
-    const env = await send('GET', url, token);
-    for (const rec of env.items ?? []) if (rec.wdlId) map.set(rec.wdlId, rec);
-    if (!env.totalPages || page >= env.totalPages) break;
-    page++;
-  }
-  return map;
-}
-
 // --- field mapping -------------------------------------------------------
 
 function createBody(row) {
@@ -221,6 +168,7 @@ function createBody(row) {
     source: row.source,
     wdlId: row.wdlId,
     visibility: row.visibility,
+    facts: row.facts,
   };
 }
 
@@ -230,29 +178,9 @@ function diff(row, rec) {
   for (const k of CMP_FIELDS) {
     if (String(row[k] ?? '') !== String(rec[k] ?? '')) patch[k] = row[k];
   }
+  // A database from before there was a place for them has no such key, and takes none.
+  if ('facts' in rec && !sameFacts(row.facts, rec.facts)) patch.facts = row.facts;
   return patch;
-}
-
-// --- transport (mirrors scripts/movements-to-db.mjs) --------------------
-
-async function send(method, url, token, body) {
-  const headers = {};
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
-  if (token) headers.Authorization = token;
-  const res = await fetch(url, {
-    method,
-    headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
-  if (res.status === 204) return null;
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const detail = data?.data && Object.keys(data.data).length ? ` ${JSON.stringify(data.data)}` : '';
-    const err = new Error(`${method} ${url.replace(BASE, '')} — ${res.status} ${data?.message || res.statusText}${detail}`);
-    err.status = res.status;
-    throw err;
-  }
-  return data;
 }
 
 // --- entry point ---------------------------------------------------------

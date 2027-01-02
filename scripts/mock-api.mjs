@@ -755,6 +755,7 @@ export function createMockApi(root) {
             source: body.source ?? '',
             wdlId: body.wdlId ?? null,
             visibility: body.visibility ?? 'private',
+            facts: body.facts ?? null,
             deleted: body.deleted ?? '',
             created: now, updated: now,
           };
@@ -775,7 +776,7 @@ export function createMockApi(root) {
         if (method === 'PATCH') {
           if (idx < 0) return json(res, 404, err(404, "The requested resource wasn't found."));
           const body = await readBody(req);
-          for (const k of ['title', 'source', 'visibility', 'owner', 'wdlId', 'deleted']) if (k in body) workouts[idx][k] = body[k];
+          for (const k of ['title', 'source', 'visibility', 'owner', 'wdlId', 'facts', 'deleted']) if (k in body) workouts[idx][k] = body[k];
           if ('source' in body) forceWdlId(workouts[idx], workouts, users);
           workouts[idx].updated = pbNow();
           persist();

@@ -34,6 +34,7 @@ import { formatQuantity, formatCount } from '../../build/web/core/units.js';
 import { isImplement } from '../../build/web/core/sizes.js';
 import { validate } from '../../build/web/core/validate.js';
 import { run, roundLabel } from '../../build/web/core/run.js';
+import { describe } from '../../build/web/core/describe.js';
 import { provide, has } from '../../build/web/core/env.js';
 import { isNewer, WDL_VERSION } from '../../build/web/core/version.js';
 import { defaultRegistry } from '../../build/web/core/registry.js';
@@ -4550,6 +4551,9 @@ function renderMineRow(w) {
 
 let saving = false;
 
+/** What the browse page filters by goes with each save, once the movements are here to name. */
+const facts = () => (has('canonicalMovements') ? { describe } : {});
+
 /**
  * Save the text as the Save panel says it will be (DEC-059): over the workout that is open,
  * or as a new one when the ID or the account is another. `newId` is `changeId`'s, to
@@ -4565,8 +4569,8 @@ async function saveWorkout({ newId = false } = {}) {
   const title = currentTitle() || open?.title || 'Untitled workout';
   const over = open && (newId || !isNew);
   try {
-    const rec = !over ? await pbCreate({ title, source, org })
-      : await pbUpdate(open.id, { source, title }, newId ? { org } : open);
+    const rec = !over ? await pbCreate({ title, source, org, ...facts() })
+      : await pbUpdate(open.id, { source, title }, { ...(newId ? { org } : open), ...facts() });
     savedAs(doc, source, rec, org ?? undefined);
     await refreshMineList();
     const where = org ? ` to ${org.label}` : '';
@@ -4595,7 +4599,7 @@ async function saveAsCopy() {
   const source = text();
   const base = currentTitle() || opened()?.title || 'Untitled workout';
   try {
-    const rec = await pbCreate({ title: `${base} (copy)`, source });
+    const rec = await pbCreate({ title: `${base} (copy)`, source, ...facts() });
     savedAs(doc, source, rec);
     await refreshMineList();
     saidOfSave('Saved as a new copy.');

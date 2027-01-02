@@ -4208,3 +4208,8 @@ Left for a real phone: dragging and typing on it were tried in a desktop browser
 [the plan](../../syntax_versioning_plan.md): the number, the record and its tests, then what the tools do
 with a file's `@wdl` line. Left out on purpose, with what would change that: the plan's "Not worth it while
 there is one site".
+
+---
+
+**BP2. ~~Filters on the browse page.~~ DONE 2027-01-02 (DEC-087),** by library, format, a movement and one to leave out. The clock
+and the body map on the cards, which were in the same stage of [the plan](../../browse_page_plan.md), stay in the queue.

@@ -19,7 +19,7 @@ packages/core/node.ts  the Node host: reads the data files and hands them to src
 packages/core/node/    the parts that genuinely need a filesystem.
 packages/core/bin/     the `wdl` CLI.
 apps/home/             the front page. deploy-web.mjs copies its index.html to `/`; img/ comes from scripts/home-shots.mjs, the watch's screens through home-watch.mjs.
-apps/browse/           find a workout: the public library, no account needed. `/` sends people who have used the apps here.
+apps/browse/           find a workout: the public library, no account needed. What its filters go by is in apps/shared/facts.js, from describe.ts in the core. `/` sends people who have used the apps here.
 apps/builder/          write a workout: palette, outline, text, live goal feedback.
 apps/display/          the board: a workout as written, with a marker for where you are,
                        and the result it writes down when the session ends. `phone.css`,

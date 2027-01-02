@@ -10,9 +10,12 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, it, eq } from './lib.ts';
+import { describe, it, eq, ok } from './lib.ts';
 // @ts-ignore a plain .mjs with no types
 import { createMockApi } from '../../../scripts/mock-api.mjs';
+import { describe as facts } from '../src/describe.ts';
+// @ts-ignore
+import { factsOf } from '../../../apps/shared/facts.js';
 // @ts-ignore
 import { LIBRARIES } from '../../../apps/shared/libraries.js';
 // @ts-ignore
@@ -81,6 +84,9 @@ try {
   await pb.create({ source: text('crossfit:two'), org });
   await pb.update(one, { source: text('crossfit:elsewhere') }, { org, wdlId: 'crossfit:kept' });
   await pb.update('mine'.padEnd(15, '0'), { source: text('') }, { org: null, wdlId: 'chris:kept' });
+  await pb.update(one, { source: text('chris:facts') }, { org, describe: facts });
+  await pb.create({ source: text('facts'), describe: facts });
+  await pb.update(one, { title: 'Only a title' }, { org, describe: facts });
 } finally {
   server.close();
   rmSync(tmp, { recursive: true, force: true });
@@ -99,6 +105,19 @@ describe('org save — the ID an admin\'s save is sent under', () => {
   it('comes from the title once the @id line is gone', () => eq(ids[3], 'crossfit:new-title'));
   it('is the signed-in user\'s for a copy and for their own workout', () => {
     eq([ids[4], sent[4].owner, ids[5]], ['chris:one', me.id, 'chris:mine']);
+  });
+});
+
+describe('a save — what the browse page filters by goes with it', () => {
+  const [over, added, renamed] = sent.slice(-3);
+  it('and is of the text as it is sent, with the ID it was given', () => {
+    eq(over.facts.moves, [['Push-Up']]);
+    ok(over.source.startsWith('@id crossfit:'), 'not the text that was handed in');
+    for (const body of [over, added]) eq(factsOf(body), body.facts);
+  });
+  it('but not with a new title alone, or from a page that has no movements to name', () => {
+    eq(Object.keys(renamed), ['title']);
+    ok(!('facts' in sent[0]));
   });
 });
 

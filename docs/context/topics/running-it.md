@@ -35,6 +35,7 @@ make workouts:load   # workouts-to-db.mjs — idempotent upsert of examples/work
                      # ARGS="--from <folder> --library breakfast-club" loads a library kept outside the repo, no fixtures (DEC-047)
 make workouts:dump   # workouts-from-db.mjs — the way back: run it before a load, or the load undoes edits made in the builder (ARGS=--dry-run)
                      # ARGS="--to <folder> --library breakfast-club" for the library kept outside the repo (DEC-052)
+make workouts:describe # describe-workouts.mjs — store each library workout's format and movements for the browse page's filters (ARGS=--dry-run). After a change to describe(), or to a movement's name once make movements:dump and make registry have brought it into the files, and once right after the database step of DEC-087. Superuser creds for prod, as for workouts:load
 make vocab:load      # vocab-to-db.mjs — idempotent upsert of registry/{equipment,patterns}.json into the equipment + patterns collections over /api (ARGS=--dry-run)
 make deploy      # node scripts/deploy-web.mjs — static apps into pb_public/  (WDL_DEPLOY_SSH defaults to <ssh-alias> — see "## Hosting")
 make deploy:dry  # same, rsync with -n
