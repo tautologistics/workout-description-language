@@ -4152,7 +4152,8 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
 
 - **What was wrong.** PocketBase's request limit counts by address, and all that comes through DreamHost's proxy has one: the server's own. So
   every visitor shares one limit, and a few people signing in at once, or one who tries passwords, shut out the rest. Tried on PocketBase 0.40.1 behind Apache and behind nginx:
-  after one visitor's two sign-ins, the other's first was refused. Nobody has looked on the live server yet; `visitors.mjs` is for that.
+  after one visitor's two sign-ins, the other's first was refused. On the live server, 2027-01-02: 1416 requests through the proxy, all from the
+  server's own address, counted as one visitor (`visitors.mjs`, run by Chris). So the hook will know the proxy.
 - **PocketBase's setting is the fix,** *IP proxy headers*, with the address the proxy added last. What a visitor writes into the header
   stands before it, and isn't read.
 - **Alone it would open a hole.** Port 8090 answers the internet too (SEC-5). There nobody adds an address, so whoever goes there names a new one
@@ -4162,7 +4163,7 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
 - **The server's address is asked of the server** (`hostname -I`), at most once a minute, and isn't in this repo, which is public. If it can't be asked, or the
   proxy turns out to be elsewhere, every visitor counts as one again, as before: nobody is let past, and the site stays up.
 - **Rejected: refusing what comes straight to port 8090,** which would close SEC-5 as far as PocketBase goes. If the server's address were read wrong, the
-  whole site would be down and not only the count wrong. It is one line more in the same hook, once the live log shows that the address is right.
+  whole site would be down and not only the count wrong. It is one line more in the same hook, and the live log shows that the address is right. In that log nobody had come straight to the port at all.
 - **Rejected: setting it in a migration.** Whether DreamHost's proxy sends the header shows only when it is tried, and the admin UI
   shows it on the spot. If it didn't, the setting would have to go off again, because then what a visitor writes would be believed.
 - **The rules stay PocketBase's own.** They were meant for one visitor each. A gym on one Wi-Fi still counts as one.

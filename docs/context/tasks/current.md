@@ -53,7 +53,7 @@ Need a design pass or a decision first:
 - **TM1** — a proper token mapping.
 - **MOD1: what is left of reporting, hiding and blocking** (built, [DEC-084](../topics/settled-decisions.md#dec-084-anyone-signed-in-can-report-what-is-shared-and-an-admin-hides-it-or-blocks-the-person)),
   before strangers are asked to sign in:
-  - **The request limit counts all visitors as one** until a setting is changed, tried on a copy on 2027-01-02
+  - **The request limit counts all visitors as one** until a setting is changed, seen on a copy and on the live server on 2027-01-02
     ([DEC-087](../topics/settled-decisions.md#dec-087-a-visitors-address-is-believed-from-the-proxy-alone)). Built, not live: the database step, then
     the setting, both Chris's ([deploy/README.md](../../../deploy/README.md) §5, "Telling visitors apart"). `visitors.mjs` says on the server whether it worked.
   - **Google shows "androidempathy.com" at sign-in and not WEX.** Strangers can sign in all the same. Four steps at Google, Chris's
