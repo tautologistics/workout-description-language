@@ -6,9 +6,9 @@
  * some hundreds of workouts. docs/browse_page_plan.md says what changes past that.
  */
 import { listLibrary, countWorkoutSessions, currentUser, beginGoogleSignIn, needWatch } from '../shared/pocketbase.js';
-import { LIBRARIES } from '../shared/libraries.js';
 import {
-  toEntries, select, choices, described, movementsIn, preview, readView, writeView, sessionsBy, sessionsOf, FORMATS,
+  toEntries, select, choices, described, movementsIn, preview, readView, writeView, sessionsBy, sessionsOf,
+  settle, shelves, inOrg, ORGS, FORMATS,
 } from '../shared/browse-model.js';
 import { workoutText } from '../shared/workout-text.js';
 import { copyLink } from '../shared/copy-link.js';
@@ -40,21 +40,48 @@ const fromOf = ({ library, format }) => [library.label, format && format.id !== 
 
 const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
-function card(entry) {
+/** `heading` is one level lower where a library's name is above it. */
+function card(entry, heading = 'h2') {
   const item = make('li');
   const box = make('div', 'card');
-  const heading = make('h2');
+  const title = make(heading);
   const link = make('a', '', entry.title);
   link.href = `./${writeView({ ...view, workout: entry.key })}`;
   link.dataset.key = entry.key;
-  heading.append(link);
+  title.append(link);
   const { text, more } = preview(entry.text);
   const written = make('pre');
   written.append(...workoutText(text));
-  box.append(heading, make('p', 'from', fromOf(entry)), written);
+  box.append(title, make('p', 'from', fromOf(entry)), written);
   if (more) box.append(make('p', 'more', `and ${plural(more, 'more line')}`));
   item.append(box);
   return item;
+}
+
+/** A link to a view of this page. Following one is a step that Back takes back. */
+function to(next, text, className) {
+  const link = make('a', className, text);
+  link.href = `./${writeView(next)}`;
+  return link;
+}
+
+/** A library's name, what it is, a few of its workouts, and the way to the rest. */
+function shelf({ library, count, first }) {
+  const box = make('section', 'shelf');
+  const all = inOrg(entries, view, library.handle);
+  const name = make('h2');
+  name.append(to(all, library.label));
+  const cards = make('ul', 'row');
+  cards.append(...first.map((entry) => card(entry, 'h3')));
+  const top = make('div', 'shelf-top');
+  top.append(name);
+  if (count > first.length) {
+    const rest = to(all, `See all ${count}`, 'all');
+    rest.setAttribute('aria-label', `See all ${count} from ${library.label}`);
+    top.append(rest);
+  }
+  box.append(top, make('p', 'about', library.about), cards);
+  return box;
 }
 
 function drawList(missing) {
@@ -63,29 +90,89 @@ function drawList(missing) {
   listLink.to(`./${writeView({ ...view, workout: '' })}`);
   drawFilters();
   if (!entries) return;
-  const shown = select(entries, view);
-  el('show').textContent = shown.length ? `Show ${plural(shown.length, 'workout')}` : 'No workouts match';
-  el('cards').replaceChildren(...shown.map(card));
+  const now = settle(view);
+  const shown = select(entries, now);
+  const rows = shelves(entries, now);
+  el('shelves').hidden = !rows;
+  el('shelves').replaceChildren(...(rows ?? []).map(shelf));
+  el('cards').replaceChildren(...(rows ? [] : shown.map((entry) => card(entry))));
+  const count = plural(shown.length, 'workout');
+  el('count').textContent = missing ? `That workout isn't here. ${count}` : count;
   el('none').hidden = shown.length > 0 || entries.length === 0;
-  const count = shown.length === entries.length
-    ? plural(shown.length, 'workout')
-    : `${shown.length} of ${plural(entries.length, 'workout')}`;
-  el('count').textContent = missing ? `That workout isn't in the library. ${count}` : count;
+  if (shown.length) return;
+  const others = now.libraries.length ? select(entries, { ...now, libraries: [] }).length : 0;
+  el('none-said').textContent = `No ${now.libraries.length ? `${named(ORGS, 'handle', now.libraries)} ` : ''}workouts match all of that.`;
+  el('elsewhere').hidden = !others;
+  el('elsewhere').textContent = `See ${others} from other orgs`;
+  el('elsewhere').href = `./${writeView({ ...view, libraries: ['all'] })}`;
 }
 
-/** What is switched on, as buttons that switch it off again, and what each choice would leave. */
+const named = (list, id, chosen) => list.filter((one) => chosen.includes(one[id])).map((one) => one.label).join(', ');
+
+/** The org and the type, one pill each with how many more there are, and the lists that they open. */
 function drawFilters() {
+  const now = settle(view);
+  const known = Boolean(entries && described(entries));
+  const left = entries && choices(entries, now);
+  for (const link of el('libraries').querySelectorAll('a')) {
+    const { id } = link.dataset;
+    link.href = `./${writeView(inOrg(entries, view, id))}`;
+    mark(link, id === 'all' ? !now.libraries.length : now.libraries.includes(id));
+  }
+  pill('org', named(ORGS, 'handle', now.libraries), ORGS.length - now.libraries.length);
+
+  el('type').parentNode.hidden = !known;
+  for (const link of el('formats').querySelectorAll('a')) {
+    const { id } = link.dataset;
+    const on = id === 'all' ? !now.formats.length : now.formats.includes(id);
+    // One that this org has none of stays where it is, and goes nowhere.
+    if (on || id === 'all' || left?.formats[id]) link.href = `./${writeView({ ...view, formats: [id], workout: '' })}`;
+    else link.removeAttribute('href');
+    link.parentNode.hidden = id === 'other' && !on;
+    mark(link, on);
+  }
+  pill('type', named(FORMATS, 'id', now.formats), FORMATS.length - 1 - now.formats.length);
+
+  const only = (list, id, chosen) => (chosen.length === 1 ? list.find((one) => one[id] === chosen[0]).about : '');
+  el('about').textContent = (known && only(FORMATS, 'id', now.formats)) || only(ORGS, 'handle', now.libraries);
+  el('about').hidden = !el('about').textContent;
+
+  drawMovements(known, left);
+}
+function mark(link, on) { if (on) link.setAttribute('aria-current', 'true'); else link.removeAttribute('aria-current'); }
+function pill(which, chosen, more) {
+  const on = make('span', 'on');
+  on.append(make('b', '', chosen || 'All'));
+  el(which).replaceChildren(on, make('span', 'rest', `+${more}`));
+  el(which).setAttribute('aria-label', `${which === 'org' ? 'Org' : 'Type'}: ${chosen || 'All'}, ${more} more`);
+}
+
+/** Opens one of the two lists, and closes the other. `null` closes both. */
+const LISTS = { org: 'libraries', type: 'formats' };
+function unfold(which) {
+  for (const [button, list] of Object.entries(LISTS)) {
+    el(button).setAttribute('aria-expanded', button === which);
+    el(list).hidden = button !== which;
+  }
+}
+for (const which of Object.keys(LISTS)) {
+  el(which).addEventListener('click', () => unfold(el(which).getAttribute('aria-expanded') === 'true' ? null : which));
+  for (const part of [which, LISTS[which]]) {
+    el(part).addEventListener('keydown', (e) => { if (e.key === 'Escape') { unfold(null); el(which).focus(); } });
+  }
+}
+
+function drawMovements(known, left) {
   const names = new Map(movementsIn(entries ?? []).map((m) => [m.key, m.name]));
   // A link can ask for a movement that no workout here has.
-  const named = (key) => names.get(key) ?? key.replaceAll('-', ' ');
+  const title = (key) => names.get(key) ?? key.replaceAll('-', ' ');
   const inUse = [
-    ...view.libraries.map((h) => ['libraries', h, LIBRARIES.find((l) => l.handle === h).label]),
-    ...view.formats.map((id) => ['formats', id, FORMATS.find((f) => f.id === id).label]),
-    ...view.has.map((key) => ['has', key, `Has ${named(key)}`]),
-    ...view.without.map((key) => ['without', key, `Without ${named(key)}`]),
+    ...view.has.map((key) => ['has', key, `Has ${title(key)}`]),
+    ...view.without.map((key) => ['without', key, `Without ${title(key)}`]),
   ];
   const at = document.activeElement?.closest?.('#in-use button')?.textContent;
   el('in-use').hidden = !inUse.length;
+  el('hint').hidden = !view.without.length;
   el('in-use').replaceChildren(...inUse.map(([part, value, label]) => {
     const button = make('button', '', label);
     button.type = 'button';
@@ -100,19 +187,10 @@ function drawFilters() {
     return item;
   }));
   if (at) [...el('in-use').querySelectorAll('button')].find((b) => b.textContent === at)?.focus();
-  el('toggle').textContent = inUse.length ? `Filters (${inUse.length})` : 'Filters';
-
-  for (const box of el('filters').querySelectorAll('input')) box.checked = view[box.name].includes(box.value);
-  el('formats').hidden = el('movements').hidden = !(entries && described(entries));
-  if (!entries) return;
-  const left = choices(entries, view);
-  for (const box of el('filters').querySelectorAll('input')) {
-    const count = left[box.name][box.value] ?? 0;
-    box.parentNode.lastChild.textContent = count;
-    // A format that no workout has at all isn't a choice.
-    if (box.name === 'formats') box.parentNode.hidden = !entries.some((e) => e.format?.id === box.value);
-  }
-  drawPick(el('has'), view.has.length ? 'Add another' : 'Any', left.has, (m) => m.count);
+  el('toggle').textContent = inUse.length ? `By movement (${inUse.length})` : 'By movement';
+  el('toggle').hidden = el('movements').hidden = !known;
+  if (!left) return;
+  drawPick(el('has'), view.has.length ? 'Add another' : 'Any movement', left.has, (m) => m.count);
   drawPick(el('without'), view.without.length ? 'Add another' : 'Nothing', left.without, (m) => -m.count);
 }
 
@@ -232,8 +310,10 @@ function draw({ moved = false } = {}) {
     scrollTo(0, 0);
     el('title').focus({ preventScroll: true });
   } else if (closing) {
-    const link = [...el('cards').querySelectorAll('a')].find((a) => a.dataset.key === left.key);
+    const link = [...el('list').querySelectorAll('a[data-key]')].find((a) => a.dataset.key === left.key);
     (link ?? el('list-title')).focus({ preventScroll: true });
+    // Sideways in its row, which starts again at the first card.
+    link?.closest('li').scrollIntoView({ block: 'nearest', inline: 'nearest' });
     scrollTo(0, left.y);
   }
 }
@@ -242,6 +322,8 @@ function draw({ moved = false } = {}) {
 function go(next, { replace = false } = {}) {
   view = { ...view, ...next };
   try {
+    // How far down this one was, for Back.
+    if (!replace) history.replaceState({ ...history.state, y: scrollY }, '');
     history[replace ? 'replaceState' : 'pushState']({ inPage: !replace || history.state?.inPage }, '', `./${writeView(view)}`);
   } catch { /* Safari refuses a hundred changes in a few seconds; the next one catches up */ }
   draw({ moved: !replace });
@@ -250,11 +332,18 @@ function go(next, { replace = false } = {}) {
 /** A plain click, not one asking for a new tab or window. */
 const plain = (e) => e.button === 0 && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey);
 
-el('cards').addEventListener('click', (e) => {
-  const link = e.target.closest('a[data-key]');
+/** Every link in the list is to a view of this page: a workout, a library, a format. */
+el('list').addEventListener('click', (e) => {
+  const link = e.target.closest('a[href]');
   if (!link || !plain(e)) return;
   e.preventDefault();
-  go({ workout: link.dataset.key });
+  go(readView(link.search));
+  if (view.workout) return;
+  const list = link.closest('.pills');
+  if (list) { unfold(null); el(list.id === LISTS.org ? 'org' : 'type').focus(); return; }
+  // From further down the page to another list, which starts at its top.
+  scrollTo(0, 0);
+  el('org').focus({ preventScroll: true });
 });
 
 el('back').addEventListener('click', (e) => {
@@ -265,7 +354,12 @@ el('back').addEventListener('click', (e) => {
   else go({ workout: '' });
 });
 
-addEventListener('popstate', () => { view = readView(location.search); draw({ moved: true }); });
+addEventListener('popstate', ({ state }) => {
+  const fromList = !el('list').hidden;
+  view = readView(location.search);
+  draw({ moved: true });
+  if (fromList && !el('list').hidden) scrollTo(0, state?.y ?? 0);
+});
 
 el('find').addEventListener('submit', (e) => { e.preventDefault(); el('q').blur(); });
 el('q').addEventListener('input', () => go({ q: el('q').value, workout: '' }, { replace: true }));
@@ -291,27 +385,16 @@ for (const pick of [el('has'), el('without')]) {
   pick.addEventListener('blur', () => { byKey = false; setTimeout(take); });
 }
 
-el('filters').addEventListener('change', ({ target }) => {
-  const part = ['libraries', 'formats', 'has', 'without'].find((name) => name === (target.name || target.id));
-  if (!part) return;
-  const next = target.type === 'checkbox'
-    ? [...el('filters').querySelectorAll(`input[name=${part}]:checked`)].map((box) => box.value)
-    : [...view[part], target.value].filter(Boolean);
-  go({ [part]: next, workout: '' }, { replace: true });
+el('movements').addEventListener('change', ({ target }) => {
+  const part = ['has', 'without'].find((name) => name === target.id);
+  if (part && target.value) go({ [part]: [...view[part], target.value], workout: '' }, { replace: true });
 });
-el('filters').addEventListener('submit', (e) => e.preventDefault());
-function openFilters(open) {
-  el('filters').classList.toggle('open', open);
-  el('toggle').setAttribute('aria-expanded', open);
-}
-el('toggle').addEventListener('click', () => openFilters(el('toggle').getAttribute('aria-expanded') !== 'true'));
-el('show').addEventListener('click', () => {
-  openFilters(false);
-  el('toggle').focus({ preventScroll: true });
-  el('toggle').scrollIntoView({ block: 'nearest' });
+el('movements').addEventListener('submit', (e) => e.preventDefault());
+el('toggle').addEventListener('click', () => {
+  el('toggle').setAttribute('aria-expanded', el('movements').classList.toggle('open'));
 });
 el('sort').addEventListener('change', () => go({ sort: el('sort').value, workout: '' }, { replace: true }));
-el('clear').addEventListener('click', () => { go({ q: '', libraries: [], formats: [], has: [], without: [] }, { replace: true }); el('q').focus(); });
+el('clear').addEventListener('click', () => { go({ ...readView(''), sort: view.sort }, { replace: true }); el('q').focus(); });
 
 async function load() {
   el('failed').hidden = true;
@@ -346,17 +429,15 @@ function drawIdentity() {
 }
 addEventListener('wdl-auth-change', drawIdentity);
 
-const option = (name, value, label) => {
-  const row = make('label', 'option');
-  const box = make('input');
-  box.type = 'checkbox';
-  box.name = name;
-  box.value = value;
-  row.append(box, make('span', '', label), make('span', 'left'));
-  return row;
-};
-el('libraries').append(...LIBRARIES.map(({ handle, label }) => option('libraries', handle, label)));
-el('formats').append(...FORMATS.map(({ id, label }) => option('formats', id, label)));
+const fill = (list, choices) => list.append(...choices.map(([id, label]) => {
+  const item = make('li');
+  const link = make('a', '', label);
+  link.dataset.id = id;
+  item.append(link);
+  return item;
+}));
+fill(el('libraries'), [['all', 'All'], ...ORGS.map(({ handle, label }) => [handle, label])]);
+fill(el('formats'), [['all', 'All'], ...FORMATS.map(({ id, label }) => [id, label])]);
 drawIdentity();
 draw();
 load();

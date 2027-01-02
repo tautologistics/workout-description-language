@@ -109,28 +109,77 @@ h1 {
   font: inherit;   /* 16px or more, or iOS zooms the page on focus */
 }
 
-/* --- filters --------------------------------------------------------------- */
+/* --- what there is --------------------------------------------------------- */
 
-#filters {
-  display: none;
-  gap: 1rem 1.5rem;
-  margin-bottom: .75rem;
-  padding: 1rem;
-  border: 1px solid var(--rule);
-  border-radius: .75rem;
-  background: var(--panel);
+/* The org and the type, on one line but for the longest names on a phone. A list opens under them and wraps. */
+.asks { display: flex; flex-wrap: wrap; gap: .5rem .75rem; margin-top: 1rem; }
+.ask { max-width: 100%; display: flex; align-items: center; gap: .4rem; font-size: .9rem; font-weight: 600; }
+/* The chosen one, and the rest of them tucked behind it. */
+main .ask button { display: flex; min-width: 0; min-height: 2.75rem; padding: 0; border: 0; border-radius: 1.4rem; background: none; font-size: .95rem; }
+.ask button span { display: inline-flex; align-items: center; min-height: 2.75rem; border: 1px solid var(--edge); border-radius: 1.4rem; }
+.ask button .on { position: relative; z-index: 1; min-width: 0; padding: 0 .85rem; border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.ask .on b { overflow: hidden; font-weight: inherit; text-overflow: ellipsis; white-space: nowrap; }
+.ask .rest { flex: none; gap: .4rem; margin-left: -1.4rem; padding: 0 .7rem 0 1.8rem; background: var(--panel); font-weight: 400; }
+.ask .rest::after { content: ""; width: .45rem; height: .45rem; margin-top: -.25rem; border: solid; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.ask [aria-expanded=true] .rest::after { margin-top: .2rem; transform: rotate(225deg); }
+.ask button:hover .rest { border-color: var(--ink); }
+/* The smallest phones have no room for the arrow, and the number says that there are more. */
+@media (max-width: 24rem) {
+  .ask .rest::after { display: none; }
+  main .above.close { column-gap: .35rem; }
+  .above.close .count { font-size: .85rem; }
+  .above.close .sort select, main #toggle { padding-inline: .4rem; font-size: .9rem; }
 }
-#filters.open { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); align-items: start; }
-#filters fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
-#filters legend, #filters label[for] { display: block; padding: 0; font-size: .9rem; font-weight: 600; }
-#movements label[for]:not(:first-child) { margin-top: 1rem; }
-#filters select { width: 100%; margin-top: .25rem; }
-.hint { margin: .35rem 0 0; color: var(--dim); font-size: .875rem; }
+@media (min-width: 40rem) { .asks { column-gap: 1.5rem; } }
 
-.option { display: flex; align-items: center; gap: .6rem; min-height: 2.75rem; cursor: pointer; }
-.option input { flex: none; width: 1.25rem; height: 1.25rem; margin: 0; accent-color: var(--accent); cursor: pointer; }
-.left { margin-left: auto; color: var(--dim); font-size: .9rem; font-variant-numeric: tabular-nums; }
-#show { grid-column: 1 / -1; }
+.pills { order: 1; flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none; animation: unfold .15s ease-out; }
+@keyframes unfold { from { opacity: 0; transform: translateY(-.5rem); } }
+@media (prefers-reduced-motion: reduce) { .pills { animation: none; } }
+.pills a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 .9rem;
+  border: 1px solid var(--edge);
+  border-radius: 1.4rem;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: .95rem;
+  text-decoration: none;
+}
+.pills a[href]:hover { border-color: var(--ink); }
+.pills a[aria-current] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.pills a:not([href]) { border-color: var(--rule); color: var(--dim); }
+.about { margin: .6rem 0 0; color: var(--dim); }
+
+#movements { display: none; flex: 1 1 100%; order: 1; gap: .75rem 1rem; }
+#movements.open { display: grid; }
+#movements label { display: flex; align-items: center; gap: .5rem; font-size: .9rem; font-weight: 600; white-space: nowrap; }
+#movements select { flex: 1; min-width: 0; }
+
+/* A few from each library, side by side. On a phone the next one shows at the edge. */
+.shelf { margin-top: 1.5rem; }
+.shelf:first-child { margin-top: 0; }
+.shelf-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.shelf h2 { margin: 0; font-size: 1.375rem; line-height: 1.25; }
+.shelf h2 a { color: inherit; text-decoration: none; }
+.shelf h2 a:hover { text-decoration: underline; text-underline-offset: .2em; }
+.shelf .about { margin: 0 0 .5rem; }
+.row {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(80%, 18rem);
+  gap: .75rem;
+  margin: 0 -1rem;
+  padding: 4px 1rem;   /* the focus ring of a card needs the room */
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scroll-padding-inline: 1rem;
+  scroll-snap-type: x proximity;
+  list-style: none;
+}
+.row > li { scroll-snap-align: start; }
+.all { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--ink); text-underline-offset: .2em; }
 
 .in-use { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 .75rem; padding: 0; list-style: none; }
 main .in-use button, main #toggle { min-height: 2.75rem; }
@@ -142,8 +191,11 @@ main .in-use button { gap: .5rem; padding: 0 .9rem; border-radius: 1.4rem; font-
 /* The count and the order, on the line above the cards. */
 .above { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; margin: .75rem 0 .6rem; }
 .above .count { flex: 1 1 100%; margin: 0; }
+/* The same over the browse list, where the movements are in it too, and all of it has to fit on a phone. */
+.above.close { gap: .5rem; margin-top: .5rem; }
+.above.close .count { flex-basis: auto; }
 .sort { margin-left: auto; display: flex; align-items: center; gap: .5rem; font-size: .9rem; font-weight: 600; }
-.sort select, #filters select {
+.sort select, #movements select {
   min-height: 2.75rem;
   padding: 0 .5rem;
   border: 1px solid var(--edge);
@@ -176,11 +228,11 @@ main .in-use button { gap: .5rem; padding: 0 .9rem; border-radius: 1.4rem; font-
 }
 .card:hover { border-color: var(--edge); }
 
-.card h2 { margin: 0; font-size: 1.125rem; line-height: 1.25; overflow-wrap: anywhere; }
-.card h2 a { color: inherit; text-decoration: none; }
+.card h2, .row h3 { margin: 0; font-size: 1.125rem; line-height: 1.25; overflow-wrap: anywhere; }
+:is(.card h2, .row h3) a { color: inherit; text-decoration: none; }
 /* One link per card, stretched over it: one tab stop, and the title is its name. */
-.card h2 a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
-.card h2 a:focus-visible { outline: none; }
+:is(.card h2, .row h3) a::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+:is(.card h2, .row h3) a:focus-visible { outline: none; }
 .card:has(a:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 .from { margin: 0 0 .6rem; color: var(--dim); font-size: .9rem; }
@@ -241,17 +293,24 @@ pre {
 .button.primary { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 600; }
 
 .notice { padding: 2rem 1rem; border: 1px dashed var(--edge); border-radius: .75rem; text-align: center; }
+#elsewhere { margin: 0 .25rem .5rem; }
 .notice p { margin: 0 0 .75rem; }
 
+/* On a phone the order says for itself what it is, and is still named for a screen reader. */
+@media (max-width: 39.99rem) { .sort span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .sort { position: relative; } }
 @media (min-width: 40rem) {
+  .above .count { flex-basis: auto; }
+  .above.close { column-gap: 1rem; }
   main { padding-inline: 1.5rem; --title-line: 2.45rem; }
   h1 { font-size: 2.125rem; }
-  .above .count { flex-basis: auto; }
+  .row { margin: 0 -1.5rem; padding-inline: 1.5rem; scroll-padding-inline: 1.5rem; }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (min-width: 60rem) {
-  .body { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 1.5rem; align-items: start; }
-  #filters, #filters.open { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; }
-  main #toggle, main #show { display: none; }
+  #movements, #movements.open { display: flex; flex: 0 1 auto; order: 0; margin-left: auto; }
+  #movements select { max-width: 12rem; }
+  .close .sort { margin-left: 0; }
+  main #toggle { display: none; }
+  .row { grid-auto-columns: calc((100% - 2.25rem) / 4); }
 }
 @media (min-width: 75rem) { .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

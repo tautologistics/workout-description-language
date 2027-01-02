@@ -17,11 +17,14 @@ open http://localhost:8081/apps/browse/
   [`../shared/workout-parts.js`](../shared/workout-parts.js), which works that out without the core.
 - **What a view holds** is in [`../shared/browse-model.js`](../shared/browse-model.js),
   with no DOM, and is tested by `packages/core/test/browse.test.ts`.
-- **The filters** are by library, format, a movement it has and one it leaves out (DEC-087). The last three go by facts that are
+- **It opens on one org and every type** (DEC-091): `START` in `browse-model.js`, one line to change. The org and the type are a pill each, which opens its list. A search
+  looks in every org until one is chosen. All of them (`?lib=all`) are shown as a few from each, until somebody asks for anything more.
+- **The best known come first:** `first` in [`../shared/libraries.js`](../shared/libraries.js), in that order, and then the rest by title.
+- **The filters** are by org, type, a movement it has and one it leaves out (DEC-087). The last three go by facts that are
   stored beside each workout ([`../shared/facts.js`](../shared/facts.js)), and are hidden until most workouts have some. A movement stands for
   every one with its words in the name, so *Burpee* is also the weighted burpee; *Without Run* keeps a line that says `Run or Row`.
-- **The address is the view:** `?q=` a search, `?lib=` libraries, `?format=` formats, `?has=` and `?without=` movements, `?sort=` an order
-  (`SORTS` in `browse-model.js`; by title where it says nothing), `?w=` one workout. So
+- **The address is the view:** `?q=` a search, `?lib=` orgs, `?format=` types (`all` for every one), `?has=` and `?without=` movements, `?sort=` an order
+  (`SORTS` in `browse-model.js`; the best known first where it says nothing), `?w=` one workout. So
   `?lib=breakfast-club&sort=newest` is a bookmark. Typing replaces the history entry, opening a workout adds one.
 - **Only the library accounts' workouts show** ([`../shared/libraries.js`](../shared/libraries.js)).
   Anyone signed in can make a workout public, and nobody has approved those.

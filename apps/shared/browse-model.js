@@ -63,6 +63,7 @@ const byTitle = (a, b) => titles(a.title, b.title) || a.key.localeCompare(b.key)
  * plain list's, which no address names. index.html has their labels.
  */
 const SORTS = {
+  known: (a, b) => a.known - b.known || byTitle(a, b),
   title: byTitle,
   'title-desc': (a, b) => byTitle(b, a),
   newest: (a, b) => b.batch - a.batch || byTitle(a, b),
@@ -72,12 +73,12 @@ export const [PLAIN_SORT] = Object.keys(SORTS);
 
 /** The formats to choose from: what `describe()` calls each, and what the page does. */
 export const FORMATS = [
-  { id: 'for-time', label: 'For time' },
-  { id: 'amrap', label: 'AMRAP' },
-  { id: 'intervals', label: 'Intervals' },
-  { id: 'strength', label: 'Strength' },
-  { id: 'untimed', label: 'Not timed' },
-  { id: 'other', label: 'Other' },
+  { id: 'for-time', label: 'For time', about: 'All the work, as fast as you can.' },
+  { id: 'amrap', label: 'AMRAP', about: 'As many rounds as you can before the time is up.' },
+  { id: 'intervals', label: 'Intervals', about: 'Work and rest by the clock.' },
+  { id: 'strength', label: 'Strength', about: 'Heavy sets, with rest between them.' },
+  { id: 'untimed', label: 'Not timed', about: 'The workout names no clock.' },
+  { id: 'other', label: 'Other', about: '' },
 ];
 
 /**
@@ -106,8 +107,11 @@ export function toEntries(rows) {
     const text = board(row.source);
     const title = row.title || row.wdlId || 'Untitled workout';
     const facts = factsOf(row);
+    const known = (library.first ?? []).indexOf(String(row.wdlId).slice(library.handle.length + 1));
     return [{
       key: row.wdlId || row.id, id: row.id, title, text, source: row.source, library, added: time(row.created),
+      // Its place among the best known. The rest share the last.
+      known: known < 0 ? 1000 : known,
       format: FORMATS.find((f) => f.id === facts?.format) ?? null,
       // Each line's movements, more than one where it offers a choice. `null` is not known.
       moves: facts && facts.moves.map((line) => line.map((name) => ({ key: slugify(name), name }))),
@@ -180,6 +184,55 @@ export function choices(entries, view) {
   };
 }
 
+/**
+ * What the page opens with, for somebody who has asked for nothing yet: an org from `libraries.js`
+ * by its handle and a type from `FORMATS` by its id, or `all`. Change it here.
+ */
+export const START = { org: 'crossfit', type: 'all' };
+
+/** The orgs as the page lists them: what most people come for first, and the smallest last. */
+const ORDER = ['crossfit', 'hyrox', 'wex', 'breakfast-club', 'tabata'];
+const place = ({ handle }) => (ORDER.includes(handle) ? ORDER.indexOf(handle) : ORDER.length);
+export const ORGS = [...LIBRARIES].sort((a, b) => place(a) - place(b));
+
+/**
+ * The view with `START` where the address says nothing, and nothing where it says `all`, as the rest
+ * of this file takes it. A search looks everywhere until an org is chosen: whoever types `sled` on a
+ * page that opened with CrossFit didn't ask for CrossFit's.
+ */
+export function settle(view, start = START) {
+  const known = (list, id) => list.includes(id);
+  const of = (asked, first) => (asked.length ? asked.filter((id) => id !== 'all') : first);
+  const searching = Boolean(view.q.trim());
+  return {
+    ...view,
+    libraries: of(view.libraries, !searching && known(LIBRARIES.map((l) => l.handle), start.org) ? [start.org] : []),
+    formats: of(view.formats, !searching && known(FORMATS.map((f) => f.id), start.type) ? [start.type] : []),
+  };
+}
+
+/** A few workouts from each org, the best known first, for a settled view of all of them. `null` where the view wants one list. */
+export function shelves(entries, view) {
+  if (view.q.trim() || view.libraries.length || view.has.length || view.without.length || view.sort !== PLAIN_SORT) return null;
+  const shown = select(entries, view);
+  return ORGS.flatMap((library) => {
+    const own = shown.filter((e) => e.library === library);
+    return own.length ? [{ library, count: own.length, first: own.slice(0, 4) }] : [];
+  });
+}
+
+/**
+ * Where choosing an org goes, or `all`: to the same view of it, and without the type where the org has
+ * none of that. A search or a movement stays, and so the page can say that nothing matches: somebody
+ * who leaves out running isn't shown runs because they chose another org.
+ */
+export function inOrg(entries, view, org) {
+  const same = { ...view, libraries: [org], workout: '' };
+  const any = { ...same, formats: ['all'] };
+  const has = (next) => select(entries, settle(next)).length > 0;
+  return entries && !has(same) && has(any) ? any : same;
+}
+
 /** The view an address asks for. Anything it doesn't recognise is dropped. */
 export function readView(search) {
   const params = new URLSearchParams(search);
@@ -187,10 +240,11 @@ export function readView(search) {
   // A movement isn't checked against a list: there is none until the library is here.
   const movements = (name) => [...new Set(asked(name))].filter((key) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(key));
   const has = movements('has');
+  const among = (ids, values) => (values.includes('all') ? ['all'] : ids.filter((id) => values.includes(id)));
   return {
     q: params.get('q') ?? '',
-    libraries: LIBRARIES.map((l) => l.handle).filter((h) => asked('lib').includes(h)),
-    formats: FORMATS.map((f) => f.id).filter((id) => asked('format').includes(id)),
+    libraries: among(LIBRARIES.map((l) => l.handle), asked('lib')),
+    formats: among(FORMATS.map((f) => f.id), asked('format')),
     has,
     without: movements('without').filter((key) => !has.includes(key)),
     sort: Object.hasOwn(SORTS, params.get('sort') ?? '') ? params.get('sort') : PLAIN_SORT,

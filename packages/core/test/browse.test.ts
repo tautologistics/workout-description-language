@@ -7,7 +7,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it, eq, ok } from './lib.ts';
 // @ts-ignore plain browser modules with no types
-import { board, preview, toEntries, select, choices, described, movementsIn, readView, writeView, sessionsBy, sessionsOf, FORMATS } from '../../../apps/shared/browse-model.js';
+import { board, preview, toEntries, select, choices, described, movementsIn, readView, writeView, sessionsBy, sessionsOf, settle, shelves, inOrg, ORGS, START, FORMATS } from '../../../apps/shared/browse-model.js';
 // @ts-ignore
 import { markOf } from '../../../apps/shared/facts.js';
 // @ts-ignore
@@ -60,9 +60,9 @@ describe('browse — search', () => {
     eq(found('hyrox:race'), ['hyrox:race']);
   });
   it('finds a movement however it is written', () => {
-    const want = entries.filter((e: any) => /pull-ups?\b/i.test(e.text)).map((e: any) => e.key);
+    const want = entries.filter((e: any) => /pull-ups?\b/i.test(e.text)).map((e: any) => e.key).sort();
     ok(want.length > 10);
-    for (const q of ['pull-up', 'Pull-Ups', 'pullup', 'pullups', 'PULL-UP ']) eq(found(q), want, q);
+    for (const q of ['pull-up', 'Pull-Ups', 'pullup', 'pullups', 'PULL-UP ']) eq(found(q).sort(), want, q);
   });
   it('reads a hyphen as one phrase', () => {
     const only = toEntries([row({ source: '50m Sled Pull\n10 Push-Ups' })]);
@@ -147,6 +147,60 @@ describe('browse — by format and movement', () => {
   });
 });
 
+describe('browse — what somebody new sees', () => {
+  const view = (over = {}) => ({ ...readView(''), ...over });
+  const at = (search: string) => settle(readView(search));
+  const keys = (shelf: any) => shelf.first.map((e: any) => e.key);
+  it('opens with the org and the type that START names', () => {
+    const named = (list: string[], id: string) => (id === 'all' ? [] : [list.find((one) => one === id)]);
+    eq([at('').libraries, at('').formats], [named(LIBRARIES.map((l) => l.handle), START.org), named(FORMATS.map((f: any) => f.id), START.type)]);
+  });
+  it('by another START, and by one that names nothing there is', () => {
+    const v = (start: any) => { const s = settle(view(), start); return [s.libraries, s.formats]; };
+    eq(v({ org: 'hyrox', type: 'for-time' }), [['hyrox'], ['for-time']]);
+    eq(v({ org: 'all', type: 'all' }), [[], []]);
+    eq(v({ org: 'nope', type: 'nope' }), [[], []]);
+  });
+  it('the address can ask for another, or for all of them', () => {
+    const start = { org: 'crossfit', type: 'strength' };
+    const of = (search: string) => { const s = settle(readView(search), start); return [s.libraries, s.formats]; };
+    eq(of('?lib=hyrox&format=amrap'), [['hyrox'], ['amrap']]);
+    eq(of('?lib=all&format=all'), [[], []]);
+    eq(of('?lib=all'), [[], ['strength']]);
+  });
+  it('a search looks in every org until one is chosen', () => {
+    eq(at('?q=sled').libraries, []);
+    eq(at('?q=sled&lib=crossfit').libraries, ['crossfit']);
+  });
+  it('all of the orgs is a few from each, the known ones first, and how many there are', () => {
+    const rows = shelves(entries, at('?lib=all'))!;
+    eq(rows.map((r: any) => [r.library.handle, r.count]), [['crossfit', 31], ['hyrox', 9], ['wex', 42], ['tabata', 3]]);
+    eq(keys(rows[0]), ['crossfit:fran', 'crossfit:murph', 'crossfit:cindy', 'crossfit:helen']);
+    eq(rows.map((r: any) => r.first.length), [4, 4, 4, 3]);
+  });
+  it('of one type too, without the orgs that have none', () => {
+    const rows = shelves(entries, at('?lib=all&format=amrap'))!;
+    eq(rows.map((r: any) => r.library.handle).includes('hyrox'), false);
+    eq(keys(rows[0]), ['crossfit:cindy', 'crossfit:mary', 'crossfit:nate', 'crossfit:nicole']);
+  });
+  it('and one list as soon as somebody asks for something else', () => {
+    for (const search of ['?q=run', '?lib=hyrox', '?lib=all&has=run', '?lib=all&without=run', '?lib=all&sort=newest']) eq(shelves(entries, at(search)), null, search);
+  });
+  it('every org says what it is, and has the workouts it opens with', () => {
+    eq(ORGS.length, LIBRARIES.length);
+    for (const l of LIBRARIES) {
+      ok(l.about, l.handle);
+      for (const id of (l as any).first ?? []) ok(entries.some((e: any) => e.key === `${l.handle}:${id}`), `${l.handle}:${id}`);
+    }
+  });
+  it('choosing an org keeps the type where it has any, and the rest always', () => {
+    eq(writeView(inOrg(entries, view({ formats: ['strength'] }), 'wex')), '?lib=wex&format=strength');
+    eq(writeView(inOrg(entries, view({ formats: ['strength'], q: 'run' }), 'hyrox')), '?q=run&lib=hyrox&format=all');
+    eq(writeView(inOrg(entries, view({ q: 'sled', without: ['run'] }), 'crossfit')), '?q=sled&lib=crossfit&without=run');
+    eq(writeView(inOrg(entries, view({ libraries: ['hyrox'], formats: ['for-time'] }), 'all')), '?lib=all&format=for-time');
+  });
+});
+
 describe('browse — the order', () => {
   // As a load writes them: by name, some 50 ms apart. Then one by hand, and a second load.
   const added = (title: string, created: string) => row({ wdlId: `x:${title}`, title, created: `2026-12-27 ${created}Z` });
@@ -156,7 +210,16 @@ describe('browse — the order', () => {
     added('Yankee', '23:00:00.000'), added('Zulu', '23:00:00.050'),
   ]);
   const order = (sort?: string, q = '') => select(list, { q, libraries: [], sort }).map((e: any) => e.title).join(' ');
-  it('is by title unless asked otherwise', () => {
+  it('starts with the best known, in the order libraries.js has them, and goes on by title', () => {
+    const titles = select(entries, { ...all, libraries: ['crossfit'] }).map((e: any) => e.title);
+    const { first } = LIBRARIES.find((l) => l.handle === 'crossfit')! as any;
+    eq(titles.slice(0, 4), ['Fran', 'Murph', 'Cindy', 'Helen']);
+    eq(titles.slice(first.length, first.length + 3), ['Angie', 'Barbara', 'Chad']);
+    eq(titles.length, 31);
+    eq(select(entries, { ...all, libraries: ['hyrox'] }).map((e: any) => e.key.slice(6)),
+      ['race', 'skierg', 'sled-push', 'sled-pull', 'burpee-broad-jump', 'row', 'farmers-carry', 'sandbag-lunges', 'wall-balls']);
+  });
+  it('is by title where none is better known, and where asked', () => {
     eq(order(), 'Alpha Bravo Charlie Lima Mike Yankee Zulu');
     eq(order('title'), order());
     eq(order('title-desc'), 'Zulu Yankee Mike Lima Charlie Bravo Alpha');
@@ -173,7 +236,7 @@ describe('browse — the order', () => {
   it('is offered on the page as the address calls it', () => {
     const html = readFileSync(join(root, 'apps/browse/index.html'), 'utf8');
     const offered = [...html.matchAll(/<option value="([^"]+)"/g)].map((m) => m[1]);
-    eq(offered, ['title', 'title-desc', 'newest', 'oldest']);
+    eq(offered, ['known', 'title', 'title-desc', 'newest', 'oldest']);
     for (const sort of offered) eq(readView(`?sort=${sort}`).sort, sort);
   });
 });
@@ -181,7 +244,7 @@ describe('browse — the order', () => {
 describe('browse — the address', () => {
   it('goes out and comes back', () => {
     for (const v of [
-      { q: '', libraries: [], formats: [], has: [], without: [], sort: 'title', workout: '' },
+      { q: '', libraries: [], formats: [], has: [], without: [], sort: 'known', workout: '' },
       { q: 'pull-up & "row" 100%', libraries: ['crossfit', 'tabata'], formats: ['amrap', 'untimed'], has: ['pull-up', 'row'], without: ['run'], sort: 'newest', workout: 'crossfit:fran' },
     ]) eq(readView(writeView(v)), v);
     eq(writeView({}), '');
@@ -190,10 +253,10 @@ describe('browse — the address', () => {
     eq(writeView({ formats: ['amrap'], has: ['pull-up'], without: ['run', 'row'] }), '?format=amrap&has=pull-up&without=run,row');
   });
   it('drops what it does not know', () => {
-    eq(readView('?lib=nope,hyrox,hyrox&x=1'), { q: '', libraries: ['hyrox'], formats: [], has: [], without: [], sort: 'title', workout: '' });
+    eq(readView('?lib=nope,hyrox,hyrox&x=1'), { q: '', libraries: ['hyrox'], formats: [], has: [], without: [], sort: 'known', workout: '' });
     const asked = readView('?format=slow,amrap&has=Run,run,run,"x",&without=run,-,row');
     eq([asked.formats, asked.has, asked.without], [['amrap'], ['run'], ['row']]);
-    for (const sort of ['popular', '', 'constructor']) eq(readView(`?sort=${sort}`).sort, 'title');
+    for (const sort of ['popular', '', 'constructor']) eq(readView(`?sort=${sort}`).sort, 'known');
   });
 });
 
