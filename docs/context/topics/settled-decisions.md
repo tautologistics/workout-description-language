@@ -2849,7 +2849,7 @@ block. Chris did not accept losing the labels.
   asked separately, so `9 Wall Ball @ 20lb` still takes a height.
 - **Work that says how heavy it is in any other way takes none,** nor does a block whose weight the athlete is there to find. So a strength part and a metcon
   can share the page. *Corrected in review:* only a weight in figures counted as a step's own, and `build to a heavy single` over `Back Squat` read `Back Squat @ 95lb`.
-  `check` notes it each time, because `@ easy` may not be about the weight.
+  `check` notes it where that is said in words, because `@ easy` may not be about the weight, and where an entry is left to nobody it says so and why.
   *Corrected the same day, by Chris on a phone:* `3 attempts` counted as finding the weight too, so `loads: BB 225lb` over the CrossFit Total gave no step a weight. The
   check said "no step takes `BB 225lb`" and not why, and the board's form offered nothing. Attempts take it now: they are as often singles at a weight that is set.
 - **The browse page and the board fetch the long movement list for a workout with this line,** some 250 kB on the wire. The short one often leaves out what a movement is done with. *Found in

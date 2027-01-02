@@ -799,8 +799,10 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
     }
     for (const l of every) {
       for (const item of l.items) {
-        if (item.unread === undefined && !saidTwice(l).includes(item) && !taken.some((t) => t.item === item || t.kept === item || t.ask?.includes(item))) {
-          add({ severity: 'warning', code: 'loads-unused', line: l.line, message: `no step takes \`${loadText(item)}\`` });
+        if (item.unread === undefined && !saidTwice(l).includes(item) && !taken.some((t) => t.item === item || (t.kept === item && t.why !== 'has') || t.ask?.includes(item))) {
+          const own = taken.filter((t) => t.kept === item).map((t) => t.movement);
+          add({ severity: 'warning', code: 'loads-unused', line: l.line,
+                message: `no step takes \`${loadText(item)}\`${own.length ? `. ${names(own)}: the weight is said there already` : ''}` });
         }
       }
     }

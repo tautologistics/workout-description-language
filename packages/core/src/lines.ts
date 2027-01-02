@@ -30,7 +30,7 @@ export interface Line {
 }
 
 /** Split a raw line into content and comment, respecting quoted strings. */
-function splitComment(raw: string): { text: string; comment?: string } {
+export function splitComment(raw: string): { text: string; comment?: string } {
   let inQuote = false;
   for (let i = 0; i < raw.length - 1; i++) {
     const c = raw[i];

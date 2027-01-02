@@ -38,8 +38,11 @@ export interface Taken {
   ask?: SharedLoad[];
   /** It would have taken this, and doesn't, for the reason in `why`. */
   kept?: SharedLoad;
-  /** Words of its own or around it say how heavy (`@ 1RM`, `@ RPE 8`), or the athlete finds it (`build to`, `building`). */
-  why?: 'words' | 'found';
+  /**
+   * Words of its own or around it say how heavy (`@ 1RM`, `@ RPE 8`), the athlete finds it
+   * (`build to`, `building`), or it has a weight already, its own or the block's.
+   */
+  why?: 'words' | 'found' | 'has';
   /** The registry says the movement has such a size, and no entry fits. */
   none?: boolean;
 }
@@ -165,8 +168,7 @@ export function readLoads(w: Workout, look?: Look): { workout: Workout; taken: T
     if (!s.movement || s.movement.startsWith('?')) return s;
     for (const size of ['load', 'height'] as const) {
       if (has(s, size)) {
-        if (size === 'load' && inWords(s.targets)) kept(s, scopes, line, 'words');
-        else if (size === 'load' && !s.rx && !answers(s.targets, 'load')) kept(s, scopes, line, 'found');
+        if (size === 'load') kept(s, scopes, line, inWords(s.targets) ? 'words' : s.rx || answers(s.targets, size) ? 'has' : 'found');
         continue;
       }
       let none = false;
@@ -178,8 +180,7 @@ export function readLoads(w: Workout, look?: Look): { workout: Workout; taken: T
           taken.push({ line, movement: s.movement, size, ...got });
           out = { ...out, targets: [...out.targets, ...got.item.targets.filter((t) => t.kind === size)], ...(size === 'load' && got.item.rx ? { rx: got.item.rx } : {}) };
         } else if (got.ask && !header) taken.push({ line, movement: s.movement, size, ...got });
-        else if (size === 'load' && inWords(over)) kept(s, scopes, line, 'words');
-        else if (size === 'load' && open && !answers(over, size)) kept(s, scopes, line, 'found');
+        else if (size === 'load' && header) kept(s, scopes, line, inWords(over) ? 'words' : answers(over, size) ? 'has' : 'found');
         if (got.item || got.ask || header) { none = false; break; }
       }
       if (none) taken.push({ line, movement: s.movement, size, none });

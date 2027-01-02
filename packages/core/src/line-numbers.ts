@@ -9,6 +9,7 @@
 
 import { wdl } from './grammar/parser.ts';
 import { alternatives } from './options.ts';
+import { splitComment } from './lines.ts';
 import type { Load, Target } from './ast.ts';
 
 export interface LineNumber {
@@ -35,7 +36,10 @@ export function numbersIn(line: string): LineNumber[] {
   const start = line.length - line.trimStart().length;
   const skip = [...line.matchAll(WORDS)].map((m) => [m.index, m.index + m[0].length]);
   // `90 Degree Push-Up` is a name with a number in it.
-  const step = /:$|:\s*\{|^(?:-\s+)?loads\s*:/i.test(text) ? undefined : wdl().tryStep(text.replace(/^-\s+/, ''));
+  const said = splitComment(text).text;
+  const shared = /^(?:-\s+)?loads\s*:/i.test(said);
+  const header = !shared && /:$|:\s*\{/.test(said);
+  const step = header || shared ? undefined : wdl().tryStep(said.replace(/^-\s+/, ''));
   if (step?.ok) {
     let from = start;
     for (const name of [step.value.movement, ...(step.value.options ?? []).map((o) => o.movement)]) {
@@ -64,7 +68,8 @@ export function numbersIn(line: string): LineNumber[] {
     const between = line.slice(out[i].at + out[i].length, out[i + 1].at);
     if (!out[i].unit && /^(?:[/-]|\.\.)$/.test(between) && out[i + 1].unit !== 'x') out[i].unit = out[i + 1].unit;
   }
-  out.forEach((n, i) => pair(line, n, out[i + 1]));
+  // `Tabata (20/10):` is a time at work and one at rest, so only where a split was read.
+  if (!header && weightsOf(said)?.some((w) => w.said.rx)) out.forEach((n, i) => pair(line, n, out[i + 1]));
   for (const n of out) if (n.unit === 'x') n.text += ' ×'; else if (n.unit !== 'time') n.text += n.unit;
   return out;
 }
@@ -144,14 +149,19 @@ function weightsOf(line: string): { of: unknown; said: Said }[] | null {
   return step.ok ? alternatives(step.value).map(({ rx, targets, ...of }) => ({ of, said: { ...(rx ? { rx } : {}), targets } })) : null;
 }
 
-/** Whether `next` says the same as `line`, with one weight of one part of it done by `f`. */
+/**
+ * Whether `next` says the same as `line`, with one weight of it done by `f`: that of one
+ * part, or one that several share (`KB Swing or DB Snatch @ 50lb`).
+ */
 function onlyOne(line: string, next: string, f: (said: Said) => Said | null): boolean {
   const [was, is] = [weightsOf(line), weightsOf(next)];
   if (!was || !is || was.length !== is.length) return false;
   const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-  const other = was.findIndex((w, i) => !same(w, is[i]));
-  const want = other >= 0 ? f(was[other].said) : null;
-  return !!want && was.every((w, i) => same(w.of, is[i].of) && same(i === other ? want : w.said, is[i].said));
+  const others = was.filter((w, i) => !same(w, is[i]));
+  return others.length > 0 && was.every((w, i) => {
+    const want = others.includes(w) ? f(w.said) : w.said;
+    return !!want && same(w.of, is[i].of) && same(want, is[i].said);
+  });
 }
 
 /** Where a number with its unit begins and ends, the `@` in front of it included. */
@@ -170,17 +180,18 @@ function spanOf(line: string, n: LineNumber): [number, number] {
  */
 export function splitWeight(line: string, n: LineNumber): string | null {
   if (n.who || !WEIGHT.test(n.unit) || line.length > LONG) return null;
-  const [from, to] = spanOf(line, n);
+  const { text } = splitComment(line);
+  const [from, to] = spanOf(text, n);
   const size = `${line.slice(n.at, n.at + n.length)}${n.unit || 'lb'}`;
-  const head = line.slice(0, from).trimEnd();
-  const tail = line.slice(to);
+  const head = text.slice(0, from).trimEnd();
+  const tail = text.slice(to);
   for (const rest of [tail, tail.replace(/^ to /, ' @ ')]) {
     const next = `${head} (women ${size} / men ${size})${rest}`;
-    if (onlyOne(line, next, ({ rx, targets }) => {
+    if (onlyOne(text, next, ({ rx, targets }) => {
       const load = targets.find((t) => t.kind === 'load');
       return rx || load?.kind !== 'load' || load.load.kind !== 'absolute' || load.load.implements ? null
         : { rx: { women: load.load, men: load.load }, targets: targets.filter((t) => t !== load) };
-    })) return next;
+    })) return next + line.slice(text.length);
   }
   return null;
 }
@@ -188,15 +199,16 @@ export function splitWeight(line: string, n: LineNumber): string | null {
 /** The line with a split made into one weight for everybody, this one of the two. */
 export function joinWeight(line: string, n: LineNumber): string | null {
   if (!n.who || line.length > LONG) return null;
-  const [from, to] = [line.lastIndexOf('(', n.at), line.indexOf(')', n.at) + 1];
-  const [head, tail] = [line.slice(0, from).trimEnd(), line.slice(to)];
+  const { text } = splitComment(line);
+  const [from, to] = [text.lastIndexOf('(', n.at), text.indexOf(')', n.at) + 1];
+  const [head, tail] = [text.slice(0, from).trimEnd(), text.slice(to)];
   const size = `${line.slice(n.at, n.at + n.length)}${n.unit || 'lb'}`;
   for (const at of [' ', ' @ ']) for (const rest of [tail, tail.replace(/^ @ /, ' to ')]) {
     const next = `${head}${at}${size}${rest}`;
-    if (onlyOne(line, next, ({ rx, targets }) => {
+    if (onlyOne(text, next, ({ rx, targets }) => {
       const load = rx?.[n.who!];
       return load?.kind === 'absolute' ? { targets: [{ kind: 'load', load: { ...load, unit: load.unit ?? 'lb' } }, ...targets] } : null;
-    })) return next;
+    })) return next + line.slice(text.length);
   }
   return null;
 }

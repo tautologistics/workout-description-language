@@ -824,7 +824,7 @@ everything. In a file written flat the line is the workout's, wherever it stands
 
 Work that says how heavy it is in another way takes no weight: `@ bodyweight`, `@ 1RM`, `@ RPE 8`, `building` or a
 `ramp`. Nor does a block whose weight the athlete is there to find: `build to`, `building`, or a load as its score.
-`3 attempts` do take it. `wdl check` notes each step that this rule kept a weight from, and why.
+`3 attempts` do take it. `wdl check` names the steps that would have taken a weight but for this rule, and says why.
 
 **Which steps take an entry.** How heavy and how high are two questions, each asked like this:
 

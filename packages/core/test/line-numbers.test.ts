@@ -96,6 +96,13 @@ describe('a weight for women and one for men', () => {
     eq(split('loads: KB 24kg, wall ball 20lb to 10ft'), ['loads: KB (women 24kg / men 24kg), wall ball 20lb to 10ft', 'loads: KB 24kg, wall ball (women 20lb / men 20lb) to 10ft']);
     eq(split('- 20 KB Swing @ 24kg or 15 DB Snatch @ 50lb').length, 2);
   });
+  it('a comment after it stays, and a weight that two share is split for both', () => {
+    eq(split('- 5 Deadlift @ 225lb // heavy, 3/4 speed'), ['- 5 Deadlift (women 225lb / men 225lb) // heavy, 3/4 speed']);
+    eq(split('loads: BB 225lb // bar'), ['loads: BB (women 225lb / men 225lb) // bar']);
+    eq(one('- 5 Deadlift (women 155lb / men 225lb) // heavy'), ['- 5 Deadlift @ 155lb // heavy', '- 5 Deadlift @ 225lb // heavy']);
+    eq(split('- 10 KB Swing or DB Snatch @ 50lb'), ['- 10 KB Swing or DB Snatch (women 50lb / men 50lb)']);
+    eq(one('- 10 KB Swing or DB Snatch (women 35lb / men 50lb)'), ['- 10 KB Swing or DB Snatch @ 35lb', '- 10 KB Swing or DB Snatch @ 50lb']);
+  });
   it('and not from what a split can\'t say', () => {
     for (const line of ['- 5 Press @ 2x35lb', '- 5 Squat @ 75%', '- 12 Box Jump @ 24in', '- 400m Run', '- 20 Burpee', '3 rounds @ 95lb:', 'loads: DB 2x30lb, box 24in', '- 5 Squat (95/135lb)']) eq(split(line), [], line);
   });
@@ -103,7 +110,7 @@ describe('a weight for women and one for men', () => {
     eq(who('- 5 Squat (95/135lb)'), 'women 95lb,men 135lb');
     eq(who('- 5 Squat (135/95lb)'), 'men 135lb,women 95lb');
     eq(who('loads: BB (men 95lb / women 95lb), KB (35 / 53)'), 'men 95lb,women 95lb,women 35,men 53');
-    eq(who('- 12 Box Jump (20/24in)'), '');
+    for (const line of ['- 12 Box Jump (20/24in)', 'Tabata (20/10):', '8 rounds (20/10):', 'Every 3min (2/1) x 5:', '3 rounds (women 95lb / men 135lb):']) eq(who(line), '', line);
   });
   it('and back to one', () => {
     eq(one('- 5 Squat (women 95lb / men 135lb), unbroken'), ['- 5 Squat @ 95lb, unbroken', '- 5 Squat @ 135lb, unbroken']);
