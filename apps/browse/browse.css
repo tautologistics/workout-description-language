@@ -145,6 +145,7 @@ main .pills button[aria-pressed=true] { border-color: var(--accent); background:
 .pills button:not([data-id=all])::before {
   content: "";
   flex: none;
+  box-sizing: border-box;
   width: 15px;   /* the tick below is drawn in pixels */
   height: 15px;
   border: 1.5px solid;
