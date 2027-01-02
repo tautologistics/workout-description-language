@@ -24,7 +24,7 @@
  * same script drive a screen, a watch, and a test.
  */
 
-import type { Step, Unit, Target } from './ast.ts';
+import type { Load, Step, Unit, Target } from './ast.ts';
 import {
   countName, cycleLength, isInterval, itemsInRound, nameLabel, sideLabel,
   type Timeline, type TimelineItem, type TimelineRest, type TimelineStep, type Pacing, type GroupType,
@@ -67,6 +67,8 @@ export interface Cue {
   workAt?: (round: number) => string;
   /** What the step prescribes, for a reader that wants the weight and not the text. */
   targets?: Target[];
+  /** What women and men take, where nobody has said which of them is doing it. */
+  rx?: Record<string, Load>;
   /** Every movement the athlete may pick between, where the step offers a choice nobody has made. */
   choices?: string[];
   /**
@@ -187,6 +189,7 @@ export function run(t: Timeline, opts: RunOptions = {}): Run {
     index, kind: 'step', label: item.label, line: item.line,
     pacing: item.pacing, seconds: item.seconds,
     movement: item.movement, quantity: item.quantity, work: workOf(item), targets: item.targets,
+    ...(item.rx ? { rx: item.rx } : {}),
     ...(item.perRound ? { workAt: (n: number) => workOf(item, n) } : {}),
     choices: item.options?.map((o) => o.movement), rounds,
   });

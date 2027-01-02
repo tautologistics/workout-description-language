@@ -773,10 +773,14 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
               : `\`${t.movement}\` is done with \`${first.of}\` or with nothing, so it takes no ${what}. Write ${named} if it takes \`${loadText(first)}\`, or \`@ unloaded\``,
             candidates: t.ask.map(loadText) });
     }
-    const kept = taken.filter((t) => t.kept);
-    if (kept.length) {
-      add({ severity: 'note', code: 'loads-in-words', line: kept[0].line,
-            message: `${names(kept.map((t) => t.movement))}: how heavy is said in words here, so \`loads:\` gives no weight. Write the weight there if it takes one too` });
+    for (const [why, code, reason] of [
+      ['words', 'loads-in-words', 'how heavy is said in words here'],
+      ['found', 'loads-to-find', 'the athlete finds the weight here'],
+    ] as const) {
+      const kept = taken.filter((t) => t.kept && t.why === why);
+      if (!kept.length) continue;
+      add({ severity: 'note', code, line: kept[0].line,
+            message: `${names(kept.map((t) => t.movement))}: ${reason}, so \`loads:\` gives none. Write the weight on that line if it takes one too` });
     }
     // What the larger list knows of a movement comes later in a browser, and until then
     // these would be about the list and not about the workout.
@@ -795,8 +799,10 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
     }
     for (const l of every) {
       for (const item of l.items) {
-        if (item.unread === undefined && !saidTwice(l).includes(item) && !taken.some((t) => t.item === item || t.kept === item || t.ask?.includes(item))) {
-          add({ severity: 'warning', code: 'loads-unused', line: l.line, message: `no step takes \`${loadText(item)}\`` });
+        if (item.unread === undefined && !saidTwice(l).includes(item) && !taken.some((t) => t.item === item || (t.kept === item && t.why !== 'has') || t.ask?.includes(item))) {
+          const own = taken.filter((t) => t.kept === item).map((t) => t.movement);
+          add({ severity: 'warning', code: 'loads-unused', line: l.line,
+                message: `no step takes \`${loadText(item)}\`${own.length ? `. ${names(own)}: the weight is said there already` : ''}` });
         }
       }
     }

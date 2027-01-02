@@ -389,7 +389,7 @@ export function recordPanel({
     for (const row of shown) {
       const now = recorded(record.loads, row, look)?.value ?? '';
       const [values, asked] = [loadsOf({ value: now }), row.times.map((t) => t.written)];
-      const changes = new Set(asked).size > 1;
+      const changes = new Set(row.times.map((t) => t.split ?? t.written)).size > 1;
       const apart = row.times.length > 1 && (byRound.has(row.key) || values.length > 1 || (changes && row.times.length <= 12));
       const count = apart ? Math.max(row.times.length, values.length) : 1;
       const read = [];
@@ -405,14 +405,15 @@ export function recordPanel({
       const list = node('div', { className: 'weight-values' });
       for (let i = 0; i < count; i++) {
         const where = apart ? row.times[i]?.where || `time ${i + 1}` : '';
+        const split = changes && apart ? row.times[i]?.split : '';
         const v = value(row, values[Math.min(i, values.length - 1)] ?? '', asked[i] ?? '', usual, where ? `${row.movement}, ${where}` : row.movement, save);
         read.push(v);
-        list.append(node('div', { className: 'weight-value' }, ...(where ? [node('span', { className: 'where', textContent: where })] : []), v.box));
+        list.append(node('div', { className: 'weight-value' }, ...(where ? [node('span', { className: 'where', textContent: split ? `${where} · ${split}` : where })] : []), v.box));
       }
       const state = node('span', { className: 'weight-state' });
       const mark = () => {
         const has = !!recorded(record.loads, row, look);
-        state.textContent = has ? 'recorded' : asked.some(Boolean) ? 'not recorded yet' : row.hint ? `written as ${row.hint}` : '';
+        state.textContent = has ? 'recorded' : !changes && row.times[0]?.split ? row.times[0].split : asked.some(Boolean) ? 'not recorded yet' : row.hint ? `written as ${row.hint}` : '';
         state.classList.toggle('has', has);
       };
       mark();
@@ -443,7 +444,9 @@ export function recordPanel({
     offer(all);
     shape = shapeOf(all, choosing);
   }
-  const shapeOf = (all, choosing) => JSON.stringify([all.map((r) => [r.key, r.sized, r.open, r.times]), choosing]);
+  // The whole of each row, since any of it can change what is drawn: the larger movement list
+  // may arrive after this opened, and give a lift its weight or take away its `pair of`.
+  const shapeOf = (all, choosing) => JSON.stringify([all, choosing]);
 
   /** One press for a workout done as written, there while any of it is unrecorded. */
   function offer(all) {
