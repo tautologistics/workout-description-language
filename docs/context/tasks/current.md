@@ -38,7 +38,7 @@ Need a design pass or a decision first:
   [the plan](../../garmin_watch_plan.md)). Next is one real workout with it ([steps](../../../watch/garmin/README.md)).
   - *After that:* what Garmin shows of the laps. It takes the app from the store and not the one copied by hand.
   - *Garmin's store:* 1.1.0 is public, seen on its page on 2027-01-01 (DEC-078), and WEX links to it. 1.2.0, with the green bars
-    and *Skip round*, is for Chris to approve and send in. Its build takes the place of 1.1.1's, if that one is still waiting. What changes in the app goes in with [the next version](../../../watch/garmin/store/README.md#an-update). One workout of a minute has gone
+    and *Skip round*, is public since that day, and Chris saw *Skip round* on the watch on 2027-01-02. 1.2.1 is the same build. 1.3.0, with *Skip movement* inside a round, is for Chris to approve and send in. What changes in the app goes in with [the next version](../../../watch/garmin/store/README.md#an-update). One workout of a minute has gone
     through on the watch, a full one hasn't.
   - *Not for now, Chris's words:* "support multiple watches or devices". Ten watches can be connected already, and all of
     them get the same workouts.
