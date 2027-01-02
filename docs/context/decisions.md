@@ -461,6 +461,10 @@ Status: built 2027-01-02, on Chris's pick of the notation. WDL 0.8.
 `loads: KB 50lb, DB (women 35lb / men 50lb), box 24in`, for the workout or for a block. By the implement in the name, then by the movement list.
 Where two fit, or the movement is done without one too, the step has no weight and `check` asks. A step's own weight wins. `fmt` keeps the line.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-090-a-weight-for-each-implement-is-said-once-on-a-line-of-its-own)
+## DEC-089 — The WEX library holds strength and endurance workouts, and lifting is found under Strength
+Status: built 2027-01-02, the first part of stage 3 of the browse plan; Chris approved the list of 42.
+A fifth library account, `wex`, with its files in this repo. Sets of reps and a percentage of a max read as *Strength*, and a repeated distance with a rest as *Intervals*.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-089-the-wex-library-holds-strength-and-endurance-workouts-and-lifting-is-found-under-strength)
 
 ## DEC-040 — A set count goes in front of any amount, and a unit is one word however it is attached
 Status: active. Settled 2026-12-26.

@@ -44,7 +44,7 @@
       "wdlId": "crossfit:angie",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "for-time",
         "moves": [
           [
@@ -75,7 +75,7 @@
       "wdlId": "crossfit:annie",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "for-time",
         "moves": [
           [
@@ -100,7 +100,7 @@
       "wdlId": "crossfit:barbara",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "for-time",
         "moves": [
           [
@@ -131,7 +131,7 @@
       "wdlId": "crossfit:chad",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "for-time",
         "moves": [
           [
@@ -153,7 +153,7 @@
       "wdlId": "crossfit:chelsea",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "intervals",
         "moves": [
           [
@@ -181,7 +181,7 @@
       "wdlId": "crossfit:cindy",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "amrap",
         "moves": [
           [
@@ -209,7 +209,7 @@
       "wdlId": "crossfit:crossfit-total",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "strength",
         "moves": [
           [
@@ -237,7 +237,7 @@
       "wdlId": "crossfit:daniel",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "for-time",
         "moves": [
           [
@@ -265,7 +265,7 @@
       "wdlId": "crossfit:diane",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "for-time",
         "moves": [
           [
@@ -290,7 +290,7 @@
       "wdlId": "crossfit:dt",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "for-time",
         "moves": [
           [
@@ -318,7 +318,7 @@
       "wdlId": "crossfit:elizabeth",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "for-time",
         "moves": [
           [
@@ -343,7 +343,7 @@
       "wdlId": "crossfit:eva",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "for-time",
         "moves": [
           [
@@ -371,7 +371,7 @@
       "wdlId": "crossfit:fight-gone-bad",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "intervals",
         "moves": [
           [
@@ -405,7 +405,7 @@
       "wdlId": "crossfit:filthy-fifty",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "for-time",
         "moves": [
           [
@@ -454,7 +454,7 @@
       "wdlId": "crossfit:fran",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "for-time",
         "moves": [
           [
@@ -479,7 +479,7 @@
       "wdlId": "crossfit:grace",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "for-time",
         "moves": [
           [
@@ -501,7 +501,7 @@
       "wdlId": "crossfit:helen",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "for-time",
         "moves": [
           [
@@ -529,7 +529,7 @@
       "wdlId": "crossfit:isabel",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "for-time",
         "moves": [
           [
@@ -551,7 +551,7 @@
       "wdlId": "crossfit:jackie",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "for-time",
         "moves": [
           [
@@ -579,7 +579,7 @@
       "wdlId": "crossfit:josh",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "for-time",
         "moves": [
           [
@@ -604,7 +604,7 @@
       "wdlId": "crossfit:jt",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "for-time",
         "moves": [
           [
@@ -632,7 +632,7 @@
       "wdlId": "crossfit:karen",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "for-time",
         "moves": [
           [
@@ -654,7 +654,7 @@
       "wdlId": "crossfit:kelly",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "for-time",
         "moves": [
           [
@@ -682,7 +682,7 @@
       "wdlId": "crossfit:linda",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "for-time",
         "moves": [
           [
@@ -710,7 +710,7 @@
       "wdlId": "crossfit:mary",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "amrap",
         "moves": [
           [
@@ -738,7 +738,7 @@
       "wdlId": "crossfit:michael",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "for-time",
         "moves": [
           [
@@ -766,7 +766,7 @@
       "wdlId": "crossfit:murph",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "for-time",
         "moves": [
           [
@@ -797,7 +797,7 @@
       "wdlId": "crossfit:nancy",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "for-time",
         "moves": [
           [
@@ -822,7 +822,7 @@
       "wdlId": "crossfit:nate",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "amrap",
         "moves": [
           [
@@ -850,7 +850,7 @@
       "wdlId": "crossfit:nicole",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "amrap",
         "moves": [
           [
@@ -875,7 +875,7 @@
       "wdlId": "crossfit:randy",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "for-time",
         "moves": [
           [
@@ -897,7 +897,7 @@
       "wdlId": "hyrox:burpee-broad-jump",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "for-time",
         "moves": [
           [
@@ -919,7 +919,7 @@
       "wdlId": "hyrox:farmers-carry",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "for-time",
         "moves": [
           [
@@ -941,7 +941,7 @@
       "wdlId": "hyrox:race",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "for-time",
         "moves": [
           [
@@ -987,7 +987,7 @@
       "wdlId": "hyrox:row",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "for-time",
         "moves": [
           [
@@ -1009,7 +1009,7 @@
       "wdlId": "hyrox:sandbag-lunges",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "for-time",
         "moves": [
           [
@@ -1031,7 +1031,7 @@
       "wdlId": "hyrox:skierg",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "for-time",
         "moves": [
           [
@@ -1053,7 +1053,7 @@
       "wdlId": "hyrox:sled-pull",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "for-time",
         "moves": [
           [
@@ -1075,7 +1075,7 @@
       "wdlId": "hyrox:sled-push",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "for-time",
         "moves": [
           [
@@ -1097,7 +1097,7 @@
       "wdlId": "hyrox:wall-balls",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "for-time",
         "moves": [
           [
@@ -1119,7 +1119,7 @@
       "wdlId": "tabata:protocol",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "intervals",
         "moves": [
           [
@@ -1141,7 +1141,7 @@
       "wdlId": "tabata:something-else",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "intervals",
         "moves": [
           [
@@ -1172,7 +1172,7 @@
       "wdlId": "tabata:this",
       "visibility": "public",
       "facts": {
-        "v": 1,
+        "v": 2,
         "format": "intervals",
         "moves": [
           [
@@ -1192,6 +1192,963 @@
           ]
         ],
         "of": "1xit8hf-488"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk00000004lwv7m",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "2K Row Test",
+      "source": "@id wex:2k-row-test\n\n# 2K Row Test\n\nfor time:\n  - 2000m Row\n",
+      "wdlId": "wex:2k-row-test",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "for-time",
+        "moves": [
+          [
+            "Row"
+          ]
+        ],
+        "of": "1h12q2b-59"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk0000001vjn0mf",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "30-Minute Row Test",
+      "source": "@id wex:30-minute-row-test\n\n# 30-Minute Row Test\n\nfor 30min:\n  - max Row\n\nscore: distance\n",
+      "wdlId": "wex:30-minute-row-test",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "amrap",
+        "moves": [
+          [
+            "Row"
+          ]
+        ],
+        "of": "kdcqln-89"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk00000005sowiw",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "Bike and Run Brick",
+      "source": "@id wex:bike-run-brick\n\n# Bike and Run Brick\n\nsequence:\n  - 40km Bike @ 80% FTP\n  - 5km Run @ threshold pace\n",
+      "wdlId": "wex:bike-run-brick",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "untimed",
+        "moves": [
+          [
+            "Bike"
+          ],
+          [
+            "Run"
+          ]
+        ],
+        "of": "15juz11-108"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk0000001nj2u9a",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "Bike Sprints",
+      "source": "@id wex:bike-sprints\n\n# Bike Sprints\n\nsequence:\n  - 10min Bike @ 55% FTP\n  6 rounds:\n    - 30s max Bike\n    rest 4min30s\n",
+      "wdlId": "wex:bike-sprints",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "intervals",
+        "moves": [
+          [
+            "Bike"
+          ]
+        ],
+        "of": "2xaneg-120"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk0000001b3gjn6",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "Cluster Sets: Front Squat",
+      "source": "@id wex:cluster-sets-front-squat\n\n# Cluster Sets: Front Squat\n\nstrength:\n  5 rounds:\n    - 2 Front Squats @ 85% 1RM\n    rest 20s\n    - 2 Front Squats @ 85% 1RM\n    rest 20s\n    - 2 Front Squats @ 85% 1RM\n    rest 3min\n",
+      "wdlId": "wex:cluster-sets-front-squat",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "strength",
+        "moves": [
+          [
+            "Front Squat"
+          ]
+        ],
+        "of": "xidy0n-217"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk0000001jy862w",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "Cooper Test",
+      "source": "@id wex:cooper-test\n\n# Cooper Test\n\nfor 12min:\n  - max Run\n\nscore: distance\n",
+      "wdlId": "wex:cooper-test",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "amrap",
+        "moves": [
+          [
+            "Run"
+          ]
+        ],
+        "of": "evimvl-75"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk00000009amebp",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "Descending Row Ladder",
+      "source": "@id wex:descending-row-ladder\n\n# Descending Row Ladder\n\n500-400-300-200-100 m:\n  - Row\n  rest 1min\n",
+      "wdlId": "wex:descending-row-ladder",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "intervals",
+        "moves": [
+          [
+            "Row"
+          ]
+        ],
+        "of": "4om2lj-98"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk0000000mydi1a",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "Drop Set: Bench Press",
+      "source": "@id wex:drop-set-bench\n\n# Drop Set: Bench Press\n\n3 sets:\n  - 8 Bench Presses @ 75% 1RM\n  - max Bench Press @ 65% 1RM\n  - max Bench Press @ 50% 1RM\n  rest 3min\n",
+      "wdlId": "wex:drop-set-bench",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "strength",
+        "moves": [
+          [
+            "Bench Press"
+          ]
+        ],
+        "of": "1awozq-158"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk00000006kxvsq",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "8x400m Run",
+      "source": "@id wex:eight-by-400m\n\n# 8x400m Run\n\n8 rounds:\n  - 400m Run @ 5k pace\n  rest 1min30s\n",
+      "wdlId": "wex:eight-by-400m",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "intervals",
+        "moves": [
+          [
+            "Run"
+          ]
+        ],
+        "of": "1xpri0k-84"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk0000000fvfyd8",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "Fartlek",
+      "source": "@id wex:fartlek\n\n# Fartlek\n\nsequence:\n  - 10min Run @ easy pace\n  10 rounds:\n    - 1min Run @ 5k pace\n    - 2min Run @ easy pace\n  - 10min Run @ easy pace\n",
+      "wdlId": "wex:fartlek",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "intervals",
+        "moves": [
+          [
+            "Run"
+          ]
+        ],
+        "of": "1mb4gu7-154"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk0000000xv1jmp",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "Find a 3RM: Back Squat",
+      "source": "@id wex:find-a-3rm\n\n# Find a 3RM: Back Squat\n\nstrength:\n  build to a 3RM in 20min as top-set:\n    - 3 Back Squats\n  3 sets:\n    - 3 Back Squats @ 90% top-set\n    rest 2min\n",
+      "wdlId": "wex:find-a-3rm",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "strength",
+        "moves": [
+          [
+            "Back Squat"
+          ]
+        ],
+        "of": "1ve63tq-171"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk0000001z10znk",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "5x1000m Run",
+      "source": "@id wex:five-by-1000m\n\n# 5x1000m Run\n\n5 rounds:\n  - 1000m Run @ 5k pace\n  rest 3min\n",
+      "wdlId": "wex:five-by-1000m",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "intervals",
+        "moves": [
+          [
+            "Run"
+          ]
+        ],
+        "of": "w3qk5w-83"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk0000000spaehh",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "5x5 Back Squat",
+      "source": "@id wex:five-by-five-back-squat\n\n# 5x5 Back Squat\n\n5 sets:\n  - 5 Back Squats @ 75% 1RM\n  rest 3min\n",
+      "wdlId": "wex:five-by-five-back-squat",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "strength",
+        "moves": [
+          [
+            "Back Squat"
+          ]
+        ],
+        "of": "dw6zde-98"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk0000000lir9n4",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "Front Squat Ladder",
+      "source": "@id wex:front-squat-ladder\n\n# Front Squat Ladder\n\nevery 1min until failure:\n  - 2 Front Squats @ 80% 1RM, +1 each round\n\nscore: rounds\n",
+      "wdlId": "wex:front-squat-ladder",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "strength",
+        "moves": [
+          [
+            "Front Squat"
+          ]
+        ],
+        "of": "7g6bwn-134"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk0000000h5jh6q",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "Heavy Double: Power Clean",
+      "source": "@id wex:heavy-double-power-clean\n\n# Heavy Double: Power Clean\n\nevery 1min30s x 6:\n  - 2 Power Cleans, building\n\nscore: max load\n",
+      "wdlId": "wex:heavy-double-power-clean",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "strength",
+        "moves": [
+          [
+            "Power Clean"
+          ]
+        ],
+        "of": "1kipqc4-127"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk0000000pm6aix",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "Heavy Single: Deadlift",
+      "source": "@id wex:heavy-single-deadlift\n\n# Heavy Single: Deadlift\n\nbuild to a heavy single in 12min:\n  - 1 Deadlift\n\nscore: max load\n",
+      "wdlId": "wex:heavy-single-deadlift",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "strength",
+        "moves": [
+          [
+            "Deadlift"
+          ]
+        ],
+        "of": "1yvns6x-122"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk0000001jqu4d9",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "Hill Repeats",
+      "source": "@id wex:hill-repeats\n\n# Hill Repeats\n\n// Run the eight repeats uphill, at 5k effort, and walk or jog back down.\nsequence:\n  - 15min Run @ easy pace\n  8 rounds:\n    - 1min30s Run @ 5k pace\n    rest 2min\n  - 10min Run @ easy pace\n",
+      "wdlId": "wex:hill-repeats",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "intervals",
+        "moves": [
+          [
+            "Run"
+          ]
+        ],
+        "of": "11etobh-227"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk000000109szqk",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "Hypertrophy Day: Arms and Chest",
+      "source": "@id wex:hypertrophy-day\n\n# Hypertrophy Day: Arms and Chest\n\naccessory:\n  4 sets:\n    - 8-12 Dumbbell Curls (each arm)\n    rest 1min30s\n  3 sets:\n    - 10-15 Cable Flies\n    rest 1min\n",
+      "wdlId": "wex:hypertrophy-day",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "strength",
+        "moves": [
+          [
+            "Dumbbell Curl"
+          ],
+          [
+            "Cable Fly"
+          ]
+        ],
+        "of": "1rpbq6m-182"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk0000000abk652",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "10-Minute Kettlebell Snatch Test",
+      "source": "@id wex:kettlebell-snatch-test\n\n# 10-Minute Kettlebell Snatch Test\n\nfor 10min:\n  - max KB Snatch (split) @ 24kg\n\nscore: reps\n",
+      "wdlId": "wex:kettlebell-snatch-test",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "amrap",
+        "moves": [
+          [
+            "Kettlebell Snatch"
+          ]
+        ],
+        "of": "9eax9v-124"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk00000004akfrq",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "Leg Day",
+      "source": "@id wex:leg-day\n\n# Leg Day\n\naccessory:\n  4 sets:\n    - 10-12 Bulgarian Split Squats (each leg)\n    rest 2min\n  3 sets:\n    - 12-15 Romanian Deadlifts\n    rest 1min30s\n",
+      "wdlId": "wex:leg-day",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "strength",
+        "moves": [
+          [
+            "Bulgarian Split Squat"
+          ],
+          [
+            "Romanian Deadlift"
+          ]
+        ],
+        "of": "6efsxo-166"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk0000000yn01zp",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "Barbell Complex: Clean, Squat, Jerk",
+      "source": "@id wex:olympic-complex\n\n# Barbell Complex: Clean, Squat, Jerk\n\n// One bar for all three: 75% of your power clean max.\n5 sets:\n  complex, unbroken:\n    - 1 Power Clean @ 75% 1RM\n    - 2 Front Squats\n    - 1 Push Jerk\n  rest 2min\n",
+      "wdlId": "wex:olympic-complex",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "strength",
+        "moves": [
+          [
+            "Power Clean"
+          ],
+          [
+            "Front Squat"
+          ],
+          [
+            "Push Jerk"
+          ]
+        ],
+        "of": "ifrct8-228"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk0000000q8hdrf",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "One-Mile Run",
+      "source": "@id wex:one-mile-run\n\n# One-Mile Run\n\nfor time:\n  - 1mi Run\n",
+      "wdlId": "wex:one-mile-run",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "for-time",
+        "moves": [
+          [
+            "Run"
+          ]
+        ],
+        "of": "w2y5md-59"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk0000001a9oskt",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "Over-Under Bike Intervals",
+      "source": "@id wex:over-unders\n\n# Over-Under Bike Intervals\n\nsequence:\n  - 10min Bike @ 60% FTP\n  4 rounds:\n    3 rounds:\n      - 2min Bike @ 95% FTP\n      - 1min Bike @ 105% FTP\n    rest 5min\n  - 10min Bike @ 55% FTP\n",
+      "wdlId": "wex:over-unders",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "intervals",
+        "moves": [
+          [
+            "Bike"
+          ]
+        ],
+        "of": "uwbgt3-206"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk0000000g7x2zw",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "Pause Squat",
+      "source": "@id wex:pause-squat\n\n# Pause Squat\n\n5 sets:\n  - 3 Back Squats @ 70% 1RM, tempo 33X1\n  rest 3min\n",
+      "wdlId": "wex:pause-squat",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "strength",
+        "moves": [
+          [
+            "Back Squat"
+          ]
+        ],
+        "of": "1b3r3cp-95"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk0000000j6830l",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "Powerlifting Meet",
+      "source": "@id wex:powerlifting-meet\n\n# Powerlifting Meet\n\nsequence:\n  3 attempts:\n    - 1 Back Squat\n    score: best\n  3 attempts:\n    - 1 Bench Press\n    score: best\n  3 attempts:\n    - 1 Deadlift\n    score: best\n\nscore: sum of blocks\n",
+      "wdlId": "wex:powerlifting-meet",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "strength",
+        "moves": [
+          [
+            "Back Squat"
+          ],
+          [
+            "Bench Press"
+          ],
+          [
+            "Deadlift"
+          ]
+        ],
+        "of": "1wf3j6j-225"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk0000001u4pb0w",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "Progression Run: 9 km",
+      "source": "@id wex:progression-run\n\n# Progression Run: 9 km\n\nsequence:\n  - 3km Run @ easy pace\n  - 3km Run @ marathon pace\n  - 3km Run @ threshold pace\n",
+      "wdlId": "wex:progression-run",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "untimed",
+        "moves": [
+          [
+            "Run"
+          ]
+        ],
+        "of": "6brvhr-140"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk0000000to7bqm",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "Running Pyramid",
+      "source": "@id wex:pyramid-intervals\n\n# Running Pyramid\n\nsequence:\n  - 10min Run @ easy pace\n  1..5..1 min:\n    - Run @ 5k pace\n    rest 2min\n  - 10min Run @ easy pace\n",
+      "wdlId": "wex:pyramid-intervals",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "intervals",
+        "moves": [
+          [
+            "Run"
+          ]
+        ],
+        "of": "1fdcuve-156"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk0000001rkuaz0",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "Rowing Pyramid",
+      "source": "@id wex:rowing-pyramid\n\n# Rowing Pyramid\n\n250-500-750-1000-750-500-250 m:\n  - Row\n  rest = work\n",
+      "wdlId": "wex:rowing-pyramid",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "intervals",
+        "moves": [
+          [
+            "Row"
+          ]
+        ],
+        "of": "8cozh-95"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk00000005x8k9s",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "Ruck March: 12 Miles",
+      "source": "@id wex:ruck-march\n\n# Ruck March: 12 Miles\n\nfor time, wearing 35lb Rucksack:\n  - 12mi Walk\n",
+      "wdlId": "wex:ruck-march",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "for-time",
+        "moves": [
+          [
+            "Walk"
+          ]
+        ],
+        "of": "40cxby-90"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk0000001ls7e87",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "Snatch Technique",
+      "source": "@id wex:snatch-technique\n\n# Snatch Technique\n\nevery 1min30s x 8:\n  - 2 Squat Snatches @ 70% 1RM\n",
+      "wdlId": "wex:snatch-technique",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "strength",
+        "moves": [
+          [
+            "Squat Snatch"
+          ]
+        ],
+        "of": "1vdeex8-95"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk000000126jxwh",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "Strict Pull-Up Ladder",
+      "source": "@id wex:strict-pull-up-ladder\n\n# Strict Pull-Up Ladder\n\nevery 1min until failure:\n  - 1 Strict Pull-Up, +1 each round\n\nscore: rounds\n",
+      "wdlId": "wex:strict-pull-up-ladder",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "intervals",
+        "moves": [
+          [
+            "Strict Pull-Up"
+          ]
+        ],
+        "of": "vfiraz-132"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk0000001gkwqt2",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "Sweet Spot Bike",
+      "source": "@id wex:sweet-spot-bike\n\n# Sweet Spot Bike\n\nsequence:\n  - 15min Bike, ramp 55% -> 75% FTP\n  3 rounds:\n    - 20min Bike @ 90% FTP\n    - 5min Bike @ 55% FTP\n  - 10min Bike @ 55% FTP\n",
+      "wdlId": "wex:sweet-spot-bike",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "intervals",
+        "moves": [
+          [
+            "Bike"
+          ]
+        ],
+        "of": "9652mv-179"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk0000000r04od2",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "Descending 100 m Swims",
+      "source": "@id wex:swim-descend\n\n# Descending 100 m Swims\n\n// Swim each 100 faster than the one before it.\nsequence:\n  - 200m Swim @ easy pace\n  4 rounds:\n    - 100m Swim\n    rest 20s\n  - 200m Swim @ easy pace\n",
+      "wdlId": "wex:swim-descend",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "intervals",
+        "moves": [
+          [
+            "Swim"
+          ]
+        ],
+        "of": "1n5feq-198"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk0000000c3tija",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "Swim Pyramid",
+      "source": "@id wex:swim-pyramid\n\n# Swim Pyramid\n\nsequence:\n  - 400m Swim @ easy pace\n  100-200-300-400-300-200-100 m:\n    - Swim\n    rest 30s\n  - 200m Swim @ easy pace\n",
+      "wdlId": "wex:swim-pyramid",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "intervals",
+        "moves": [
+          [
+            "Swim"
+          ]
+        ],
+        "of": "576q8t-156"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk0000001qqu4yi",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "Tempo Run: 12 km",
+      "source": "@id wex:tempo-run\n\n# Tempo Run: 12 km\n\nsequence:\n  - 2km Run @ easy pace\n  - 8km Run @ threshold pace\n  - 2km Run @ easy pace\n",
+      "wdlId": "wex:tempo-run",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "untimed",
+        "moves": [
+          [
+            "Run"
+          ]
+        ],
+        "of": "1te85ci-125"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk00000005asv16",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "10x100m Swim",
+      "source": "@id wex:ten-by-100m-swim\n\n# 10x100m Swim\n\nevery 1min45s x 10:\n  - 100m Swim\n",
+      "wdlId": "wex:ten-by-100m-swim",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "intervals",
+        "moves": [
+          [
+            "Swim"
+          ]
+        ],
+        "of": "d2bkwb-75"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk0000000pidw6s",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "10x800m Run",
+      "source": "@id wex:ten-by-800m\n\n# 10x800m Run\n\n10 rounds:\n  - 800m Run @ 5k pace\n  rest 400m Jog\n",
+      "wdlId": "wex:ten-by-800m",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "intervals",
+        "moves": [
+          [
+            "Run"
+          ],
+          [
+            "Jog"
+          ]
+        ],
+        "of": "14mmf8o-85"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk0000000vv8p4d",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "4x8min Bike",
+      "source": "@id wex:threshold-bike-intervals\n\n# 4x8min Bike\n\nsequence:\n  - 10min Bike, ramp 50% -> 75% FTP\n  4 rounds:\n    - 8min Bike @ 95% FTP\n    - 4min Bike @ 55% FTP\n  - 10min Bike @ 55% FTP\n",
+      "wdlId": "wex:threshold-bike-intervals",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "intervals",
+        "moves": [
+          [
+            "Bike"
+          ]
+        ],
+        "of": "yso6b7-183"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk0000000gm40hx",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "Threshold Intervals",
+      "source": "@id wex:threshold-intervals\n\n# Threshold Intervals\n\n4 rounds:\n  - 10min Run @ threshold pace\n  rest 3min\n",
+      "wdlId": "wex:threshold-intervals",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "intervals",
+        "moves": [
+          [
+            "Run"
+          ]
+        ],
+        "of": "1inqjej-104"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk00000012l1nvs",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "Triathlon, Standard Distance",
+      "source": "@id wex:triathlon\n\n# Triathlon, Standard Distance\n\nsequence:\n  - 1500m Swim @ threshold pace\n  - 40km Bike @ 85% FTP\n  - 10km Run @ marathon pace\n",
+      "wdlId": "wex:triathlon",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "untimed",
+        "moves": [
+          [
+            "Swim"
+          ],
+          [
+            "Bike"
+          ],
+          [
+            "Run"
+          ]
+        ],
+        "of": "1iv6tre-145"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk0000001ofxct4",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "Upper Back Superset",
+      "source": "@id wex:upper-accessory\n\n# Upper Back Superset\n\naccessory:\n  3 sets:\n    superset:\n      - 12 Dumbbell Rows (each arm)\n      - 15 Face Pulls\n    rest 1min30s\n",
+      "wdlId": "wex:upper-accessory",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "strength",
+        "moves": [
+          [
+            "Dumbbell Row"
+          ],
+          [
+            "Face Pull"
+          ]
+        ],
+        "of": "drrk8i-157"
+      },
+      "created": "2026-09-01 00:00:00.000Z",
+      "updated": "2026-09-01 00:00:00.000Z"
+    },
+    {
+      "id": "wk000000045354u",
+      "collectionId": "mock_workouts",
+      "collectionName": "workouts",
+      "owner": "org0wex00000001",
+      "title": "Wave Loading: Shoulder Press",
+      "source": "@id wex:wave-loading-shoulder-press\n\n# Wave Loading: Shoulder Press\n\n3 rounds:\n  - 5 Shoulder Presses @ 70% 1RM\n  rest 2min\n  - 3 Shoulder Presses @ 80% 1RM\n  rest 2min\n  - 1 Shoulder Press @ 90% 1RM\n  rest 3min\n",
+      "wdlId": "wex:wave-loading-shoulder-press",
+      "visibility": "public",
+      "facts": {
+        "v": 2,
+        "format": "strength",
+        "moves": [
+          [
+            "Shoulder Press"
+          ]
+        ],
+        "of": "1jvxj3x-211"
       },
       "created": "2026-09-01 00:00:00.000Z",
       "updated": "2026-09-01 00:00:00.000Z"

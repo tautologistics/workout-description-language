@@ -148,7 +148,7 @@ way a brand-new real account would; the assigned handle (and any later edit
 through the builder header's handle editor) persists to git-ignored
 `fixtures/users.local.json` — **delete that file to go back to a handle-less
 mock user and see the assignment run again**. `fixtures/users.json` also
-carries the three `org: true` rows (`crossfit` / `hyrox` / `tabata`, fixed ids
+carries the `org: true` rows (`crossfit` / `hyrox` / `tabata`, fixed ids
 matching `1756900000_add_users_handle_and_orgs.js`), so editing your handle to
 one of those and getting rejected is exercisable locally too. Unlike real
 PocketBase — whose `users` list/view rule is `id = @request.auth.id`, so a
@@ -222,10 +222,10 @@ must never see a soft-deleted movement.
 **Ingesting the workout library into the DB** *(since 2026-09-01, queue task L6,
 DEC-021)*. `make workouts:load` (`scripts/workouts-to-db.mjs`, no deps —
 `node:fs` + global `fetch`) is the `workouts` twin of `movements:load`. It reads
-`examples/workouts/<org>/<slug>.wdl` (the 43 authored files, L5), and for each:
+`examples/workouts/<org>/<slug>.wdl` (the 85 authored files), and for each:
 resolves `<org>` from the path to the org `users` row's **fixed id** as `owner`
 (`crossfit`→`org0crossfit001`, `hyrox`→`org0hyrox000001`,
-`tabata`→`org0tabata00001`), forces `@id` / `wdlId` to `<orghandle>:<slug>`
+`tabata`→`org0tabata00001`, `wex`→`org0wex00000001`), forces `@id` / `wdlId` to `<orghandle>:<slug>`
 (slug from the file's own `@id`; a port of `apps/shared/pocketbase.js`'s slug
 helper — a no-op on the already-canonical authored files), takes `title` from
 the `# Title` line and `source` from the file body, and sets
@@ -242,7 +242,7 @@ the `# Title` line and `source` from the file body, and sets
   POSTs/PATCHes and writes **nothing** — no HTTP mutation and **no fixture
   rewrite** (`git status` stays clean).
 - **The same run regenerates the committed fixtures** (unless `--dry-run`):
-  `fixtures/workouts.json` — the 43 library rows (deterministic 15-char ids
+  `fixtures/workouts.json` — the 85 library rows (deterministic 15-char ids
   derived from `wdlId`) plus every pre-existing **non-org-owned** row preserved
   (the mock signed-in user's own seed workouts, which populate the builder's
   *My workouts* list from a fresh `make serve`); the old hand-added
@@ -272,7 +272,7 @@ the `# Title` line and `source` from the file body, and sets
 reads `/api` as a visitor would, so it needs no credentials, and never writes to the database.
 Target as for the load (`--api` / `WDL_PB_URL`).
 
-- `make workouts:dump`: `examples/workouts/{crossfit,hyrox,tabata}/`, then `fixtures/workouts.json`
+- `make workouts:dump`: `examples/workouts/{crossfit,hyrox,tabata,wex}/`, then `fixtures/workouts.json`
   to match. The git diff is the review.
 - `make workouts:dump ARGS="--to <folder> --library breakfast-club"`: the library kept outside.
   Refuses a folder inside a checkout of this repo.

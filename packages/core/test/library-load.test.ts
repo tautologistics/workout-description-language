@@ -107,16 +107,16 @@ describe('workouts:describe — the library workouts that have no facts, or thos
     for (const r of afterFirst.filter((r: any) => !start.some((s: any) => s.id === r.id))) eq(factsOf(r)?.moves.length, 1, r.wdlId);
   });
   it('says what it would do and does nothing on a dry run', () => {
-    ok(/would be: 2 changed, 44 unchanged/.test(tried.out), tried.out);
+    ok(/would be: 2 changed, 86 unchanged/.test(tried.out), tried.out);
     eq(afterTry, undescribed);
   });
   it('writes those and no others, and nothing but the facts', () => {
-    ok(/done: 2 changed, 44 unchanged/.test(described.out), described.out);
+    ok(/done: 2 changed, 86 unchanged/.test(described.out), described.out);
     const rest = ({ facts, updated, ...r }: any) => r;
     eq(afterDescribe.map(rest), undescribed.map(rest));
     eq(afterDescribe.filter((r: any, i: number) => JSON.stringify(r) !== JSON.stringify(undescribed[i])).map((r: any) => r.id).sort(), [bare.id, edited.id].sort());
     eq(factsOf(row(afterDescribe, bare.id)), bare.facts);
     eq(factsOf(row(afterDescribe, edited.id)).moves.at(-1), ['Run']);
   });
-  it('changes nothing the second time', () => ok(/done: 0 changed, 46 unchanged/.test(again.out), again.out));
+  it('changes nothing the second time', () => ok(/done: 0 changed, 88 unchanged/.test(again.out), again.out));
 });
