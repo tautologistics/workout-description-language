@@ -225,11 +225,14 @@ limit: two sign-ins in three seconds, with PocketBase's own rules, for the whole
 ssh <alias> '~/.local/node/bin/node --no-warnings ~/wdl/deploy/pocketbase/visitors.mjs'
 ```
 
+Most requests should be under "through the proxy". If they are under "from elsewhere" and mostly from one address, the hook below doesn't know the
+proxy's address and would take its header away: change `lib/proxy.js` first.
+
 **To switch it on,** in this order, because of port 8090 (below):
 
 1. Run the database step (§11), so that `pb_hooks/wdl_proxy.pb.js` is there. Without it, anybody who goes straight to port 8090 could
    name a new address with every request and never be limited, where now they are.
-2. In the admin UI, *Settings → Application → IP proxy headers*: type `X-Forwarded-For`, leave *IP priority* on **Use rightmost IP**, and
+2. In the admin UI, at the site's own address and not through the tunnel, *Settings → Application → IP proxy headers*: type `X-Forwarded-For`, leave *IP priority* on **Use rightmost IP**, and
    save. Leftmost is the one a visitor can make up.
 3. **Resolved user IP** there must now be your own address, the one a "what is my IP" page shows. If it still is the server's, the proxy sends no such
    header: clear the field again, because then what a visitor writes in it would be believed.
@@ -572,8 +575,9 @@ brand is [verified](https://developers.google.com/identity/protocols/oauth2/prod
    `https://wex.androidempathy.com/apps/privacy/`, **authorized domain** `androidempathy.com`. Leave the logo out. *It worked* when it still says so after a reload.
    Google wants the home page to link to the privacy policy, and the front page does since this was written: publish that first.
 3. In [*Audience*](https://console.cloud.google.com/auth/audience): **Publish app**. *It worked* when the publishing status is "In production".
-4. Back in *Branding*: **Verify branding**. Google says a few minutes, or two to three working days when a person looks at it. Within seven days
-   of a good answer it has to be published. *It worked* when **Sign in with Google**, in a private window, says "to continue to WEX".
+4. Back in *Branding*: **Verify branding**. Google says a few minutes, or two to three working days when a person looks at it. At "Ready to publish", press
+   **Publish branding** there, within seven days: step 3 published the app and not the brand. *It worked* when **Sign in with Google**, in a private
+   window, says "to continue to WEX".
 
 ---
 

@@ -17,7 +17,7 @@ import { serve } from './test-server.mjs';
 
 const binary = process.env.WDL_TEST_POCKETBASE;
 const HERE = import.meta.dirname;
-const PORT = 18096;
+const PORT = 18095;
 const LOCAL = `http://127.0.0.1:${PORT}`;
 const MINE = Object.values(networkInterfaces()).flat().find((a) => a.family === 'IPv4' && !a.internal)?.address;
 const skip = { skip: !binary ? 'no WDL_TEST_POCKETBASE' : !MINE && 'this machine has no address but its own loopback' };
