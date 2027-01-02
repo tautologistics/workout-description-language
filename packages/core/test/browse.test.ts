@@ -7,7 +7,9 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it, eq, ok } from './lib.ts';
 // @ts-ignore plain browser modules with no types
-import { board, preview, toEntries, select, readView, writeView, sessionsBy, sessionsOf } from '../../../apps/shared/browse-model.js';
+import { board, preview, toEntries, select, choices, movementsIn, readView, writeView, sessionsBy, sessionsOf, FORMATS } from '../../../apps/shared/browse-model.js';
+// @ts-ignore
+import { markOf } from '../../../apps/shared/facts.js';
 // @ts-ignore
 import { LIBRARIES } from '../../../apps/shared/libraries.js';
 
@@ -79,6 +81,69 @@ describe('browse — search', () => {
   });
 });
 
+describe('browse — by format and movement', () => {
+  /** A row with these facts. `Run|Row` is a line that offers both. */
+  const made = (title: string, format: string, ...lines: string[]) => {
+    const source = lines.join('\n') || 'x';
+    return row({ title, wdlId: `x:${title}`, source, facts: { v: 1, of: markOf(source), format, moves: lines.map((l) => l.split('|')) } });
+  };
+  const list = toEntries([
+    made('a', 'amrap', 'Pull-Up', 'Run'),
+    made('b', 'for-time', 'Run|Row', 'Weighted Burpee'),
+    made('c', 'for-time', 'Ring Row', 'Burpee Broad Jump', 'Reverse lunges'),
+    made('d', 'untimed', 'Row', 'Chest-to-Bar Pull-Up', 'Lunge', 'Devil’s Press'),
+    row({ title: 'e', wdlId: 'x:e', source: '5 Burpees' }),
+  ]);
+  const view = (over = {}) => ({ ...readView(''), ...over });
+  const left = (over: object) => select(list, view(over)).map((e: any) => e.title).join('');
+  it('a format leaves those, and several leave any of them', () => {
+    eq([left({}), left({ formats: ['for-time'] }), left({ formats: ['amrap', 'untimed'] })], ['abcde', 'bc', 'ad']);
+  });
+  it('a movement is every one with its words in the name, and the row is the machine', () => {
+    eq(left({ has: ['pull-up'] }), 'ad');
+    eq(left({ has: ['burpee'] }), 'bc');
+    eq(left({ has: ['lunge'] }), 'cd');
+    eq(left({ has: ['row'] }), 'bd');
+    eq(left({ has: ['ring-row'] }), 'c');
+    eq(left({ has: ['run', 'pull-up'] }), 'a');
+  });
+  it('to leave one out keeps what can be done without it', () => {
+    eq(left({ without: ['run'] }), 'bcd');
+    eq(left({ without: ['run', 'row'] }), 'c');
+    eq(left({ without: ['burpee'] }), 'ad');
+    eq(left({ has: ['run'], without: ['row'] }), 'ab');
+  });
+  it('a workout that is not described is in no answer, and neither is one described before an edit', () => {
+    const edited = { ...made('f', 'amrap', 'Run'), source: 'something else' };
+    for (const over of [{ formats: ['amrap'] }, { has: ['run'] }, { without: ['row'] }]) eq(select(toEntries([edited]), view(over)), []);
+    eq(select(toEntries([edited]), view()).length, 1);
+  });
+  it('each choice says how many it leaves, and one that changes nothing is not offered', () => {
+    const all = choices(list, view());
+    eq(all.libraries, { crossfit: 5 });
+    eq(all.formats, { amrap: 1, 'for-time': 2, untimed: 1 });
+    const of = (c: any[]) => Object.fromEntries(c.map((m) => [m.key, m.count]));
+    eq(of(all.has).run, 2);
+    eq(of(all.without).run, 3);
+    const some = choices(list, view({ formats: ['for-time'], without: ['run'] }));
+    eq(some.formats, { 'for-time': 2, untimed: 1 });
+    ok(!('run' in of(some.has)) && !('run' in of(some.without)), 'what is in use already');
+    ok(!('pull-up' in of(some.has)), 'what none of these has');
+    for (const key of Object.keys(of(all.has))) eq(left({ has: [key] }).length, of(all.has)[key], key);
+    for (const key of Object.keys(of(all.without))) eq(left({ without: [key] }).length, of(all.without)[key], key);
+  });
+  it('of the library: an AMRAP with pull-ups, and one without running', () => {
+    const keys = (over: object) => select(entries, view(over)).map((e: any) => e.key);
+    eq(keys({ formats: ['amrap'], has: ['pull-up'] }), ['crossfit:cindy', 'crossfit:mary', 'crossfit:nicole']);
+    eq(keys({ formats: ['amrap'], without: ['run'] }), ['crossfit:cindy', 'crossfit:mary', 'crossfit:nate']);
+    eq(movementsIn(entries).length, 41);
+  });
+  it('the page has a name for every format there is', () => {
+    const types = readFileSync(join(root, 'packages/core/src/describe.ts'), 'utf8').match(/WorkoutFormat = (.*);/)![1];
+    eq(FORMATS.map((f: any) => f.id), [...types.matchAll(/'([^']+)'/g)].map((m) => m[1]));
+  });
+});
+
 describe('browse — the order', () => {
   // As a load writes them: by name, some 50 ms apart. Then one by hand, and a second load.
   const added = (title: string, created: string) => row({ wdlId: `x:${title}`, title, created: `2026-12-27 ${created}Z` });
@@ -113,15 +178,18 @@ describe('browse — the order', () => {
 describe('browse — the address', () => {
   it('goes out and comes back', () => {
     for (const v of [
-      { q: '', libraries: [], sort: 'title', workout: '' },
-      { q: 'pull-up & "row" 100%', libraries: ['crossfit', 'tabata'], sort: 'newest', workout: 'crossfit:fran' },
+      { q: '', libraries: [], formats: [], has: [], without: [], sort: 'title', workout: '' },
+      { q: 'pull-up & "row" 100%', libraries: ['crossfit', 'tabata'], formats: ['amrap', 'untimed'], has: ['pull-up', 'row'], without: ['run'], sort: 'newest', workout: 'crossfit:fran' },
     ]) eq(readView(writeView(v)), v);
     eq(writeView({}), '');
     eq(writeView({ libraries: ['breakfast-club'], sort: 'newest' }), '?lib=breakfast-club&sort=newest');
     eq(writeView({ workout: 'crossfit:fran' }), '?w=crossfit:fran');
+    eq(writeView({ formats: ['amrap'], has: ['pull-up'], without: ['run', 'row'] }), '?format=amrap&has=pull-up&without=run,row');
   });
   it('drops what it does not know', () => {
-    eq(readView('?lib=nope,hyrox,hyrox&x=1'), { q: '', libraries: ['hyrox'], sort: 'title', workout: '' });
+    eq(readView('?lib=nope,hyrox,hyrox&x=1'), { q: '', libraries: ['hyrox'], formats: [], has: [], without: [], sort: 'title', workout: '' });
+    const asked = readView('?format=slow,amrap&has=Run,run,run,"x",&without=run,-,row');
+    eq([asked.formats, asked.has, asked.without], [['amrap'], ['run'], ['row']]);
     for (const sort of ['popular', '', 'constructor']) eq(readView(`?sort=${sort}`).sort, 'title');
   });
 });
@@ -163,7 +231,8 @@ describe('browse — the request', () => {
     const filter = asked[0].params.get('filter');
     ok(filter.startsWith('visibility="public" && (owner="'), filter);
     ok(LIBRARIES.every((l: any) => filter.includes(`owner="${l.id}"`)));
-    ok(asked[0].params.get('fields').split(',').includes('created'), 'when each was added');
+    const fields = asked[0].params.get('fields').split(',');
+    ok(fields.includes('created') && fields.includes('facts'), 'when each was added, and what it is');
     ok(asked.every((a) => !a.headers.Authorization), 'no token sent');
   });
 });

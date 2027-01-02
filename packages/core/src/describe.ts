@@ -52,9 +52,9 @@ function formatOf(root: TimelineGroup, seconds: number | undefined): WorkoutForm
   if (has((g) => g.score?.primary === 'time')) return 'for-time';
   if (has((g) => g.type === 'amrap')) return 'amrap';
   // Work on a clock all the way through is intervals, unless it is one piece: a 30 minute run has nothing between.
-  if (has((g) => g.type === 'clock') || (seconds !== undefined && count(root) > 1)) return 'intervals';
+  if (has((g) => g.type === 'clock') || (seconds && count(root) > 1)) return 'intervals';
   if (has((g) => STRENGTH.has(g.type))) return 'strength';
-  return seconds === undefined ? 'untimed' : 'other';
+  return seconds ? 'other' : 'untimed';
 }
 
 /** How many times work starts, up to two, which is all that is asked. */
@@ -73,7 +73,8 @@ function movesOf(root: TimelineGroup): string[][] {
       const offered: (Pick<Step, 'movement'> | StepOption)[] = i.options?.length ? i.options : [i];
       // `? squat` is a hole in a template, not a movement.
       const names = [...new Set(offered.map((o) => o.movement).filter((m) => m && !m.startsWith('?')).map(nameOf))];
-      if (names.length) found.set([...names].sort().join('|'), names);
+      const line = [...names].sort().join('|');
+      if (names.length && !found.has(line)) found.set(line, names);
     }
   };
   walk(root.items);

@@ -141,8 +141,8 @@ main .in-use button { gap: .5rem; padding: 0 .9rem; border-radius: 1.4rem; font-
 
 /* The count and the order, on the line above the cards. */
 .above { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; margin: .75rem 0 .6rem; }
-.above .count { flex: 1 1 auto; margin: 0; }
-.sort { display: flex; align-items: center; gap: .5rem; font-size: .9rem; font-weight: 600; }
+.above .count { flex: 1 1 100%; margin: 0; }
+.sort { margin-left: auto; display: flex; align-items: center; gap: .5rem; font-size: .9rem; font-weight: 600; }
 .sort select, #filters select {
   min-height: 2.75rem;
   padding: 0 .5rem;
@@ -246,6 +246,7 @@ pre {
 @media (min-width: 40rem) {
   main { padding-inline: 1.5rem; --title-line: 2.45rem; }
   h1 { font-size: 2.125rem; }
+  .above .count { flex-basis: auto; }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (min-width: 60rem) {
