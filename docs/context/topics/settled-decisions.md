@@ -2800,7 +2800,7 @@ block. Chris did not accept losing the labels.
   `BoardView.mc` (DEC-068). The phone's board still has white and yellow, so the logo matches the watch and not the board.
 - **The small one is a W over the same three bars,** `apps/home/img/icon.svg`, in the browser tab of every page. Until now only the front page had an icon.
 - **On the front page it stands above the headline,** with "Workout EXchange" under it, since the letters alone don't say what WEX is
-  short for. It left the header there, or the name would be on the first screen twice. *Rejected: larger, in the header only.*
+  short for. The line starts under the middle of the W and ends with the X: Chris found it flush left on the first draw, and asked for it further in. It left the header there, or the name would be on the first screen twice. *Rejected: larger, in the header only.*
 - **One file, `apps/shared/logo.svg`,** taken with `<use>`, so that the letters get the color of the page's text in both themes. On a light page
   the last bar is the light gray `--logo-ahead`, because a dark one looks as done as the first.
 - **Rejected by Chris:** a yellow stroke through the W ("just does not work"). Also drawn: one yellow bar in the E, bars under the word, marker
