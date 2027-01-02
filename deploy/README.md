@@ -1346,7 +1346,7 @@ ls -l ~/pb/pb_database/before ~/pb/pb_migrations ~/pb/pb_hooks; ls -t ~/pb/pb_ba
 - **Try again:** Actions → Deploy → Run workflow, or the script by hand.
 - **"The server didn't answer in three tries":** nothing was sent to it, so nothing ran. 4 of the first 82 runs met a server that
   didn't answer for 20 seconds, two of them on 2027-01-02, while the site was up. Why isn't known. A run now tries three times, half a minute apart, and says
-  whether the server didn't take the connection or took it and said nothing. That is worth telling DreamHost. It never tries again once something may have been sent.
+  whether the server didn't take the connection or took it and then said nothing or hung up. That is worth telling DreamHost. It never tries again once something may have been sent.
 - **Go back to an older release:** revert the commit on `main` and push. If the
   site cannot wait: `ls ~/pb/pb_releases`, then `cd ~/pb && find
   pb_releases/<name> -type f -exec touch {} + && ln -sfn pb_releases/<name>

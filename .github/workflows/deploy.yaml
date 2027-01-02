@@ -82,16 +82,17 @@ jobs:
 
           # Now and then the server doesn't answer: 4 of the first 82 runs. Trying again is safe only
           # where ssh says that it never got as far as signing in, because then nothing was sent.
-          unsent='^ssh: connect to host|during banner exchange|^kex_exchange_identification'
+          # VERBOSE has it say so where the server hangs up at once, and name the sign-in. It goes to the file alone.
+          unsent() { [ ! -s "$dir/out" ] && ! grep -q '^Authenticated to' "$dir/ssh.log" && grep -qE '^ssh: connect to host|during banner exchange|^kex_exchange_identification' "$dir/ssh.log"; }
           for try in 1 2 3; do
             status=0
             rm -f "$dir/ssh.log"
-            ssh -E "$dir/ssh.log" -i "$dir/key" -o LogLevel=ERROR -o IdentitiesOnly=yes -o BatchMode=yes \
+            ssh -E "$dir/ssh.log" -i "$dir/key" -o LogLevel=VERBOSE -o IdentitiesOnly=yes -o BatchMode=yes \
               -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$dir/known_hosts" -o GlobalKnownHostsFile=/dev/null \
               -o ConnectTimeout=20 -o ServerAliveInterval=30 -o ServerAliveCountMax=20 \
               -p "${DEPLOY_PORT:-22}" "$DEPLOY_USER@$DEPLOY_HOST" "$COMMAND $GITHUB_SHA" | tee "$dir/out" || status=$?
-            if [ "$status" != 255 ] || [ -s "$dir/out" ] || ! grep -qE "$unsent" "$dir/ssh.log"; then break; fi
-            if grep -q '^ssh: connect to host' "$dir/ssh.log"; then how="it didn't take the connection"; else how="it took the connection and said nothing"; fi
+            if [ "$status" != 255 ] || ! unsent; then break; fi
+            if grep -q '^ssh: connect to host' "$dir/ssh.log"; then how="it didn't take the connection"; else how="it took the connection and then said nothing or hung up"; fi
             echo "Try $try of 3: no answer from the server ($how). Nothing was sent to it."
             if [ "$try" -lt 3 ]; then sleep "${PAUSE:-30}"; fi
           done
@@ -101,7 +102,7 @@ jobs:
             if grep -qi 'host key verification failed' "$dir/ssh.log"; then why="the server's host key is not the one in DEPLOY_KNOWN_HOSTS"
             elif grep -qi 'permission denied' "$dir/ssh.log"; then why="the server refused the key or the user"
             elif grep -qiE 'libcrypto|invalid format' "$dir/ssh.log"; then why="DEPLOY_SSH_KEY is not a readable private key"
-            elif [ ! -s "$dir/out" ] && grep -qE "$unsent" "$dir/ssh.log"; then
+            elif unsent; then
               echo "::error::The server didn't answer in three tries, so nothing ran. Start this again later."
               exit "$status"
             else why="could not connect, or the connection dropped"; fi

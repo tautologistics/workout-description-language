@@ -40,10 +40,11 @@ process.exitCode = status;
 }
 const SILENT = { status: 255, log: 'ssh: connect to host secret.example port 22: Connection timed out\r\n' };
 const MUTE = { status: 255, log: 'Connection timed out during banner exchange\r\nConnection to 192.0.2.1 port 22 timed out\r\n' };
+const HUNG_UP = { status: 255, log: 'kex_exchange_identification: Connection closed by remote host\r\nConnection closed by 192.0.2.1 port 22\r\n' };
 const FINE = { status: 0, out: '[deploy] applied and healthy\n' };
 
 test('a server that does not answer is asked again, and the first answer counts', () => {
-  for (const first of [SILENT, MUTE]) {
+  for (const first of [SILENT, MUTE, HUNG_UP]) {
     const r = run(first, FINE);
     assert.deepEqual([r.status, r.calls], [0, 2], r.said);
     assert.ok(!r.said.includes('::error::'), r.said);
@@ -51,7 +52,7 @@ test('a server that does not answer is asked again, and the first answer counts'
 });
 
 test('three times without an answer is the end, and says that nothing ran', () => {
-  const r = run(SILENT, MUTE, SILENT);
+  const r = run(SILENT, MUTE, HUNG_UP);
   assert.deepEqual([r.status, r.calls], [255, 3]);
   assert.match(r.said, /::error::The server didn't answer in three tries, so nothing ran/);
   assert.ok(!/secret\.example|192\.0\.2\.1/.test(r.said), 'the log is public');
@@ -62,6 +63,7 @@ test('nothing is sent twice once it may have begun', () => {
     ['dropped with lines', { status: 255, out: '[deploy] stopping PocketBase\n', log: 'client_loop: send disconnect: Broken pipe\r\n' }, /the connection dropped/],
     ['dropped before the first line', { status: 255, log: 'Timeout, server secret.example not responding.\r\n' }, /the connection dropped/],
     ['lines, whatever ssh says', { ...SILENT, out: '[deploy] x\n' }, /SSH failed/],
+    ['signed in, whatever else it says', { ...MUTE, log: `Authenticated to secret.example ([192.0.2.1]:22) using "publickey".\r\n${MUTE.log}` }, /SSH failed/],
     ['dropped with no word at all', { status: 255 }, /SSH failed/],
     ['the script failed', { status: 1, out: '[deploy] REFUSED\n' }, /Not done\./],
     ['the key was refused', { status: 255, log: 'somebody@secret.example: Permission denied (publickey).\r\n' }, /refused the key/],
