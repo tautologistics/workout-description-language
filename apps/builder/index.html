@@ -69,8 +69,11 @@
         <button class="tab" role="tab" data-view="text">Text</button>
       </div>
       <div id="view-outline" class="editor-view" role="tabpanel">
-        <div id="outline" class="outline">
-          <!-- Under the last row, and drawn there again with the rows. -->
+        <!-- The rows go between these two, in `.kids`. The box for the name shows
+             while the workout has none. -->
+        <div id="outline" class="outline named">
+          <input id="name" class="name" placeholder="Name of workout" aria-label="Name of workout" autocomplete="off" enterkeyhint="done">
+          <div class="kids"></div>
           <button type="button" id="add" class="add-here" title="Add a line at the end of the workout. Ctrl or ⌘ K adds at the row that is picked.">+ Add to the workout</button>
         </div>
       </div>

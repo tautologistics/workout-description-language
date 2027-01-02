@@ -87,8 +87,7 @@ try {
   throw e;
 }
 
-const START = `# New workout
-5 rounds for time:
+const START = `5 rounds for time:
   - 10 Push-Up
   - 15 Air Squat
 `;
@@ -236,6 +235,7 @@ function step(moved) {
   if (here) rowOf(line)?.scrollIntoView({ block: 'nearest' });
   renderMinePanel();
   if (typing) el('text').setSelectionRange(end, end);
+  if (document.activeElement === nameInput) nameInput.value = currentTitle();
 }
 const undo = () => step(history.undo());
 const redo = () => step(history.redo());
@@ -619,9 +619,12 @@ const kindOfRow = (line, value) => (value.startsWith('//') ? 'comment'
   : value.startsWith('@') ? 'directive'
   : read.kindOf.get(line) ?? (value.endsWith(':') ? 'header' : 'step'));
 
+/** What stands where the name goes while there is none. Only ever shown, never written. */
+const NAME_IT = 'Name of workout';
+
 /** The line as it is read: no `- `, no `#`, no `//` and no colon, each part in its color. */
 function rowText(line, value) {
-  const instead = value === '-' ? 'Empty line' : /^\/\/\s*$/.test(value) ? 'Empty comment' : /^#+\s*$/.test(value) ? 'No title' : '';
+  const instead = value === '-' ? 'Empty line' : /^\/\/\s*$/.test(value) ? 'Empty comment' : /^#+\s*$/.test(value) ? NAME_IT : '';
   if (instead) {
     const e = document.createElement('i');
     e.textContent = instead;
@@ -726,10 +729,52 @@ function renderOutline() {
   walk(readTree(text()), all, false);
   // Comments with nothing after them have nothing to stand above.
   for (let k = 1; k <= lines.length; k++) if (isCommentLine(k) && !shown.has(k)) all.append(commentRow(k));
-  outline.replaceChildren(all, el('add'));
+  outline.querySelector(':scope > .kids').replaceWith(all);
+  outline.classList.toggle('named', titleLine() != null);
 
   showTools();
   held?.();
+}
+
+// --- a name for a workout that has none ---
+// A box to type it in, at the top of the rows. The name is written as it is
+// typed. Its row stands aside until the box is left, so that leaving it draws
+// nothing anew under a press that is on its way to something.
+
+const nameInput = el('name');
+/** The line with the workout's name, or null. */
+function titleLine() {
+  const i = lines.findIndex((l) => /^\s*#/.test(l));
+  return i < 0 ? null : i + 1;
+}
+
+function rename(name) {
+  const line = titleLine();
+  const first = readTree(text()).find((n) => n.line)?.line ?? null;
+  const next = !name ? (line ? removeLines(lines, line).lines : lines)
+    : line ? lines.map((l, i) => (i === line - 1 ? `# ${name}` : l))
+    : moveToLine(lines, `# ${name}`, first, first ? 'before' : 'end').lines;
+  if (next === lines) return;
+  change(next, 'name');
+  render(null);
+}
+
+nameInput.addEventListener('input', () => rename(nameInput.value.replace(/^[#\s]+/, '').trimEnd()));
+nameInput.addEventListener('focus', () => { pickLine(null); outline.classList.add('naming'); });
+nameInput.addEventListener('blur', () => { outline.classList.remove('naming'); nameInput.value = ''; });
+nameInput.addEventListener('keydown', (e) => {
+  if (e.isComposing || (e.key !== 'Enter' && e.key !== 'Escape')) return;
+  e.preventDefault();
+  const line = titleLine();
+  nameInput.blur();
+  rowOf(line)?.querySelector('.line').focus({ preventScroll: true });
+});
+
+/** Start typing the name, in its row if it has an empty one. */
+function startNaming() {
+  if (shownView !== 'outline') setView('outline');
+  const line = titleLine();
+  if (line) pickLine(line, { type: true }); else nameInput.focus();
 }
 
 /** Pick a line, or none. With `type`, start typing in it. */
@@ -1500,7 +1545,8 @@ function renderReading() {
   const { workout, errors } = parse(text());
   // The document title lives in the header now; `render()` repaints this pane
   // on every edit, so this is where it stays current.
-  el('doc-title').textContent = workout.title ?? '';
+  if (workout.title) el('doc-title').textContent = workout.title;
+  else if (!el('doc-title').querySelector('button')) el('doc-title').replaceChildren(button('name', NAME_IT, startNaming, { className: 'no-name' }));
   // The directive metadata block repaints on the same path as the summary and
   // the cue list, so it survives outline edits, text edits, Canonicalise, file
   // open and tab switches. A parse that throws never reaches here (`parse`
