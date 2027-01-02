@@ -31,6 +31,7 @@ import { blockModifierOptions, blockKindCompletions, blockTypes, retyped } from 
 import { format, headerText } from '../../build/web/core/format.js';
 import { compile } from '../../build/web/core/timeline.js';
 import { formatQuantity, formatCount } from '../../build/web/core/units.js';
+import { isImplement } from '../../build/web/core/sizes.js';
 import { validate } from '../../build/web/core/validate.js';
 import { run, roundLabel } from '../../build/web/core/run.js';
 import { provide, has } from '../../build/web/core/env.js';
@@ -62,7 +63,7 @@ import * as goalsStore from '../shared/goals-store.js';
 import { editHistory, changedAt, draftStore, handedOver, markOf } from '../shared/edit-history.js';
 import { drawer } from './drawer.js';
 import { addSheet } from './add-sheet.js';
-import { asked, written, swapped, blockAsked, similar, partsOf } from './add-line.js';
+import { asked, written, swapped, blockAsked, loadsAsked, similar, partsOf } from './add-line.js';
 import { rowDrag } from './row-drag.js';
 
 const GRAMMAR = '../../spec/grammar.ohm';
@@ -415,7 +416,7 @@ const movementSuggestions = (fragment) => {
 };
 
 /** Rows that say something about the workout and are no work: they can just go. */
-const SAYS = /^(?:[#@]|(?:score|on cap|tiebreak)\s*:)/i;
+const SAYS = /^(?:[#@]|(?:score|on cap|tiebreak|loads)\s*:)/i;
 
 /**
  * The directive keys the builder recognises on a zero-indent `@` line. This is
@@ -660,7 +661,7 @@ function makeRow(line, { grip = true } = {}) {
 }
 
 /** Said of the workout and not work in it: it stays where it is written. */
-const STAYS = /^(?:[#@]|(?:score|on cap|tiebreak|variants)\s*:)/i;
+const STAYS = /^(?:[#@]|(?:score|on cap|tiebreak|variants|loads)\s*:)/i;
 
 function renderOutline() {
   const held = focusInTools();
@@ -864,7 +865,7 @@ const setGrouping = (next) => {
 };
 
 const isBlockRow = (row) => !!row.closest('.item')?.classList.contains('block') && row.parentElement.dataset.line === row.dataset.line;
-/** Work can go in a block. The title, a score and the variants can't, and a comment goes with what it is above. */
+/** Work can go in a block. The title, a score, the loads and the variants can't, and a comment goes with what it is above. */
 const canGroup = (row) => row.dataset.comment === undefined && !/^(?:title|directive|comment)$/.test(row.dataset.kind)
   && row.closest('.item').dataset.fixed === undefined;
 /** Picked itself, or in a block that is. */
@@ -2150,6 +2151,8 @@ function toAdd(value, put) {
   const part = blockAsked(typedLine, wdl());
   if (typedLine.startsWith('//')) return [{ text: typedLine, note: 'a comment', act: () => put(typedLine, 'a comment') || 'Added a comment.' }];
   if (part && part.part !== 'maybe') special.push({ text: part.text, note: part.part ? 'a new part of the workout' : 'a new block', act: () => put(part.text, part.text.replace(/:$/, '')) });
+  const loads = loadsAsked(typedLine, wdl(), (name) => isImplement(name) && !isKnown(name));
+  if (loads) special.push({ text: loads, note: 'once, for every line that uses it', act: () => put(loads, loads) });
   if (wdl().tryRest(typedLine).ok) special.push({ text: typedLine, act: () => put(typedLine, typedLine) });
   if (special.length) return special;
 

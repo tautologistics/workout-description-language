@@ -4,7 +4,7 @@
 
 The test of this draft is §13 — the hardest workouts in the corpus, written out. If any of them reads badly, the notation is wrong, not the workout.
 
-File extension `.wdl`. This is WDL 0.7, and a file may say so with `@wdl 0.7`. What each version added and changed is in [versions.md](versions.md).
+File extension `.wdl`. This is WDL 0.8, and a file may say so with `@wdl 0.8`. What each version added and changed is in [versions.md](versions.md).
 
 ---
 
@@ -23,7 +23,7 @@ Restating from the spec development plan, because they decide every question bel
 ## 2. File structure
 
 ```wdl
-@wdl 0.7
+@wdl 0.8
 @id crossfit:fran
 @date 2026-08-09
 @tags conditioning, benchmark
@@ -790,6 +790,53 @@ of every load-aware check the way free text does.
 `spec/grammar.ohm` states all of this in the `targetGroup` rule, and where
 this prose and that file disagree, that file is right.
 
+### 7.2 Loads, said once
+
+A board says what each implement weighs once, in a corner, and every line that uses it takes it:
+
+```wdl
+loads: KB 50lb, DB 30lb, box 24in
+5 rounds for time:
+  - 12 KB Swings
+  - 10 Goblet Squats
+  - 8 DB Snatches
+  - 12 Box Jumps
+```
+
+An entry is an implement and its weight, its height, or both (`wall ball 20lb to 10ft`). The size says what it
+says after an `@`, so a weight may be `heavy`, a pair (`2x30lb`) or a percentage. It may also be what women and men
+take, as on a step (§10.1):
+
+```wdl
+loads: KB (women 35lb / men 53lb), DB light, box 20in
+AMRAP 12min:
+  - 12 KB Swings
+  - 8 DB Snatches
+  - 10 Box Step-Ups @ 24in
+```
+
+On input the size may come first (`50lb KB`), an `@` may stand before it, and the entries may be indented under
+`loads:` on lines of their own. Canonical output is one line, before the work.
+
+**Who it is for.** For the whole workout, or for one block when it is indented in it. A step's own `@` always wins,
+then the nearest block that says something, and in one block the implement's size wins over what the header says of
+everything. In a file written flat the line is the workout's, wherever it stands.
+
+**Which steps take an entry.** How heavy and how high are two questions, each asked like this:
+
+1. **By the name.** `KB Swing` takes `KB`. Spellings of one implement are one (`KB`, `kettlebells`; `bar`, `BB`,
+   `barbell`), and the entry that is more of the name wins, so an entry can be a movement as well (`Goblet Squat
+   35lb`). What is jumped over or faced isn't lifted (`Bar-Facing Burpee`).
+2. **By the movement list,** where the name says nothing: `Goblet Squat` is done with a kettlebell and `Deadlift` with
+   a barbell. `wdl check` notes which steps went this way.
+3. **Not at all,** where two entries fit (`Farmers Carry`, beside `KB` and `DB`) or the movement is done without one
+   as well (`Russian Twist`). The step has no weight, and `wdl check` asks. Name the implement on the line (`KB
+   Farmers Carry`), or write the weight there.
+
+Everything after reads the step as if the weight were written on it. `wdl fmt` doesn't write it there. An entry with
+no size (`KB`), or a box with no unit (`box 24`), is kept as written and is an error, and `KB 53/35lb` is a question,
+as `@ 53/35` is.
+
 ---
 
 ## 8. Expressions
@@ -1012,6 +1059,8 @@ The step-level split in the appendix — `- 10 Deadlifts (women 105lb / men 145l
 Where a workout carries both and they speak about the same step, the **`variants:` entry wins** — the table names the movement, which is the more specific statement than a split standing on the line.
 
 Because the axes are independent, a split answers only the axis it names. A step split by sex says nothing about `scaled`, so resolving `scaled` leaves the split standing.
+
+The split may stand on a `loads:` line (§7.2) too, and then every step that takes that entry is split by it.
 
 **With no division chosen, a step reads as what the file says: both magnitudes, labelled.** `30 Clean & Jerks (women 105lb / men 145lb)` is the cue on a board just as it is the line in the file. Resolving is something a reader asks for and never something `fmt` does — formatting a workout with two divisions leaves it with two.
 

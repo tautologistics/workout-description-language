@@ -36,9 +36,10 @@ export {
   type ChoiceLine, type Picks, type ResultChoice,
 } from './choices.ts';
 export {
-  movementRecords, weightRows, sizesOf, asWritten, fields, compose, join, recorded, withLoad, followPicks, movementKey,
+  movementRecords, weightRows, sizesOf, isImplement, asWritten, fields, compose, join, recorded, withLoad, followPicks, movementKey,
   type WeightRow, type WeightFields, type Sizes, type Look,
 } from './weights.ts';
+export { withLoads, readLoads, loadsLines, loadsText, type Taken } from './loads.ts';
 export { importZwo, zwoDurationSeconds } from './adapters/zwo.ts';
 export { volume, tonnage, repsOf, atOrAbove, stepVolume, type Volume, type MovementVolume, type StepFilter, type Tonnage, type AmrapProgress } from './volume.ts';
 export {

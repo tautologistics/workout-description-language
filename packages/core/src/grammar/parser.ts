@@ -21,12 +21,13 @@
 // with. See `vendor/README.md`.
 import * as ohm from './vendor/ohm.js';
 import { required } from '../env.ts';
-import type { Step, Block, Rest, Score, TabataSaid } from '../ast.ts';
+import type { Step, Block, Rest, Score, SharedLoad, TabataSaid } from '../ast.ts';
 import { installLexical, origin, type Origin } from './lexical-semantics.ts';
 import { installStep } from './step-semantics.ts';
 import { installBlock } from './block-semantics.ts';
 import { installRest } from './rest-semantics.ts';
 import { installScore, type ScoreQualifier } from './score-semantics.ts';
+import { installLoads } from './loads-semantics.ts';
 import {
   installPreamble, type Directive, type Variant, type VariantField,
 } from './preamble-semantics.ts';
@@ -70,6 +71,8 @@ export interface WdlParser {
   tryRest(text: string, o?: Origin): Attempt<Rest>;
   tryScore(text: string, o?: Origin): Attempt<Score>;
   tryQualifier(text: string, o?: Origin): Attempt<ScoreQualifier>;
+  /** One `loads: …` line, keyword included: what it says of each implement. */
+  tryLoads(text: string): Attempt<SharedLoad[]>;
   tryDirective(text: string, o?: Origin): Attempt<Directive>;
   tryTitle(text: string, o?: Origin): Attempt<string>;
   tryVariant(text: string, o?: Origin): Attempt<Variant>;
@@ -107,6 +110,7 @@ export function makeParser(grammarSource: string): WdlParser {
   installBlock(semantics);
   installRest(semantics);
   installScore(semantics);
+  installLoads(semantics);
   installPreamble(semantics);
 
   /**
@@ -138,6 +142,7 @@ export function makeParser(grammarSource: string): WdlParser {
   const tryScore = at<Score>('scoreLine', (n) => (n as { toScore(): Score }).toScore());
   const tryQualifier = at<ScoreQualifier>('scoreQualifierLine',
     (n) => (n as { qualifier(): ScoreQualifier }).qualifier());
+  const tryLoads = at<SharedLoad[]>('loadsLine', (n) => (n as { sharedLoads(): SharedLoad[] }).sharedLoads());
   const tryDirective = at<Directive>('directiveLine',
     (n) => (n as { directive(): Directive }).directive());
   const tryTitle = at<string>('titleLine', (n) => (n as { title(): string }).title());
@@ -174,6 +179,7 @@ export function makeParser(grammarSource: string): WdlParser {
     tryRest,
     tryScore,
     tryQualifier,
+    tryLoads,
     tryDirective,
     tryTitle,
     tryVariant,

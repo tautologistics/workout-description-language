@@ -25,6 +25,7 @@ import { pluralize } from './fold.ts';
 // agree — `targetLabel` here was a verbatim copy of `formatTarget`.
 import { formatTarget, formatRx, formatPerRound, formatCount, applyPerRound } from './units.ts';
 import { alternatives, combine, factor } from './options.ts';
+import { withLoads } from './loads.ts';
 
 /**
  * A movement reads plural when more than one of it is prescribed — `21
@@ -737,7 +738,8 @@ function estimate(item: TimelineItem): number | undefined {
   return item.cap !== undefined ? Math.min(total, item.cap) : total;
 }
 
-export function compile(w: Workout): Timeline {
+export function compile(workout: Workout): Timeline {
+  const w = withLoads(workout);
   const warnings: string[] = [];
   const ctx: Ctx = { inherited: [], warnings };
   const root: TimelineGroup = {

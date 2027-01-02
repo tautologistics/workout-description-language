@@ -22,6 +22,8 @@ import { alternatives } from './options.ts';
 import { changesEachRound } from './timeline.ts';
 import { wdl } from './grammar/parser.ts';
 import { checkVersion } from './version.ts';
+import { loadsLines, loadText, readLoads, saidTwice, type Taken } from './loads.ts';
+import { has } from './env.ts';
 
 export interface Diagnostic {
   severity: 'error' | 'warning' | 'question' | 'note';
@@ -197,7 +199,7 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
   };
 
   if (w.directives.wdl !== undefined) {
-    const said = checkVersion(w.directives.wdl, undefined, undefined, JSON.stringify(w.body));
+    const said = checkVersion(w.directives.wdl, undefined, undefined, JSON.stringify(w.loads ? [w.body, { loads: w.loads }] : w.body));
     if (said) add(said);
   }
 
@@ -692,6 +694,71 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
     }
   }
 
+  // ---- the loads line ----------------------------------------------------
+
+  /** A `loads:` line against the steps under it (spec §7.2): what it says, and who took what. */
+  const checkLoads = (taken: Taken[]) => {
+    const every = loadsLines(w);
+    for (const l of every) {
+      if (!l.items.length) {
+        add({ severity: 'warning', code: 'loads-empty', line: l.line,
+              message: '`loads:` names nothing. Write each implement and its size after it: `loads: KB 50lb, box 24in`' });
+      }
+      for (const { unread: text, of } of l.items) {
+        if (text === undefined) continue;
+        const split = text.match(/^(.*?)\s*(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)\s*([a-z#]*)$/i);
+        if (split) {
+          add({ severity: 'question', code: 'ambiguous-load-split', line: l.line,
+                message: `\`${text}\` has more than one common reading, so nothing takes it. `
+                  + `For women and men, write \`${split[1]} (${split[2]}/${split[3]}${split[4]})\``,
+                candidates: ['men / women', 'Rx / scaled', 'two separate loads'] });
+        } else {
+          add({ severity: 'error', code: 'loads-unread', line: l.line,
+                message: of ? `\`${text}\` has no unit, so nothing takes it. Write \`${text}in\` or \`${text}cm\``
+                  : `\`${text}\` on the \`loads:\` line is not an implement and its size, like \`KB 50lb\`, \`DB light\` or \`box 24in\`` });
+        }
+      }
+      for (const item of saidTwice(l)) {
+        add({ severity: 'error', code: 'loads-twice', line: l.line,
+              message: `\`${item.of}\` is on the \`loads:\` line twice. Keep one, or put the other weight on the line of the step it is for` });
+      }
+    }
+    const names = (list: string[]) => [...new Set(list)].map((t) => `\`${t}\``).join(', ');
+    for (const t of taken) {
+      if (!t.ask) continue;
+      const [first] = t.ask;
+      const what = t.size === 'load' ? 'weight' : 'height';
+      const named = `\`${first.of} ${t.movement}\``;
+      add({ severity: 'question', code: 'loads-which', line: t.line,
+            message: t.ask.length > 1
+              ? `more than one on \`loads:\` fits \`${t.movement}\` (${names(t.ask.map(loadText))}), so it takes no ${what}. Name one on its line (${named}), or write the ${what} there`
+              : `\`${t.movement}\` is done with \`${first.of}\` or with nothing, so it takes no ${what}. Write ${named} if it takes \`${loadText(first)}\`, or \`@ unloaded\``,
+            candidates: t.ask.map(loadText) });
+    }
+    // What the larger list knows of a movement comes later in a browser, and until then
+    // these would be about the list and not about the workout.
+    if (!has('canonicalMovements')) return;
+    const listed = taken.filter((t) => t.listed);
+    if (listed.length) {
+      add({ severity: 'note', code: 'loads-by-list', line: every[0].line,
+            message: `${names(listed.map((t) => `${t.movement} @ ${loadText(t.item!)}`))}: the line doesn't name the implement, `
+              + 'so this goes by the movement list. Name it there to say otherwise' });
+    }
+    for (const t of taken) {
+      if (t.none) {
+        add({ severity: 'note', code: 'loads-none', line: t.line,
+              message: `nothing on \`loads:\` fits \`${t.movement}\`, so it has no ${t.size === 'load' ? 'weight' : 'height'}` });
+      }
+    }
+    for (const l of every) {
+      for (const item of l.items) {
+        if (item.unread === undefined && !saidTwice(l).includes(item) && !taken.some((t) => t.item === item || t.ask?.includes(item))) {
+          add({ severity: 'warning', code: 'loads-unused', line: l.line, message: `no step takes \`${loadText(item)}\`` });
+        }
+      }
+    }
+  };
+
   // ---- run ---------------------------------------------------------------
 
   // Collect labels first so forward references resolve.
@@ -704,7 +771,10 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
   };
   collect(w.body);
 
-  walkBlocks(w.body, false);
+  // Read with each shared size on the steps that take it, so what is asked of a load is asked of those.
+  const shared = readLoads(w);
+  walkBlocks(shared.workout.body, false);
+  if (loadsLines(w).length) checkLoads(shared.taken);
 
   if (w.body.length === 0) {
     add({ severity: 'error', code: 'empty-workout', message: 'the workout has no blocks' });

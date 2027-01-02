@@ -121,6 +121,14 @@ export const VERSIONS: Version[] = [
       { kind: 'changed', what: 'In a result: `, skipped` after a movement under `together` says it was not done, where it was read into the name', decision: 'DEC-086', about: /^\s*- (?!.* in \d).*, skipped\s*$/m },
     ],
   },
+  {
+    version: '0.8',
+    date: '2027-01-02',
+    changes: [
+      { kind: 'added', what: 'The weight or height of each implement, said once: `loads: KB 50lb, DB (women 35lb / men 50lb), box 24in`', spec: '§7.2', decision: 'DEC-087' },
+      { kind: 'changed', what: '`loads:` over lines of its own is that too, where it was a part of the workout called `loads`', spec: '§7.2', decision: 'DEC-087', about: /^\s*loads\s*:|"loads":/im },
+    ],
+  },
 ];
 
 /** The version this core reads and writes. */

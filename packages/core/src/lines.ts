@@ -84,9 +84,13 @@ export interface ReadOptions {
   wraps?: boolean;
   /** Asked of a line with no colon: does it open a container all the same? */
   opens?: (at: Place) => boolean;
+  /** Asked of a line with one: does it open nothing all the same? */
+  shut?: (at: Place) => boolean;
+  /** Asked of a line said about the work around it, and no work: where it stands changes nothing for the rest. */
+  aside?: (text: string) => boolean;
 }
 
-export function readLines(source: string, { wraps = true, opens }: ReadOptions = {}): Line[] {
+export function readLines(source: string, { wraps = true, opens, shut, aside }: ReadOptions = {}): Line[] {
   const roots: Line[] = [];
   const stack: Line[] = [];
   /**
@@ -116,13 +120,14 @@ export function readLines(source: string, { wraps = true, opens }: ReadOptions =
     const text = content[i]!.trim();
     const gap = (a: number, b: number) => raw.slice(a + 1, b).some((l) => !l.trim());
     const next = nests[n + 1];
-    if (opensContainer(text) || opens?.({
+    const at: Place = {
       text,
       ...(prev >= 0 ? { above: { text: content[prev]!.trim(), gap: gap(prev, i) } } : {}),
       // A line further out is not under this one.
       ...(next !== undefined && indentAt(next) >= indentAt(i)
         ? { below: { text: content[next]!.trim(), gap: gap(i, next), deeper: indentAt(next) > indentAt(i) } } : {}),
-    })) opening.add(i);
+    };
+    if (opensContainer(text) ? !shut?.(at) : opens?.(at)) opening.add(i);
     prev = i;
   });
 
@@ -166,7 +171,7 @@ export function readLines(source: string, { wraps = true, opens }: ReadOptions =
    */
   const adopts = (open: Line, node: Line, nodeIndentsBody: boolean) =>
     open.opens
-    && (open.children.length === 0
+    && (open.children.every((c) => aside?.(c.text))
         || (adopting.has(open) && (nodeIndentsBody || !node.opens)));
 
   physical.forEach((rawLine, i) => {
@@ -201,10 +206,14 @@ export function readLines(source: string, { wraps = true, opens }: ReadOptions =
     }
     const parent = stack[stack.length - 1];
     if (parent) {
-      if (parent.indent >= indent) { adopting.add(parent); node.adopted = true; }
+      if (parent.indent >= indent) {
+        if (!aside?.(contentText)) adopting.add(parent);
+        node.adopted = true;
+      }
       parent.children.push(node);
     } else roots.push(node);
-    stack.push(node);
+    // It holds only what is indented under it, which the next line may not be.
+    if (node.opens || !aside?.(contentText)) stack.push(node);
   });
 
   // Trailing comments with no owner become file-level.

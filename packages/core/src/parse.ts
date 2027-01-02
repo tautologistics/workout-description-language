@@ -1,7 +1,7 @@
 /** Phase 2 of the two-phase parse: line tree -> AST. */
 
 import type {
-  Workout, Node, Step, Rest, Block, Interrupt, Score, TabataSaid,
+  Workout, Node, Step, Rest, Block, Interrupt, Score, TabataSaid, LoadsLine,
 } from './ast.ts';
 import { expandInline, type Line } from './lines.ts';
 import { bareHeader, readTree } from './headers.ts';
@@ -321,6 +321,8 @@ class Parser {
           nestedScoreFields(k.children, this.errors);
           continue;
         }
+        const loads = readLoadsLine(k, block.loads, this.errors);
+        if (loads) { block.loads = loads; continue; }
         // Which score an `on cap:` qualifies is a question about several lines,
         // so the grammar reads the line and the answer is here: the one above it.
         // With no score above it the line is not a qualifier at all and falls
@@ -418,6 +420,28 @@ function readScore(text: string): Score | null {
 }
 
 /**
+ * A `loads:` line, if this is one (spec §7.2), added to the one this block or workout
+ * had before. The entries may stand on lines of their own, indented under it.
+ */
+function readLoadsLine(line: Line, before: LoadsLine | undefined, errors: ParseError[]): LoadsLine | null {
+  const got = wdl().tryLoads(line.text.trim().replace(/^-\s+/, ''));
+  if (!got.ok) return null;
+  const out: LoadsLine = before ?? { items: [], comments: [], line: line.line };
+  out.items.push(...got.value);
+  out.comments.push(...line.comments);
+  for (const c of line.children) {
+    const text = c.text.replace(/^-\s+/, '');
+    const own = wdl().tryLoads(`loads: ${text}`);
+    out.items.push(...(own.ok ? own.value : [{ of: '', targets: [], unread: text }]));
+    out.comments.push(...c.comments);
+    for (const k of c.children) {
+      errors.push({ line: k.line, text: k.text, message: `\`${k.text}\` is indented under an entry of \`loads:\`, which takes no lines of its own` });
+    }
+  }
+  return out;
+}
+
+/**
  * A `score:` line has no children, and a line indented under one is reported.
  *
  * **The nested block form is not part of WDL 0.1**, decided 2026-08-15 — spec
@@ -460,7 +484,8 @@ const orphan = (line: { line: number; text: string }, key: string): ParseError =
 
 /**
  * Take a `score:` / `on cap:` / `tiebreak:` line that was never indented back out
- * to the top level, in source order.
+ * to the top level, in source order. A `loads:` line goes with them, for the same
+ * reason: in a flat file it is said of the workout.
  *
  * Adoption (spec §2) moves *work* into the block it was written flat under, which
  * is what the rule is for. A score is not work — it is a statement about the
@@ -481,7 +506,7 @@ function liftScores(roots: Line[]): Line[] {
     for (const n of nodes) {
       const kept = n.children.filter((c) => {
         const t = c.text.trim();
-        if (!c.adopted || !(readScore(t) || wdl().tryQualifier(t).ok)) return true;
+        if (!c.adopted || !(readScore(t) || wdl().tryQualifier(t).ok || wdl().tryLoads(t).ok)) return true;
         lifted.push(c);
         return false;
       });
@@ -528,6 +553,8 @@ export function parse(source: string): { workout: Workout; errors: ParseError[] 
       nestedScoreFields(line.children, p.errors);
       continue;
     }
+    const loads = readLoadsLine(line, workout.loads, p.errors);
+    if (loads) { workout.loads = loads; continue; }
     // `on cap:` and `tiebreak:` are continuations of the score above them.
     const cont = wdl().tryQualifier(text);
     if (cont.ok) {
