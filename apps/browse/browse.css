@@ -138,12 +138,13 @@ h1 {
 #movements select { flex: 1; min-width: 0; }
 
 /* A few from each library, side by side. On a phone the next one shows at the edge. */
-.shelf { margin-top: 1.75rem; }
-.shelf:first-child { margin-top: 1rem; }
+.shelf { margin-top: 1.5rem; }
+.shelf:first-child { margin-top: 0; }
+.shelf-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .shelf h2 { margin: 0; font-size: 1.375rem; line-height: 1.25; }
 .shelf h2 a { color: inherit; text-decoration: none; }
 .shelf h2 a:hover { text-decoration: underline; text-underline-offset: .2em; }
-.shelf .about { margin: .1rem 0 .6rem; }
+.shelf .about { margin: 0 0 .5rem; }
 .row {
   display: grid;
   grid-auto-flow: column;
@@ -152,6 +153,7 @@ h1 {
   margin: 0 -1rem;
   padding: 4px 1rem;   /* the focus ring of a card needs the room */
   overflow-x: auto;
+  scrollbar-width: thin;
   scroll-padding-inline: 1rem;
   scroll-snap-type: x proximity;
   list-style: none;
@@ -169,7 +171,7 @@ main .in-use button { gap: .5rem; padding: 0 .9rem; border-radius: 1.4rem; font-
 
 /* The count and the order, on the line above the cards. */
 .above { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1rem; margin: .75rem 0 .6rem; }
-.above .count { flex: 1 1 100%; margin: 0; }
+.above .count { flex: 1 1 auto; margin: 0; }
 .sort { margin-left: auto; display: flex; align-items: center; gap: .5rem; font-size: .9rem; font-weight: 600; }
 .sort select, #movements select {
   min-height: 2.75rem;
@@ -274,7 +276,6 @@ pre {
 @media (min-width: 40rem) {
   main { padding-inline: 1.5rem; --title-line: 2.45rem; }
   h1 { font-size: 2.125rem; }
-  .above .count { flex-basis: auto; }
   .row { margin: 0 -1.5rem; padding-inline: 1.5rem; scroll-padding-inline: 1.5rem; }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

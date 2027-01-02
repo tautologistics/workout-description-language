@@ -74,9 +74,13 @@ function shelf({ library, count, first }) {
   const cards = make('ul', 'row');
   cards.append(...first.map((entry) => card(entry, 'h3')));
   const top = make('div', 'shelf-top');
-  top.append(name, make('p', 'about', library.about));
-  box.append(top, cards);
-  if (count > first.length) box.append(to(all, `All ${count} from ${library.label}`, 'all'));
+  top.append(name);
+  if (count > first.length) {
+    const rest = to(all, `See all ${count}`, 'all');
+    rest.setAttribute('aria-label', `See all ${count} from ${library.label}`);
+    top.append(rest);
+  }
+  box.append(top, make('p', 'about', library.about), cards);
   return box;
 }
 
