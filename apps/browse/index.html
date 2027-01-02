@@ -58,9 +58,7 @@
     <div class="body">
       <!-- Beside the cards on a wide screen, and behind the button above on a narrow one. -->
       <form id="filters" aria-label="Filters" autocomplete="off">
-        <fieldset id="libraries"><legend>Library</legend></fieldset>
         <!-- These two are for workouts whose facts are in the database, and are hidden while none are. -->
-        <fieldset id="formats" hidden><legend>Format</legend></fieldset>
         <div id="movements" hidden>
           <label for="has">Has a movement</label>
           <select id="has"></select>
@@ -68,6 +66,8 @@
           <select id="without" aria-describedby="without-hint"></select>
           <p id="without-hint" class="hint">You can do these without it. “Run or Row” counts as no running.</p>
         </div>
+        <fieldset id="formats" hidden><legend>Format</legend></fieldset>
+        <fieldset id="libraries"><legend>Library</legend></fieldset>
         <button id="show" type="button"></button>
       </form>
       <div>
