@@ -1,5 +1,5 @@
 /**
- * Whether the request limit counts visitors one by one, and can't be got round (DEC-087), asked of a
+ * Whether the request limit counts visitors one by one, and can't be got round (DEC-088), asked of a
  * real PocketBase with this directory's hooks, and what visitors.mjs says of it.
  *
  *   WDL_TEST_POCKETBASE=<binary> node --test deploy/pocketbase/proxy.test.mjs      (make test:deploy)

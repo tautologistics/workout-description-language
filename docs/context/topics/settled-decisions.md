@@ -4146,7 +4146,7 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
   dialog gives the address to write to in place of the form. So it is one pull request, as DEC-045 was.
 - **Copies stay.** Somebody's own copy of a hidden workout, or their session of it, is theirs, and can be reported itself.
 
-### DEC-087 A visitor's address is believed from the proxy alone
+### DEC-088 A visitor's address is believed from the proxy alone
 
 *Status: built 2027-01-02, the first half of what was left of MOD1. Needs a database step for the hook. The setting that makes it count is Chris's, in the admin UI.*
 

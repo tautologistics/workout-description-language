@@ -217,7 +217,7 @@ Ctrl-C ends the tunnel.
 
 PocketBase's request limit counts by address, and behind the proxy every visitor has the server's own. So all of them share one
 limit: two sign-ins in three seconds, with PocketBase's own rules, for the whole site. Tried on a copy of 0.40.1 behind Apache and nginx
-([DEC-087](../docs/context/topics/settled-decisions.md#dec-087-a-visitors-address-is-believed-from-the-proxy-alone)).
+([DEC-088](../docs/context/topics/settled-decisions.md#dec-088-a-visitors-address-is-believed-from-the-proxy-alone)).
 
 **Whether it is so on the server** is for `visitors.mjs` to say. It reads the log and the settings, and prints counts without an address:
 
@@ -501,7 +501,7 @@ index by hand to match the above, then snapshot the schema
   ([DEC-048](../docs/context/topics/settled-decisions.md#dec-048-an-admin-may-save-over-an-organizations-workout-and-the-builder-asks-which-every-time)):
   an admin may save over an organization's workout, and its key then stays under the
   organization's `<handle>:`. Needs the hooks that ship with it; `make deploy:db` syncs both.
-- **`pb_hooks/wdl_proxy.pb.js`** ([DEC-087](../docs/context/topics/settled-decisions.md#dec-087-a-visitors-address-is-believed-from-the-proxy-alone)):
+- **`pb_hooks/wdl_proxy.pb.js`** ([DEC-088](../docs/context/topics/settled-decisions.md#dec-088-a-visitors-address-is-believed-from-the-proxy-alone)):
   a visitor's address in a header is believed from the proxy alone (§5, "Telling visitors apart").
 - **`pb_hooks/wdl_cache.pb.js`** isn't a guard: it has browsers check the site's files for
   a new version (§10, "Cache headers").

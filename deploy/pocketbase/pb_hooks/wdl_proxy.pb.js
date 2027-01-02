@@ -1,6 +1,6 @@
 /// <reference path="../pb_data/types.d.ts" />
 
-// A visitor's address is believed from DreamHost's proxy and from nobody else (DEC-087).
+// A visitor's address is believed from DreamHost's proxy and from nobody else (DEC-088).
 //
 // PocketBase's request limit counts by address. Behind the proxy every visitor has the
 // proxy's, unless Settings → Application → IP proxy headers names the header in which the

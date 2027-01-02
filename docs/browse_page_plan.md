@@ -94,7 +94,7 @@ Until this stage, a stranger's public workout opens by its link and in the build
 
 - `listed`, a true/false column that only a superuser can set, and `listedAt`. The page shows `listed` rows, library or not. A change to `title` or `source` by the owner clears `listed`, so an approved workout can't be swapped for something else.
 - ~~A report button that writes to a `reports` collection only a superuser can read.~~ *Built 2026-12-31 (DEC-084): admins read it, in the apps.*
-- PocketBase's rate limiter, on record creation and on the list. Set its trusted proxy header first and check it on the VPS: requests arrive through DreamHost's proxy, so without it every visitor may count as one address. *Checked 2027-01-02 on a copy (DEC-087): they do. The way to switch it on is in [deploy/README.md](../deploy/README.md) §5.*
+- PocketBase's rate limiter, on record creation and on the list. Set its trusted proxy header first and check it on the VPS: requests arrive through DreamHost's proxy, so without it every visitor may count as one address. *Checked 2027-01-02 on a copy (DEC-088): they do. The way to switch it on is in [deploy/README.md](../deploy/README.md) §5.*
 - A decision on handle renames ([known debt](context/topics/known-debts.md)), because the author's name on a card comes from the `wdlId` prefix. The `users` collection stays unreadable to others.
 - "Newest" on `listedAt` in place of `created`: someone's workout can be years old on the day it is listed.
 
