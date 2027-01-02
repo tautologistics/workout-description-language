@@ -52,6 +52,11 @@ const loadIn = (targets: Target[]): Load | undefined => {
   return t?.kind === 'load' ? t.load : undefined;
 };
 
+/** What a percentage is of, where that is a weight and not an effort. */
+const LIFTED = /\b(?:BW|body ?weight|\d* ?RM|TM|training max)\b/i;
+/** Something worn that weighs: by what it is, or by its weight. */
+const WORN = /\d\s*(?:lbs?|kgs?|pood|#)|\b(?:weight\w*|vest|(?:back)?pack|ruck\w*)\b/i;
+
 /** One way of asking whether two names are one movement: by record, else by spelling. */
 export const movementKey = (name: string, look: Look) => look(name)[0]?.id ?? depluralize(fold(name));
 
@@ -80,8 +85,9 @@ export function weightRows(steps: { cue: Cue; where: string; id?: string }[], lo
       if (!cue.choices) row.open = false;
       const targets = name === cue.movement ? cue.targets ?? [] : [];
       const asked = loadIn(targets);
-      // `90% FTP` on a bike is an effort, and there is nothing to pick up.
-      const load = asked?.kind === 'percent' && !row.sizes.weight && !row.sizes.optional ? undefined : asked;
+      // `90% FTP` on a bike is an effort, and there is nothing to pick up. `50% BW` on a step-up is a weight.
+      const lifted = row.sizes.weight || (row.sizes.optional && asked?.kind === 'percent' && (!asked.of || LIFTED.test(asked.of)));
+      const load = asked?.kind === 'percent' && !lifted ? undefined : asked;
       const height = targets.find((t) => t.kind === 'height');
       if (load) row.sizes.weight = true;
       if (height) row.sizes.height = true;
@@ -90,8 +96,8 @@ export function weightRows(steps: { cue: Cue; where: string; id?: string }[], lo
       const split = name === cue.movement && cue.rx ? formatRx(cue.rx) : '';
       if (split) row.sizes.weight = true;
       // `wearing 45lb Pack` makes a step-up a weighted one. A pull-up in a vest is asked for no weight, as before.
-      const worn = row.sizes.optional && cue.worn?.find((t) => /\d/.test(t) || sizesOf(t).weight);
-      if (worn) { row.sizes.weight = true; row.hint ||= worn; }
+      const worn = row.sizes.optional && cue.worn?.find((t) => WORN.test(t));
+      if (worn) { row.sizes.weight = true; if (!load && !split) row.hint ||= worn; }
       const high = height ? `${height.value}${height.unit}` : '';
       row.asks.push([load ? formatLoad(load) : split, high].filter(Boolean).join(' to '));
       row.times.push({
@@ -105,7 +111,8 @@ export function weightRows(steps: { cue: Cue; where: string; id?: string }[], lo
 
 /** What the file asks for, as a `loads:` value, or nothing where it leaves any of it open. */
 export function asWritten(row: WeightRow): string {
-  return row.times.length && row.times.every((t) => t.written) ? join(row.times.map((t) => t.written)) : '';
+  // `wearing 45lb Pack` over `@ 20in`, or `@ heavy to 10ft`: the height alone is not what it asks for.
+  return row.times.length && !row.hint && row.times.every((t) => t.written) ? join(row.times.map((t) => t.written)) : '';
 }
 
 /** One value for each time round. The last one stands for the rest, so repeats of it are dropped. */

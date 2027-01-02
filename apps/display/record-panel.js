@@ -420,6 +420,7 @@ export function recordPanel({
     for (const row of shown) {
       const now = recorded(record.loads, row, look)?.value ?? '';
       const [values, asked] = [loadsOf({ value: now }), row.times.map((t) => t.written)];
+      const hint = row.hint && !asked.some((t) => fields(t).weight) ? `written as ${row.hint}` : '';
       const changes = new Set(row.times.map((t) => t.split ?? t.written)).size > 1;
       const apart = row.times.length > 1 && (byRound.has(row.key) || values.length > 1 || (changes && row.times.length <= 12));
       const count = apart ? Math.max(row.times.length, values.length) : 1;
@@ -444,7 +445,7 @@ export function recordPanel({
       const state = node('span', { className: 'weight-state' });
       const mark = () => {
         const has = !!recorded(record.loads, row, look);
-        state.textContent = has ? 'recorded' : !changes && row.times[0]?.split ? row.times[0].split : asked.some(Boolean) ? 'not recorded yet' : row.hint ? `written as ${row.hint}` : '';
+        state.textContent = has ? 'recorded' : !changes && row.times[0]?.split ? row.times[0].split : hint || (asked.some(Boolean) ? 'not recorded yet' : '');
         state.classList.toggle('has', has);
       };
       mark();

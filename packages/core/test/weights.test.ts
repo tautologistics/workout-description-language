@@ -34,8 +34,13 @@ describe('weights — what there is to choose', () => {
   it('what is worn makes a step-up a weighted one, and says so', () => {
     const [step, pull] = rows('for time, wearing 45lb Pack:\n  3 rounds:\n    - 20 Box Step-Ups @ 20in\n    - 5 Pull-Ups');
     eq([step.sizes.weight, step.hint, pull.sizes.weight], [true, '45lb Pack', false]);
-    eq(rows('for time, wearing vest:\n  - 20 Step-Ups')[0].sizes.weight, true);
-    eq(rows('for time, wearing gloves:\n  - 20 Step-Ups')[0].sizes.weight, false);
+    eq(asWritten(step), '');
+    const weighs = (what: string) => [rows(`for time, wearing ${what}:\n  - 20 Step-Ups`), rows(`- 20 Step-Ups, wearing ${what}`)].map(([r]) => r.sizes.weight);
+    for (const what of ['vest', 'Pack', 'Rucksack', '20lb Plate']) eq(weighs(what), [true, true], what);
+    for (const what of ['gloves', '7mm Knee Sleeves']) eq(weighs(what), [false, false], what);
+  });
+  it('a percentage of an effort is no weight', () => {
+    eq(['80% HR', '80% effort', '90% FTP'].map((t) => rows(`- 5min Step-Ups @ ${t}`)[0].sizes.weight), [false, false, false]);
   });
   it('bodyweight work and a rower have nothing to choose, and can still be given a weight', () => {
     const r = rows('- 500m Row\n- 1min Bike @ 90% FTP\n- 10 Burpee\n- 10 Pull-Up\n- 400m Run');
