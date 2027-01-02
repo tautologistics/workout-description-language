@@ -139,10 +139,11 @@ function drawFilters() {
 }
 /** The types to choose from. `other` is only there for a link that asks for it. */
 const types = ({ formats }) => FORMATS.map((f) => f.id).filter((id) => id !== 'other' || formats.includes(id));
-/** Two are named, and more would push the workouts down, so those are counted. */
+/** Several are counted, so that the row stays one line while they are checked. A wide screen has room to name two. */
 function pill(which, names, chosen, all) {
   const on = make('span', 'on');
-  on.append(make('b', '', chosen > 2 ? `${chosen} ${which}s` : names || 'All'));
+  if (chosen < 3) on.append(make('b', chosen === 2 ? 'wide' : '', names || 'All'));
+  if (chosen > 1) on.append(make('b', chosen === 2 ? 'narrow' : '', `${chosen} ${which}s`));
   el(which).replaceChildren(on, make('span', 'rest', `+${all - chosen}`));
   el(which).setAttribute('aria-label', `${which === 'org' ? 'Org' : 'Type'}: ${names || 'All'}, ${all - chosen} more`);
 }
