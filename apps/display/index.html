@@ -9,6 +9,8 @@
 <link rel="stylesheet" href="../shared/times.css">
 <link rel="stylesheet" href="../shared/copy-link.css">
 <link rel="stylesheet" href="../shared/report.css">
+<link rel="stylesheet" href="../shared/workout-text.css">
+<link rel="stylesheet" href="../shared/colored-text.css">
 <!-- A phone, either way up. `phone.js` reads the query from here, so the two agree. -->
 <link rel="stylesheet" href="phone.css" id="phone-css" media="(max-width: 700px), (max-height: 500px) and (max-width: 1000px)">
 </head>
@@ -98,7 +100,10 @@
       <button id="edit-done" class="primary" type="button">Done</button>
     </div>
     <p id="edit-note"></p>
-    <textarea id="edit-text" aria-labelledby="edit-title" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+    <div class="colored">
+      <pre id="edit-colors" aria-hidden="true"></pre>
+      <textarea id="edit-text" aria-labelledby="edit-title" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+    </div>
     <p id="edit-wrong" role="status"></p>
     <p id="edit-save">This changes the board only. To save it, <a id="edit-builder" target="_blank" rel="noopener">open it in the builder ↗</a></p>
   </section>
