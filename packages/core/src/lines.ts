@@ -87,7 +87,7 @@ export interface ReadOptions {
   opens?: (at: Place) => boolean;
   /** Asked of a line with one: does it open nothing all the same? */
   shut?: (at: Place) => boolean;
-  /** Asked of any line: is it somebody's own words, where a `:` at the end or a `{` means nothing? */
+  /** Asked of any line: is it somebody's own words, where a `:` at the end or a `{` means nothing? Nothing is under it, not even what is indented more. */
   words?: (text: string) => boolean;
   /** Asked of a line said about the work around it, and no work: where it stands changes nothing for the rest. */
   aside?: (text: string) => boolean;
@@ -216,7 +216,7 @@ export function readLines(source: string, { wraps = true, opens, shut, aside, wo
       parent.children.push(node);
     } else roots.push(node);
     // It holds only what is indented under it, which the next line may not be.
-    if (node.opens || !aside?.(contentText)) stack.push(node);
+    if (!words(contentText) && (node.opens || !aside?.(contentText))) stack.push(node);
   });
 
   // Trailing comments with no owner become file-level.

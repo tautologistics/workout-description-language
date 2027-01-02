@@ -587,6 +587,15 @@ describe('edit — a title is only words', () => {
       eq(format(parse(tidy).workout), tidy);
       eq(parse(tidy).workout.body.length, 1);
     });
+    it(`\`${title}\` takes nothing in that is indented either`, () => {
+      const under = body.slice(1).map((l) => `  ${l}`);
+      const lines = [title, ...under];
+      const { workout, errors } = parse(T(lines));
+      eq(errors, []);
+      eq(workout.body.length, 1);
+      eq(remove(lines, 1), under);
+      eq(moveTo(under, title, 1, 'before').filter((l) => l), [`  ${title}`, ...under]);
+    });
     it(`\`${title}\` goes on top, and nothing with it`, () => {
       const lines = body.slice(1);
       eq(moveTo(lines, title, 1, 'before').filter((l) => l), [title, ...lines]);

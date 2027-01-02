@@ -20,12 +20,13 @@ Before 1.0 any of the three makes the next minor version. From 1.0 a change make
 
 **Changed**
 
-- A title or an `@` line that ends in `:` or has an open `{` is only words, where it took in the workout under it: `# Day 1:` (§2, DEC-061)
+- A title or an `@` line is only words, and no longer takes in the work under it where it ends in `:`, has an open `{` or stands over lines indented more: `# Day 1:` (§2, DEC-061)
 
 <details>
-<summary>Forms that changed: 2</summary>
+<summary>Forms that changed: 3</summary>
 
 - `a title that ends in a colon`
+- `a title over an indented workout`
 - `a title with an open brace`
 
 </details>
@@ -494,4 +495,4 @@ Before 1.0 any of the three makes the next minor version. From 1.0 a change make
 
 2026-08-30.
 
-The first version with a number. It reads 450 of the 761 forms the tests hold.
+The first version with a number. It reads 451 of the 762 forms the tests hold.

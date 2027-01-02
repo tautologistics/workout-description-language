@@ -133,7 +133,7 @@ export const VERSIONS: Version[] = [
     version: '0.9',
     date: '2027-01-02',
     changes: [
-      { kind: 'changed', what: 'A title or an `@` line that ends in `:` or has an open `{` is only words, where it took in the workout under it: `# Day 1:`', spec: '§2', decision: 'DEC-061', about: /^\s*[#@].*(?::|\{[^}\n]*)\s*$/m },
+      { kind: 'changed', what: 'A title or an `@` line is only words, and no longer takes in the work under it where it ends in `:`, has an open `{` or stands over lines indented more: `# Day 1:`', spec: '§2', decision: 'DEC-061', about: /^[ \t]*[#@].*(?:(?::|\{[^}\n]*)[ \t]*$|\n\s*\n?[ \t]+\S)/m },
     ],
   },
 ];

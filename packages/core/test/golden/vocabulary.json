@@ -20171,6 +20171,47 @@
   },
   "fixpoint": true
  },
+ "preamble :: a title over an indented workout": {
+  "canonical": "# Day 1\n\nfor time:\n  - 21 Thrusters @ 95lb",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Thruster",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 21
+       },
+       "targets": [
+        {
+         "kind": "load",
+         "load": {
+          "kind": "absolute",
+          "unit": "lb",
+          "value": 95
+         }
+        }
+       ]
+      }
+     ],
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "time",
+      "raw": "time"
+     },
+     "type": "sequence"
+    }
+   ],
+   "directives": {},
+   "node": "workout",
+   "title": "Day 1"
+  },
+  "fixpoint": true
+ },
  "preamble :: a title with an open brace": {
   "canonical": "# Day {1\n\nfor time:\n  - 21 Thrusters @ 95lb",
   "errors": [],

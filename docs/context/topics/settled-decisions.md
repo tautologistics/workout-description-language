@@ -4217,7 +4217,9 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
   text on the press, because it stays there if nothing is typed.
   *Found in review:* `# Day 1:` was read as a block with the whole workout inside it, without an error,
   and deleting that title deleted the workout. An open `{` did the same. The words of a title or an `@`
-  line are now only words (WDL 0.9, `words` in `lines.ts`), wherever the line is written.
+  line over the workout are now only words (WDL 0.9, `words` in `lines.ts`), also where the workout is
+  indented under it, which was lost the same way. A `#` line in the middle of a flat block is still read
+  as a line of that block, with an error.
 - **A swap keeps the amount, the weight and the notes,** but not what the new movement can't have:
   400 m of Pull-Up, or a count split between the sides of a squat. With nothing typed it offers what
   works the same muscles in the same way.
