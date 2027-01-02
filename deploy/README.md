@@ -408,6 +408,15 @@ undoes it:
 make workouts:dump ARGS="--to <folder> --library breakfast-club"
 ```
 
+A fifth, `wex` (`org0wex00000001`), comes from `1799150000_add_wex_org.js`. Its strength and
+endurance workouts are in `examples/workouts/wex/`
+([DEC-089](../docs/context/topics/settled-decisions.md#dec-089-the-wex-library-holds-strength-and-endurance-workouts-and-lifting-is-found-under-strength)).
+After the database step, load them alone, so that no other library is touched:
+
+```sh
+make workouts:load ARGS="--from examples/workouts/wex --library wex"
+```
+
 **After the migration applies, glance at the admin UI**: *Collections →
 `users`* — confirm the three org rows landed with `org` ticked and the right
 `handle`, and that the `handle` field shows a unique-index badge. Nothing to

@@ -168,12 +168,12 @@ describe('workouts:dump: a library kept outside the repo', () => {
 describe('workouts:dump: the libraries in this repo', () => {
   it('takes the edit into the file and the fixture', () => {
     eq(inRepo.code, 0);
-    ok(/1 updated, 0 added, 0 removed, 0 left as they are here, 42 unchanged/.test(inRepo.out), inRepo.out);
+    ok(/1 updated, 0 added, 0 removed, 0 left as they are here, 84 unchanged/.test(inRepo.out), inRepo.out);
     ok(franAfter.includes('# Fran, Edited\n'));
     ok(fixtureAfter.includes('# Fran, Edited\\n'));
   });
   it('never writes the outside library here', () => {
-    eq(libraryDirs, ['crossfit', 'hyrox', 'tabata']);
+    eq(libraryDirs, ['crossfit', 'hyrox', 'tabata', 'wex']);
     ok(!/breakfast-club/.test(inRepo.out) && !fixtureAfter.includes('breakfast-club:'));
   });
   it('refuses to be pointed at a folder in a checkout, directly or through a link', () => {

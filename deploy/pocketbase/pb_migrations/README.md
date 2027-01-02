@@ -398,3 +398,7 @@ Binary and data discarded.
   Checked on a throwaway v0.40.1 instance by `../pb_rules.test.mjs`, and the loaders and that script were run against one with
   the column and one without: without it, a save and a load work as before and the script says what is missing. `down 1` / `up` is
   clean, and down loses only what the script can write again.
+
+- `1799150000_add_wex_org.js` — the fifth library account, `wex`, an `org` row in `users` (DEC-089). No collection or rule changes. Checked
+  on a throwaway v0.40.1 instance: the 42 workouts load with `make workouts:load`, a second load changes nothing, a guest lists them,
+  and `down 1` refuses while the account owns workouts. `../pb_rules.test.mjs` asks for the row, an add to it and a guest's list.

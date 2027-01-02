@@ -2802,8 +2802,23 @@ block. Chris did not accept losing the labels.
 - **A workout with no facts is in no answer about formats or movements.** The plan had it count as `other`, but then "without Run" would show one with running in it. The filters
   hide until more than half have facts, so the apps and the database step can go in either order, and one save in between doesn't bring them out.
 - **`make workouts:describe` writes library rows only.** A write makes a row the last one edited, and people's own lists are in that order (2026-12-31). Stage 4 needs another way for other people's.
-- **Not covered:** a division that swaps a movement is filtered by the workout as written. Lifting by sets with no attempts or build (`5x5 Back Squat`) is *Not timed*, or `other` with a `score:` line, and not *Strength*; the
-  library has none, so stage 3 decides. The clock and the small body map on a card, also in the plan's stage 2, aren't built.
+- **Not covered:** a division that swaps a movement is filtered by the workout as written. ~~Lifting by sets with no attempts or build is *Not timed*~~ (it is *Strength* since DEC-089). The clock and the small body map on a card, also in the plan's stage 2, aren't built.
+
+### DEC-089 The WEX library holds strength and endurance workouts, and lifting is found under Strength
+
+*Status: active. Built 2027-01-02, the first part of stage 3 of [the browse plan](../../browse_page_plan.md). Chris saw the list of 42 that day and said "Use all 42".*
+
+- **A fifth library account, `wex`** (`org0wex00000001`, `1799150000_add_wex_org.js`), with its workouts in `examples/workouts/wex/`. It is for workouts that are nobody's brand.
+- **The 42 come from `examples/corpus`, and aren't copies of those files.** The corpus is there to test the syntax, so what was odd as training was changed on the way: of nine squat workouts three became
+  a power clean, a deadlift and a press; fixed weights became a percentage or none, since the board asks for the weight; the wave loading rests after each set; the drop set is done three times; the ruck march
+  is walked; the mile is for time. The corpus files stay as they were.
+- **Named programs were left out:** 5/3/1, Starting Strength, Texas Method, GZCLP, Smolov, Simple & Sinister and Armor Building Complex. *Yasso 800s* is in as `10 × 800 m Run`. The corpus doesn't say where
+  its files came from.
+- **A format follows from what the text says of the load or the sets** (`isStrength` in `describe.ts`, `FACTS_VERSION` 2): attempts, a build, a percentage of a max that isn't an FTP, or sets of reps, also as `5x5`. It comes
+  before intervals, so heavy doubles every 90 seconds are *Strength*. An AMRAP or a time score still comes first. `rounds` of reps say nothing of the kind and stay *Not timed*.
+- **The same distance again and again with a rest of a stated length between is *Intervals*** (`8 rounds: 400m Run, rest 90s`), though no clock ends the work. Before, it was *Not timed*.
+- **No workout of the other four libraries changed its format** by this, going by their files. So what is stored beside those stays right, and only its version is behind until `make workouts:describe` runs.
+- **Not covered:** the weights dialog holds one weight a movement for each round, so the three weights of a wave or a drop set can't all be written down.
 
 ### DEC-050 One record of a session: the times are in the `.wdlr`, and JSON is printed from it
 *Status: active. Chris, 2026-12-27: "capture all of the metrics or all the stats, like time taken for every movement as it cycles through each round, time for every round, and total time", saved "to like a JSON file or something, or to their account", with "the weight or the scale of the equipment used, along with [...] the date and time".*

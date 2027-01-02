@@ -669,6 +669,15 @@ test('the facts beside a workout are stored by whoever may save it, and read and
   assert.equal((await send('PATCH', `workouts/records/${library.id}`, su, { facts: null })).facts, null);
 }));
 
+test('the WEX library account takes its workouts and shows them to anyone', real, () => pocketbase(async ({ send, su }) => {
+  const WEX = 'org0wex00000001';
+  const org = await send('GET', `users/records/${WEX}`, su);
+  assert.deepEqual([org.handle, org.org, org.admin], ['wex', true, false]);
+  const row = await send('POST', 'workouts/records', su, { owner: WEX, title: 'Fartlek', source: '# Fartlek\n\n- 30min Run\n', wdlId: 'wex:fartlek', visibility: 'public' });
+  assert.equal(row.status, 200);
+  assert.deepEqual((await send('GET', `workouts/records?fields=wdlId&filter=${encodeURIComponent(`owner="${WEX}"`)}`)).items, [{ wdlId: 'wex:fartlek' }]);
+}));
+
 test('rolling the newest migration back leaves every collection as it was before', real, () => {
   const dir = mkdtempSync(join(tmpdir(), 'wdl-down-'));
   try {
