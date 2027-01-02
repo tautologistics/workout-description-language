@@ -76,7 +76,7 @@ export function recordOf(made: Made[], shared: [number, number][]): Result {
     out.push({ seconds: these.reduce((a, m) => a + m.seconds, 0), work: these.map((m) => ({ text: m.text, rounds: [m.round] })) });
     i += count - 1;
   }
-  return { splits: [], choices: [], loads: [], times: out, notes: [], errors: [] };
+  return { splits: [], choices: [], loads: [], rests: [], times: out, notes: [], errors: [] };
 }
 
 export interface Asked { shared: [number, number][]; made: Made[] }

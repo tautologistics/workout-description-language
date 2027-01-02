@@ -27,7 +27,7 @@ describe('errors', () => {
 
   // W1: a rest with no bound means *unbounded*, so dropping the text of one the
   // language cannot read flipped its meaning. The error stays; the text is held.
-  for (const bound of ['2-3min', '60-90s', 'banana', '2-3min after last']) {
+  for (const bound of ['a while', 'banana', 'banana after last', 'for a bit']) {
     it(`fmt round-trips an unreadable rest "${bound}" and stays reported`, () => {
       const src = `5 sets:\n  - 5 Back Squat\n  rest ${bound}\n`;
       const first = format(parse(src).workout);

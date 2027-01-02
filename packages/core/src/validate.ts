@@ -13,7 +13,7 @@
  *             language did not read, so held-and-inert is not also silent
  */
 
-import type { Workout, Node, Step, Block, PerRound, Target, Score } from './ast.ts';
+import type { Workout, Node, Step, Rest, Block, PerRound, Target, Score } from './ast.ts';
 import { unreadScoreTerms } from './score-vocabulary.ts';
 import { defaultRegistry } from './registry.ts';
 import type { Registry } from './fold.ts';
@@ -23,6 +23,8 @@ import { changesEachRound } from './timeline.ts';
 import { wdl } from './grammar/parser.ts';
 import { checkVersion } from './version.ts';
 import { loadsLines, loadText, readLoads, saidTwice, type Taken } from './loads.ts';
+import { restsTaken } from './rests.ts';
+import { headerText, restText, restsText } from './format.ts';
 import { has } from './env.ts';
 
 export interface Diagnostic {
@@ -53,8 +55,19 @@ const SEX_SPLIT = /^\d+(?:\.\d+)?\/\d+(?:\.\d+)?$/;
  *  adds to it a run it could not read: `5..5`, or one beside a set count. */
 const HELD_SCHEME = /^\d+(?:(?:\.\.\d+)+|(?:[-–]\d+){2,})[- ]?[a-z]*$/i;
 
-/** `rest 3min`, or `3 min rest`, after a step's comma, where nothing reads it. */
-const STEP_REST = /^rest\b\s*(.*)$|^(\S.*?)\s+rest$/i;
+/**
+ * The findings that say something of the workout doesn't happen, or not as it seems to
+ * say. A board has nobody at the keyboard, and these it shows (spec §7). Not one about text that is only kept:
+ * that is on the board as it was written.
+ */
+export const NOT_ACTED_ON = new Set([
+  'rep-run-no-rounds', 'count-under-movement', 'movement-as-section', 'scheme-unused', 'superset-sets', 'empty-block',
+  'amount-after-movement', 'header-as-step', 'step-rep-scheme', 'rep-run-and-change', 'step-rest', 'weight-first',
+  'loads-empty', 'loads-goes-on', 'loads-unused', 'rests-unused', 'rests-not-sets', 'unrecognized-score',
+]);
+
+/** A rest after a step's comma, in words that say no length. */
+const STEP_REST = /^rest\b|\srest$/i;
 
 /** `±N each round`, held because the run in front of it already said the change. */
 const HELD_CHANGE = /^[+-].*\beach\s*round$/i;
@@ -230,7 +243,7 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
   };
 
   if (w.directives.wdl !== undefined) {
-    const said = checkVersion(w.directives.wdl, undefined, undefined, JSON.stringify(w.loads ? [w.body, { loads: w.loads }] : w.body));
+    const said = checkVersion(w.directives.wdl, undefined, undefined, JSON.stringify(w.loads || w.rests ? [w.body, { loads: w.loads, rests: w.rests }] : w.body));
     if (said) add(said);
   }
 
@@ -399,6 +412,14 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
       }
 
       for (const u of n.unknown ?? []) unread(u, n.line);
+
+      const [one, ...others] = n.type === 'superset' ? n.children.filter((c): c is Step => c.node === 'step') : [];
+      if (others.length && [one, ...others].some((c) => (c.sets ?? 1) > 1)
+          && (others.some((c) => c.sets !== one.sets) || [one, ...others.slice(0, -1)].some((c) => c.rest))) {
+        add({ severity: 'warning', code: 'superset-sets', line: n.line,
+              message: 'the lines of this superset don\'t all have the same sets, or one has a rest before the next, so it is read as all the sets of each in turn. '
+                + 'To go round them, say the sets once (`superset x3:`), with the rest under it' });
+      }
 
       if (n.children.length === 0 && n.type !== 'tally') {
         add({ severity: 'warning', code: 'empty-block', line: n.line, message: `${n.type} block is empty` });
@@ -642,19 +663,10 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
                 + 'per round and the run is it, so nothing acts on the other' });
         continue;
       }
-      /**
-       * `5x5 Back Squat, rest 3min`. Held like any unread modifier, but the
-       * generic note leaves the author with a rest that silently never happens
-       * and no idea where one goes, so this one says.
-       */
-      const rested = u.match(STEP_REST);
-      if (rested) {
-        const line = `rest ${rested[1] ?? rested[2]}`.trim();
-        const sets = s.sets && s.sets > 1;
+      // The generic note would leave the author with a rest that silently never happens.
+      if (STEP_REST.test(u)) {
         add({ severity: 'warning', code: 'step-rest', line: s.line,
-              message: `\`${u}\` is on the step line, where nothing acts on it. `
-                + (sets ? `To rest between sets, write \`${s.sets} sets:\` with the step and \`${line}\` on lines of their own under it`
-                  : `Put \`${line}\` on the next line`) });
+              message: `\`${u}\` is not a length this reads, so there is no rest. Write one like \`rest 90s\`, \`rest 2-3min\` or \`rest as needed\`` });
         continue;
       }
       // `Deadlift, 5 sets x 10 reps`: the amount after the name with a comma between.
@@ -666,6 +678,13 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
         }
       }
       unread(u, s.line);
+    }
+
+    // `225x5x5` is how some logs have it. More sets than anybody does, at next to nothing, is that.
+    const [first] = s.targets;
+    if (s.sets && s.sets > 30 && first?.kind === 'load' && first.load.kind === 'absolute' && first.load.value < s.sets) {
+      add({ severity: 'warning', code: 'weight-first', line: s.line,
+            message: `this is read as ${s.sets} sets at ${first.load.value}${first.load.unit ?? 'lb'}. Sets come first here, then reps, then the weight: \`5x5x${s.sets}lb\`` });
     }
 
     if (!s.movement) return;
@@ -808,6 +827,39 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
     }
   };
 
+  // ---- the rest between sets ---------------------------------------------
+
+  /** A `rest 2min between sets` against the sets around it (spec §6.1). */
+  const checkRests = () => {
+    const lines: Rest[] = [];
+    const walk = (nodes: Node[]) => {
+      nodes.forEach((n, i) => {
+        const next = nodes[i + 1];
+        if (n.node === 'step' && n.rest && !((n.sets ?? 1) > 1) && next?.node === 'rest') {
+          add({ severity: 'note', code: 'rest-twice', line: n.line,
+                message: `\`${restText(n.rest)}\` on this line and \`${restText(next)}\` under it are one rest, and the one under it counts` });
+        }
+        if (n.node !== 'block') return;
+        if (n.rests) lines.push(n.rests);
+        walk(n.children);
+      });
+    };
+    if (w.rests) lines.push(w.rests);
+    walk(w.body);
+    if (!lines.length) return;
+    const { taken, passed } = restsTaken(w);
+    for (const r of lines) {
+      if (!taken.includes(r.line)) {
+        add({ severity: 'warning', code: 'rests-unused', line: r.line,
+              message: `no sets take \`${restsText(r)}\`. It goes between sets (\`5x5 Back Squat\`, \`5 sets:\`, \`superset x3:\`) that have no rest of their own, and not into work on a clock or for time` });
+      }
+    }
+    for (const b of passed) {
+      add({ severity: 'note', code: 'rests-not-sets', line: b.line,
+            message: `\`${headerText(b)}\` has work in it that isn't counted in reps, so it isn't read as sets and takes no rest. Write \`${b.count} sets:\` if they are, or a \`rest\` under it` });
+    }
+  };
+
   // ---- run ---------------------------------------------------------------
 
   // Collect labels first so forward references resolve.
@@ -824,6 +876,7 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
   const shared = readLoads(w);
   walkBlocks(shared.workout.body, false);
   if (loadsLines(w).length) checkLoads(shared.taken);
+  checkRests();
 
   if (w.body.length === 0) {
     add({ severity: 'error', code: 'empty-workout', message: 'the workout has no blocks' });

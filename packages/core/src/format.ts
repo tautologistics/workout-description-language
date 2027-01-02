@@ -4,7 +4,7 @@ import { pluralize } from './fold.ts';
 import { alternatives, factor } from './options.ts';
 import type { Workout, Node, Step, Rest, Block, Interrupt, Score, LoadsLine } from './ast.ts';
 import { loadsText } from './loads.ts';
-import { formatQuantity, formatCount, formatDuration, formatTarget, formatRx, formatPerRound } from './units.ts';
+import { formatQuantity, formatRestRange, formatCount, formatDuration, formatTarget, formatRx, formatPerRound } from './units.ts';
 import type { Unit } from './ast.ts';
 import { compareVersions, WDL_VERSION } from './version.ts';
 
@@ -235,12 +235,13 @@ function withTrail(line: string, s: Step): string {
  * settled perfectly on a reading that had lost a fact. One more case of the
  * standing lesson that a fixpoint proves stability and not correctness.
  */
-function restText(r: Rest): string {
+export function restText(r: Rest): string {
   const bound = (): string => {
     if (r.dynamic === 'as-needed') return 'as needed';
     if (r.dynamic === 'equal-to-work') return '= work';
     if (r.active) return `${formatQuantity(r.active.quantity)} ${r.active.movement}`;
     if (r.duration?.kind === 'threshold') return formatQuantity(r.duration);
+    if (r.duration?.kind === 'duration' && r.atLeast !== undefined) return formatRestRange(r.atLeast, r.duration.seconds);
     if (r.duration) return formatDuration(r.duration);
     // An unread bound goes back verbatim: bare `rest` means unbounded (W1).
     return unread;
@@ -253,6 +254,9 @@ function restText(r: Rest): string {
   const said = ['rest', bound(), r.afterLast ? 'after last' : ''].filter(Boolean).join(' ');
   return bounded && unread ? `${said}, ${unread}` : said;
 }
+
+/** The line that gives every set its rest: `rest 2min between sets`. */
+export const restsText = (r: Rest): string => `${restText(r)} between sets`;
 
 /**
  * Scoring emits as plain sibling lines, never a nested object. A compound score
@@ -312,7 +316,7 @@ function formatScheme(scheme: number[]): string {
 export function headerText(b: Block): string {
   let head = '';
   switch (b.type) {
-    case 'repeat': head = `${b.count} ${b.flags.includes('sets') ? 'sets' : 'rounds'}`; break;
+    case 'repeat': head = b.flags.includes('superset') ? `superset x${b.count}` : `${b.count} ${b.flags.includes('sets') ? 'sets' : 'rounds'}`; break;
     case 'attempts': head = `${b.count} attempts`; break;
     case 'team': head = `team of ${b.count}`; break;
     case 'partnerRotation': head = 'partner rotation'; break;
@@ -376,7 +380,7 @@ export function headerText(b: Block): string {
   if (b.cap) mods.push(`cap ${dur(b.cap)}`);
   if (b.onOverrun) mods.push(`${b.onOverrun} on overrun`);
   for (const e of b.equipment) mods.push(`wearing ${e}`);
-  for (const f of b.flags) if (!['sets', 'rounds', 'for-duration'].includes(f)) mods.push(f);
+  for (const f of b.flags) if (!['sets', 'rounds', 'superset', 'for-duration'].includes(f)) mods.push(f);
   // Held verbatim and written last, for the reason given on the step above.
   for (const u of b.unknown ?? []) mods.push(u);
 
@@ -389,7 +393,11 @@ export function headerText(b: Block): string {
   return [...unread, head, ...mods].join(', ') + ':';
 }
 
-const loadsLines = (l: LoadsLine) => [...l.comments.map((c) => `// ${c}`), loadsText(l)];
+/** What is said once of the work under it: what each implement weighs, and the rest between sets. */
+const sharedLines = ({ loads: l, rests: r }: { loads?: LoadsLine; rests?: Rest }) => [
+  ...(l ? [...l.comments.map((c) => `// ${c}`), loadsText(l)] : []),
+  ...(r ? [...r.comments.map((c) => `// ${c}`), restsText(r)] : []),
+];
 
 function emit(n: Node, depth: number, out: string[], scheme?: Scheme) {
   const pad = IND.repeat(depth);
@@ -436,14 +444,14 @@ function emit(n: Node, depth: number, out: string[], scheme?: Scheme) {
     case 'block': {
       // `min 1: 12cal Row` and `work 20s: Burpee` stay on one line
       const c = n.children[0];
-      if ((n.type === 'cycleEntry' || n.type === 'work') && n.children.length === 1 && !n.loads
+      if ((n.type === 'cycleEntry' || n.type === 'work') && n.children.length === 1 && !n.loads && !n.rests
         && !(c.node === 'step' && !fitsInline(c))) {
         const inner = c.node === 'step' ? stepText(c, scheme).replace(/^- /, '') : restText(c as Rest);
         out.push(`${pad}${headerText(n).replace(/:$/, '')}: ${inner}`);
         return;
       }
       out.push(pad + headerText(n));
-      if (n.loads) out.push(...loadsLines(n.loads).map((l) => pad + IND + l));
+      out.push(...sharedLines(n).map((l) => pad + IND + l));
       // A rep scheme reaches the steps under it, which carry no count of their own.
       for (const c of n.children) emit(c, depth + 1, out, n.scheme ? { tiers: n.scheme, unit: n.schemeUnit } : scheme);
       if (n.score && !n.score.implied) for (const l of scoreLines(n.score)) out.push(`${pad}${IND}${l}`);
@@ -462,7 +470,7 @@ export function format(w: Workout): string {
   if (out.length) out.push('');
   if (w.title) { out.push(`# ${w.title}`); out.push(''); }
 
-  if (w.loads) out.push(...loadsLines(w.loads));
+  out.push(...sharedLines(w));
   for (const n of w.body) emit(n, 0, out);
 
   if (w.score) { out.push(''); out.push(...scoreLines(w.score)); }

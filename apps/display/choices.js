@@ -11,10 +11,11 @@ import { cueOn, levels, onPass } from './stats.js';
 
 /**
  * The cues of a workout with these picks, and the rounds each is in. `begun` is the picks
- * the session started with, once it has: its marks are places in that list of cues.
+ * the session started with, once it has: its marks are places in that list of cues. `rests`
+ * is what was given for the rests it leaves open, before that.
  */
-export function layOut(workout, picks, begun, { compile, run, withPicks }) {
-  const laid = run(compile(withPicks(workout, picks, begun)), { picks });
+export function layOut(workout, picks, begun, { compile, run, withPicks, giveRests }, rests = []) {
+  const laid = run(compile(withPicks(giveRests(workout, rests), picks, begun)), { picks });
   return { ...laid, levels: levels(laid.cues, laid.cycles) };
 }
 

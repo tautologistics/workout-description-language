@@ -22,7 +22,7 @@
 import type { Semantics } from './vendor/ohm.js';
 import type { Step, Load, Laterality } from '../ast.ts';
 import { parseTarget } from '../units.ts';
-import { readAlternatives, readRestFrom, sayingAmount } from '../options.ts';
+import { readAlternatives, sayingAmount } from '../options.ts';
 import { blankRest } from './rest-semantics.ts';
 import { num, origin, distanceUnit, type Origin } from './lexical-semantics.ts';
 
@@ -67,6 +67,10 @@ const runOf = (s: Step): string | undefined =>
   s.perRound?.to !== undefined && s.quantity.kind === 'reps'
     ? `${s.quantity.value}..${s.perRound.to}` : undefined;
 
+/** A weight with no `@`: `225lb`, `225 pounds`, `75% 1RM`, or a bare `225`, which is pounds. */
+const weightOf = (text: string) => parseTarget(text.trim()
+  .replace(/^(\d+(?:\.\d+)?)-(?=[a-z#])/i, '$1').replace(/pounds?$/i, 'lb').replace(/kilo(?:gram)?s?$/i, 'kg'));
+
 const holdAmount = (step: Step, text: string) => { (step.unknown ??= []).push(text.trim()); };
 
 export function installStep(semantics: Semantics): void {
@@ -91,12 +95,24 @@ export function installStep(semantics: Semantics): void {
     // trailing `x3` as well wins, because it is read later — the reading already
     // settled for every part of a step stated twice.
     leadQuantity_threshold(t) { this.args.step.quantity = t.unit(); },
-    leadQuantity_sets(sets, amount, tail) {
-      sets.addTo(this.args.step); amount.addTo(this.args.step); tail.addTo(this.args.step);
+    leadQuantity_byWeight(all, tail) { all.addTo(this.args.step); tail.addTo(this.args.step); },
+    leadQuantity_sets(sets, amount, tail, weight) {
+      for (const part of [sets, amount, tail, ...weight.children]) part.addTo(this.args.step);
     },
     leadQuantity_setsOnly(sets, tail) { sets.addTo(this.args.step); tail.addTo(this.args.step); },
-    leadQuantity_xReps(reps, tail) { reps.addTo(this.args.step); tail.addTo(this.args.step); },
-    leadQuantity_amount(amount, tail) { amount.addTo(this.args.step); tail.addTo(this.args.step); },
+    leadQuantity_xReps(reps, tail, weight) { for (const part of [reps, tail, ...weight.children]) part.addTo(this.args.step); },
+    leadQuantity_amount(amount, tail, weight) { for (const part of [amount, tail, ...weight.children]) part.addTo(this.args.step); },
+
+    // `5x5x225lb`: sets, reps and weight. What an `@` would say, so it is read as one.
+    setsByWeight(sets, count, _gap, _reps, _s1, _x, _s2, weight) { for (const part of [sets, count, weight]) part.addTo(this.args.step); },
+    setCount_range(a, _to, b) { this.args.step.quantity = { kind: 'range', min: num(a), max: num(b) }; },
+    setCount_floor(n, _plus) { this.args.step.quantity = { kind: 'floor', value: num(n) }; },
+    setCount_max(_max) { this.args.step.quantity = { kind: 'max' }; },
+    setCount_reps(n) { this.args.step.quantity = { kind: 'reps', value: num(n) }; },
+    byWeight(_w) { this.args.step.targets.push(weightOf(this.sourceString)); },
+    weightFirst(_two, _s1, _x, _s2, _weight, _end, _s) { this.args.step.targets.push(weightOf(this.sourceString)); },
+    weightAlone(weight, _end, _s) { weight.addTo(this.args.step); },
+    weightSaid(_n, _gap, _unit) { this.args.step.targets.push(weightOf(this.sourceString)); },
 
     setsLead_times(n, _s1, _x, _s2) { this.args.step.sets = num(n); },
     setsLead_word(n, _gap, _word, _s1, _join, _s2) { this.args.step.sets = num(n); },
@@ -223,7 +239,12 @@ export function installStep(semantics: Semantics): void {
     // is three sets of thirty seconds. Where the front of the line already said how
     // much, this is a second answer to the same question: held and reported, never
     // allowed to replace the first (`20 Walking Lunge 50ft`).
-    setsAfter(sets, amount, side) {
+    setsAfter_byWeight(all, side) {
+      const step = this.args.step;
+      if (step.quantity.kind !== 'open' || step.sets) { holdAmount(step, this.sourceString); return; }
+      sayingAmount(step, () => { all.addTo(step); if (side.numChildren) side.child(0).addTo(step); });
+    },
+    setsAfter_plain(sets, amount, side) {
       const step = this.args.step;
       if (step.quantity.kind !== 'open' || step.sets) { holdAmount(step, this.sourceString); return; }
       sayingAmount(step, () => {
@@ -302,16 +323,16 @@ export function installStep(semantics: Semantics): void {
     modifier_note(_note, _s, body) { this.args.step.notes.push(body.noteText()); },
     modifier_flag(word) { this.args.step.flags.push(word.sourceString.toLowerCase()); },
     modifier_prose(_word, _rest) { this.args.step.notes.push(this.sourceString.trim()); },
-    modifier_rest(r) { r.addTo(this.args.step); readRestFrom(this.args.step, this.sourceString); },
-    stepRest_first(_rest, _s, spec, afterLast) {
+    modifier_rest(r) { r.addTo(this.args.step); },
+    stepRest_first(_rest, _s, spec, _between, afterLast) {
       const rest = blankRest({ line: this.args.step.line, comments: [] });
-      spec.addToRest(rest);
+      if (spec.numChildren) spec.child(0).addToRest(rest);
       rest.afterLast = afterLast.numChildren > 0;
       this.args.step.rest = rest;
     },
-    stepRest_last(d, _s, _rest) {
+    stepRest_last(d, _s, _rest, _between) {
       const rest = blankRest({ line: this.args.step.line, comments: [] });
-      rest.duration = d.unit();
+      d.addToRest(rest);
       this.args.step.rest = rest;
     },
     modifier_target(g) { g.addTo(this.args.step); },

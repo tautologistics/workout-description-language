@@ -28,7 +28,7 @@
 
 import { parse } from '../../build/web/core/parse.js';
 import { compile } from '../../build/web/core/timeline.js';
-import { validate } from '../../build/web/core/validate.js';
+import { NOT_ACTED_ON, validate } from '../../build/web/core/validate.js';
 import { divisions, resolve } from '../../build/web/core/variants.js';
 import { asPicked, choicesOf, picksOf, unmatched } from '../../build/web/core/choices.js';
 import { clockText, declaredScore, parseResult } from '../../build/web/core/result.js';
@@ -46,6 +46,7 @@ import { LIBRARIES } from '../shared/libraries.js';
 import { askReport } from '../shared/report.js';
 import { WATCH_APP_FOR, appFor } from '../shared/watch-app.js';
 import { choiceRows, layOut, stepsOf } from './choices.js';
+import { rowOf, rowsOf } from './rows.js';
 import { cueOn, onPass, roundClock, slots } from './stats.js';
 import { measuredOf } from './measure.js';
 import { couldBe, doubled, MEANT_BEFORE, soon, startsBy, stay, timed, trail, visits } from './session.js';
@@ -121,6 +122,7 @@ const state = {
   done: undefined,    // the workout as the division does it, its choices still open
   picks: new Map(),   // which movement was picked where it says `Run or Row`: see `choices.ts`
   said: [],           // what in the record's `choices:` the workout doesn't know
+  rests: [],          // the lengths given for rests it leaves open, as the record has them. Given before the start, and then they stay
   clock: undefined,   // the clock of the step a pick was changed on, until it is left
   begun: undefined,   // the picks the session began with, which its marks go by
   errors: [],
@@ -214,7 +216,7 @@ function preambleEnd(lines) {
 }
 
 /**
- * Draw the source, one row per line.
+ * Draw the source, one row per line, and one for a rest that is said on an exercise's (`rowsOf`).
  *
  * Rows are built once and kept; moving the marker only changes class names.
  * Rebuilding the board every tick would make the text flicker on a big screen
@@ -223,23 +225,22 @@ function preambleEnd(lines) {
 function draw() {
   board.innerHTML = '';
   const preEnd = preambleEnd(state.lines);
-  state.rows = state.lines.map((text, i) => {
+  const on = new Set(state.cues.map(rowOf));
+  state.rows = rowsOf(state.lines, state.laid).map(({ id, line, text, rest }) => {
     const row = document.createElement('div');
-    row.className = 'row';
+    row.className = rest ? 'row rest' : 'row';
     if (!text.trim()) row.classList.add('blank');
     else if (text.trimStart().startsWith('//')) row.classList.add('comment');
     // A `@key` line — or the `# title` — in the top-of-file metadata run is not
-    // workout content. The row is still built, so `dataset.line` stays 1:1 with
-    // the source and `paint()`'s cue-line matching is untouched, but hidden via
-    // `.preamble`. `@id` / `@tags` / the title resurface in the `#meta` strip.
-    else if (i < preEnd && (DIRECTIVE_LINE.test(text.trim()) || text.trim().startsWith('#'))) {
+    // workout content. The row is still built, and hidden via `.preamble`. `@id` / `@tags` / the title resurface in the `#meta` strip.
+    else if (line <= preEnd && (DIRECTIVE_LINE.test(text.trim()) || text.trim().startsWith('#'))) {
       row.classList.add('preamble');
     }
-    row.dataset.line = String(i + 1);
+    row.dataset.row = id;
     // For a phone, where a line that wraps is hung from its own indent, and a line
     // no step points at stands back.
     row.style.setProperty('--in', text.length - text.trimStart().length);
-    row.classList.toggle('head', !state.cues.some((c) => c.line === i + 1));
+    row.classList.toggle('head', !on.has(id));
     const mark = document.createElement('span');
     mark.className = 'mark';
     mark.textContent = '▸';
@@ -302,7 +303,7 @@ function paint() {
   document.body.classList.toggle('leading', lead);
   const cue = state.cues[facing()];
   const cycle = cycleAt(facing());
-  const nowLine = cue?.line;
+  const nowRow = cue && rowOf(cue);
 
   // A line is spent when nothing still to come points at it — not merely when
   // it has been passed once. In `21-15-9` the pull-up is behind you three times
@@ -314,20 +315,20 @@ function paint() {
   // the buy-in — still is.
   // Only lines a cue points at are candidates: a block header or a title is
   // never "done", it is context, and dimming it would empty the board.
-  const spent = new Set(state.cues.map((c) => c.line));
+  const spent = new Set(state.cues.map(rowOf));
   const ahead = Math.max(0, cycle ? Math.min(facing(), cycle.from) : facing());
-  for (let i = ahead; i < state.cues.length; i++) spent.delete(state.cues[i].line);
+  for (let i = ahead; i < state.cues.length; i++) spent.delete(rowOf(state.cues[i]));
 
   for (const row of state.rows ?? []) {
-    const line = Number(row.dataset.line);
-    row.classList.toggle('now', line === nowLine);
-    row.classList.toggle('done', line !== nowLine && spent.has(line));
+    const id = row.dataset.row;
+    row.classList.toggle('now', id === nowRow);
+    row.classList.toggle('done', id !== nowRow && spent.has(id));
   }
-  if (nowLine !== undefined) {
-    const row = state.rows[nowLine - 1];
+  if (nowRow !== undefined) {
+    const row = state.rows?.find((r) => r.dataset.row === nowRow);
     if (row && !phone.on) row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     // `8..1` on the line, and which of them it is now. A phone says so beside it.
-    if (row && /\d\.\.\d/.test(row.textContent)) row.dataset.count = /^[\d.]*/.exec(cue.label)[0];
+    if (row && cue.kind === 'step' && /\d\.\.\d/.test(row.textContent)) row.dataset.count = /^[\d.]*/.exec(cue.label)[0];
   }
 
   // Three states, and "finished" is not the same as "not started": a board that
@@ -833,10 +834,12 @@ function reset() {
     panel.clear();
     saver.clear();
     state.picks = new Map();
+    state.rests = [];
     state.begun = undefined;
     state.clock = undefined;
     state.said = [];
     lay();
+    draw();
   }
   inRounds.reset();
   log.clear();
@@ -921,10 +924,13 @@ function restore(kept) {
   panel.clear();
   state.id = kept.id;
   state.began = new Date(kept.began);
-  read(parseResult(kept.record ?? '').choices);
+  const was = parseResult(kept.record ?? '');
+  state.rests = was.rests;
+  read(was.choices);
   state.begun = new Map(kept.begun ?? state.picks);
   state.lap = kept.lap;
   lay();
+  draw();
   // Kept by an older version, which may have read a step more into the same text: a dashed rest came
   // after the last round too. What was done there joins what came before it.
   const last = state.laid.length - 1;
@@ -1031,7 +1037,16 @@ function pick(picks) {
   else if (on) state.clock = { at: state.at, lap: state.lap, seconds: on.seconds, pacing: on.pacing };
   if (picks) state.picks = picks;
   lay();
+  draw();
   if (waits && !timed(state.cues[state.at])) log.last.starts = undefined;
+  paint();
+  tick();
+}
+
+/** The rests were given, which is before the start, and the board shows them. */
+function rested() {
+  lay();
+  draw();
   paint();
   tick();
 }
@@ -1053,7 +1068,14 @@ const panel = recordPanel({
   choose: (line, list) => pick(new Map([...state.picks, [line, list]])),
   skips: ({ times }) => skipRows(standing(), stepsDone(state.laid, state.levels, times).map(whatWas(times))),
   skip: setSkipped,
-  typed: (record) => { if (state.done) { read(record.choices); pick(); } },
+  rests: () => (state.done && state.at < 0 ? core.restPlaces(state.done).filter(core.isOpen) : []),
+  rest: (list) => { state.rests = list; rested(); },
+  typed: (record) => {
+    if (!state.done) return;
+    if (state.at < 0) { state.rests = record.rests; rested(); }
+    read(record.choices);
+    pick();
+  },
   look: (name) => records(name),
   live: () => state.running,
   small: () => phone.on,
@@ -1438,13 +1460,17 @@ function recue() {
   // a `note` here says a step did *not* take the division that was asked for,
   // and a weight quietly left at another division's is the failure this control
   // exists to prevent. So is a workout from a newer WDL: a line here may be misread.
+  const found = validate(workout);
   const diagnostics = [
     ...state.errors.map(where),
-    ...validate(workout).filter((d) => d.severity === 'error' || d.code === 'newer-version').map(where),
+    ...found.filter((d) => d.severity === 'error' || d.code === 'newer-version').map(where),
     ...chosen.map(where),
     ...laid.warnings,
   ];
-  setProblems(diagnostics.join('\n'));
+  // What is read and still doesn't happen as it seems to say. Chris wrote a rest that nothing
+  // acted on, and found out in the middle of a set (2027-01-02).
+  const lost = found.filter((d) => NOT_ACTED_ON.has(d.code)).map(where);
+  setProblems([...diagnostics, ...(lost.length ? ['Not all of this workout runs as it is written:', ...lost] : [])].join('\n'));
 }
 
 /**
@@ -1455,7 +1481,7 @@ function recue() {
  * numbers, still say where the session has been.
  */
 function lay() {
-  const laid = layOut(state.done, state.picks, state.begun, core);
+  const laid = layOut(state.done, state.picks, state.begun, core, state.rests);
   Object.assign(state, { laid: laid.cues, cycles: laid.cycles, levels: laid.levels, cap: laid.cap });
   onThisPass();
   // For the body map. A row works other muscles than a run.
@@ -1477,6 +1503,7 @@ function load(source, division = '', toUrl = true, pickUp = true) {
   said();
   state.picks = new Map();
   state.said = [];
+  state.rests = [];
   state.begun = undefined;
   state.clock = undefined;
   state.source = source;

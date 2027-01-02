@@ -330,7 +330,7 @@ const mayLeave = () => !changed() || confirm('Leave without saving your changes?
 function workoutOf(record) {
   const { workout } = parse(record.snapshot ?? '');
   const read = record.division ? resolve(workout, record.division) : undefined;
-  return read && !read.diagnostics.some((d) => d.severity === 'error') ? read.workout : workout;
+  return core.giveRests(read && !read.diagnostics.some((d) => d.severity === 'error') ? read.workout : workout, record.rests);
 }
 const laidOut = (picks) => layOut(editor.workout, picks, editor.begun, core);
 

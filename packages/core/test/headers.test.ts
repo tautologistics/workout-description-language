@@ -151,8 +151,9 @@ describe('a header without its colon — what stays a step', () => {
   });
   it('a count between a movement and a rest, and no other header over one', () => {
     eq(steps('Back Squat\n5-5-5-5-5\n2 min rest\nBench Press\n3-3-3-3-3\n2 min rest'), ['step', 'step', 'rest', 'step', 'step', 'rest']);
+    eq(steps('Back Squat\n5-5-5-5-5\n2-3 min rest\nBench Press'), ['step', 'step', 'rest', 'step']);
     // Said of the squat also where nothing can read how long it is.
-    for (const rest of ['2-3 min rest', '90" rest', 'full rest']) {
+    for (const rest of ['90" rest', 'full rest']) {
       eq(steps(`Back Squat\n5-5-5-5-5\n${rest}\nBench Press\n3-3-3-3-3\n${rest}`), Array(6).fill('step'), rest);
     }
     eq(steps('AMRAP 20\nRest as needed\n5 Pull-Up'), ['amrap']);

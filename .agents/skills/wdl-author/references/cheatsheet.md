@@ -8,7 +8,7 @@ file. If anything here disagrees with the spec, the spec wins.
 ## Shape of a file
 
 ```wdl
-@wdl 0.10
+@wdl 0.11
 @tags conditioning
 
 # Fran
@@ -47,8 +47,9 @@ for time:
 | reps | `- 10 Thruster @ 95lb` |
 | distance / calories / time | `- 400m Run` · `- 15cal Row` · `- 1min30s Plank` |
 | sets × reps, one line | `- 5x5 Back Squat @ 225lb` (fmt writes it as `- 5 Back Squats @ 225lb x5`) |
+| sets × reps × weight | `- 5x5x225lb Back Squat` (sets first; fmt writes the `@`) |
 | sets of anything else | `- 3x8-12 DB Row` · `- 3x30s Plank` · `- 4x500m Row` · `- 3xmax Pull-Up` · `- 3 sets of 10 Goblet Squat`. `Back Squat 5x5` also reads, and fmt writes the amount first |
-| rest between sets | `- 5x5 Back Squat @ 225lb, rest 3min`, or `5 sets:` with the step and `rest 3min` under it |
+| rest between sets | `- 5x5 Back Squat @ 225lb, rest 3min`, or `5 sets:` with the step and `rest 3min` under it. One rest for the whole session: `rest 2min between sets` before the work (§6.1) |
 | a rep range | `- 8-12 DB Row (each arm)` (`8-12/arm DB Row` also reads) |
 | as many as possible | `- max Pull-Up` (inside a clock it means "the rest of the interval") |
 | at least N, then as many as possible | `- 5+ Back Squat @ 85% TM` |
@@ -102,7 +103,7 @@ side: `, first arm` / `, second arm` / `, right arm`.
 | overrun rule on a clock | `EMOM 20min, cut on overrun:` (`carry` is the default, `fail` ends it) |
 | a fixed window, no repeat | `for 12min:` + `- max Run` + `score: distance` |
 | buy-in, then AMRAP in what's left | `for time, cap 25min:` + a run + a bare `AMRAP:` |
-| superset / complex | `superset:` · `complex, unbroken:` |
+| superset / complex | `superset x3:` with the exercises and a `rest 2min` under it, which comes after each round · `complex, unbroken:` |
 | interruption every N (Kalsu-style) | inside `for time:`, a sibling line: `every 1min: 5 Burpee` |
 | until failure | `every 1min until failure:` + `- 1 Burpee, +1 each round` |
 | any order (a tally of totals) | `any order:` |
@@ -116,7 +117,11 @@ side: `, first arm` / `, second arm` / `, right arm`.
 ## Rest (§6, §5.2)
 
 `rest 3min` · `rest as needed` · `rest = work` · `rest 400m Jog` (active) ·
-`rest 3min after last`. No dash and nothing after a comma. A trailing rest fires **between** rounds, not after the
+`rest 3min after last` · `rest 2-3min` (the clock runs to the longer) ·
+`rest 2min between sets` (once, for every set in the workout or the block; not in
+work for time or on a clock) · `rest between sets` (the same, and whoever does it gives
+the length before the start). Nothing may follow a comma on a rest. On a step with no sets, `- 10 Dip, rest 30s`, the rest
+comes after the step (§4). A trailing rest fires **between** rounds, not after the
 last one, except inside a `work Xs:` interval, where it fires every round.
 
 ## Scoring (§9)
@@ -147,10 +152,9 @@ strength:
     - 6 Back Squat @ RPE 7
     rest 2min
 accessory:
-  3 sets:
-    superset:
-      - 10 Romanian Deadlift @ moderate
-      - 12 Walking Lunge (each leg) @ 2x35lb
+  superset x3:
+    - 10 Romanian Deadlift @ moderate
+    - 12 Walking Lunge (each leg) @ 2x35lb
     rest 90s
 ```
 

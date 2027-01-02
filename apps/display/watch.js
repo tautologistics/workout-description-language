@@ -180,11 +180,11 @@ function withWeights(cues, loads, { compose, fields, formatTarget, loadsOf, look
  * changes in a section that comes round again the watch shows the choice: it has one line
  * for every pass of it. The record still has which one each was.
  */
-function layOut(source, division, core, choices = []) {
+function layOut(source, division, core, { choices = [], rests = [] } = {}) {
   const { workout } = core.parse(source);
   const read = division ? core.resolve(workout, division) : undefined;
   const done = read && !read.diagnostics.some((d) => d.severity === 'error') ? read.workout : workout;
-  return { ...laidOut(done, core.picksOf(done, choices, core.look && ((name) => core.movementKey(name, core.look))), undefined, core), workout };
+  return { ...laidOut(done, core.picksOf(done, choices, core.look && ((name) => core.movementKey(name, core.look))), undefined, core, rests), workout };
 }
 
 /** The record of a workout nobody has begun, as the board has it while no weights are set. */
@@ -197,12 +197,13 @@ export const recordOf = (source, division, core) => core.formatResult({
  * The plan of a workout on the board, with the division, the movements and the weights somebody chose.
  *
  *   record  the session's own record before it began, as text: the workout, the division,
- *           the picks and the weights. It comes back with the run, which so has them already
+ *           the picks, the rests and the weights. It comes back with the run, which so has them already
  *   core    the core, and `look`, which finds a movement by name. Without weights it isn't asked
  */
 export function planFor({ record, title }, core) {
-  const { snapshot = '', division = '', choices, loads } = core.parseResult(record);
-  const laid = layOut(snapshot, division, core, choices);
+  const sent = core.parseResult(record);
+  const { snapshot = '', division = '', loads } = sent;
+  const laid = layOut(snapshot, division, core, sent);
   if (!laid.cues.length) throw new Error('there is nothing to do in it');
   return planOf({ text: record, title, laid, shown: withWeights(laid.cues, loads, core), source: snapshot, division });
 }
@@ -348,9 +349,9 @@ export function sessionFrom(said, core) {
   const sent = /^result:/.test(run.text);
   const before = core.parseResult(sent ? run.text : 'result: x');
   if (before.errors.length || (sent && !before.snapshot)) throw new Error('its workout is missing');
-  const { division = '', choices } = before;
+  const { division = '', choices, rests } = before;
   const source = sent ? before.snapshot : run.text;
-  const laid = layOut(source, division, core, choices);
+  const laid = layOut(source, division, core, before);
   const session = sessionOf(run, laid, { source, division });
-  return { ...session, record: core.formatResult({ ...before, ...measuredOf({ ...session, choices }, laid, core).fields }) };
+  return { ...session, record: core.formatResult({ ...before, ...measuredOf({ ...session, choices, rests }, laid, core).fields }) };
 }

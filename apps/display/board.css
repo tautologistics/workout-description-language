@@ -244,6 +244,8 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
    (the title and `@id` render in the `#meta` strip instead). */
 .row.preamble { display: none; }
 .row.comment .text { color: var(--dim); }
+/* The rest that is said on the line above it, as a row of its own (`rows.js`). */
+.row.rest:not(.now, .done) .text { color: var(--dim); }
 .row.done .text { color: var(--done); }
 
 .row.now { background: #1e2128; }
@@ -363,6 +365,8 @@ main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .value-fields .of-what { color: var(--dim); font-size: .9rem; }
 button.quiet { border-color: transparent; color: var(--dim); text-decoration: underline; text-underline-offset: .2em; padding-inline: .2rem; }
 #weight-add { margin: .8rem 0 1.4rem; }
+.rest-length { width: 7rem; text-align: right; }
+.rest-length[aria-invalid] { border-color: var(--warn); }
 #skip-add { margin-top: .8rem; }
 
 .record-problem { margin: 1rem 0 0; color: var(--warn); }

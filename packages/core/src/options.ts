@@ -159,16 +159,8 @@ export function readAlternatives(read: Step[], inline: boolean): Step {
     }
   }
   const whole = alts.map((s, i) => withAtoms(s, [...own[i].values()]));
-  // Under `choice:` each line was read alone, and `- Front Squat, rest 2min` only
-  // has sets to rest between once it takes them from the `5x5` above it.
-  whole.forEach((s, i) => {
-    const held = heldRest.get(read[i]);
-    if (!held || !hasSets(s)) return;
-    s.rest = held;
-    s.unknown = s.unknown?.filter((u) => u !== restWords.get(held));
-  });
-  // A rest is between sets, so it is kept by the alternatives that have some.
-  if (whole.some(hasSets)) for (const s of whole) if (!hasSets(s)) delete s.rest;
+  // One said of them all is between the sets, where some of them have sets.
+  if (inline && whole.some(hasSets)) for (const s of whole) if (!hasSets(s)) delete s.rest;
   whole.forEach(settle);
   if (inline) {
     // Text the language does not read is about no alternative in particular.
@@ -180,16 +172,9 @@ export function readAlternatives(read: Step[], inline: boolean): Step {
 
 const hasSets = (s: Step) => (s.sets ?? 0) > 1;
 
-/** The words a step's rest was written in, for when nothing can act on it. */
-const restWords = new WeakMap<object, string>();
-/** The rest itself, for a step that was held for having no sets. */
-const heldRest = new WeakMap<Step, NonNullable<Step['rest']>>();
-export const readRestFrom = (step: Step, words: string) => { if (step.rest) restWords.set(step.rest, words.trim()); };
-
 /**
- * What can only be asked of a whole step. The sets a rest goes between may come
- * before it or after it, and on another alternative, so both questions wait
- * until every alternative has what it is given.
+ * What can only be asked of a whole step, so it waits until every alternative has
+ * what it is given.
  */
 function settle(step: Step): Step {
   if (isRun(step) && step.quantity.kind === 'reps') {
@@ -201,12 +186,6 @@ function settle(step: Step): Step {
       step.quantity = { kind: 'open' };
       step.unknown = [...new Set([run, ...(step.unknown ?? [])])];
     }
-  }
-  // A rest is between sets or it is not on this line.
-  if (step.rest && !hasSets(step)) {
-    step.unknown = [...(step.unknown ?? []), restWords.get(step.rest) ?? 'rest'];
-    heldRest.set(step, step.rest);
-    delete step.rest;
   }
   return step;
 }

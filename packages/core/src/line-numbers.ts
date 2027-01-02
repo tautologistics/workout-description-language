@@ -39,7 +39,8 @@ export function numbersIn(line: string): LineNumber[] {
   const said = splitComment(text).text;
   const shared = /^(?:-\s+)?loads\s*:/i.test(said);
   const header = !shared && /:$|:\s*\{/.test(said);
-  const step = header || shared ? undefined : wdl().tryStep(said.replace(/^-\s+/, ''));
+  const rests = /\brests?\b/i.test(said) && (wdl().tryRest(said).ok || wdl().tryRests(said).ok);
+  const step = header || shared || rests ? undefined : wdl().tryStep(said.replace(/^-\s+/, ''));
   if (step?.ok) {
     let from = start;
     for (const name of [step.value.movement, ...(step.value.options ?? []).map((o) => o.movement)]) {
@@ -203,7 +204,7 @@ export function joinWeight(line: string, n: LineNumber): string | null {
   const [from, to] = [text.lastIndexOf('(', n.at), text.indexOf(')', n.at) + 1];
   const [head, tail] = [text.slice(0, from).trimEnd(), text.slice(to)];
   const size = `${line.slice(n.at, n.at + n.length)}${n.unit || 'lb'}`;
-  for (const at of [' ', ' @ ']) for (const rest of [tail, tail.replace(/^ @ /, ' to ')]) {
+  for (const at of wdl().tryLoads(text.trim().replace(/^-\s+/, '')).ok ? [' ', ' @ '] : [' @ ']) for (const rest of [tail, tail.replace(/^ @ /, ' to ')]) {
     const next = `${head}${at}${size}${rest}`;
     if (onlyOne(text, next, ({ rx, targets }) => {
       const load = rx?.[n.who!];

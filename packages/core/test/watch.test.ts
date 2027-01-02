@@ -10,6 +10,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { describe, it, eq, ok } from './lib.ts';
 import { monkeyc, script } from './monkeyc.ts';
 import * as picking from '../src/choices.ts';
+import * as resting from '../src/rests.ts';
 import { parse } from '../src/parse.ts';
 import { compile } from '../src/timeline.ts';
 import { run } from '../src/run.ts';
@@ -32,7 +33,7 @@ import { collectRuns } from '../../../apps/shared/watch-runs.js';
 import { USUAL, plansFrom } from '../../../scripts/watch-plans.mjs';
 
 const { formatResult, parseResult } = records;
-const core = { parse, compile, run, divisions, resolve, ...records, ...picking, WDL_VERSION, compose, fields, formatTarget, movementKey, look: movementRecords() };
+const core = { parse, compile, run, divisions, resolve, ...records, ...picking, ...resting, WDL_VERSION, compose, fields, formatTarget, movementKey, look: movementRecords() };
 
 const root = new URL('../../../', import.meta.url);
 const { Walk, ...DID } = monkeyc(new URL('watch/garmin/source/Walk.mc', root), ['Walk', 'DID_NONE', 'DID_SOME', 'DID_ALL']);
@@ -389,7 +390,7 @@ describe('watch: skipping', () => {
     const from = (text: string) => { const { walk } = watch(text).start(); return walk.cues.map((_: any, i: number) => { walk.at = i; return walk.skipsOne()[1]; }); };
     eq(from(TWO), [0, 1, 2, 3, 4, 5]);
     // During a rest it is the movement after it.
-    eq(from('2 rounds:\n  - 10 Burpee\n  rest 1min\n  - 10 Dip'), [0, 2, 2, 3, 4]);
+    eq(from('2 rounds:\n  - 10 Burpee\n  rest 1min\n  - 10 Dip'), [0, 2, 2, 3, 5, 5]);
     // A set is a round of one movement, but the first of them opens a round that has more.
     eq(from('2 rounds:\n  - 3x5 Back Squat\n  - 400m Run'), [0, undefined, undefined, 3, 4, undefined, undefined, 7]);
     for (const none of ['for time:\n  - 50 Burpee\n  - 40 Dip', 'EMOM 3min:\n  - 10 Burpee', '5 rounds:\n  - 1min Row\n  rest 1min', CINDY]) eq(from(none).filter((x: any) => x !== undefined), [], none);

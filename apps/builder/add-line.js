@@ -30,6 +30,9 @@ export function partsOf(step, grammar) {
   return { amount: step.slice(0, at), name: movement, rest: step.slice(at + movement.length), step: read.value };
 }
 
+/** What follows a movement, with the `@` in front of a weight that was written without one. */
+const withAt = (rest) => rest.replace(/^ *(?=\d+(?:\.\d+)?[ -]?(?:lbs?|kgs?|pounds?|kilo(?:gram)?s?|pood|#)(?![a-z]))/i, ' @ ');
+
 const isAmount = (word) => /^\d/.test(word);
 
 /** Whether a word is a weight or a height by itself: it has a number and a unit. */
@@ -52,7 +55,8 @@ export function asked(typed, grammar) {
   if (/^[\d:./x%]+[a-z]{0,3}$/i.test(trimmed) && isAmount(trimmed)) return { amount: `${trimmed} `, name: '', rest: '' };
 
   const last = grammar.tryAmountLast(trimmed);
-  if (last.ok) return { amount: `${last.value.amount} `, name: last.value.name, rest: '' };
+  // The `2min` of `5x5 squat, rest 2min` is of the rest.
+  if (last.ok && !/,\s*rest$/i.test(last.value.name)) return { amount: `${last.value.amount} `, name: last.value.name, rest: '' };
 
   const parts = partsOf(trimmed, grammar);
   if (!parts) {
@@ -60,7 +64,12 @@ export function asked(typed, grammar) {
     const amount = trimmed.match(/^\d[\d:./x%]*\s*/i)?.[0] ?? '';
     return { amount, name: trimmed.slice(amount.length).split(/\s*[@,(]/)[0], rest: '' };
   }
-  let { amount, name, rest } = parts;
+  let { amount, name } = parts;
+  let rest = withAt(parts.rest);
+  if (rest !== parts.rest && !amount) {
+    const first = grammar.tryAmountLast(name);
+    if (first.ok) { amount = `${first.value.amount} `; name = first.value.name; }
+  }
   if (!rest.includes('@')) {
     const words = name.split(' ');
     const from = words.findIndex((w, i) => i > 0 && isLoad(w, grammar));
@@ -102,7 +111,7 @@ export function swapped(value, m, typed, grammar) {
   const was = partsOf(value.slice(bullet.length), grammar);
   if (!was) return `${bullet}${written(m, typed)}`;
   const amount = typed.amount || (measures(m, was.step.quantity) ? was.amount : usualAmount(m));
-  let { rest } = was;
+  let rest = withAt(was.rest);
   const side = rest.match(/^\s*(?:\((both|split|per-side)\)|\((?:each|per) \w+\)|(?:each|per) (?:arm|leg|side|hand|direction)\b)/i);
   if (side && m.id && !(m.laterality ?? []).includes(side[1]?.toLowerCase() ?? 'per-side')) rest = rest.slice(side[0].length);
   if (typed.rest.includes('@')) rest = rest.replace(/\s*@[^,]*/, '');
@@ -140,6 +149,24 @@ export function loadsAsked(typed, grammar, isImplement) {
   const read = grammar.tryLoads(named ? said : `loads: ${said}`);
   if (!read.ok || !read.value.length || read.value.some((i) => i.unread !== undefined)) return null;
   return named ? said : read.value.every((i) => isImplement(i.of)) ? `loads: ${said}` : null;
+}
+
+/**
+ * A rest, as the lines it could be: one where it is put, and the same said once for the
+ * breaks between all the sets, which is what somebody who types one in a strength session
+ * mostly wants. With no length the second is asked for before the start.
+ */
+export function restsAsked(typed, grammar) {
+  const text = typed.trim().replace(/^-\s*/, '');
+  if (grammar.tryRests(text).ok) return [{ text, note: 'once, between all sets' }];
+  const one = grammar.tryRest(text);
+  if (!one.ok) return [];
+  const { duration, dynamic, active, afterLast } = one.value;
+  const open = !duration && !dynamic && !active;
+  return [
+    { text, note: open ? 'for as long as it takes' : 'one rest, here' },
+    ...(active || afterLast ? [] : [{ text: `${text} between sets`, note: open ? 'between all sets, asked for at the start' : 'once, between all sets' }]),
+  ];
 }
 
 /** Movements that do about what this one does, the nearest first. */

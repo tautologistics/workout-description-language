@@ -83,9 +83,10 @@ const STEP_REJECTS = new Map([
  * parser was wrong. Fixed by folding the spellings inside `parseDuration` itself.
  */
 const REST_REJECTS = new Map<string, string>([
+  ['rest: 2min', 'one rest or all of them; `parse.ts` names both spellings (DEC-094)'],
+  ['rest a while', 'a rest with no length; `parse.ts` keeps the text and reports it (DEC-033)'],
   ['3min rest x3', 'nor anything behind it, kept and reported the same way (DEC-092)'],
   ['3min rest, note: "walk"', 'a rest takes nothing after a comma; `parse.ts` keeps it and the time, and reports it (DEC-092)'],
-  ['rest 60-90s', 'a rest as a band; `parse.ts` keeps the text and reports it (DEC-033)'],
 ]);
 
 // ---------- where the lines come from ----------
@@ -104,9 +105,10 @@ const REST_REJECTS = new Map<string, string>([
  * interrupt overlay (spec §5.8); and a variant's `women:` is a key in a map,
  * which is why the walk below carries whether it is inside `variants:`.
  */
-const NOT_A_HEADER = /^(score|on\s+cap|tiebreak|variants|choice|loads)\s*:/i;
+const NOT_A_HEADER = /^(score|on\s+cap|tiebreak|variants|choice|loads|rests)\s*:/i;
 const IS_SCORE = /^score\s*:/i;
 const IS_LOADS = /^loads\s*:/i;
+const IS_SHARED_REST = /^rests\s*:|\brest between\b.*\bsets?\b|^rest\b.*\bbetween\b.*\bsets?\b/i;
 const IS_DIRECTIVE = /^@/;
 const IS_TITLE = /^#/;
 
@@ -132,17 +134,18 @@ function headerText(text: string): string | null {
 
 interface Harvest {
   steps: string[]; headers: string[]; rests: string[];
-  scores: string[]; loads: string[]; directives: string[]; titles: string[];
+  scores: string[]; loads: string[]; shared: string[]; directives: string[]; titles: string[];
 }
 
 /** Every line in a tree, sorted into the areas the grammar claims. */
 function harvest(roots: Line[]): Harvest {
-  const out: Harvest = { steps: [], headers: [], rests: [], scores: [], loads: [], directives: [], titles: [] };
+  const out: Harvest = { steps: [], headers: [], rests: [], scores: [], loads: [], shared: [], directives: [], titles: [] };
   const walk = (nodes: Line[], inVariants: boolean) => {
     for (const n of nodes) {
       const text = n.text.trim();
       const rest = restOf(text);
-      if (rest !== undefined && !inVariants) out.rests.push(rest);
+      if (IS_SHARED_REST.test(text.replace(/^-\s+/, '')) && !inVariants) out.shared.push(text.replace(/^-\s+/, ''));
+      else if (rest !== undefined && !inVariants) out.rests.push(rest);
       else if (/^-\s+/.test(text)) out.steps.push(text.replace(/^-\s+/, '').trim());
       else if (inVariants) { /* a key in a map, not a line of workout syntax */ }
       else if (IS_DIRECTIVE.test(text)) out.directives.push(text);
@@ -160,7 +163,7 @@ function harvest(roots: Line[]): Harvest {
   return out;
 }
 
-const AREA_KEYS = ['steps', 'headers', 'rests', 'scores', 'loads', 'directives', 'titles'] as const;
+const AREA_KEYS = ['steps', 'headers', 'rests', 'scores', 'loads', 'shared', 'directives', 'titles'] as const;
 
 function merge(parts: Harvest[]): Harvest {
   const out = {} as Harvest;
@@ -199,7 +202,7 @@ function vocabularyHarvest(): Harvest {
   return merge([
     {
       steps: STEP_FORMS.flatMap((g) => g.lines),
-      headers: [], rests: [], scores: [], loads: [], directives: [], titles: [],
+      headers: [], rests: [], scores: [], loads: [], shared: [], directives: [], titles: [],
     },
     ...SOURCES.map((s) => harvest(readLines(s.src))),
   ]);
@@ -222,6 +225,7 @@ const readHeader: Read = (l) => g.tryHeader(l);
 const readRest: Read = (l) => g.tryRest(l);
 const readScore: Read = (l) => g.tryScore(l);
 const readLoads: Read = (l) => g.tryLoads(l);
+const readRests: Read = (l) => g.tryRests(l);
 const readDirective: Read = (l) => g.tryDirective(l);
 const readTitle: Read = (l) => g.tryTitle(l);
 
@@ -300,6 +304,14 @@ const AREAS: Area[] = [
     read: readLoads,
     rejects: new Map(),
     // New in 0.8, so no workout in the corpus has one.
+    atLeast: [0, 2, 8],
+  },
+  {
+    what: 'lines of a rest between all sets',
+    lines: (h) => h.shared,
+    read: readRests,
+    rejects: new Map(),
+    // New in 0.9, so no workout in the corpus has one.
     atLeast: [0, 2, 8],
   },
   {

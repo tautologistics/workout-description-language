@@ -27,6 +27,7 @@
  * what is recorded. See `timesOf`.
  */
 
+import { rowOf } from './rows.js';
 import { settle } from './skip.js';
 import { cueOn, onPass } from './stats.js';
 
@@ -205,8 +206,8 @@ export function roundsClosed(marks, cues, ended) {
   let seen = new Set();
   let whole = true;
   for (const { cue, skipped } of visits(marks)) {
-    const line = cues[cue]?.line;
-    if (line === undefined) continue;
+    if (cues[cue]?.line === undefined) continue;
+    const line = rowOf(cues[cue]);
     if (seen.has(line)) { if (whole) closed++; seen = new Set(); whole = true; }
     seen.add(line);
     if (skipped) whole = false;

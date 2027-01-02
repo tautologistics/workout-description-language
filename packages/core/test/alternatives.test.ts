@@ -86,9 +86,9 @@ describe('A or B — what follows the last one is said of all', () => {
     const [a, b] = alts('5x5 Back Squat or Front Squat, rest 3min');
     eq([a.rest?.duration, b.rest?.duration], [{ kind: 'duration', seconds: 180 }, { kind: 'duration', seconds: 180 }]);
     eq(alts('5x5 Back Squat or 10 Front Squat, rest 3min').map((s) => !!s.rest), [true, false]);
-    // With no sets there is nothing to rest between, and that is still said.
-    eq(alts('10 Squat or Lunge, rest 3min').map((s) => s.unknown), [['rest 3min'], ['rest 3min']]);
-    eq(codes('10 Squat or Lunge, rest 3min'), ['step-rest']);
+    // With no sets it comes after whichever is done.
+    eq(alts('10 Squat or Lunge, rest 3min').map((s) => s.rest?.duration), [a.rest?.duration, a.rest?.duration]);
+    eq(codes('10 Squat or Lunge, rest 3min'), []);
   });
 
   it('holds a second change beside a run', () => {

@@ -3698,7 +3698,7 @@
  "114-pyramid-intervals.wdl": {
   "errors": [],
   "shape": "sequence[sequence[step,sequence[sequencex1[step,rest],sequencex1[step,rest],sequencex1[step,rest],sequencex1[step,rest],sequencex1[step,rest],sequencex1[step,rest],sequencex1[step,rest],sequencex1[step,rest],sequencex1[step,rest]],step]]",
-  "seconds": 3780,
+  "seconds": 3660,
   "cap": null,
   "pacing": {
    "timed": 11

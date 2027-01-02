@@ -86,6 +86,7 @@ container and everything after it is inside it.
 | `splits:` | per-round times, comma separated, for a record kept by hand |
 | `choices:` | which movement was done, where the workout offers several |
 | `loads:` | what was actually lifted, one `- <movement> @ <load>` per line |
+| `rests:` | the rest between sets that was given before the start, where the workout leaves it open |
 | `times:` | how long each movement took, each time it came round |
 | `notes:` | free text, one line each |
 | `wdl:` | the WDL version that read the workout. The board writes it, and `wdl result` says when something in the language has come to mean something else since |
@@ -147,6 +148,22 @@ or with their weight where that is all that differs.
 
 `times:` and `loads:` then name the movement that was done: `400m Ski Erg in 1:35`. An entry
 or a pick that names nothing in the workout is reported and kept.
+
+### Rests
+
+```
+rests: 2:00
+  - Back Squat: 3:00
+```
+
+What was given before the start for the rests the workout leaves open (spec §6.1): one for all
+of them, one for an exercise, or both, where the one with a name wins. Either may be there
+alone. The exercise is named as the workout has it, and a superset by all of its
+(`Curl + Dip`). Where several open places have one name, as many entries go to them in order.
+
+It is for `rest between sets` with no length, `, rest` on a line, a range (`rest 2-3min`) and
+sets that say no rest at all. A length that the workout itself gives stands. These are the
+rests that were counted down, and `times:` has how long each one took.
 
 ### Loads
 
@@ -267,15 +284,16 @@ before that, only the `rest` is written.
 ## What the record means, applied
 
 Reading a result against its snapshot produces the **instantiation**: the
-workout as this execution ran it. Three layers, in order:
+workout as this execution ran it. Four layers, in order:
 
 1. the **division**, resolved exactly as `wdl check --variant` resolves it — this
    is reading the file, since the author wrote both weights into it;
-2. the **choices**, which are in the file as well: each step that offered several is the one
+2. the **rests**, where the workout leaves them open: the sets and rounds are laid out with them;
+3. the **choices**, which are in the file as well: each step that offered several is the one
    that was done. Where that changed, a step right inside a block whose rounds are counted is
    each round's own movement. Anywhere else one line has room for one, and it is the one
    picked most often;
-3. the **loads**, written over whatever the division prescribed — the file says
+4. the **loads**, written over whatever the division prescribed — the file says
    145lb, you did 125lb, and the record of what you did is the one that is true
    of you.
 
@@ -296,6 +314,7 @@ file is a print of it.
 | `movements` | one entry for each movement and rest, in order: `text`, `movement` by its registry name, `quantity`, the `rounds` it was in, `startsAt`, `seconds`, `estimatedSeconds`, `finished`, `skipped`, and `used`, the weight or size of that round |
 | `rounds` | every round: `name`, `round`, `of`, the rounds it is `within`, `seconds`, `finished`, and `skipped` where none of it was done |
 | `choices` | the `choices:`, each with the alternatives it is `of` and what was `picked`, `null` where nobody said |
+| `rests` | the `rests:`, each with the `movement` it is for, `null` for all of them, and its `text` |
 | `used` | the `loads:`, each value with its `weight`, `unit`, `count` and total `kilograms`, or its `height` |
 
 **`seconds` is `null` wherever nobody timed it**: a movement in a `together`, a round one
@@ -321,6 +340,7 @@ Per record:
 | a `division:` the snapshot does not offer | error |
 | an id that disagrees with the snapshot's `@id` | warning |
 | a `loads:` entry naming a movement the workout does not contain | warning |
+| a `rests:` entry for sets the workout does not have, or whose rest it gives itself | warning |
 | a `choices:` entry the workout does not offer, or a pick that is not in it | warning |
 | a `score:` whose shape is not what the workout declares | warning |
 | a `loads:` value that is neither a load nor a height | note |

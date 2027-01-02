@@ -58,12 +58,12 @@ function scoreOf({ marks, end, total, timeUp }, { cues, cycles }, declared, cloc
 /**
  * The half of the record the board can write, and what it has to leave open.
  *
- *   session  `{ source, division, choices, began, marks, end, timeUp, total, paused }`, as the board
+ *   session  `{ source, division, choices, rests, began, marks, end, timeUp, total, paused }`, as the board
  *            keeps it. `marks` is empty before the start
  *   laid     the workout as it was done: `{ workout, cues, cycles, levels }`
  */
 export function measuredOf(session, { workout, cues, cycles, levels }, { clockText, declaredScore, WDL_VERSION }) {
-  const { source, division, choices = [], began, marks, end, total, paused } = session;
+  const { source, division, choices = [], rests = [], began, marks, end, total, paused } = session;
   const scoredBy = declaredScore(workout);
   const { score, note } = marks.length ? scoreOf(session, { cues, cycles }, scoredBy, clockText) : {};
   const { cue: last, lap } = marks[marks.length - 1] ?? {};
@@ -78,6 +78,7 @@ export function measuredOf(session, { workout, cues, cycles, levels }, { clockTe
       date: began && stamp(new Date(began)),
       division: division || undefined,
       choices,
+      rests,
       score,
       times: marks.length ? timesOf({ marks, end: end ?? { at: total, how: 'cut' }, cues, levels }) : [],
       paused: Math.round(paused) || undefined,
