@@ -56,6 +56,8 @@ header a:hover{text-decoration:underline}
  #top .say{padding-block:0 5rem}
  .scene{height:38.5rem}.scene .phone{top:0;width:19.5rem}.sheet{top:23.5rem;left:-1rem;font-size:.95rem}
 }
+/* A short window, such as a small laptop's: the first button stays on the first screen. */
+@media(max-height:45rem){#top{padding-top:1rem}.name{margin-bottom:1.25rem}.logo{height:min(4.25rem,10.5vh)}.name p{margin-top:.5rem;font-size:1.0625rem}#top .lead{margin-top:.75rem}#top .btns{margin-top:1.25rem}}
 @media(min-width:40rem) and (max-width:61.99rem){.scene{height:31rem;max-width:41rem;width:100%;margin:0 auto}.scene .phone{top:0;width:18.5rem}.sheet{top:3.5rem;font-size:1.0625rem}}
 
 /* try it */

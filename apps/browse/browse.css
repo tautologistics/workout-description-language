@@ -82,7 +82,7 @@ header a, header button {
 header a:hover, header button:hover { text-decoration: underline; text-underline-offset: .25em; }
 header a.mark { padding-left: 0; }   /* to the front page */
 header a[aria-current] { font-weight: 650; box-shadow: inset 0 -3px var(--accent); }
-/* The logo and every link on one line, on a phone 412 wide. */
+/* Signed out, the logo and every link are on one line on a phone 390 wide. With a name there are two, as before. */
 @media (max-width: 430px) { header .logo { height: 1rem; } header a, header button { padding: 0 .45rem; } }
 
 /* --- finding -------------------------------------------------------------- */
