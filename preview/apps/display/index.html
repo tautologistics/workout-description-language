@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head><meta name="robots" content="noindex"><script src="../../mock.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WDL — board</title>
+<link rel="stylesheet" href="board.css">
+<link rel="stylesheet" href="../shared/body-map.css">
+<link rel="stylesheet" href="../shared/times.css">
+<link rel="stylesheet" href="../shared/copy-link.css">
+<link rel="stylesheet" href="../shared/report.css">
+<!-- A phone, either way up. `phone.js` reads the query from here, so the two agree. -->
+<link rel="stylesheet" href="phone.css" id="phone-css" media="(max-width: 700px), (max-height: 500px) and (max-width: 1000px)">
+</head>
+<body>
+
+<!--
+  The board.
+
+  The whiteboard is the workout as written, unchanged. Nothing is reformatted,
+  re-ordered or expanded for the screen: what you glance at mid-set has to be the
+  same shape as what you wrote, or the format's whole premise is decorative.
+
+  Everything the runtime adds — where you are, how long is left — sits in the bar
+  above it and in a marker in the left gutter. The text itself is never rewritten.
+-->
+
+<header id="bar" hidden>
+  <div class="now">
+    <div class="label" id="now-label">—</div>
+    <div class="sub" id="now-sub"></div>
+  </div>
+  <div id="bodymap" class="bodymap small"></div>
+  <!-- Where you are, together: the step's countdown, the round, the time in it,
+       and the workout's clock. Filled by `drawStats`; an unused slot is hidden. -->
+  <div class="stat" id="stat-step" hidden>
+    <div class="name"></div><div class="value"><span class="n"></span></div><div class="note"></div>
+  </div>
+  <div class="stats" id="stats">
+    <div class="stat" id="stat-round" hidden>
+      <div class="name"></div><div class="value"><span><span class="n"></span><span class="of"></span></span></div><div class="note"></div>
+    </div>
+    <div class="stat" id="stat-inner" hidden>
+      <div class="name"></div><div class="value"><span><span class="n"></span><span class="of"></span></span></div><div class="note"></div>
+    </div>
+    <div class="stat" id="stat-lap" hidden>
+      <div class="name"></div><div class="value"><span class="n"></span></div><div class="note"></div>
+    </div>
+    <div class="stat" id="stat-total">
+      <div class="name"></div><div class="value"><span class="n"></span></div><div class="note"></div>
+    </div>
+  </div>
+  <!-- On a phone: a bar for each round, a bar for each movement of this one, and the time
+       on it. Everything with the class `phone` is shown there and nowhere else; `phone.js`
+       fills it. -->
+  <div id="bars" class="phone" aria-hidden="true"><div id="bars-round"></div><div id="bars-step"></div></div>
+  <div class="stat phone" id="stat-move" hidden>
+    <div class="name">Movement</div><div class="value" data-room="00:00"><span class="n"></span></div>
+  </div>
+</header>
+
+<!--
+  The preamble, lifted off the board.
+
+  The `# title`, `@id` and `@tags` are metadata *about* the workout, not the
+  workout, so they sit in the chrome here rather than as rows the athlete has to
+  read past mid-set. The title leads; a bare `@id` shows verbatim, but
+  parenthesised after a title (`Fran (crossfit:fran)`). Shown only when the file
+  sets at least one of the three; the rest of the `@key` preamble (`@wdl`,
+  `@date`, …) is simply not board material.
+-->
+<div id="meta" class="meta" hidden></div>
+
+<main>
+  <section id="glance" class="phone" aria-live="off">
+    <div id="glance-work"><span id="glance-count"></span> <span id="glance-name"></span></div>
+    <div id="glance-load"></div>
+  </section>
+  <section id="board" class="board" aria-live="off">
+    <div class="empty">
+      <h1>Board</h1>
+      <p>Drop a <code>.wdl</code> file here, paste one in, or <a href="../browse/">find a workout</a>.</p>
+      <textarea id="paste" spellcheck="false" placeholder="21-15-9:&#10;  - Thruster @ 95lb&#10;  - Pull-Up"></textarea>
+      <div class="samples" id="samples"></div>
+    </div>
+  </section>
+  <p id="ready-links" class="phone"><button id="ready-edit" type="button">Edit this workout</button> <a href="../browse/">Find another workout</a> <button id="ready-report" type="button" hidden>Report</button></p>
+  <p id="problems" class="problems" hidden></p>
+  <button id="problems-hide" class="phone" type="button">Hide this</button>
+  <!-- A session put away by Reset, or picked up after a reload. -->
+  <p id="kept" class="kept" role="status" hidden><span id="kept-text"></span> <button id="kept-open" type="button"></button></p>
+
+  <!-- The workout's text, in the place of the workout, to change it here. `edit-text.js` runs it. -->
+  <section id="edit-panel" class="edit" aria-labelledby="edit-title" hidden>
+    <div class="edit-head">
+      <h2 id="edit-title" tabindex="-1">Edit the workout</h2>
+      <button id="edit-cancel" type="button">Cancel</button>
+      <button id="edit-done" class="primary" type="button">Done</button>
+    </div>
+    <p id="edit-note"></p>
+    <textarea id="edit-text" aria-labelledby="edit-title" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+    <p id="edit-wrong" role="status"></p>
+    <p id="edit-save">This changes the board only. To save it, <a id="edit-builder" target="_blank" rel="noopener">open it in the builder ↗</a></p>
+  </section>
+
+  <!--
+    What you just did, written down.
+
+    The board is the only thing in this project that knows how a session
+    actually went — it held the clock and the cursor — so it is the only thing
+    that can write the record. What it measured is shown before it is kept, and
+    everything it could not see is yours to add. Before the start the same panel
+    holds only the weights, to be set while the bar is being loaded.
+    `record-panel.js` fills it, here and on the sessions page.
+  -->
+  <section id="record" class="record" aria-labelledby="record-title" hidden></section>
+</main>
+
+<footer id="controls" hidden>
+  <button id="start" class="primary">Start</button>
+  <!-- Before the start only, beside the button it is about. `countdown.js` fills it. -->
+  <label id="countdown-pick" class="division">Countdown
+    <select id="countdown"></select>
+  </label>
+  <button id="next">Next <kbd>space</kbd></button>
+  <button id="prev">Back</button>
+  <!-- Only shown inside a section that repeats: a block with no clock ends when
+       the athlete says it does, and nothing else can say it for them. -->
+  <button id="leave" hidden>End section <kbd>e</kbd></button>
+  <!-- What is left of this round isn't going to be done. Back takes it back. -->
+  <button id="skip" hidden></button>
+  <button id="reset">Reset</button>
+  <!-- Clears the red notifications strip below the board until the next parse or
+       division change repopulates it. Shown only while the strip has content. -->
+  <button id="clear-notifs" hidden>Clear notifications</button>
+  <!-- Shown once a session has begun: a workout you stopped halfway is still
+       something that happened, and Reset is right there waiting to erase it. -->
+  <button id="record-open" hidden>Result</button>
+  <!-- And before one has: what is on the bar, while it is being loaded. -->
+  <button id="weights-open" hidden>Weights</button>
+  <!-- For whoever is signed in: the workout and its weights go to the watch connected to the account. -->
+  <button id="watch-send" hidden>Send to watch</button>
+  <span class="spacer"></span>
+  <!-- Only shown by a workout that offers a division. Choosing one is a
+       *reader's* action: it changes which weights the bar above calls out, and
+       never the text on the board, which goes on saying what the file says. -->
+  <label id="division-pick" class="division" hidden>Division
+    <select id="division"></select>
+  </label>
+  <!-- Only while the clock runs and the browser will not keep the screen on. -->
+  <span id="sleeps" class="sleeps" role="status" hidden>The screen may go to sleep</span>
+  <span id="position" class="position"></span>
+  <!-- Before the start, for a workout that somebody else shares. Browse has it for the library's. -->
+  <button id="report" hidden>Report</button>
+  <button id="edit">Edit this workout</button>
+</footer>
+
+<!--
+  The same acts for a thumb, in place of the row above. Next is most of it, because
+  it is pressed at the end of every movement by someone out of breath. Start over is
+  under More, where a stray press cannot reach it.
+-->
+<div id="pad" class="phone">
+  <div id="pad-ready">
+    <div id="pad-division" class="choice" role="group" aria-label="Division"></div>
+    <button id="pad-weights" type="button"><span>Weights</span> <span id="pad-weights-n"></span></button>
+    <button id="pad-watch" type="button" hidden>Send to watch</button>
+    <div class="act-ready">
+      <button id="pad-start" class="big" type="button">Start</button>
+      <span class="lead-pick"><label for="pad-countdown">Countdown</label><select id="pad-countdown"></select></span>
+    </div>
+  </div>
+  <div id="pad-work">
+    <div id="then"><span id="then-when"></span><b id="then-what"></b></div>
+    <p id="pad-sleeps" role="status" hidden>The screen may go to sleep</p>
+    <div class="act">
+      <button id="pad-next" class="big" type="button">Next</button>
+      <button id="pad-leave" type="button" hidden>End this part</button>
+      <button id="pad-call-off" type="button" hidden>Cancel</button>
+    </div>
+    <div class="row-of-five">
+      <button id="pad-back" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 3 11l6 6M3 11h11a6 6 0 0 1 6 6v2"/></svg>Back</button>
+      <button id="pad-pause" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>Pause</button>
+      <button id="pad-look" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Workout</button>
+      <button id="pad-skip" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 9 7-9 7zM19 5v14"/></svg><span id="pad-skip-says">Skip</span></button>
+      <button id="pad-more" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="4" d="M5 12h.01M12 12h.01M19 12h.01"/></svg>More</button>
+    </div>
+  </div>
+</div>
+
+<dialog id="more" class="phone" aria-labelledby="more-title">
+  <div class="more-head"><h2 id="more-title">More</h2><button id="more-close" type="button">Close</button></div>
+  <button id="more-stop" type="button">Stop here and see the result</button>
+  <button id="more-leave" type="button">End this part early</button>
+  <button id="more-weights" type="button">Weights</button>
+  <div id="more-division" class="choice" role="group" aria-label="Division"></div>
+  <button id="more-full" type="button">Full screen</button>
+  <button id="more-edit" type="button">Edit this workout</button>
+  <button id="more-reset" type="button">Start over</button>
+</dialog>
+
+<script type="module" src="board.js"></script>
+</body>
+</html>
