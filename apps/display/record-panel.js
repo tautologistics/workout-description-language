@@ -61,6 +61,17 @@ const PARTS = `
     </div>
   </div>
 
+  <!-- Where the workout leaves the rest between sets open. Only before the start: during it the clock has them.
+       First of all, since the weights can wait and these can't. -->
+  <div class="record-part" id="rests-part" hidden>
+    <div class="part-head">
+      <h3>Rest between sets</h3>
+      <button id="rests-each" class="quiet" type="button"></button>
+    </div>
+    <div id="rests"></div>
+    <p class="hint" id="rests-hint"></p>
+  </div>
+
   <div class="record-part" id="weights-part">
     <!-- On a phone the division is chosen on the screen this one covers. -->
     <div id="weights-division" class="choice phone" role="group" aria-label="Division"></div>
@@ -73,16 +84,6 @@ const PARTS = `
     </div>
     <div id="weights"></div>
     <select id="weight-add" aria-label="Add a weight to another movement"></select>
-  </div>
-
-  <!-- Where the workout leaves the rest between sets open. Only before the start: during it the clock has them. -->
-  <div class="record-part" id="rests-part" hidden>
-    <div class="part-head">
-      <h3>Rest between sets</h3>
-      <button id="rests-each" class="quiet" type="button"></button>
-    </div>
-    <div id="rests"></div>
-    <p class="hint" id="rests-hint"></p>
   </div>
 
   <div class="record-part after">
@@ -615,7 +616,7 @@ export function recordPanel({
   const titles = () => {
     const { picks: toPick, rests: toRest, all } = api.tally();
     const sized = all > toPick + toRest || rows(record).some((r) => r.sized);
-    const kinds = [toPick && 'movements', sized && 'weights', rests().length && 'rests'].filter(Boolean);
+    const kinds = [rests().length && 'rests', toPick && 'movements', sized && 'weights'].filter(Boolean);
     const list = [kinds.slice(0, -1).join(', '), kinds[kinds.length - 1]].filter(Boolean).join(' and ') || 'weights';
     return TITLES[list] ?? [`What ${list} will you use?`, `${list[0].toUpperCase()}${list.slice(1)}`];
   };
