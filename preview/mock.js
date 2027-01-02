@@ -1,2 +1,0 @@
-(() => { const real = fetch; window.fetch = (u, o) => (new URL(u, location.href).pathname.startsWith('/api/')
-  ? Promise.resolve(new Response(JSON.stringify({ items: [], page: 1, totalPages: 1, totalItems: 0 }))) : real(u, o)); if (new URLSearchParams(location.search).has('fresh')) localStorage.clear(); })();
