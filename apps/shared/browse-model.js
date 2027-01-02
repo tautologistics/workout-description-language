@@ -230,18 +230,6 @@ export function toggled(ids, checked, id) {
   return next.length && next.length < ids.length ? next : ['all'];
 }
 
-/**
- * Where choosing orgs goes, or `['all']`: to the same view of them, and without the types where they have
- * none of those. A search or a movement stays, and so the page can say that nothing matches: somebody
- * who leaves out running isn't shown runs because they chose another org.
- */
-export function inOrgs(entries, view, orgs) {
-  const same = { ...view, libraries: orgs, workout: '' };
-  const any = { ...same, formats: ['all'] };
-  const has = (next) => select(entries, settle(next)).length > 0;
-  return entries && !has(same) && has(any) ? any : same;
-}
-
 /** The view an address asks for. Anything it doesn't recognise is dropped. */
 export function readView(search) {
   const params = new URLSearchParams(search);

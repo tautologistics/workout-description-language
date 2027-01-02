@@ -7,7 +7,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it, eq, ok } from './lib.ts';
 // @ts-ignore plain browser modules with no types
-import { board, preview, toEntries, select, choices, described, movementsIn, readView, writeView, sessionsBy, sessionsOf, settle, shelves, toggled, inOrgs, ORGS, START, FORMATS } from '../../../apps/shared/browse-model.js';
+import { board, preview, toEntries, select, choices, described, movementsIn, readView, writeView, sessionsBy, sessionsOf, settle, shelves, toggled, ORGS, START, FORMATS } from '../../../apps/shared/browse-model.js';
 // @ts-ignore
 import { markOf } from '../../../apps/shared/facts.js';
 // @ts-ignore
@@ -209,13 +209,6 @@ describe('browse — what somebody new sees', () => {
     const keys = select(entries, now).map((e: any) => e.key);
     eq(keys.length, 40);
     eq(keys.slice(0, 4), ['crossfit:fran', 'hyrox:race', 'hyrox:skierg', 'crossfit:murph']);
-  });
-  it('choosing an org keeps the type where it has any, and the rest always', () => {
-    eq(writeView(inOrgs(entries, view({ formats: ['strength'] }), ['wex'])), '?lib=wex&format=strength');
-    eq(writeView(inOrgs(entries, view({ formats: ['strength'], q: 'run' }), ['hyrox'])), '?q=run&lib=hyrox&format=all');
-    eq(writeView(inOrgs(entries, view({ q: 'sled', without: ['run'] }), ['crossfit'])), '?q=sled&lib=crossfit&without=run');
-    eq(writeView(inOrgs(entries, view({ libraries: ['hyrox'], formats: ['for-time'] }), ['all'])), '?lib=all&format=for-time');
-    eq(writeView(inOrgs(entries, view({ formats: ['strength'] }), ['hyrox', 'wex'])), '?lib=hyrox,wex&format=strength');
   });
 });
 

@@ -8,7 +8,7 @@
 import { listLibrary, countWorkoutSessions, currentUser, beginGoogleSignIn, needWatch } from '../shared/pocketbase.js';
 import {
   toEntries, select, choices, described, movementsIn, preview, readView, writeView, sessionsBy, sessionsOf,
-  settle, shelves, toggled, inOrgs, ORGS, FORMATS,
+  settle, shelves, toggled, ORGS, FORMATS,
 } from '../shared/browse-model.js';
 import { workoutText } from '../shared/workout-text.js';
 import { copyLink } from '../shared/copy-link.js';
@@ -68,7 +68,7 @@ function to(next, text, className) {
 /** A library's name, what it is, a few of its workouts, and the way to the rest. */
 function shelf({ library, count, first }) {
   const box = make('section', 'shelf');
-  const all = inOrgs(entries, view, [library.handle]);
+  const all = { ...view, libraries: [library.handle], workout: '' };
   const name = make('h2');
   name.append(to(all, library.label));
   const cards = make('ul', 'row');
@@ -164,8 +164,10 @@ for (const which of Object.keys(LISTS)) {
     if (!button || button.getAttribute('aria-disabled') === 'true') return;
     const now = settle(view);
     const { id } = button.dataset;
-    go(which === 'org' ? inOrgs(entries, view, toggled(ORGS.map((l) => l.handle), now.libraries, id))
-      : { formats: toggled(types(now), now.formats, id), workout: '' }, { replace: true });
+    // The rest stays, also where nothing is left: the page says so, and pressing again takes it back.
+    const next = which === 'org' ? { libraries: toggled(ORGS.map((l) => l.handle), now.libraries, id) }
+      : { formats: toggled(types(now), now.formats, id) };
+    go({ ...next, workout: '' }, { replace: true });
   });
   for (const part of [which, LISTS[which]]) {
     el(part).addEventListener('keydown', (e) => { if (e.key === 'Escape') { unfold(null); el(which).focus(); } });
