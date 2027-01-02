@@ -908,7 +908,7 @@ export function resultData(r: Result, opts: ResolveOptions = {}) {
   const named = memo((name: string) => look(name)?.title ?? name);
   const readWork = memo((text: string) => {
     const step = parse(`- ${text}`).workout.body[0];
-    return step?.node === 'step' ? step : undefined;
+    return step?.node === 'step' || step?.node === 'rest' ? step : undefined;
   });
   const rounds = roundsOf(r);
   // `index` is the round's place in `rounds`, which tells apart two that read alike.
@@ -925,8 +925,10 @@ export function resultData(r: Result, opts: ResolveOptions = {}) {
     const from = startsAt;
     startsAt += t.seconds;
     return t.work.map((w) => {
-      const rest = w.text === 'rest';
-      const step = rest ? undefined : readWork(w.text);
+      const said = w.text === 'rest' ? undefined : readWork(w.text);
+      // `3:00 rest`, from before 0.9, when a rest with a dash was a movement (DEC-092).
+      const rest = w.text === 'rest' || said?.node === 'rest';
+      const step = said?.node === 'step' ? said : undefined;
       const names = step ? (step.options?.map((o) => o.movement) ?? [step.movement]).map(named) : [];
       const load = names.length === 1
         ? r.loads.find((l) => sameMovement(l.movement, names[0], look)) : undefined;
@@ -938,7 +940,7 @@ export function resultData(r: Result, opts: ResolveOptions = {}) {
         kind: rest ? 'rest' : 'movement',
         text: w.text,
         movement: rest ? null : names.join(' or ') || w.text,
-        quantity: step?.quantity ?? null,
+        quantity: step?.quantity ?? (said?.node === 'rest' ? said.duration : undefined) ?? null,
         rounds: place(w.rounds),
         startsAt: shared ? null : from,
         seconds: shared || skipped ? null : t.seconds,

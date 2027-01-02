@@ -34,6 +34,7 @@ import { describe, it, eq, ok } from './lib.ts';
 import { readLines, type Line } from '../src/lines.ts';
 import { required } from '../src/env.ts';
 import { wdl } from '../src/grammar/parser.ts';
+import { restOf } from '../src/headers.ts';
 import { STEP_FORMS, SOURCES, strip } from './golden/vocabulary.ts';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -84,6 +85,8 @@ const STEP_REJECTS = new Map([
 const REST_REJECTS = new Map<string, string>([
   ['rest: 2min', 'one rest or all of them; `parse.ts` names both spellings (DEC-094)'],
   ['rest a while', 'a rest with no length; `parse.ts` keeps the text and reports it (DEC-033)'],
+  ['3min rest x3', 'nor anything behind it, kept and reported the same way (DEC-092)'],
+  ['3min rest, note: "walk"', 'a rest takes nothing after a comma; `parse.ts` keeps it and the time, and reports it (DEC-092)'],
 ]);
 
 // ---------- where the lines come from ----------
@@ -103,7 +106,6 @@ const REST_REJECTS = new Map<string, string>([
  * which is why the walk below carries whether it is inside `variants:`.
  */
 const NOT_A_HEADER = /^(score|on\s+cap|tiebreak|variants|choice|loads|rests)\s*:/i;
-const IS_REST = /^rest\b/i;
 const IS_SCORE = /^score\s*:/i;
 const IS_LOADS = /^loads\s*:/i;
 const IS_SHARED_REST = /^rests\s*:|\brest between\b.*\bsets?\b|^rest\b.*\bbetween\b.*\bsets?\b/i;
@@ -111,7 +113,7 @@ const IS_DIRECTIVE = /^@/;
 const IS_TITLE = /^#/;
 
 function headerText(text: string): string | null {
-  if (/^-\s/.test(text) || /^rest\b/i.test(text) || /^[@#]/.test(text)) return null;
+  if (/^-\s/.test(text) || /^[@#]/.test(text)) return null;
   if (NOT_A_HEADER.test(text)) return null;
   let depth = 0, quote = false;
   for (let i = 0; i < text.length; i++) {
@@ -141,12 +143,13 @@ function harvest(roots: Line[]): Harvest {
   const walk = (nodes: Line[], inVariants: boolean) => {
     for (const n of nodes) {
       const text = n.text.trim();
-      if (/^-\s+/.test(text)) out.steps.push(text.replace(/^-\s+/, '').trim());
+      const rest = restOf(text);
+      if (IS_SHARED_REST.test(text.replace(/^-\s+/, '')) && !inVariants) out.shared.push(text.replace(/^-\s+/, ''));
+      else if (rest !== undefined && !inVariants) out.rests.push(rest);
+      else if (/^-\s+/.test(text)) out.steps.push(text.replace(/^-\s+/, '').trim());
       else if (inVariants) { /* a key in a map, not a line of workout syntax */ }
       else if (IS_DIRECTIVE.test(text)) out.directives.push(text);
       else if (IS_TITLE.test(text)) out.titles.push(text);
-      else if (IS_SHARED_REST.test(text)) out.shared.push(text);
-      else if (IS_REST.test(text)) out.rests.push(text);
       else if (IS_SCORE.test(text)) out.scores.push(text);
       else if (IS_LOADS.test(text)) out.loads.push(text);
       else {

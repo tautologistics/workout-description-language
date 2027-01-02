@@ -50,6 +50,7 @@ export function installRest(semantics: Semantics): void {
     restSpec_equalToWork(_e) { this.args.rest.dynamic = 'equal-to-work'; },
     restSpec_duration(d) { this.args.rest.duration = d.unit(); },
     headerDuration(_d) { this.args.rest.duration = this.unit(); },
+    durationQty(_d) { this.args.rest.duration = this.unit(); },
     // `2-3min`: the clock runs to the longer, and the shorter is from when it may end.
     restRange(_r) {
       const [from, to] = rangeIn(this.sourceString);
@@ -80,7 +81,13 @@ export function installRest(semantics: Semantics): void {
     restsLine_last(_word, _between, _s, _colon, spec) { return bounded(this.args.origin, spec.children); },
     restsLine_first(_word, spec, _between, _s, _colon) { return bounded(this.args.origin, [spec]); },
     restsLine_trailing(spec, _s, _word, _between) { return bounded(this.args.origin, [spec]); },
-    restLine(_word, body, _between, afterLast) {
+    restLine_timeFirst(time, _s, _word, afterLast) {
+      const rest = blankRest(origin(this.args.origin));
+      time.addToRest(rest);
+      rest.afterLast = afterLast.numChildren > 0;
+      return rest;
+    },
+    restLine_restFirst(_word, body, _between, afterLast) {
       const rest = blankRest(origin(this.args.origin));
       if (body.numChildren) body.child(0).child(1).addToRest(rest);
       rest.afterLast = afterLast.numChildren > 0;

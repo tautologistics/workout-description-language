@@ -1824,57 +1824,57 @@
   "meaning": "bcfd5b8bd15c"
  },
  "everyday/rest-between-sets :: 10 Curl, rest 60s": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "24877d6445f3",
   "meaning": "f03901bc2fab"
  },
  "everyday/rest-between-sets :: 1x5 Curl, rest 60s": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "ad7595beece0",
   "meaning": "d83d641ade79"
  },
  "everyday/rest-between-sets :: 3x10 Curl, rest 2-3min": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "a9e185a88cff",
   "meaning": "d4c142141e86"
  },
  "everyday/rest-between-sets :: 3x10 Curl, rest 60-90s": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "aeda4f767ea5",
   "meaning": "dcc7f1280fea"
  },
  "everyday/rest-between-sets :: 3x10 Curl, rest 90s to 2min": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "9283ed17380a",
   "meaning": "4d2c6f823240"
  },
  "everyday/rest-between-sets :: 3x10 Curl, rest 2-3": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "a9e185a88cff",
   "meaning": "d4c142141e86"
  },
  "everyday/rest-between-sets :: 3x10 Curl, 2-3min rest": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "a9e185a88cff",
   "meaning": "d4c142141e86"
  },
  "everyday/rest-between-sets :: 3x10 Curl, rest": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "68b043e9026e",
   "meaning": "c2bd8d4222ff"
  },
  "everyday/rest-between-sets :: 3x10 Curl, rest 2min between sets": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "1ca74b3eadde",
   "meaning": "b1c4d36c23d6"
  },
  "everyday/rest-between-sets :: 3x10 Curl, 2min rest between sets": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "1ca74b3eadde",
   "meaning": "b1c4d36c23d6"
  },
  "everyday/rest-between-sets :: 3x10 Curl, rest 3-2min": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "a9e185a88cff",
   "meaning": "d4c142141e86"
  },
@@ -1884,72 +1884,72 @@
   "meaning": "3a9b00fe0b3e"
  },
  "sets-by-reps-by-weight :: 5x5x225lb Back Squat": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "954a9945bbc7",
   "meaning": "d1de9d1c3f0b"
  },
  "sets-by-reps-by-weight :: 5x5x225 Back Squat": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "954a9945bbc7",
   "meaning": "d1de9d1c3f0b"
  },
  "sets-by-reps-by-weight :: Back Squat 5x5x225lb": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "954a9945bbc7",
   "meaning": "d1de9d1c3f0b"
  },
  "sets-by-reps-by-weight :: 5 x 5 x 225 pounds Back Squat": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "954a9945bbc7",
   "meaning": "d1de9d1c3f0b"
  },
  "sets-by-reps-by-weight :: 5 sets of 5 x 100kg Back Squat": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "666b348d5226",
   "meaning": "4a4569e8f8fb"
  },
  "sets-by-reps-by-weight :: 5x5x80% Back Squat": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "18258c52ddfe",
   "meaning": "c30a81ba3166"
  },
  "sets-by-reps-by-weight :: 5x5x80% 1RM Back Squat": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "c837355da136",
   "meaning": "3f699e98713a"
  },
  "sets-by-reps-by-weight :: 5x5x1.5x BW Back Squat": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "419902b249fd",
   "meaning": "2a86ad98224f"
  },
  "sets-by-reps-by-weight :: 5x5x2x30lb DB Press": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "b29fbb623a0e",
   "meaning": "90e254f2879f"
  },
  "sets-by-reps-by-weight :: 3x8-12x50lb Curl": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "1d5452f0da6d",
   "meaning": "c5628f85b462"
  },
  "sets-by-reps-by-weight :: 3x5+x225lb Back Squat": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "a0c0e5853163",
   "meaning": "b7c9bf464221"
  },
  "sets-by-reps-by-weight :: 3 x max x 45lb Curl": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "920f52755352",
   "meaning": "47cd1473b9ce"
  },
  "sets-by-reps-by-weight :: 5x5x30lb Curl, rest 90s": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "6c5c3d34a1ea",
   "meaning": "9cb90a7caf7f"
  },
  "sets-by-reps-by-weight :: 10x10x10lb Curl": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "276349ad7e87",
   "meaning": "d36f2c808314"
  },
@@ -1964,62 +1964,62 @@
   "meaning": "5a96e936a77b"
  },
  "sets-by-reps-by-weight :: 225x5x5 Back Squat": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "a03c16a9b4f1",
   "meaning": "0442d15dc54d"
  },
  "a-weight-by-its-unit :: 21 Thruster 95lb": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "5e07a436331c",
   "meaning": "9f8fcf06f97a"
  },
  "a-weight-by-its-unit :: 10 95lb Thruster": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "e0e8a40942eb",
   "meaning": "14e518a2a571"
  },
  "a-weight-by-its-unit :: 95lb Thruster": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "7cc72f4e6911",
   "meaning": "772582b1c3f7"
  },
  "a-weight-by-its-unit :: 5x5 30lb Curl": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "ce859c1c9c5a",
   "meaning": "41f03d46e240"
  },
  "a-weight-by-its-unit :: 5x5 Back Squat 225lb": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "954a9945bbc7",
   "meaning": "d1de9d1c3f0b"
  },
  "a-weight-by-its-unit :: Back Squat 225lb 5x5": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "954a9945bbc7",
   "meaning": "d1de9d1c3f0b"
  },
  "a-weight-by-its-unit :: 10 2x35lb DB Snatch": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "d4aee454f718",
   "meaning": "04664682941e"
  },
  "a-weight-by-its-unit :: 3 x 100kg Deadlift": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "7c7cc9c9fcd6",
   "meaning": "889065eb73a5"
  },
  "a-weight-by-its-unit :: 5 Back Squat 100 kilos": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "6a2442c73a2d",
   "meaning": "d7d7c893d6e0"
  },
  "a-weight-by-its-unit :: 10 50 pound Sandbag Clean": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "9eeef6a7ac53",
   "meaning": "0075e0ec934a"
  },
  "a-weight-by-its-unit :: 95lb Thruster @ 65lb": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "cf9abcc721bd",
   "meaning": "14e80083e2dc"
  },
@@ -3320,6 +3320,121 @@
   "text": "2d45b800c65b",
   "meaning": "39c2e071f8f9"
  },
+ "rest :: dashed, rest 3min": {
+  "since": "0.11",
+  "text": "8e2b3c6bf978",
+  "meaning": "3c12abb1a374"
+ },
+ "rest :: dashed, rest": {
+  "since": "0.11",
+  "text": "9347d81a937c",
+  "meaning": "6942bc1c54c1"
+ },
+ "rest :: dashed, rest as needed": {
+  "since": "0.11",
+  "text": "21c84d9b2ed2",
+  "meaning": "e974138d2213"
+ },
+ "rest :: dashed, rest = work": {
+  "since": "0.11",
+  "text": "9784f7298bbb",
+  "meaning": "dc49d4daf7ca"
+ },
+ "rest :: dashed, rest until HR < 120bpm": {
+  "since": "0.11",
+  "text": "dc5e0f2b5e4c",
+  "meaning": "ba7913bc3189"
+ },
+ "rest :: dashed, rest 400m Jog": {
+  "since": "0.11",
+  "text": "4fcde98b005d",
+  "meaning": "68ffe3524cce"
+ },
+ "rest :: dashed, rest 1:30 after last": {
+  "since": "0.11",
+  "text": "378ab0edd375",
+  "meaning": "f6815626239b"
+ },
+ "rest :: dashed, 3min rest": {
+  "since": "0.11",
+  "text": "8e2b3c6bf978",
+  "meaning": "3c12abb1a374"
+ },
+ "rest :: dashed, 90 sec rest": {
+  "since": "0.11",
+  "text": "8ce4e860c24a",
+  "meaning": "6dec677f7f07"
+ },
+ "rest :: dashed, 1 min 30 s rest": {
+  "since": "0.11",
+  "text": "8ce4e860c24a",
+  "meaning": "6dec677f7f07"
+ },
+ "rest :: dashed, 3min rest after last": {
+  "since": "0.11",
+  "text": "10dbca393892",
+  "meaning": "d1ed0a6c6a6d"
+ },
+ "rest :: the time first, no dash": {
+  "since": "0.11",
+  "text": "8e2b3c6bf978",
+  "meaning": "3c12abb1a374"
+ },
+ "rest :: dashed, at the top level": {
+  "since": "0.11",
+  "text": "608528080041",
+  "meaning": "2e43d8f72677"
+ },
+ "rest :: dashed, in a one-line block": {
+  "since": "0.11",
+  "text": "758ea7b32edc",
+  "meaning": "c109fc77c636"
+ },
+ "rest :: dashed, in an EMOM": {
+  "since": "0.11",
+  "text": "d931f01e2b67",
+  "meaning": "01a71512939e"
+ },
+ "rest :: dashed, in an interval": {
+  "since": "0.11",
+  "text": "669e295871de",
+  "meaning": "ea8f6e1b7eb1"
+ },
+ "rest :: dashed, with more after a comma": {
+  "since": null,
+  "text": "e49cd9d33336",
+  "meaning": "b9f2a43c9184"
+ },
+ "rest :: with brackets behind it": {
+  "since": null,
+  "text": "2e46084a7649",
+  "meaning": "c7217255c5bb"
+ },
+ "rest :: with a count behind it": {
+  "since": null,
+  "text": "af523c0215c5",
+  "meaning": "74573d3558bf"
+ },
+ "rest :: dashed, with a line under it": {
+  "since": null,
+  "text": "3a2a7b46d4d7",
+  "meaning": "acaeb3551cd0"
+ },
+ "rest :: a distance and a rest": {
+  "since": "0.1",
+  "text": "7b1638e8e355",
+  "meaning": "df6b59b90cc3"
+ },
+ "rest :: the number first and no unit": {
+  "since": "0.1",
+  "text": "72ea81db4a8f",
+  "meaning": "f3ab71b31266"
+ },
+ "rest :: a name that begins with it": {
+  "since": "0.11",
+  "text": "c876b57a0894",
+  "meaning": "5cd9e3cbae88"
+ },
  "rest :: spelled-out seconds": {
   "since": "0.1",
   "text": "172381a18a54",
@@ -3583,107 +3698,107 @@
   "meaning": "a01abc1734e3"
  },
  "rests :: for the whole workout": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "c3fd2c5b27fc",
   "meaning": "fbb7861e2dab"
  },
  "rests :: open": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "017cf3e61efe",
   "meaning": "0ab64f9ea907"
  },
  "rests :: as a word with a colon": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "d81e66b1d2c1",
   "meaning": "4af09c6490e4"
  },
  "rests :: as a word with no length": {
   "since": "0.2",
   "changed": [
-   "0.9"
+   "0.11"
   ],
   "text": "86d0cf60c945",
   "meaning": "4ae400510956"
  },
  "rests :: with a colon at the end": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "1854a85c3594",
   "meaning": "177abe1ec861"
  },
  "rests :: the length first": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "12908606303e",
   "meaning": "c5bf1f51bab6"
  },
  "rests :: a range in full": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "2b10aeb39673",
   "meaning": "75535e336dce"
  },
  "rests :: a range of minutes": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "d81e66b1d2c1",
   "meaning": "4af09c6490e4"
  },
  "rests :: around rounds of sets": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "45249fc71676",
   "meaning": "e8aafaa2a88c"
  },
  "rests :: not in rounds for time or on a clock": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "9bef06a5e9b3",
   "meaning": "829fbae6834c"
  },
  "rests :: a range on its own line": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "9684782c6695",
   "meaning": "e2975cd0e874"
  },
  "rests :: in one block": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "5709dce2204d",
   "meaning": "cbaf43622b92"
  },
  "rests :: one line after another of the same lift": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "8f0a5a536bd9",
   "meaning": "8746b496159b"
  },
  "rests :: a rest on a line in rounds": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "794e43f95c5c",
   "meaning": "ed97aa5c8c2e"
  },
  "rests :: a rest on a line in the middle of a round": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "1ed9ba9f9336",
   "meaning": "a6dd9a741ec9"
  },
  "rests :: a rest on a line and under it": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "f1e3b2423716",
   "meaning": "5a869930b85f"
  },
  "superset :: with its rounds": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "9aec982c2b9c",
   "meaning": "6917d0fedb42"
  },
  "superset :: with its rounds first": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "6cc269a908d3",
   "meaning": "fc6a18e34d77"
  },
  "superset :: sets of a superset": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "6cc269a908d3",
   "meaning": "fc6a18e34d77"
  },
  "superset :: the sets on its lines": {
   "since": "0.2",
   "changed": [
-   "0.9"
+   "0.11"
   ],
   "text": "885846644ae6",
   "meaning": "263723a98c5b"
@@ -3694,7 +3809,7 @@
   "meaning": "854398ec64aa"
  },
  "superset :: and a rest for all sets": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "86b8935864cf",
   "meaning": "194e03b3aaf8"
  },
@@ -3707,7 +3822,7 @@
   "since": "0.1",
   "changed": [
    "0.2",
-   "0.9"
+   "0.11"
   ],
   "text": "fecb783573c8",
   "meaning": "8a63f7033bca"
@@ -4204,17 +4319,17 @@
   "meaning": "b2eedc5acbca"
  },
  "result :: a rest for all the sets": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "9c5c2a414ede",
   "meaning": "f64b26dfcb63"
  },
  "result :: a rest for one of the lines": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "3ef49b729692",
   "meaning": "63d1ae1b4a7c"
  },
  "result :: a rest inside a range": {
-  "since": "0.9",
+  "since": "0.11",
   "text": "6eedf451952f",
   "meaning": "c210c90a4765"
  },
@@ -4467,7 +4582,7 @@
  "corpus :: 114-pyramid-intervals.wdl": {
   "since": "0.1",
   "changed": [
-   "0.9"
+   "0.11"
   ],
   "text": "8925f3427bd3",
   "meaning": "92130c717d95"

@@ -47,6 +47,9 @@ export interface Version {
   changes: VersionChange[];
 }
 
+/** A rest in the tree, or a line that 0.8 took for a movement by that name. */
+const A_REST = /"node":"rest"|^\s*(?:-\s+rest\b|(?:-\s+)?\d[\d:]*\s*[a-z]*\s+rest\b)/im;
+
 export const VERSIONS: Version[] = [
   // The parser as it stood the day the site first went public. Nobody could have
   // kept a workout in it before that, so its own history isn't numbered.
@@ -134,6 +137,17 @@ export const VERSIONS: Version[] = [
     date: '2027-01-02',
     changes: [
       { kind: 'changed', what: 'A title or an `@` line is only words, and no longer takes in the work under it where it ends in `:`, has an open `{` or stands over lines indented more: `# Day 1:`', spec: '§2', decision: 'DEC-061', about: /^[ \t]*[#@].*(?:(?::|\{[^}\n]*)[ \t]*$|\n\s*\n?[ \t]+\S)/m },
+    ],
+  },
+  {
+    version: '0.10',
+    date: '2027-01-02',
+    changes: [
+      { kind: 'changed', what: 'A rest with a dash is the same rest as without one: `- rest 3min` is `rest 3min`, where it was a movement called `rest`', spec: '§6', decision: 'DEC-092', about: A_REST },
+      { kind: 'changed', what: 'The time of a rest may come first on its own line too: `3min rest`, where that was a movement as well', spec: '§6', decision: 'DEC-092', about: A_REST },
+      { kind: 'changed', what: 'More behind a rest is kept and is an error, and the rest keeps its time: `rest 3min, easy`, `rest 3min (walk)`', spec: '§6', decision: 'DEC-092', about: A_REST },
+      { kind: 'changed', what: 'A line indented under a rest is an error, where it was dropped', spec: '§6', decision: 'DEC-092', about: A_REST },
+      { kind: 'added', what: 'A movement whose name begins with "Rest" is one: `Rest-Pause Squat`', spec: '§6', decision: 'DEC-092' },
     ],
   },
   {

@@ -240,6 +240,20 @@ describe('strength — what the review of it found', () => {
     eq(canon('- 5 sets x 5 reps x 225lb Back Squat'), canon('- 5x5x225lb Back Squat')));
 });
 
+describe('strength — a rest with a dash, or with its time first', () => {
+  it('is all of them where it says so, and one where it does not', () => {
+    for (const line of ['- rest 2min between sets', '- 2min rest between sets', '2min rest between sets']) eq(order(`${line}\n- 2x5 Curl\n- 2x5 Dip`), 'C 120 C D 120 D', line);
+    eq(order('- 2x5 Curl\n- rest 2min\n- 2x5 Dip'), 'C C 120 D D');
+  });
+  it('is the rest after the round in a superset', () => {
+    for (const line of ['- rest 2min', '- 2min rest', '- 1-2min rest']) eq(order(`superset x2:\n- 10 Curl\n- 10 Dip\n${line}`), 'C D 120 C D', line);
+  });
+  it('and `rest:` is still asked about', () => {
+    const { errors } = parse('- rest: 2min\n- 3x5 Curl');
+    ok(/between sets/.test(errors[0]?.message ?? ''), JSON.stringify(errors));
+  });
+});
+
 describe('strength — on the board', () => {
   const board = (src: string, rests = given()) => {
     const laid = layOut(read(src), new Map(), undefined, { compile, run, ...picking, ...resting }, rests);

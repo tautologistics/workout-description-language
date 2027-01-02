@@ -49,7 +49,7 @@ import { choiceRows, layOut, stepsOf } from './choices.js';
 import { rowOf, rowsOf } from './rows.js';
 import { cueOn, onPass, roundClock, slots } from './stats.js';
 import { measuredOf } from './measure.js';
-import { couldBe, soon, startsBy, stay, timed, trail, visits } from './session.js';
+import { couldBe, doubled, MEANT_BEFORE, soon, startsBy, stay, timed, trail, visits } from './session.js';
 import { canSkip, placeOf, skipFrom, skipRows } from './skip.js';
 import { keep } from './keep.js';
 import { recordPanel } from './record-panel.js';
@@ -707,9 +707,6 @@ function skip() {
   persist();
 }
 
-/** Seconds after a clock starts, or a timed movement comes up, in which Next was meant for what was there before. */
-const MEANT_BEFORE = 0.7;
-
 /**
  * The countdown ran out under the finger, or the press was a double one. Nobody has
  * done a movement yet, or got to where the next one is, and the second half of a
@@ -934,9 +931,12 @@ function restore(kept) {
   state.lap = kept.lap;
   lay();
   draw();
-  for (const { cue, lap, at, by, starts, ...more } of kept.marks) { log.add(cue, lap, at, by, starts); log.note(more); }
+  // Kept by an older version, which may have read a step more into the same text: a dashed rest came
+  // after the last round too. What was done there joins what came before it.
+  const last = state.laid.length - 1;
+  for (const { cue, lap, at, by, starts, ...more } of kept.marks.filter((m) => m.cue <= last)) { log.add(cue, lap, at, by, starts); log.note(more); }
   Object.assign(state, {
-    at: kept.at, lap: kept.lap, passes: kept.passes, end: kept.end, timeUp: kept.timeUp, running: false,
+    at: Math.min(kept.at, kept.end ? last + 1 : last), lap: kept.lap, passes: kept.passes, end: kept.end, timeUp: kept.timeUp, running: false,
     heldTotal: kept.total, heldCue: kept.cue, paused: kept.paused,
     pausedAt: kept.pausedAt ?? kept.savedAt, clock: kept.clock,
   });
@@ -1617,8 +1617,12 @@ addEventListener('keydown', (e) => {
   // would move two things with one press.
   if (/^(TEXTAREA|SELECT|INPUT|SUMMARY)$/.test(e.target.tagName) || e.target.closest?.('#record, #kept')) return;
   const keys = {
-    ' ': () => (leading() || (state.running && holding()) ? advance(1)
-      : state.cues[state.at]?.pacing === 'timed' || !state.running ? toggle() : advance(1)),
+    // Where a clock runs, space pauses it. Not with the second half of a double press: that
+    // would leave the rest it has just brought up standing at 3:00.
+    ' ': () => {
+      if (leading() || (state.running && (holding() || state.cues[state.at]?.pacing !== 'timed'))) advance(1);
+      else if (!state.running || !doubled(log.last, totalElapsed())) toggle();
+    },
     ArrowRight: () => advance(1),
     ArrowLeft: back,
     e: leave,

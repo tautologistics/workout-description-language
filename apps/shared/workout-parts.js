@@ -284,8 +284,8 @@ class Line {
       if (TABATA_OPENS.test(head)) return 'section';
       return this.parts.some((p) => /clock|repeat|order/.test(p.part)) ? 'header' : 'section';
     }
-    if (!dash && /^rest\b/i.test(said)) { this.add('rest', said); return 'rest'; }
     this.add('mark', dash);
+    if (REST_LINE.test(said)) { this.add('rest', said); return 'rest'; }
     this.step(said);
     return 'step';
   }
@@ -322,6 +322,8 @@ const ORDER = new RegExp(String.raw`^(?:team\s*of\s*\d+|partner\s*rotation|any\s
 
 const LONG = String.raw`(?:${TIME}|\d+)`;
 const ROUNDS = String.raw`\d+\s*(?:rounds?|sets?|attempts?)|\d+(?:(?:\.\.\d+)+|(?:[-–]\d+){2,})(?:\s*(?:min|mi|km|ft|yd|cal|m|s))?`;
+/** A line that is a rest: `restOf` in the core, whose dash says nothing. `50m rest` is a distance. */
+const REST_LINE = new RegExp(String.raw`^(?:rest(?!\w|-[a-z])|(?!\d{2,}\s*m\s)(?:[\d:]+\s*[a-z]*\s*(?:[-–]|\bto\b)\s*)?${TIME}\s+rest(?!\w)(?:\s+after\s+last\b)?\s*(?:,|$|(?<=\s)(?:[(@]|x\s*\d|(?:each|per)\b)))`, 'i');
 // --- Tabata, as `tabata` in the grammar has it ---
 const SECS = String.raw`(?::\d\d|${TIME}|\d{2,3})(?!\w)`;
 const TURN = String.raw`\d+(?:-|\s*)(?:rounds?|sets?|intervals?)\b(?:\s+(?:of\s+)?each\b(?!\s*${LIMB}))?`;
@@ -417,12 +419,13 @@ function bareAt(code, i) {
   if (depth(code[next]) < depth(code[i]) || /^(?:[#@]|(?:score|on cap|tiebreak|variants)\s*:)/i.test(below) || LOADS.test(words)) return false;
   const known = isBare(words) && !DATE.test(words);
   const work = below.replace(/^-\s+/, '');
-  const amount = (/^\d/.test(work) && !isBare(work)) || LOADS.test(work);
+  const amount = (/^\d/.test(work) && !isBare(work) && !REST_LINE.test(work)) || LOADS.test(work);
   if (depth(code[next]) > depth(code[i])) return known || /^(?:alt\w*\s+)?tabatas?\b!?\s+[a-z][a-z -]*$/i.test(words) || (/^(?!rest\b|(?:choice|variants)$)[a-z][a-z -]*$/i.test(said) && (amount || /:$/.test(work) || isBare(work) || tabataLine(work) > 0));
   if (!known || said !== words || /^(?:work\s*\d|min|build)/i.test(words)) return false;
   const above = code[i - 1]?.trim();
-  if (COUNT_BARE.test(words) && /^(?:-\s+)?rest\b|\srest$/i.test(below) && above && !/^[#@]|:$|^(?:score|rest)\b/i.test(above) && !isBare(above)) return false;
-  if (PART_BARE.test(words) || next === i + 1 || !above || /^[#@]|:$|^(?:score|rest)\b/i.test(above) || isBare(above)) return true;
+  const rested = !!above && REST_LINE.test(above.replace(/^-\s+/, ''));
+  if (COUNT_BARE.test(words) && (REST_LINE.test(work) || /\srest$/i.test(work)) && above && !/^[#@]|:$|^score\b/i.test(above) && !rested && !isBare(above)) return false;
+  if (PART_BARE.test(words) || next === i + 1 || !above || rested || /^[#@]|:$|^score\b/i.test(above) || isBare(above)) return true;
   return !/\d/.test(above) && (!COUNT_BARE.test(words) || amount);
 }
 

@@ -55,7 +55,7 @@ score: time
 ```
 - **Sections** (optional) group blocks: `warmup:`, `strength:`, `conditioning:`, `accessory:`, `cooldown:`, or any custom label (§5.1) — a bare heading with no digit and no kind-word, read literally and noted.
 
-Nesting is by indentation (two spaces canonical). A line ending in `:` opens a block, and a line that can only be a block's header may leave it out (below). A line beginning with `- ` is a step. `//` begins a comment, which survives round-tripping.
+Nesting is by indentation (two spaces canonical). A line ending in `:` opens a block, and a line that can only be a block's header may leave it out (below). A line beginning with `- ` is a step, unless it says it is a rest (§6). `//` begins a comment, which survives round-tripping.
 
 **A line that is both wins on the colon.** `- AMRAP 3min:` opens a block, and the `- ` is decoration, exactly as it is on a step. *Stated 2026-08-15; the two rules above had collided since 0.1 was written and neither said which applied.* A step never ends in a colon, so the colon is the more specific signal — and reading the line as a step made a movement named `AMRAP 3min:` and dropped everything indented under it without a word. *Extended 2026-08-28 to the one-line forms that carry a body after the colon — `- min 1: 12cal Row`, `- work 20s: Pull-Up`, `- every 1min: 5 Burpee`: the dash is decoration there too, and `wdl fmt` writes it back without one. A *general* block header carrying an inline body (`AMRAP 3min: 10 Push-Up`, `for time: 50 Burpee`, `21-15-9: Thruster`, dashed or not) has no rule and stays a step — but as of 2026-08-28 it is **reported**, not silent: the parser sees a recognized block kind before the colon with text after it, and says the header opens a block whose body belongs on the next line (or in braces). Only `min`/`work`/`every` and the brace form put a body on the header line.*
 
@@ -411,7 +411,7 @@ Canonical output writes the long form. The abbreviation is *read*, not *preserve
 
 **A bare `RFT:` is not read, on purpose.** `RFT` names rounds without saying how many, and the language has no unbounded repeat — reading it as one round or quietly demoting it to `for time:` would both invent something the author did not write. So it stays an unrecognized header and is **reported**, which is loud rather than silent, and the author is one number away from a block that reads. This is the difference from `AMRAP:` with no window, which *is* accepted: an unbounded AMRAP is a real instruction — go until something else stops you — where an unbounded RFT is a missing count. It is also the difference from a bare label with no kind-word at all (`Barbell movements:`, §5.1), which *is* read — as a section: a head that opens with `RFT`, `rounds`, `every`, `build` or any other kind-word is a kind missing its parameter, not a grouping label, and stays the reported error.
 
-**Trailing rest fires between rounds, not after the last one.** `5 sets: [5 Back Squat] rest 3min` is four rests, not five — you finish the fifth set and move on, which is the common case by a wide margin. It is about a rest at the **end** of a round: one between two steps is in every round, the last one too. In a rep scheme (§5.3) a tier is a round. *Both since 2027-01-02 (0.9): a rest in the middle was left out of the last round, and a rep scheme rested after its last tier.* To rest after the final round, say so:
+**Trailing rest fires between rounds, not after the last one.** `5 sets: [5 Back Squat] rest 3min` is four rests, not five — you finish the fifth set and move on, which is the common case by a wide margin. It is about a rest at the **end** of a round: one between two steps is in every round, the last one too. In a rep scheme (§5.3) a tier is a round. *Both since 2027-01-02 (0.11): a rest in the middle was left out of the last round, and a rep scheme rested after its last tier.* To rest after the final round, say so:
 
 ```
 5 sets:
@@ -750,6 +750,16 @@ rest 400m Jog         // active recovery — the interval is work, not a clock
 ```
 
 `rest 2-3min`, `rest 60-90s`, `rest 1:30-2:00` and `rest 90s to 2min` are at least the one and at most the other. A clock runs to the longer, and so do the totals. *Read as of 2027-01-02 (0.11, DEC-094). It is the one amount besides reps that may be a range (§4): whoever rests ends it when they are ready.*
+
+**A rest is a rest with a dash in front, or with its time first.** `- rest 3min`, `3min rest` and `- 3min rest` are all
+`rest 3min`, at any depth and however the rest is bounded, and canonical output writes that. In a list where every line has
+a dash the rest gets one too, and nobody does a movement called "rest". *Since 2027-01-02 (0.10, DEC-092). Before that the dash
+made a movement by that name: it came after the last round as well, and a board waited for a press before it counted.*
+
+- With the time first it needs its unit. `400m rest` and `50m rest` are distances and stay steps (write `rest 400m Jog`), as `90 rest` does.
+- `Rest-Pause Squat` is a movement.
+- A rest takes nothing behind it but `after last`, and no lines under it. Both are kept and reported, and `rest 3min, easy`
+  and `rest 3min (walk)` are still three minutes. A note goes after `//`.
 
 ### 6.1 The rest between sets, said once
 

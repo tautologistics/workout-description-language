@@ -120,7 +120,7 @@ side: `, first arm` / `, second arm` / `, right arm`.
 `rest 3min after last` · `rest 2-3min` (the clock runs to the longer) ·
 `rest 2min between sets` (once, for every set in the workout or the block; not in
 work for time or on a clock) · `rest between sets` (the same, and whoever does it gives
-the length before the start). On a step with no sets, `- 10 Dip, rest 30s`, the rest
+the length before the start). Nothing may follow a comma on a rest. On a step with no sets, `- 10 Dip, rest 30s`, the rest
 comes after the step (§4). A trailing rest fires **between** rounds, not after the
 last one, except inside a `work Xs:` interval, where it fires every round.
 
