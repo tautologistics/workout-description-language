@@ -166,7 +166,7 @@ function openDocument(source, about) {
   notice(unsaved ? 'Your unsaved changes are one Undo away.' : '', { undo: unsaved });
 }
 
-/** The line whose tools are open, and what "add" goes after. */
+/** The line whose tools are open, and where ⌘K adds. */
 let picked = null;
 /** The curated registry, for per-row movement suggestions. Empty until it loads. */
 let curatedMovements = [];
@@ -757,6 +757,7 @@ const ICONS = {
   up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
   down: '<path d="M12 5v14M6 13l6 6 6-6"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  insert: '<path d="M4 5h16M12 10v10M7 15h10"/>',
   group: '<path d="M8 4H5v16h3M16 4h3v16h-3M9 9h6M9 15h6"/>',
   ungroup: '<path d="M8 4H5v16h3" stroke-dasharray="3 3"/><path d="M11 9h8M11 15h8"/>',
   cancel: '<path d="m6 6 12 12M18 6 6 18"/>',
@@ -777,7 +778,6 @@ function button(key, label, act, { className = '', icon, say } = {}) {
 
 /** Put the tools where the picked line is, showing what it can take. */
 function showTools() {
-  el('add').textContent = `+ ${placeName(placeOf(picked))}`;
   const row = rowOf(picked);
   if (!row) picked = null;
   tools.hidden = !row;
@@ -839,6 +839,7 @@ function showControls() {
     button('up', 'Up', () => move(line, -1), { icon: 'up' }),
     button('down', 'Down', () => move(line, 1), { icon: 'down' }),
     button('copy', 'Copy', () => duplicate(line), { icon: 'copy' }),
+    button('insert', 'Insert', () => openAdd(), { icon: 'insert', say: 'Insert a line after this one (Ctrl or ⌘ K)' }),
     button('group', 'Group', () => startGrouping(line), { icon: 'group', say: 'Group: put lines in a block' }),
     button('ungroup', 'Ungroup', () => ungroup(line), { icon: 'ungroup', say: 'Ungroup: take the block away and keep its lines' }),
     button('delete', 'Delete', () => remove(line), { icon: 'delete' }),
@@ -847,7 +848,7 @@ function showControls() {
   acts[2].disabled = !can(1);
   acts[3].disabled = STAYS.test(value);
   const row = rowOf(line);
-  const has = { swap: namesMovement(line), group: canGroup(row), ungroup: canGroup(row) && isBlockRow(row) };
+  const has = { swap: namesMovement(line), insert: !!placeOf(line).after, group: canGroup(row), ungroup: canGroup(row) && isBlockRow(row) };
   el('line-acts').replaceChildren(...acts.filter((b) => has[b.dataset.key] ?? true));
 }
 
@@ -2022,7 +2023,8 @@ showViews();
 // --- adding and swapping -----------------------------------------------------
 // One sheet for both (add-sheet.js): type a line, see what it would write, and
 // Enter adds the first. It stays open for the next line. ⌘K / Ctrl-K opens it
-// anywhere, and so does the Add under a block or at the end of the workout.
+// anywhere, and so do the Add under a block and at the end of the workout, and
+// Insert among a step's tools.
 
 const sheet = addSheet({
   dialog: el('add-sheet'), title: el('add-title'), form: el('add-form'), input: el('add-input'), hint: el('add-hint'),
@@ -2212,7 +2214,8 @@ function showFilters(where) {
   el(where).querySelector('.filters').prepend(el('muscle-filter'));
 }
 
-el('add').onclick = () => openAdd();
+// Always the end of the workout, whatever is picked: it is the one way there from a block.
+el('add').onclick = () => openAdd({ into: null });
 el('add-set').addEventListener('change', () => { sheet.draw(); el('add-input').focus(); });
 
 // --- the Movements window ------------------------------------------------------
