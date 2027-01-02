@@ -29,7 +29,7 @@ No order has been set by Chris. Dispatchable as they stand:
 7. **AGENTS.md names a tool that has been renamed** (loose bullets).
 8. **BP2: what is left of stage 2 of** [the browse plan](../../browse_page_plan.md): the clock a workout states and a small body map
    on each card. The filters are built (DEC-087); they show once the database step and `make workouts:describe` have run.
-   Each is one more thing in `describe()`, with `FACTS_VERSION` raised, and no database step. Stages 3 and 4 follow.
+   Each is one more thing in `describe()`, with `FACTS_VERSION` raised, and no database step. Of stage 3 the WEX library is built (DEC-089) and equipment isn't. Stage 4 follows.
 
 Need a design pass or a decision first:
 

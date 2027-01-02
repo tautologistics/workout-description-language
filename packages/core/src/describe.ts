@@ -10,10 +10,10 @@
 import { depluralize } from './fold.ts';
 import { parse } from './parse.ts';
 import { canonicalRegistry } from './registry.ts';
-import { compile, type TimelineGroup, type TimelineItem } from './timeline.ts';
+import { compile, type TimelineGroup, type TimelineItem, type TimelineStep } from './timeline.ts';
 
 /** Raise it when the same text would be described differently, so that stored facts are written again. */
-export const FACTS_VERSION = 1;
+export const FACTS_VERSION = 2;
 
 export type WorkoutFormat = 'for-time' | 'amrap' | 'intervals' | 'strength' | 'untimed' | 'other';
 
@@ -42,7 +42,35 @@ function parts(g: TimelineGroup): TimelineItem[] {
   return g.items.flatMap((i) => (i.kind === 'group' && i.type === 'sequence' && i.score?.primary !== 'time' ? parts(i) : [i]));
 }
 
-const STRENGTH = new Set<string>(['attempts', 'build']);
+/** The steps a group repeats, through what only groups them, and not those of a block that repeats by itself. */
+const stepsOf = (g: TimelineGroup): TimelineStep[] =>
+  g.items.flatMap((i) => (i.kind === 'step' ? [i] : i.kind === 'group' && i.type === 'sequence' ? stepsOf(i) : []));
+
+const repeats = (g: TimelineGroup) => (g.type === 'repeat' && (g.rounds ?? 1) > 1) || g.unrolled === 'repeat' || g.unrolled === 'ladder';
+const COUNTED = new Set(['reps', 'floor', 'range', 'max', 'maxEffort']);
+
+/**
+ * Lifting, by what the text says of the load or the sets: attempts, a build, reps at a percentage of a
+ * max or building up, or sets of reps. `500m Row @ 85% 2k pace` counts no reps and isn't lifting. `rounds`
+ * of reps say nothing of the kind, and a set with a run in it isn't a lifter's.
+ */
+function isStrength(g: TimelineGroup): boolean {
+  if (g.type === 'attempts' || g.type === 'build') return true;
+  const steps = stepsOf(g);
+  const ofAMax = (s: TimelineStep) => s.targets.some((t) => t.kind === 'load'
+    && (t.load.kind === 'reference' || (t.load.kind === 'percent' && !!t.load.of)));
+  if (steps.some((s) => COUNTED.has(s.quantity.kind) && (s.flags.includes('building') || ofAMax(s)))) return true;
+  // `5x5 Back Squat` with no rest on it is five steps of the one line.
+  if (g.items.some((s, n) => s.kind === 'step' && n > 0 && s.line !== undefined && s.line === g.items[n - 1].line && COUNTED.has(s.quantity.kind))) return true;
+  return repeats(g) && /\bsets$/.test(g.label) && steps.length > 0 && steps.every((s) => COUNTED.has(s.quantity.kind));
+}
+
+/** The same distance again and again with a rest of a stated length between, which is intervals though no clock ends the work. */
+function isRepeatedDistance(g: TimelineGroup): boolean {
+  const inside = (i: TimelineItem): TimelineItem[] => (i.kind === 'group' && i.type === 'sequence' ? i.items.flatMap(inside) : [i]);
+  return repeats(g) && g.items.flatMap(inside).some((i) => i.kind === 'rest' && i.dynamic !== 'as-needed')
+    && stepsOf(g).length > 0 && stepsOf(g).every((s) => s.quantity.kind === 'distance');
+}
 
 /** The first of these that fits. An AMRAP beside other work is still what somebody looking for one wants. */
 function formatOf(root: TimelineGroup, seconds: number | undefined): WorkoutFormat {
@@ -51,9 +79,10 @@ function formatOf(root: TimelineGroup, seconds: number | undefined): WorkoutForm
   if (parts(root).some((i) => i.kind === 'group' && i.type === 'amrap')) return 'amrap';
   if (has((g) => g.score?.primary === 'time')) return 'for-time';
   if (has((g) => g.type === 'amrap')) return 'amrap';
+  if (has(isStrength)) return 'strength';
   // Work on a clock all the way through is intervals, unless it is one piece: a 30 minute run has nothing between.
   if (has((g) => g.type === 'clock') || (seconds && count(root) > 1)) return 'intervals';
-  if (has((g) => STRENGTH.has(g.type))) return 'strength';
+  if (has(isRepeatedDistance)) return 'intervals';
   // A cap or a score of reps says something about the clock or the aim, and not which of these it is.
   return seconds || root.score || has((g) => g.cap !== undefined || g.score !== undefined) ? 'other' : 'untimed';
 }

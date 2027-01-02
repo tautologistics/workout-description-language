@@ -84,6 +84,8 @@ Each stage is one pull request and is useful by itself. Merging publishes the ap
 
 ### 3. More to find, and equipment
 
+*The first point was built 2027-01-02 with 42 workouts ([DEC-089](context/topics/settled-decisions.md#dec-089-the-wex-library-holds-strength-and-endurance-workouts-and-lifting-is-found-under-strength)). Equipment isn't.*
+
 - A house account, `wex`, holding strength, running, rowing, cycling and swimming workouts chosen from `examples/corpus`: 158 of its 190 aren't in the library already. Start with about 40. 13 corpus files have no title and need one.
 - Equipment for the movements the library uses. A session drafts the values and Chris approves them, as with earlier curation. The field needs one stated meaning first: **any one of the listed items will do**. `step-up` lists box, bodyweight and dumbbell today, which can't be read that way.
 - Then `equipment` as another facts column, including anything the workout says is worn (Murph's vest), and a "What I have" filter.

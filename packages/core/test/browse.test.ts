@@ -21,14 +21,14 @@ const found = (q: string, libraries: string[] = []) => select(entries, { q, libr
 const row = (over: object) => ({ id: 'abc', owner: LIBRARIES[0].id, title: 'T', source: '10 Push-Ups', ...over });
 
 describe('browse — the library', () => {
-  it('holds the 43 library workouts and nobody else\'s', () => {
-    eq(entries.length, 43);
-    ok(rows.length > 43, 'the fixture has other rows to leave out');
-    eq(select(entries, all).length, 43);
+  it('holds the 85 library workouts and nobody else\'s', () => {
+    eq(entries.length, 85);
+    ok(rows.length > 85, 'the fixture has other rows to leave out');
+    eq(select(entries, all).length, 85);
   });
   it('is in title order, and every key is a readable link', () => {
     const titles = entries.map((e: any) => e.title);
-    eq(titles, [...titles].sort((a, b) => a.localeCompare(b)));
+    eq(titles, [...titles].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })));
     ok(entries.every((e: any) => /^[a-z]+:[a-z0-9-]+$/.test(e.key)));
   });
   it('shows a workout with no title by its id', () => {
@@ -75,7 +75,7 @@ describe('browse — search', () => {
     eq(found('', ['hyrox', 'tabata']).length, 12);
   });
   it('is not upset by punctuation, accents or no match', () => {
-    eq(found('  --- "\\ ').length, 43);
+    eq(found('  --- "\\ ').length, 85);
     eq(found('fràn'), ['crossfit:fran']);
     eq(found('underwater basket'), []);
   });
@@ -138,8 +138,8 @@ describe('browse — by format and movement', () => {
   it('of the library: an AMRAP with pull-ups, and one without running', () => {
     const keys = (over: object) => select(entries, view(over)).map((e: any) => e.key);
     eq(keys({ formats: ['amrap'], has: ['pull-up'] }), ['crossfit:cindy', 'crossfit:mary', 'crossfit:nicole']);
-    eq(keys({ formats: ['amrap'], without: ['run'] }), ['crossfit:cindy', 'crossfit:mary', 'crossfit:nate']);
-    eq(movementsIn(entries).length, 41);
+    eq(keys({ formats: ['amrap'], libraries: ['crossfit'], without: ['run'] }), ['crossfit:cindy', 'crossfit:mary', 'crossfit:nate']);
+    eq(movementsIn(entries).length, 56);
   });
   it('the page has a name for every format there is', () => {
     const types = readFileSync(join(root, 'packages/core/src/describe.ts'), 'utf8').match(/WorkoutFormat = (.*);/)![1];

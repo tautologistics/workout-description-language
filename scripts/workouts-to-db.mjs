@@ -17,7 +17,8 @@
  * **Field mapping** — one `workouts` row per file:
  *   - `owner` = the org `users` row's fixed id for the file's directory
  *     (`crossfit`→`org0crossfit001`, `hyrox`→`org0hyrox000001`,
- *     `tabata`→`org0tabata00001`; the ids the L1 migration
+ *     `tabata`→`org0tabata00001`,
+ *     `wex`→`org0wex00000001`; the ids the L1 migration
  *     `1756900000_add_users_handle_and_orgs.js` inserts).
  *   - `wdlId` / the `@id` line = `<orghandle>:<slug>`, forced the same way
  *     `apps/shared/pocketbase.js` forces it on an interactive save (DEC-021):
@@ -31,7 +32,7 @@
  *   - `facts` = what the browse page filters by (`apps/shared/facts.js`), worked out here.
  *
  * **The same run regenerates the committed fixtures** (unless `--dry-run`):
- *   - `fixtures/workouts.json` — the 43 library rows (deterministic 15-char
+ *   - `fixtures/workouts.json` — the library rows (deterministic 15-char
  *     ids derived from `wdlId`), plus every pre-existing row that is *not*
  *     owned by an org (the mock signed-in user's own seed workouts, which
  *     exercise the builder's *My workouts* list from a fresh `make serve`).
