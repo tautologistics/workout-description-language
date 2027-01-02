@@ -8,6 +8,8 @@
  * What is typed is kept for this tab: a phone may drop a page it has put away, and a reload opens
  * the text again as it stood.
  */
+import { coloredText } from '../shared/colored-text.js';
+
 const DRAFT = 'wdl.board.text';
 const el = (id) => document.getElementById(id);
 
@@ -22,6 +24,7 @@ const el = (id) => document.getElementById(id);
 export function editText({ source, wrong, opens, builder, use, left }) {
   const panel = el('edit-panel');
   const box = el('edit-text');
+  const paint = coloredText(box, el('edit-colors'));
   const { body } = document;
   let from = '';
   let was = '';   // the same as the box has it, which ends every line in one way
@@ -37,6 +40,7 @@ export function editText({ source, wrong, opens, builder, use, left }) {
 
   function look() {
     const text = box.value;
+    paint();
     el('edit-done').disabled = !text.trim();
     const problem = text.trim() ? wrong(text) : '';
     if (el('edit-wrong').textContent !== problem) el('edit-wrong').textContent = problem;
@@ -52,9 +56,9 @@ export function editText({ source, wrong, opens, builder, use, left }) {
     if (text !== undefined) box.value = text;
     panel.hidden = false;
     body.classList.add('editing');
-    box.scrollTop = 0;
     // On a phone the keyboard would cover half of what is there to choose from.
-    if (matchMedia('(pointer: fine)').matches) { box.focus(); box.setSelectionRange(0, 0); } else el('edit-title').focus();
+    if (matchMedia('(pointer: fine)').matches) { box.setSelectionRange(0, 0); box.focus(); } else el('edit-title').focus();
+    box.scrollTop = 0;   // last, because the focus scrolls to the caret
     look();
     keep();
   }

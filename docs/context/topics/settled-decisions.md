@@ -3265,7 +3265,8 @@ is queued as C1 (tasks/current.md).
   it their own way. A new page with something to share uses this one.
 - **The link is for whoever gets it, not a copy of the address bar.** An owner's session page copies the
   session's public page. The board and the builder give a saved workout by its record's id, which outlives a
-  changed `@id` and a move from public to unlisted.
+  changed `@id` and a move from public to unlisted. *Since 2027-01-02 the builder gives the workout's own page
+  and not the board (DEC-095).*
 - **Where nobody else could open it there is no button,** rather than one that is off: a private session or
   workout, one that *may* be public (the answer was lost), your own list of sessions, the settings.
 - **Where it is:** the browse list, with its search, libraries and order; a workout there; a person's page; everyone's
@@ -3280,6 +3281,31 @@ is queued as C1 (tasks/current.md).
 - **Pressed, it turns into a tick and says so under the title,** over what is there, so nothing moves. Where the
   browser refuses, the link is shown there instead, to copy by hand.
 - **It is 44 px for a thumb, and doesn't make the title's line taller:** `--title-line` says how tall that is.
+
+### DEC-095 Every saved workout has a page, and that is the link to give
+*Status: built 2027-01-02. Chris, that day: "in general, the link that we'd want to share or grab is the workout details
+page", and "the dashboard should have a clickable link to the workout itself if one wanted to see it or edit it". The
+dashboard is the board. How it works is ours.*
+
+- **What was missing.** Only a library's workout had a page. `apps/browse/?w=` of anybody else's said that it wasn't
+  there, so the builder's button, the sessions and the people page gave the board in its place.
+- **The page opens any workout that the server gives whoever asks** (`toEntry`, `fetchApart` in `browse.js`): a library's
+  from the list, and any other by itself, by its ID or its record's id. So an unlisted one opens by its link, and a
+  private one for its owner, signed in. It says whose it is, and *Private* or *Unlisted*. Nothing more is *listed* than
+  before: browse still holds the libraries alone.
+- **On that page the builder's button says *Edit*** to whoever Save would save over it for, and *Edit a copy* to everyone
+  else. Your own has no Report button. A private one has no copy button (DEC-072).
+- **The builder's copy button gives the page** (`pageUrl`). **The board's goes on giving the board** (`boardUrl`): Chris, "for
+  the dashboard that makes sense". Links to the board that were given before still work.
+- **The board has *Workout page ↗* beside the title,** for a saved workout. It opens a tab of its own, as the builder's
+  links do, because the clock may be running. On a phone it is there before the start, with the title. A text that was
+  pasted, or changed on the board, is no saved workout and has none.
+- **The builder opens the board by `?w=`** where the workout is saved and has no changes, or the board couldn't know which
+  one it has. With changes it is the text, as before. So the board of a private workout has no copy button any more when it
+  is opened from there: until now that link had the whole text in it.
+- **After a reload with a division** the address holds the text and the ID. The board takes it for the saved one only
+  while the two texts are the same, for the reason in DEC-082.
+- **A session's workout is a link to its page** everywhere (`workoutLink`).
 
 ### DEC-066 After a bare number, `fmt` writes a set count behind a comma
 *Status: active. Built 2026-12-29 on Chris's yes to fixing the lost sets; the spelling is the session's.*
@@ -4031,6 +4057,9 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
   Pixel 10: "the controls and everything else blow out the lines and things are like double wrapping".
 - **One set of tools for the picked line.** `#line-tools` is one element that moves: after the row, or
   into `#dock` at 820 px and under. A picked line stays picked through edits, undo included.
+- ***Close* is a word at the end of the picked row** *(since 2027-01-02)*. It was an X beside the line's text, and Chris:
+  "it looks more like you want to delete that row". Everywhere else in the builder an X does remove something. Escape
+  closes too, and so does a tap on the row on a phone.
 - **− and + are read off the text** (`packages/core/src/line-numbers.ts`), not off a list of
   properties, so the "field per property" non-goal in [goals.md](../goals.md) stands: an amount the
   grammar learns tomorrow has its buttons already. The unit only says how big a step is. A number in a
@@ -4271,7 +4300,10 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
 - **In the text you type in, heavy is drawn with a thicker line** (`-webkit-text-stroke`). Real weight can
   change a letter's width, and then the caret is off the letters.
 - **Not on the board.** It is read from across a room, and there light and dark say what is done and
-  what is next.
+  what is next. *Since 2027-01-02 the box for changing the text there has the colors:* Chris, "the edit the workout in the
+  dashboard page doesn't have any syntax highlighting". That is read at a keyboard. The box is the builder's own,
+  `coloredText` in `apps/shared/colored-text.js` with `colored-text.css`, a transparent box over the colored text. The
+  board is dark in either theme, so `board.css` names the dark colors again, and a test holds the two lists together.
 
 ### DEC-061 One sheet adds lines and swaps movements, and Movements is a window of its own
 *Status: built 2026-12-29, part 5 of [the editor redesign](../../editor_redesign_plan.md).*

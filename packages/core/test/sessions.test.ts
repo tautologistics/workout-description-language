@@ -511,12 +511,12 @@ describe('sessions — the way to the workout', () => {
   it('an id with its owner in it can be looked up, and no other', () => {
     eq(['result: crossfit:fran', 'result:', 'result: tuesday', 'result: a b:c'].map(of), ['crossfit:fran', '', '', '']);
   });
-  it('goes to its page under Browse, where Browse lists it', () => {
+  it('goes to its page under Browse', () => {
     eq(workoutLink(row, 'crossfit:fran'), { href: '../browse/?w=crossfit:fran', title: 'Fran', from: 'CrossFit' });
   });
-  it('and to the board where it does not', () => {
-    eq(workoutLink({ ...row, owner: 'me', wdlId: 'sam:legs', title: '' }, 'sam:legs'), { href: '../display/?w=sam%3Alegs', title: 'sam:legs', from: '' });
-    eq(workoutLink({ ...row, visibility: 'private' }, 'r1').href, '../display/?w=r1');
+  it('and somebody\'s own too, which no list there has', () => {
+    eq(workoutLink({ ...row, owner: 'me', wdlId: 'sam:legs', title: '' }, 'sam:legs'), { href: '../browse/?w=sam:legs', title: 'sam:legs', from: '' });
+    eq(workoutLink({ ...row, owner: 'me', visibility: 'private' }, 'r1').href, '../browse/?w=r1');
   });
 });
 

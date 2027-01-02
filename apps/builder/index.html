@@ -7,6 +7,7 @@
 <link rel="icon" href="../home/img/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="builder.css">
 <link rel="stylesheet" href="../shared/workout-text.css">
+<link rel="stylesheet" href="../shared/colored-text.css">
 <link rel="stylesheet" href="../shared/body-map.css">
 <link rel="stylesheet" href="../shared/copy-link.css">
 <link rel="stylesheet" href="../shared/report.css">
@@ -96,10 +97,8 @@
       </div>
       <div id="summary" class="summary"></div>
       <div id="view-text" class="editor-view" role="tabpanel">
-        <!-- The raw editor is a transparent <textarea> riding over a syntax
-             highlight layer (#text-hl); every text metric is shared in CSS so
-             the caret sits on the layer's glyphs. -->
-        <div class="text-wrap">
+        <!-- The text in its colors behind the box it is typed in (colored-text.js). -->
+        <div class="text-wrap colored">
           <pre id="text-hl" aria-hidden="true"></pre>
           <textarea id="text" spellcheck="false" autocapitalize="off" autocorrect="off"></textarea>
         </div>
@@ -170,7 +169,6 @@
     <div class="line-edit">
       <input id="line-text" aria-label="This line, as text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="done">
       <div id="line-suggestions" class="suggestions" hidden></div>
-      <button type="button" id="line-close" class="line-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
     </div>
     <p id="line-hint" class="line-hint" hidden></p>
     <p id="line-error" class="line-error" hidden></p>
