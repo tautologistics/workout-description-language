@@ -501,6 +501,49 @@ class Walk {
     // the one movement, and -1. During a rest it is about the work after it. These are the rules of `skipFrom` in
     // apps/display/skip.js, and the test compares the two on every workout.
     function skips() as Array {
+        var past = self.skipsIn();
+        if (past.size() == 0) {
+            return [];
+        }
+        var on = past[0] as Number;
+        var deep = past[1] as Number;
+        var to = on + 1;
+        while (deep >= 0 && to < self.cues.size() && self.sharedAt(to, on, deep)) {
+            to++;
+        }
+        // Never all there is.
+        for (var i = 0; i < self.cues.size(); i++) {
+            if ((i < on || i >= to) && !self.isRest(i)) {
+                return [to, on, deep];
+            }
+        }
+        return [];
+    }
+
+    // The same for one movement of that round, as [the cue it goes on with, the one that isn't done]. Nothing
+    // where it is the only one of it, and where there are no rounds, since `skips` says it there. The board has no button for this.
+    function skipsOne() as Array {
+        var past = self.skipsIn();
+        if (past.size() == 0 || past[1] == -1 || self.circles(past[0] as Number)) {
+            return [];
+        }
+        var on = past[0] as Number;
+        var deep = past[1] as Number;
+        for (var i = on - 1; self.sharedAt(i, on, deep); i--) {
+            if (!self.isRest(i)) {
+                return [on + 1, on];
+            }
+        }
+        for (var i = on + 1; self.sharedAt(i, on, deep); i++) {
+            if (!self.isRest(i)) {
+                return [on + 1, on];
+            }
+        }
+        return [];
+    }
+
+    // The work that a skip is about, and which of its rounds, or -1. Nothing where there is nothing to skip.
+    private function skipsIn() as Array {
         if (!self.begun() || self.ended) {
             return [];
         }
@@ -537,21 +580,7 @@ class Walk {
                 deep = d;
             }
         }
-        var to = on + 1;
-        while (deep >= 0 && to < self.cues.size() && self.sharedAt(to, on, deep)) {
-            to++;
-        }
-        // Never all there is.
-        var more = false;
-        for (var i = 0; i < self.cues.size(); i++) {
-            if ((i < on || i >= to) && !self.isRest(i)) {
-                more = true;
-            }
-        }
-        if (!more) {
-            return [];
-        }
-        return [to, on, deep];
+        return [on, deep];
     }
 
     // Whether this is the first work of a round it is in.
@@ -712,7 +741,7 @@ class Walk {
         return true;
     }
 
-    // It isn't going to be done: on to what comes after it. `to` is what `skips` said when it was asked. Where a
+    // It isn't going to be done: on to what comes after it. `to` is what `skips` or `skipsOne` said when it was asked. Where a
     // clock has moved on since, that may be another round, and then nothing is skipped. False then.
     function skip(to as Number, now as Number) as Boolean {
         if (!self.running) {
@@ -721,7 +750,8 @@ class Walk {
         while (self.tick(now) != MOVED_NOT) {
         }
         var past = self.skips();
-        if (past.size() == 0 || past[0] != to) {
+        var one = self.skipsOne();
+        if ((past.size() == 0 || past[0] != to) && (one.size() == 0 || one[0] != to)) {
             return false;
         }
         var total = self.total(now);

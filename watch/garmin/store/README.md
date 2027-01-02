@@ -69,7 +69,8 @@ None of them names a watch: they say that the store's page lists them, so nothin
 
 ## An update
 
-Raise `version` in `listing.json`, say what is new in `listing.md`, and merge. Then:
+Raise `version` in `listing.json`, say what is new in `listing.md`, and merge. Each version number works once at Garmin.
+**1.2.1 is used and has no release here:** Chris uploaded the 1.2.0 build again under that number on 2027-01-02. Then:
 
 1. GitHub builds the app and tries every model, and then the run waits for you to approve the release. GitHub mails you about that, if your notifications there are on. The run's page, under Actions, *Watch app*,
    shows the version, the texts and the models. Press **Review deployments**, tick *garmin-store*, then **Approve and deploy**. GitHub makes

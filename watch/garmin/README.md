@@ -8,13 +8,15 @@ you do on it goes to your sessions by itself.
 connected to an account and got a workout that was sent to it (2026-12-30). A workout of a
 minute was saved to the sessions the same day. No full one has been done with it yet, and nobody has looked at the
 pause button or what the laps say.
+On 2027-01-02 *Skip round* showed there, with the app from the store.
 No other watch has been tried on a wrist. GitHub tries the 74 models of the listing in Garmin's simulator ([which, and which not](store/README.md)).
 
 ## Get it from Garmin
 
 [WEX in Garmin's store](https://apps.garmin.com/apps/dfa38503-06b5-4a5f-a8a2-185a27a8adc3), for the watches that its page lists.
-It is there for everybody since 2026-12-31. An app that was copied to the watch by hand is another one: delete
-`WEX.prg` from `GARMIN/APPS`, and connect the new one.
+It is there for everybody since 2026-12-31. An app that was copied to the watch by hand is another one, and never updates: delete
+`WEX.prg` from `GARMIN/APPS`, and connect the new one. **Something new isn't on the watch?** Take WEX off it, in the Connect IQ Store app or as above,
+and install it from the store. What was sent to the watch comes back once it is connected.
 
 ## Build it yourself
 
@@ -97,6 +99,7 @@ what is after `agreement-hash=` in `sdkmanager-config.ini`, in SDK Manager's fol
 
 - **Resume** is first, so the upper right button goes on with the workout.
 - **Skip round 3** goes on with the round after it, as below.
+- **Skip movement** goes on with the next one in the round.
 - **End this part** goes on to what follows, in a workout with parts that go round.
 - **Stop here** ends it and keeps what is done.
 - **Discard** keeps nothing, and asks once more.
@@ -109,6 +112,8 @@ again. BACK takes it back, whole.
 
 - It skips what is left of the round you are in, and what you did of it stays done. During a rest it is the round after it. Where there are no rounds it is
   *Skip movement*, with the movement under it.
+- **To skip one movement of a round,** pick the line after it: DOWN three times and then START. The round goes on with the next one. It isn't there where the
+  round has only that movement.
 - It isn't there in an AMRAP, and where skipping would leave nothing to do.
 - A hold or a timed movement after it waits for START, or for its interval.
 - The session on WEX says *skipped*, as one from the board does, and doesn't count the round. So do the screen at the end and the lap in the Garmin activity.
