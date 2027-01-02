@@ -11,7 +11,7 @@
 import type { Load, Target } from './ast.ts';
 import type { Cue } from './run.ts';
 import { loadAt, loadsOf, readLoad, type ResultLoad } from './result.ts';
-import { formatLoad } from './units.ts';
+import { formatLoad, formatRx } from './units.ts';
 import { fold, depluralize } from './fold.ts';
 import { sizesOf, type Look, type Sizes } from './sizes.ts';
 
@@ -25,6 +25,8 @@ export interface WeightRow {
   times: { where: string; written: string; id?: string }[];
   /** What the file asks for in words or a percentage, which is not a weight yet. */
   hint: string;
+  /** What it asks of women and of men, where nobody has said yet who is doing it. */
+  split?: string;
   /** What the file asks for each time, in weight, words or a percentage: to tell whether two rows ask the same. */
   asks: string[];
   sized: boolean;
@@ -84,8 +86,9 @@ export function weightRows(steps: { cue: Cue; where: string; id?: string }[], lo
       if (height) row.sizes.height = true;
       if (load?.kind === 'absolute' && (load.implements ?? 1) > 1) row.sizes.pair = row.sizes.pairs = true;
       if (load && load.kind !== 'absolute') row.hint ||= formatLoad(load);
+      if (name === cue.movement && cue.rx) { row.sizes.weight = true; row.split ||= formatRx(cue.rx); }
       const high = height ? `${height.value}${height.unit}` : '';
-      row.asks.push([load ? formatLoad(load) : '', high].filter(Boolean).join(' to '));
+      row.asks.push([load ? formatLoad(load) : name === cue.movement && cue.rx ? formatRx(cue.rx) : '', high].filter(Boolean).join(' to '));
       row.times.push({
         where, ...(id === undefined ? {} : { id }),
         written: [load?.kind === 'absolute' ? formatLoad(load) : '', high].filter(Boolean).join(' to '),

@@ -130,12 +130,25 @@ describe('loads — a weight that is somebody else\'s to say', () => {
     }
   });
   it('found by the athlete, in a step or a block', () => {
-    for (const [head, step] of [['build to a heavy single in 12min', 'Back Squat'], ['3 attempts', '1 Deadlift'], ['5 rounds, building', '5 Deadlifts'],
+    for (const [head, step] of [['build to a heavy single in 12min', 'Back Squat'], ['5 rounds, building', '5 Deadlifts'],
       ['3 rounds', '5 Deadlifts, building'], ['3 rounds', '5 Deadlifts, ramp 50% -> 70% 1RM']]) {
       const body = `${head}:\n  - ${step}`;
       eq(cues(read(`loads: barbell 95lb\n${body}`)), cues(read(body)), body);
     }
     eq(cues(read('loads: barbell 95lb\nfor 12min:\n  - 1 Clean\n  score: max load\n3 rounds:\n  - 5 Deadlifts')).map((l) => l.includes('95lb')), [false, true, true, true]);
+  });
+  it('and check says why it takes none', () => {
+    for (const body of ['build to a heavy single in 12min:\n  - 1 Deadlift', '5 rounds, building:\n  - 5 Deadlifts', '3 rounds:\n  - 5 Deadlifts, building']) {
+      eq(said(`loads: barbell 95lb\n${body}`).filter((l) => l.includes('loads')), ['note loads-to-find'], body);
+    }
+  });
+  it('but attempts take it: three singles at a weight that is set', () => {
+    const w = read('loads: BB (women 155lb / men 225lb)\n3 attempts:\n  - 1 Back Squat\n  score: best');
+    eq(validate(w).map((d) => d.code), ['loads-by-list']);
+    eq(cues(resolve(w, 'men').workout)[0], '1 Back Squat @ 225lb');
+    const rows = (v: typeof w) => weightRows(run(compile(v)).cues.map((cue) => ({ cue, where: '' })), movementRecords());
+    eq(rows(resolve(w, 'men').workout)[0].times[0].written, '225lb');
+    eq([rows(w)[0].times[0].written, rows(w)[0].split], ['', 'women 155lb / men 225lb']);
   });
   it('and a line in that block is for it all the same', () => {
     eq(cues(read('loads: barbell 95lb\nbuild to a heavy single in 12min:\n  loads: barbell 135lb\n  - 1 Deadlift')), ['1 Deadlift @ 135lb']);

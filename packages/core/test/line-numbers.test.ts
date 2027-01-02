@@ -5,7 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it, eq, ok } from './lib.ts';
-import { numbersIn, nudge } from '../src/line-numbers.ts';
+import { joinWeight, numbersIn, nudge, splitWeight } from '../src/line-numbers.ts';
 import { parse } from '../src/parse.ts';
 
 const shown = (line: string) => numbersIn(line).map((n) => n.text);
@@ -81,5 +81,37 @@ describe('line numbers: a press', () => {
     }
     ok(tried > 500, `${tried} presses`);
     eq(wrong, []);
+  });
+});
+
+describe('a weight for women and one for men', () => {
+  const split = (line: string) => numbersIn(line).map((n) => splitWeight(line, n)).filter(Boolean);
+  const one = (line: string) => numbersIn(line).map((n) => joinWeight(line, n)).filter(Boolean);
+  const who = (line: string) => numbersIn(line).filter((n) => n.who).map((n) => `${n.who} ${n.text}`).join();
+  it('from one weight, on a step and on a loads: line', () => {
+    eq(split('- 5 Deadlift @ 225lb'), ['- 5 Deadlift (women 225lb / men 225lb)']);
+    eq(split('  - 10 Wall Ball @ 20lb to 10ft, unbroken'), ['  - 10 Wall Ball (women 20lb / men 20lb) @ 10ft, unbroken']);
+    eq(split('- 5 Deadlift @ 95'), ['- 5 Deadlift (women 95lb / men 95lb)']);
+    eq(split('loads: BB 225lb'), ['loads: BB (women 225lb / men 225lb)']);
+    eq(split('loads: KB 24kg, wall ball 20lb to 10ft'), ['loads: KB (women 24kg / men 24kg), wall ball 20lb to 10ft', 'loads: KB 24kg, wall ball (women 20lb / men 20lb) to 10ft']);
+    eq(split('- 20 KB Swing @ 24kg or 15 DB Snatch @ 50lb').length, 2);
+  });
+  it('and not from what a split can\'t say', () => {
+    for (const line of ['- 5 Press @ 2x35lb', '- 5 Squat @ 75%', '- 12 Box Jump @ 24in', '- 400m Run', '- 20 Burpee', '3 rounds @ 95lb:', 'loads: DB 2x30lb, box 24in', '- 5 Squat (95/135lb)']) eq(split(line), [], line);
+  });
+  it('whose each one is, by its word or by its size', () => {
+    eq(who('- 5 Squat (95/135lb)'), 'women 95lb,men 135lb');
+    eq(who('- 5 Squat (135/95lb)'), 'men 135lb,women 95lb');
+    eq(who('loads: BB (men 95lb / women 95lb), KB (35 / 53)'), 'men 95lb,women 95lb,women 35,men 53');
+    eq(who('- 12 Box Jump (20/24in)'), '');
+  });
+  it('and back to one', () => {
+    eq(one('- 5 Squat (women 95lb / men 135lb), unbroken'), ['- 5 Squat @ 95lb, unbroken', '- 5 Squat @ 135lb, unbroken']);
+    eq(one('loads: wall ball (women 14lb / men 20lb) to 10ft, KB 50lb'), ['loads: wall ball 14lb to 10ft, KB 50lb', 'loads: wall ball 20lb to 10ft, KB 50lb']);
+  });
+  it('soon, whatever the line is', () => {
+    const t = performance.now();
+    for (const line of [`loads: ${'0/'.repeat(300)}`, `- 5 Squat ${'(1/'.repeat(300)}`]) for (const n of numbersIn(line)) { splitWeight(line, n); joinWeight(line, n); }
+    ok(performance.now() - t < 5000, `${Math.round(performance.now() - t)}ms`);
   });
 });

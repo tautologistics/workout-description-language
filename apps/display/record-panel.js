@@ -412,7 +412,7 @@ export function recordPanel({
       const state = node('span', { className: 'weight-state' });
       const mark = () => {
         const has = !!recorded(record.loads, row, look);
-        state.textContent = has ? 'recorded' : asked.some(Boolean) ? 'not recorded yet' : row.hint ? `written as ${row.hint}` : '';
+        state.textContent = has ? 'recorded' : row.split ? row.split : asked.some(Boolean) ? 'not recorded yet' : row.hint ? `written as ${row.hint}` : '';
         state.classList.toggle('has', has);
       };
       mark();

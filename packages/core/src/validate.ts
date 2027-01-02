@@ -773,10 +773,14 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
               : `\`${t.movement}\` is done with \`${first.of}\` or with nothing, so it takes no ${what}. Write ${named} if it takes \`${loadText(first)}\`, or \`@ unloaded\``,
             candidates: t.ask.map(loadText) });
     }
-    const kept = taken.filter((t) => t.kept);
-    if (kept.length) {
-      add({ severity: 'note', code: 'loads-in-words', line: kept[0].line,
-            message: `${names(kept.map((t) => t.movement))}: how heavy is said in words here, so \`loads:\` gives no weight. Write the weight there if it takes one too` });
+    for (const [why, code, reason] of [
+      ['words', 'loads-in-words', 'how heavy is said in words here'],
+      ['found', 'loads-to-find', 'the athlete finds the weight here'],
+    ] as const) {
+      const kept = taken.filter((t) => t.kept && t.why === why);
+      if (!kept.length) continue;
+      add({ severity: 'note', code, line: kept[0].line,
+            message: `${names(kept.map((t) => t.movement))}: ${reason}, so \`loads:\` gives none. Write the weight on that line if it takes one too` });
     }
     // What the larger list knows of a movement comes later in a browser, and until then
     // these would be about the list and not about the workout.
