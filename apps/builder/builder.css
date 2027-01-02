@@ -6,7 +6,7 @@
  * grid — the editor (`.doc-col`, Outline / Text as two tabs) beside a tabbed
  * margin (`.right-col`): a sticky summary band, an [Analysis][Reads as] tab
  * strip, and one bounded, internally-scrolling panel per tab. The movement
- * palette is a summoned `.palette-modal` (⌘K / add-row), not a docked column.
+ * palette is a summoned `.palette-modal` (⌘K / Add), not a docked column.
  */
 
 /*
@@ -329,6 +329,8 @@ button:disabled { opacity: .5; cursor: default; }
   text-align: left;
 }
 .add-here:hover { text-decoration: underline; }
+/* The workout's own, level with the edge of the blocks and not with what is in them. */
+#add { margin-top: .4rem; padding-left: .1rem; }
 
 /* Under the pointer while a row is dragged, and the gap it would go in. */
 .drag-ghost {
@@ -422,9 +424,6 @@ body.row-dragging { cursor: grabbing; user-select: none; -webkit-user-select: no
 .acts button:hover:not(:disabled), .line-close:hover { background: var(--rule); }
 .acts button[data-key="delete"] { color: var(--error); }
 .line-tools button:disabled { opacity: .35; cursor: default; }
-
-.add-row { padding: .6rem 1rem; border-top: 1px solid var(--rule); }
-.add-row button { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* --- text ----------------------------------------------------------------- */
 
@@ -705,7 +704,7 @@ button:hover, .button:hover { border-color: var(--dim); }
   .outline .row[data-kind="directive"] .line { min-height: 1.75rem; padding-block: .15rem; }
   .item.block > .kids { padding-left: .5rem; }
   .add-here { min-height: 2.25rem; padding-left: 3rem; font-size: .95rem; }
-  .add-row button { min-height: 2.75rem; font-size: .95rem; }
+  #add { min-height: 2.75rem; }
 
   .dock { position: fixed; z-index: 15; inset: auto 0 0; }
   .dock .line-tools {

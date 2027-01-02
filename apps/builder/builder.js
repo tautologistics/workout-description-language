@@ -726,7 +726,7 @@ function renderOutline() {
   walk(readTree(text()), all, false);
   // Comments with nothing after them have nothing to stand above.
   for (let k = 1; k <= lines.length; k++) if (isCommentLine(k) && !shown.has(k)) all.append(commentRow(k));
-  outline.replaceChildren(all);
+  outline.replaceChildren(all, el('add'));
 
   showTools();
   held?.();
@@ -869,7 +869,6 @@ const setGrouping = (next) => {
   grouping = next;
   outline.classList.toggle('grouping', !!next);
   tools.classList.toggle('grouping', !!next);
-  el('add').parentElement.hidden = !!next;
 };
 
 const isBlockRow = (row) => !!row.closest('.item')?.classList.contains('block') && row.parentElement.dataset.line === row.dataset.line;
@@ -2214,7 +2213,7 @@ function showFilters(where) {
   el(where).querySelector('.filters').prepend(el('muscle-filter'));
 }
 
-// Always the end of the workout, whatever is picked: it is the one way there from a block.
+// Always the workout itself, whatever is picked. It stands under the last row as the Add of a block does.
 el('add').onclick = () => openAdd({ into: null });
 el('add-set').addEventListener('change', () => { sheet.draw(); el('add-input').focus(); });
 
