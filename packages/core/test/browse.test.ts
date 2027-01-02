@@ -7,7 +7,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it, eq, ok } from './lib.ts';
 // @ts-ignore plain browser modules with no types
-import { board, preview, toEntries, select, choices, described, movementsIn, readView, writeView, sessionsBy, sessionsOf, shelves, inLibrary, SHOWN_LIBRARIES, FORMATS } from '../../../apps/shared/browse-model.js';
+import { board, preview, toEntries, select, choices, described, movementsIn, readView, writeView, sessionsBy, sessionsOf, settle, shelves, inOrg, ORGS, START, FORMATS } from '../../../apps/shared/browse-model.js';
 // @ts-ignore
 import { markOf } from '../../../apps/shared/facts.js';
 // @ts-ignore
@@ -149,32 +149,54 @@ describe('browse — by format and movement', () => {
 
 describe('browse — what somebody new sees', () => {
   const view = (over = {}) => ({ ...readView(''), ...over });
+  const at = (search: string) => settle(readView(search));
   const keys = (shelf: any) => shelf.first.map((e: any) => e.key);
-  it('is a few from each library, the known ones first, and how many there are', () => {
-    const rows = shelves(entries, view())!;
+  it('opens with the org and the type that START names', () => {
+    const named = (list: string[], id: string) => (id === 'all' ? [] : [list.find((one) => one === id)]);
+    eq([at('').libraries, at('').formats], [named(LIBRARIES.map((l) => l.handle), START.org), named(FORMATS.map((f: any) => f.id), START.type)]);
+  });
+  it('by another START, and by one that names nothing there is', () => {
+    const v = (start: any) => { const s = settle(view(), start); return [s.libraries, s.formats]; };
+    eq(v({ org: 'hyrox', type: 'for-time' }), [['hyrox'], ['for-time']]);
+    eq(v({ org: 'all', type: 'all' }), [[], []]);
+    eq(v({ org: 'nope', type: 'nope' }), [[], []]);
+  });
+  it('the address can ask for another, or for all of them', () => {
+    const start = { org: 'crossfit', type: 'strength' };
+    const of = (search: string) => { const s = settle(readView(search), start); return [s.libraries, s.formats]; };
+    eq(of('?lib=hyrox&format=amrap'), [['hyrox'], ['amrap']]);
+    eq(of('?lib=all&format=all'), [[], []]);
+    eq(of('?lib=all'), [[], ['strength']]);
+  });
+  it('a search looks in every org until one is chosen', () => {
+    eq(at('?q=sled').libraries, []);
+    eq(at('?q=sled&lib=crossfit').libraries, ['crossfit']);
+  });
+  it('all of the orgs is a few from each, the known ones first, and how many there are', () => {
+    const rows = shelves(entries, at('?lib=all'))!;
     eq(rows.map((r: any) => [r.library.handle, r.count]), [['crossfit', 31], ['hyrox', 9], ['wex', 42], ['tabata', 3]]);
     eq(keys(rows[0]), ['crossfit:fran', 'crossfit:murph', 'crossfit:cindy', 'crossfit:helen']);
     eq(rows.map((r: any) => r.first.length), [4, 4, 4, 3]);
   });
-  it('is the same of one format, without the libraries that have none', () => {
-    const rows = shelves(entries, view({ formats: ['amrap'] }))!;
+  it('of one type too, without the orgs that have none', () => {
+    const rows = shelves(entries, at('?lib=all&format=amrap'))!;
     eq(rows.map((r: any) => r.library.handle).includes('hyrox'), false);
     eq(keys(rows[0]), ['crossfit:cindy', 'crossfit:mary', 'crossfit:nate', 'crossfit:nicole']);
   });
-  it('is one list as soon as somebody asks for something', () => {
-    for (const over of [{ q: 'run' }, { libraries: ['hyrox'] }, { has: ['run'] }, { without: ['run'] }, { sort: 'newest' }, { all: true }]) eq(shelves(entries, view(over)), null);
+  it('and one list as soon as somebody asks for something else', () => {
+    for (const search of ['?q=run', '?lib=hyrox', '?lib=all&has=run', '?lib=all&without=run', '?lib=all&sort=newest']) eq(shelves(entries, at(search)), null, search);
   });
-  it('every library says what it is, and has the workouts it opens with', () => {
-    eq(SHOWN_LIBRARIES.length, LIBRARIES.length);
+  it('every org says what it is, and has the workouts it opens with', () => {
+    eq(ORGS.length, LIBRARIES.length);
     for (const l of LIBRARIES) {
       ok(l.about, l.handle);
       for (const id of (l as any).first ?? []) ok(entries.some((e: any) => e.key === `${l.handle}:${id}`), `${l.handle}:${id}`);
     }
   });
-  it('a library keeps the format where it has any, and is never empty', () => {
-    eq(writeView(inLibrary(entries, view({ formats: ['strength'] }), 'wex')), '?lib=wex&format=strength');
-    eq(writeView(inLibrary(entries, view({ formats: ['strength'], q: 'run' }), 'hyrox')), '?lib=hyrox');
-    eq(writeView(inLibrary(entries, view({ libraries: ['hyrox'], formats: ['for-time'], all: true }), '')), '?format=for-time');
+  it('choosing an org keeps the type where it has any, and is never empty', () => {
+    eq(writeView(inOrg(entries, view({ formats: ['strength'] }), 'wex')), '?lib=wex&format=strength');
+    eq(writeView(inOrg(entries, view({ formats: ['strength'], q: 'run' }), 'hyrox')), '?lib=hyrox&format=all');
+    eq(writeView(inOrg(entries, view({ libraries: ['hyrox'], formats: ['for-time'] }), 'all')), '?lib=all&format=for-time');
   });
 });
 
@@ -212,8 +234,8 @@ describe('browse — the order', () => {
 describe('browse — the address', () => {
   it('goes out and comes back', () => {
     for (const v of [
-      { q: '', libraries: [], formats: [], has: [], without: [], sort: 'title', all: false, workout: '' },
-      { q: 'pull-up & "row" 100%', libraries: ['crossfit', 'tabata'], formats: ['amrap', 'untimed'], has: ['pull-up', 'row'], without: ['run'], sort: 'newest', all: true, workout: 'crossfit:fran' },
+      { q: '', libraries: [], formats: [], has: [], without: [], sort: 'title', workout: '' },
+      { q: 'pull-up & "row" 100%', libraries: ['crossfit', 'tabata'], formats: ['amrap', 'untimed'], has: ['pull-up', 'row'], without: ['run'], sort: 'newest', workout: 'crossfit:fran' },
     ]) eq(readView(writeView(v)), v);
     eq(writeView({}), '');
     eq(writeView({ libraries: ['breakfast-club'], sort: 'newest' }), '?lib=breakfast-club&sort=newest');
@@ -221,7 +243,7 @@ describe('browse — the address', () => {
     eq(writeView({ formats: ['amrap'], has: ['pull-up'], without: ['run', 'row'] }), '?format=amrap&has=pull-up&without=run,row');
   });
   it('drops what it does not know', () => {
-    eq(readView('?lib=nope,hyrox,hyrox&x=1'), { q: '', libraries: ['hyrox'], formats: [], has: [], without: [], sort: 'title', all: false, workout: '' });
+    eq(readView('?lib=nope,hyrox,hyrox&x=1'), { q: '', libraries: ['hyrox'], formats: [], has: [], without: [], sort: 'title', workout: '' });
     const asked = readView('?format=slow,amrap&has=Run,run,run,"x",&without=run,-,row');
     eq([asked.formats, asked.has, asked.without], [['amrap'], ['run'], ['row']]);
     for (const sort of ['popular', '', 'constructor']) eq(readView(`?sort=${sort}`).sort, 'title');

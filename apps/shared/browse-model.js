@@ -180,29 +180,48 @@ export function choices(entries, view) {
   };
 }
 
-/** The libraries as the page shows them: what most people come for first, and the smallest last. */
+/**
+ * What the page opens with, for somebody who has asked for nothing yet: an org from `libraries.js`
+ * by its handle and a type from `FORMATS` by its id, or `all`. Change it here.
+ */
+export const START = { org: 'crossfit', type: 'all' };
+
+/** The orgs as the page lists them: what most people come for first, and the smallest last. */
 const ORDER = ['crossfit', 'hyrox', 'wex', 'breakfast-club', 'tabata'];
 const place = ({ handle }) => (ORDER.includes(handle) ? ORDER.indexOf(handle) : ORDER.length);
-export const SHOWN_LIBRARIES = [...LIBRARIES].sort((a, b) => place(a) - place(b));
+export const ORGS = [...LIBRARIES].sort((a, b) => place(a) - place(b));
 
 /**
- * What somebody sees who has not asked for anything yet, or only for a format: a few from each
- * library, so that the page says what there is. `null` where the view wants one list.
+ * The view with `START` where the address says nothing, and nothing where it says `all`, as the rest
+ * of this file takes it. A search looks everywhere until an org is chosen: whoever types `sled` on a
+ * page that opened with CrossFit didn't ask for CrossFit's.
  */
+export function settle(view, start = START) {
+  const known = (list, id) => list.includes(id);
+  const of = (asked, first) => (asked.length ? asked.filter((id) => id !== 'all') : first);
+  const searching = Boolean(view.q.trim());
+  return {
+    ...view,
+    libraries: of(view.libraries, !searching && known(LIBRARIES.map((l) => l.handle), start.org) ? [start.org] : []),
+    formats: of(view.formats, !searching && known(FORMATS.map((f) => f.id), start.type) ? [start.type] : []),
+  };
+}
+
+/** A few workouts from each org, the best known first, for a settled view of all of them. `null` where the view wants one list. */
 export function shelves(entries, view) {
-  if (view.all || view.q.trim() || view.libraries.length || view.has.length || view.without.length || view.sort !== PLAIN_SORT) return null;
+  if (view.q.trim() || view.libraries.length || view.has.length || view.without.length || view.sort !== PLAIN_SORT) return null;
   const shown = select(entries, view);
-  return SHOWN_LIBRARIES.flatMap((library) => {
+  return ORGS.flatMap((library) => {
     const own = shown.filter((e) => e.library === library);
     const at = (e) => { const i = (library.first ?? []).indexOf(e.key.slice(library.handle.length + 1)); return i < 0 ? Infinity : i; };
     return own.length ? [{ library, count: own.length, first: [...own].sort((a, b) => (at(a) === at(b) ? 0 : at(a) - at(b))).slice(0, 4) }] : [];
   });
 }
 
-/** Where a library's tab goes: to the same view of it, or to all of it where that would be empty. */
-export function inLibrary(entries, view, handle) {
-  const same = { ...view, libraries: handle ? [handle] : [], all: false, workout: '' };
-  return !entries || select(entries, same).length ? same : { ...readView(''), sort: view.sort, libraries: same.libraries };
+/** Where choosing an org goes, or `all`: to the same view of it, or to all it has where that would be empty. */
+export function inOrg(entries, view, org) {
+  const same = { ...view, libraries: [org], workout: '' };
+  return !entries || select(entries, settle(same)).length ? same : { ...readView(''), sort: view.sort, libraries: [org], formats: ['all'] };
 }
 
 /** The view an address asks for. Anything it doesn't recognise is dropped. */
@@ -212,14 +231,14 @@ export function readView(search) {
   // A movement isn't checked against a list: there is none until the library is here.
   const movements = (name) => [...new Set(asked(name))].filter((key) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(key));
   const has = movements('has');
+  const among = (ids, values) => (values.includes('all') ? ['all'] : ids.filter((id) => values.includes(id)));
   return {
     q: params.get('q') ?? '',
-    libraries: LIBRARIES.map((l) => l.handle).filter((h) => asked('lib').includes(h)),
-    formats: FORMATS.map((f) => f.id).filter((id) => asked('format').includes(id)),
+    libraries: among(LIBRARIES.map((l) => l.handle), asked('lib')),
+    formats: among(FORMATS.map((f) => f.id), asked('format')),
     has,
     without: movements('without').filter((key) => !has.includes(key)),
     sort: Object.hasOwn(SORTS, params.get('sort') ?? '') ? params.get('sort') : PLAIN_SORT,
-    all: params.has('all'),
     workout: params.get('w') ?? '',
   };
 }
@@ -230,7 +249,7 @@ export const sessionsBy = ({ sessions, people }) => `${sessions} public session$
   + ` by ${people === 1 ? '1 person' : `${people} people`}`;
 
 /** The address of a view: `''`, or a query string with only what differs from the plain list. */
-export function writeView({ q = '', libraries = [], formats = [], has = [], without = [], sort = PLAIN_SORT, all = false, workout = '' }) {
+export function writeView({ q = '', libraries = [], formats = [], has = [], without = [], sort = PLAIN_SORT, workout = '' }) {
   const parts = [];
   const list = (values) => values.map((v) => encodeURIComponent(v)).join(',');
   if (q.trim()) parts.push(`q=${encodeURIComponent(q.trim())}`);
@@ -239,7 +258,6 @@ export function writeView({ q = '', libraries = [], formats = [], has = [], with
   if (has.length) parts.push(`has=${list(has)}`);
   if (without.length) parts.push(`without=${list(without)}`);
   if (sort !== PLAIN_SORT) parts.push(`sort=${encodeURIComponent(sort)}`);
-  if (all) parts.push('all');
   if (workout) parts.push(`w=${encodeURIComponent(workout).replaceAll('%3A', ':')}`);
   return parts.length ? `?${parts.join('&')}` : '';
 }

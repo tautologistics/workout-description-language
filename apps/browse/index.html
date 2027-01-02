@@ -37,14 +37,18 @@
     <p class="lead">Pick one and run it on the board, or open a copy and change it. You don't need an account.</p>
 
     <form id="find" role="search">
-      <label for="q">Search by name, movement or library</label>
+      <label for="q">Search by name, movement or org</label>
       <input id="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
     </form>
 
-    <!-- In plain sight: what there is, for somebody who knows none of it. -->
-    <div class="tabs"><span id="from-what">From</span><ul id="libraries" aria-labelledby="from-what"></ul></div>
-    <!-- These two are for workouts whose facts are in the database, and are hidden until more than half are. -->
-    <div class="tabs" id="types" hidden><span id="what-type">Type</span><ul id="formats" aria-labelledby="what-type"></ul></div>
+    <!-- What is shown, and one press from the rest. Each list opens under the row, which stays one line however long they get. -->
+    <div class="asks">
+      <div class="ask"><span id="org-is">Org</span><button id="org" type="button" aria-expanded="false" aria-controls="libraries"></button></div>
+      <ul id="libraries" class="pills" aria-labelledby="org-is" hidden></ul>
+      <!-- By facts that are in the database, so hidden until more than half the workouts have them. -->
+      <div class="ask"><span id="type-is">Type</span><button id="type" type="button" aria-expanded="false" aria-controls="formats"></button></div>
+      <ul id="formats" class="pills" aria-labelledby="type-is" hidden></ul>
+    </div>
     <p id="about" class="about" hidden></p>
 
     <div class="above">
@@ -54,7 +58,7 @@
         <label>Has <select id="has"></select></label>
         <label>Leaves out <select id="without"></select></label>
       </form>
-      <label id="order" class="sort">Sort
+      <label id="order" class="sort"><span>Sort</span>
         <select id="sort" autocomplete="off">
           <option value="title">Title, A to Z</option>
           <option value="title-desc">Title, Z to A</option>
@@ -69,7 +73,8 @@
     <div id="shelves" hidden></div>
     <ul id="cards" class="cards"></ul>
     <div id="none" class="notice" hidden>
-      <p>No workouts match all of that.</p>
+      <p id="none-said"></p>
+      <a id="elsewhere" class="button"></a>
       <button type="button" id="clear">Clear search and filters</button>
     </div>
     <div id="failed" class="notice" hidden>
