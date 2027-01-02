@@ -8,7 +8,6 @@ import { fileURLToPath } from 'node:url';
 import { describe, it, eq, ok } from './lib.ts';
 // @ts-ignore plain browser modules with no types
 import { board, preview, toEntries, select, choices, described, movementsIn, readView, writeView, sessionsBy, sessionsOf, shelves, inLibrary, SHOWN_LIBRARIES, FORMATS } from '../../../apps/shared/browse-model.js';
-import { LIBRARIES } from '../../../apps/shared/libraries.js';
 // @ts-ignore
 import { markOf } from '../../../apps/shared/facts.js';
 // @ts-ignore

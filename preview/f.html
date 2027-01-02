@@ -1,4 +1,0 @@
-<!doctype html><meta charset=utf-8><meta name=robots content=noindex><title>Frames</title><body style="margin:0;display:flex;gap:16px;background:#888;align-items:start"><script>
-const q = new URLSearchParams(location.search), h = q.get('h') ?? 860;
-q.getAll('w').forEach((w, i) => { const f = document.createElement('iframe'); f.title = 'w' + w; f.style.cssText = 'border:0;flex:none;width:' + w + 'px;height:' + h + 'px'; f.src = 'apps/browse/index.html' + (q.getAll('u')[i] ?? q.get('u') ?? ''); document.body.append(f); });
-</script>
