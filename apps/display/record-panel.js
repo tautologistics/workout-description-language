@@ -263,6 +263,7 @@ export function recordPanel({
       return { box, read: () => compose({ other: parts.other.value }), hint() {} };
     }
     if (row.sizes.weight) {
+      if (row.sizes.height) box.append(node('span', { className: 'of-what of-weight', textContent: 'weight' }));
       const count = is.count ?? asked.count ?? (row.sizes.pair ? 2 : 1);
       if (row.sizes.pairs || count > 1) {
         box.append(parts.count = pick([[1, 'one'], [2, 'pair of'], ...(count > 2 ? [[count, `${count} ×`]] : [])], count, `${name}, how many`, onchange));
@@ -395,11 +396,17 @@ export function recordPanel({
    */
   const showing = (all) => all.filter((r) => (r.sized && !r.open) || added.has(r.key) || recorded(record.loads, r, look));
 
+  /** And which fields it has: those it is asked for, a weight it was given anyway, and whatever is recorded, so that none of it is lost. */
+  function fieldsOf(row) {
+    const has = loadsOf({ value: recorded(record.loads, row, look)?.value ?? '' }).map(fields);
+    const any = (key) => row.sizes[key] || has.some((f) => f[key]);
+    return { ...row.sizes, weight: any('weight') || !row.sized || added.has(row.key), height: any('height'), band: any('band') };
+  }
+
   function weights() {
     const choosing = picks();
     const all = rows(record);
-    const shown = showing(all)
-      .map((r) => (r.sized ? r : { ...r, sizes: { ...r.sizes, weight: true } }));
+    const shown = showing(all).map((r) => ({ ...r, sizes: fieldsOf(r) }));
     const usual = usualUnit(all);
     const box = el('weights');
     box.replaceChildren();
@@ -445,7 +452,8 @@ export function recordPanel({
       }
       box.append(line);
     }
-    const rest = all.filter((r) => !shown.some((x) => x.key === r.key));
+    // A band has no weight beside it, and a box may have.
+    const rest = all.filter((r) => !shown.some((x) => x.key === r.key && (x.sizes.weight || x.sizes.band)));
     const add = el('weight-add');
     add.hidden = !rest.length;
     add.replaceChildren(node('option', { value: '', textContent: 'Add a weight to…' }),
@@ -453,6 +461,7 @@ export function recordPanel({
     add.onchange = () => {
       const row = rest.find((r) => r.key === add.value);
       if (row) added.add(row.key);
+      draw();
       weights();
     };
     el('weights-part').hidden = !all.length && !choosing.length;
@@ -615,10 +624,13 @@ export function recordPanel({
   };
   const titles = () => {
     const { picks: toPick, rests: toRest, all } = api.tally();
-    const sized = all > toPick + toRest || rows(record).some((r) => r.sized);
-    const kinds = [rests().length && 'rests', toPick && 'movements', sized && 'weights'].filter(Boolean);
-    const list = [kinds.slice(0, -1).join(', '), kinds[kinds.length - 1]].filter(Boolean).join(' and ') || 'weights';
-    return TITLES[list] ?? [`What ${list} will you use?`, `${list[0].toUpperCase()}${list.slice(1)}`];
+    const list = rows(record);
+    const asked = [...new Set([...list.filter((r) => r.sized), ...showing(list)])].map(fieldsOf);
+    const sizes = asked.length && asked.every((f) => !f.weight && !f.band) ? 'heights' : 'weights';
+    const sized = all > toPick + toRest || asked.length;
+    const kinds = [rests().length && 'rests', toPick && 'movements', sized && sizes].filter(Boolean);
+    const said = [kinds.slice(0, -1).join(', '), kinds[kinds.length - 1]].filter(Boolean).join(' and ') || 'weights';
+    return TITLES[said] ?? [`What ${said} will you use?`, `${said[0].toUpperCase()}${said.slice(1)}`];
   };
 
   function draw() {

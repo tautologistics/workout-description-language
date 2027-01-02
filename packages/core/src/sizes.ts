@@ -34,6 +34,8 @@ export function movementRecords(): Look {
 /** What can be chosen for a movement. */
 export interface Sizes {
   weight: boolean;
+  /** No weight is asked for, and its record lists an implement beside bodyweight: a `Step-up`, and not a `DB Step-Up`. */
+  optional: boolean;
   height: boolean;
   band: boolean;
   /** Its implement comes in pairs, one in each hand. */
@@ -96,7 +98,10 @@ const AROUND = anyOf('other', 'none', 'bench', 'rack', 'box', 'block');
 /** A machine to go somewhere on. Its work is a distance, a time or calories. */
 const CARDIO = anyOf('stationary', 'bike', 'treadmill', 'elliptical', 'stair ?\\w*', 'step ?mill', 'climb ?mill', 'ski machine', 'rowing machine');
 const PAIRABLE = anyOf('dumb?b?ell', 'kettle ?bell', 'farmer handle');
-const BOX = /\bbox(es)?\b/i;
+/** The record says it is also done with nothing. Not `none (bodyweight exercise)`, which one source gives to lifts. */
+const BODYWEIGHT = /^body ?weight$/;
+/** What is stepped up on has a height, whether or not the name says it is a box. */
+const BOX = anyOf('box', 'step ?ups?');
 const BAND = /\b(exercise |resistance )?band(s|ed)?\b/i;
 
 /**
@@ -106,6 +111,9 @@ const BAND = /\b(exercise |resistance )?band(s|ed)?\b/i;
  * name. So, the surest first: the registry saying its load is counted (`load`); an
  * implement, in the equipment or in the name; a name that says *weighted*; and a name
  * that is a lift, unless the name, or equipment such as a band, says it is done another way.
+ *
+ * An implement in the equipment is no answer where bodyweight is there too. Then the record
+ * says that there can be a weight, and only the name says that there is one.
  */
 export function sizesOf(name: string, entries: MovementEntry[] = []): Sizes {
   const kit = entries.flatMap((e) => e.equipment ?? []);
@@ -117,12 +125,15 @@ export function sizesOf(name: string, entries: MovementEntry[] = []): Sizes {
 
   const implement = isIn(IMPLEMENT) || (isIn(/\bmachine\b/) && !isIn(CARDIO, called));
   const weighted = isIn(WEIGHTED);
-  const lift = isIn(LIFT, called) && !isIn(UNLIFTED, called) && uses.every((t) => AROUND.test(t));
+  const named = isIn(LIFT, called) && !isIn(UNLIFTED, called);
+  const lift = named && uses.every((t) => AROUND.test(t));
+  const either = implement && !isIn(IMPLEMENT, called) && !named && kit.some((k) => BODYWEIGHT.test(words(k)));
   const erg = entries.some((e) => e.measures?.includes('calories'));
-  const weight = weighted || (!erg && (entries.some((e) => e.load) || implement || lift));
+  const weight = weighted || (!erg && (entries.some((e) => e.load) || (implement && !either) || lift));
   return {
     weight,
-    height: any(BOX),
+    optional: either && !weight,
+    height: isIn(BOX),
     band: any(BAND),
     // Where nothing says what is lifted, it may be one in each hand, as for `Weighted Lunge`.
     pairs: isIn(PAIRABLE) || (weight && !implement),

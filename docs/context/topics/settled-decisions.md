@@ -2910,6 +2910,8 @@ useful workouts", and "I think it will be a bad experience for someone new".*
   word. A missing one shows. Of a name that fits two entries the longer match wins, so a movement can have an entry of its own.
 - **`check` lists in one note what went by the movement list,** because that is the part the author can't see in the text. Elsewhere the list changes with the
   registry, so the same file may read otherwise once a movement gains an implement.
+- **A step-up takes the `box`,** whatever it is done with (2027-01-02): `DB 50lb, box 24in` over `DB Step-Ups` gave the weight and said that no step takes the box.
+  What a movement is done with isn't the language (DEC-071), so this has no version, as `3 attempts` had none.
 - **Which one holds:** the step's own, then the nearest block. In one block the implement beats the header's `@`, which is said of everything. Weight and height are
   asked separately, so `9 Wall Ball @ 20lb` still takes a height.
 - **Work that says how heavy it is in any other way takes none,** nor does a block whose weight the athlete is there to find. So a strength part and a metcon
@@ -3017,6 +3019,16 @@ useful workouts", and "I think it will be a bad experience for someone new".*
   366 of them called *Weighted*, and 18 stopped: cardio machines, and names with *body-weight* in them.
   - A name that is done both ways (`Lunge`, `Calf Raise`, `Hip Raise`) doesn't ask, and any movement can
     still be given a weight in the panel.
+  - *Corrected 2027-01-02, by Chris:* an implement listed beside `bodyweight` is one the movement can have, and not one it has.
+    `60 Step-Ups` asked for a weight in lb and then a height, and the 24 for the box went in as 24lb. "Unless it's a weighted box
+    step-up, it should just be asking about height. A weighted box step-up should be asking for both." So such a movement asks for a
+    weight only where the name, the line or `loads:` says that it has one. Of the 1,784 that asked, two change, `Step-up` and
+    `Russian Twist`: no other record lists both. *Not taken:* `none (bodyweight exercise)` as the same word. One source gives it to
+    lifts, and `Box Squat` and `Good Morning` are asked about as before.
+  - Every step-up has a height, `DB Step-Up` and `Weighted Step-Up` too, whose records list no box.
+  - The panel has a field for whatever is recorded, so a weight that was saved on a plain step-up stays. *Add a weight to…* also lists
+    a movement that is there with only its height. Beside a height, the weight says that it is one,
+    and where there are only heights the panel asks "What heights will you use?".
   - Where nothing says what is lifted, one or a pair can be given.
   - *Rejected: writing `load` into the records.* It is a claim for each of 500 records, needs a load of the
     database, and does nothing for a name the registry doesn't know.

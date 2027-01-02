@@ -20,8 +20,15 @@ describe('weights — what there is to choose', () => {
       ['Back Squat weight', 'Thruster weight', 'Kettlebell Swing weight', 'Box Jump height', 'Banded Good Morning band']);
   });
   it('a box and a pair of dumbbells are both asked about', () => {
-    eq(kinds('- 10 Step-up\n- 10 Dumbbell Thruster\n- 50m Farmers Carry'),
-      ['Step-up weight height', 'Dumbbell Thruster weight pair', 'Farmers Carry weight pair']);
+    eq(kinds('- 10 DB Box Step-up\n- 10 Dumbbell Thruster\n- 50m Farmers Carry'),
+      ['DB Box Step-up weight height', 'Dumbbell Thruster weight pair', 'Farmers Carry weight pair']);
+  });
+  it('a step-up has a height, and a weight only where something says so', () => {
+    eq(kinds('- 60 Step-Ups\n- 10 Weighted Step-Ups\n- 10 KB Step-Ups\n- 10 Lateral Step-Ups'),
+      ['Step-up height', 'Weighted Step-up weight height', 'KB Step-Ups weight height', 'Lateral Step-Ups height']);
+    eq(kinds('- 60 Box Step-Ups @ 20lb'), ['Step-up weight height']);
+    eq(kinds('- 60 Box Step-Ups (35/50lb)'), ['Step-up weight height']);
+    eq(kinds('loads: Step-Up 20lb\n- 60 Step-Ups'), ['Step-up weight height']);
   });
   it('bodyweight work and a rower have nothing to choose, and can still be given a weight', () => {
     const r = rows('- 500m Row\n- 1min Bike @ 90% FTP\n- 10 Burpee\n- 10 Pull-Up\n- 400m Run');
@@ -62,7 +69,7 @@ describe('weights — whether a movement takes one, from its name', () => {
     - 8 Sandbag Tosses
     - 8 Weighted Lunges
     - 2 Wall Walks`).filter((r) => r.sizes.weight).map((r) => r.movement),
-      ['Hang Clean and Jerks', 'Step-up', 'Goblet Squat', 'Medball Leg Raises', 'Sandbag Tosses', 'Weighted Lunge']);
+      ['Hang Clean and Jerks', 'Goblet Squat', 'Medball Leg Raises', 'Sandbag Tosses', 'Weighted Lunge']);
   });
   it('every movement called weighted is, and may be one in each hand', () => {
     const called = canonicalRegistry().entries.filter((e) => /\bweighted\b/i.test(e.title));
@@ -89,6 +96,15 @@ describe('weights — whether a movement takes one, from its name', () => {
   it('and not when it is done against a band, a strap or the body', () => {
     asks(['Banded Deadlift', 'Bench Press - With Bands', 'Suspension Curl', 'TRX Chest Press', 'Nordic Curl', 'Swiss Ball Leg Curl', 'Handstand Press',
       'Press-Up', 'Curl-Up', 'Bodyweight Good Morning', 'Body Weight Squat', 'Body-weight Dip', 'Lunges without weight', 'Inverted Row'], false);
+  });
+  // `Step-up` lists a dumbbell, and so does `Goblet Squat` a kettlebell. Only the first lists bodyweight too.
+  it('an implement listed beside bodyweight is one it can have, and not one it has', () => {
+    const optional = canonicalRegistry().entries.map((e) => e.title).filter((n) => sizesOf(n, look(n)).optional);
+    eq(optional.sort(), ['Russian Twist', 'Step-up']);
+    asks(['Step-Up', 'Box Step-Ups', 'Russian Twist'], false);
+    asks(['DB Box Step-Up', 'Weighted Box Step-Up', 'Sandbag Step-Up', 'KB Russian Twist', 'Weighted Russian Twist', 'Goblet Squat'], true);
+    const either = (title: string) => sizesOf(title, [{ id: 'x', title, equipment: ['bodyweight', 'barbell'] }]);
+    eq(['Back Squat', 'Something New'].map((n) => [either(n).weight, either(n).optional]), [[true, false], [false, true]]);
   });
   it('bodyweight work, stretches and a machine to go somewhere on have none', () => {
     asks(['Bar Muscle-Up', 'Parallel Bar Dip', 'Toes-to-Bar', 'Chest-to-Bar Pull-Up', 'Wall Walk', 'Burpee', 'Butterfly Sit-Up', 'Swiss Ball Crunch',
