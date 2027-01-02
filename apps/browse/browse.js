@@ -313,7 +313,7 @@ function draw({ moved = false } = {}) {
     const link = [...el('list').querySelectorAll('a[data-key]')].find((a) => a.dataset.key === left.key);
     (link ?? el('list-title')).focus({ preventScroll: true });
     // Sideways in its row, which starts again at the first card.
-    link?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    link?.closest('li').scrollIntoView({ block: 'nearest', inline: 'nearest' });
     scrollTo(0, left.y);
   }
 }
