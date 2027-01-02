@@ -2571,7 +2571,7 @@ block. Chris did not accept losing the labels.
   a likeness of the fēnix 7.* The design and the marks are Garmin's, and the footer says that we aren't
   connected with them. The link to Garmin's store is there since the same day, before Garmin had approved the app (DEC-078).
 - **It says what an account keeps, and doesn't ask anyone to sign in.** [goals.md](../goals.md) puts
-  reporting, hiding and rate limits before that (MOD1 in the queue).
+  reporting, hiding and rate limits before that (MOD1, done since 2027-01-02).
 - **Not covered:** those, a privacy page, and measuring visits.
 
 ### DEC-070 A workout's public sessions are found by the first line of what is shared
@@ -4254,12 +4254,13 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
 
 ### DEC-088 A visitor's address is believed from the proxy alone
 
-*Status: built 2027-01-02, the first half of what was left of MOD1. The hook is live since that day. The setting that makes it count is Chris's, in the admin UI.*
+*Status: built 2027-01-02, the first half of what was left of MOD1. The hook and the setting that makes it count, which Chris made in the admin UI, are live since that day.*
 
 - **What was wrong.** PocketBase's request limit counts by address, and all that comes through DreamHost's proxy has one: the server's own. So
   every visitor shares one limit, and a few people signing in at once, or one who tries passwords, shut out the rest. Tried on PocketBase 0.40.1 behind Apache and behind nginx:
   after one visitor's two sign-ins, the other's first was refused. On the live server, 2027-01-02: 1416 requests through the proxy, all from the
   server's own address, counted as one visitor (`visitors.mjs`, run by Chris). So the hook will know the proxy.
+  Once the setting was on, the admin UI showed Chris's own address, and a made-up one sent through the site was not believed.
 - **PocketBase's setting is the fix,** *IP proxy headers*, with the address the proxy added last. What a visitor writes into the header
   stands before it, and isn't read.
 - **Alone it would open a hole.** Port 8090 answers the internet too (SEC-5). There nobody adds an address, so whoever goes there names a new one
