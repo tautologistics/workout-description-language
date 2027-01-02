@@ -131,7 +131,7 @@ export function resolve(w: Workout, division: string, opts: ResolveOptions = {})
 
   // A split on a `loads:` line is the same statement, for every step that takes it.
   const { variants: _spent, ...rest } = mapLoads({ ...w, body }, ({ rx, ...item }) =>
-    (rx?.[division] ? { ...item, targets: [{ kind: 'load', load: rx[division] }] } : { ...item, ...(rx ? { rx } : {}) }));
+    (rx?.[division] ? { ...item, targets: [{ kind: 'load', load: rx[division] }, ...item.targets] } : { ...item, ...(rx ? { rx } : {}) }));
   return { workout: rest as Workout, diagnostics };
 }
 

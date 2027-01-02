@@ -706,20 +706,24 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
       }
       for (const { unread: text, of } of l.items) {
         if (text === undefined) continue;
-        const split = text.match(/^(.*?)\s*(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)\s*([a-z#]*)$/i);
-        if (/\d\s*(?:in|cm|ft|")?\s*\/.*\d\s*(?:in|cm|ft|")/i.test(text) || (split && /\bbox(es)?\b/i.test(split[1]))) {
+        const split = text.match(/^(.*?)\s*(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)\s*([a-z#]*)((?:\s+to\s.*)?)$/i);
+        if (/\d\s*(?:in|cm|ft|")?\s*\/\s*(?:(?:wo)?m(?:en)?\s+)?\d+(?:\.\d+)?\s*(?:in\b|cm\b|ft\b|")/i.test(text) || (split && /\bbox(es)?\b/i.test(split[1]))) {
           add({ severity: 'error', code: 'loads-unread', line: l.line,
                 message: `\`${text}\` says two heights, and this line takes one for everybody. Give one here, and the other in a \`variants:\` table` });
         } else if (split) {
           add({ severity: 'question', code: 'ambiguous-load-split', line: l.line,
                 message: `\`${text}\` has more than one common reading, so nothing takes it. `
-                  + `For women and men, write \`${split[1]} (${split[2]}/${split[3]}${split[4]})\``,
+                  + `For women and men, write \`${split[1]} (${split[2]}/${split[3]}${split[4]})${split[5]}\``,
                 candidates: ['men / women', 'Rx / scaled', 'two separate loads'] });
         } else {
           add({ severity: 'error', code: 'loads-unread', line: l.line,
                 message: of ? `\`${text}\` has no unit, so nothing takes it. Write \`${text}in\` or \`${text}cm\``
                   : `\`${text}\` on the \`loads:\` line is not an implement and its size, like \`KB 50lb\`, \`DB light\` or \`box 24in\`` });
         }
+      }
+      if (l.next) {
+        add({ severity: 'warning', code: 'loads-goes-on', line: l.next.line,
+              message: `\`${l.next.text}\` is read as work. If it belongs to \`loads:\`, write it on that line, after a comma` });
       }
       for (const item of saidTwice(l)) {
         add({ severity: 'error', code: 'loads-twice', line: l.line,
@@ -738,6 +742,11 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
               : `\`${t.movement}\` is done with \`${first.of}\` or with nothing, so it takes no ${what}. Write ${named} if it takes \`${loadText(first)}\`, or \`@ unloaded\``,
             candidates: t.ask.map(loadText) });
     }
+    const kept = taken.filter((t) => t.kept);
+    if (kept.length) {
+      add({ severity: 'note', code: 'loads-in-words', line: kept[0].line,
+            message: `${names(kept.map((t) => t.movement))}: how heavy is said in words here, so \`loads:\` gives no weight. Write the weight there if it takes one too` });
+    }
     // What the larger list knows of a movement comes later in a browser, and until then
     // these would be about the list and not about the workout.
     if (!has('canonicalMovements')) return;
@@ -755,7 +764,7 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
     }
     for (const l of every) {
       for (const item of l.items) {
-        if (item.unread === undefined && !saidTwice(l).includes(item) && !taken.some((t) => t.item === item || t.ask?.includes(item))) {
+        if (item.unread === undefined && !saidTwice(l).includes(item) && !taken.some((t) => t.item === item || t.kept === item || t.ask?.includes(item))) {
           add({ severity: 'warning', code: 'loads-unused', line: l.line, message: `no step takes \`${loadText(item)}\`` });
         }
       }

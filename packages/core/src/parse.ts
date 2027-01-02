@@ -9,6 +9,8 @@ import { wdl } from './grammar/parser.ts';
 import { blankStep } from './grammar/step-semantics.ts';
 import { alternatives, readAlternatives } from './options.ts';
 import { alsoSaid, clockTabata } from './tabata.ts';
+import { loadsLines } from './loads.ts';
+import { isImplement } from './sizes.ts';
 
 export interface ParseError { line: number; message: string; text: string; }
 
@@ -518,10 +520,26 @@ function liftScores(roots: Line[]): Line[] {
   return lifted;
 }
 
+const everyLine = (lines: Line[]): Line[] => lines.flatMap((l) => [l, ...everyLine(l.children)]);
+
+/**
+ * Whether the line after `loads: KB 50lb` may be meant for it: `DB 30lb`. It is work, since the
+ * steps of a block may stand deeper than a `loads:` line that is flush with the header.
+ */
+function goesOn(line: Line, next: Line | undefined): boolean {
+  if (!next || line.children.length) return false;
+  const comma = /,\s*$/.test(line.text);
+  if (!comma && (next.indent <= line.indent || /^-\s|@/.test(next.text))) return false;
+  const text = next.text.replace(/^-\s+/, '');
+  const got = wdl().tryLoads(`loads: ${text}`);
+  return got.ok && got.value.every((i) => i.unread === undefined && (isImplement(i.of) || /\d\s*(?:lbs?|kgs?|pood|in|cm|ft|["#])/i.test(text)));
+}
+
 export function parse(source: string): { workout: Workout; errors: ParseError[] } {
   const p = new Parser();
   const workout: Workout = { node: 'workout', directives: {}, body: [], comments: [] };
   const tree = readTree(source);
+  const inOrder = everyLine(tree);
   const roots = [...tree, ...liftScores(tree)];
 
   for (const line of roots) {
@@ -593,6 +611,12 @@ export function parse(source: string): { workout: Workout; errors: ParseError[] 
 
     const node = p.parseNode(line);
     if (node) workout.body.push(node);
+  }
+
+  for (const l of loadsLines(workout)) {
+    const at = inOrder.findIndex((n) => n.line === l.line);
+    const next = inOrder[at + 1];
+    if (at >= 0 && goesOn(inOrder[at], next)) l.next = { line: next.line, text: next.text.replace(/^-\s+/, '') };
   }
 
   return { workout, errors: p.errors };

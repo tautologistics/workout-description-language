@@ -985,7 +985,7 @@ WDL {
   loadsUnread = (~"," any)*
 
   // The sizes that say what they are. A bare number is pounds, as after an `@`.
-  loadsValue = rxSplit                         -- rx
+  loadsValue = rxSplit (spaces (caseInsensitive<"to"> | "@") space+ loadsSize)?  -- rx
              | loadsSize (space+ caseInsensitive<"to"> space+ loadsSize)*  -- sizes
   loadsSize = (integer spaces timesSign spaces)? number spaces sizeUnit  -- unit
             | number "%" (space+ loadsMax)?                              -- percent

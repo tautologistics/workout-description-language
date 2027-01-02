@@ -19131,27 +19131,19 @@
   },
   "fixpoint": true
  },
- "loads :: going on under the line": {
-  "canonical": "loads: KB 50lb, DB 30lb\n3 rounds:\n  - 12 KB Swings\n  - 8 DB Snatches",
+ "loads :: women and men, and a height": {
+  "canonical": "loads: wall ball (women 14lb / men 20lb) to 10ft\n3 rounds:\n  - 12 Wall Balls",
   "errors": [],
   "ast": {
    "body": [
     {
      "children": [
       {
-       "movement": "KB Swing",
+       "movement": "Wall Ball",
        "node": "step",
        "quantity": {
         "kind": "reps",
         "value": 12
-       }
-      },
-      {
-       "movement": "DB Snatch",
-       "node": "step",
-       "quantity": {
-        "kind": "reps",
-        "value": 8
        }
       }
      ],
@@ -19167,28 +19159,24 @@
    "loads": {
     "items": [
      {
-      "of": "KB",
-      "targets": [
-       {
-        "kind": "load",
-        "load": {
-         "kind": "absolute",
-         "unit": "lb",
-         "value": 50
-        }
+      "of": "wall ball",
+      "rx": {
+       "men": {
+        "kind": "absolute",
+        "unit": "lb",
+        "value": 20
+       },
+       "women": {
+        "kind": "absolute",
+        "unit": "lb",
+        "value": 14
        }
-      ]
-     },
-     {
-      "of": "DB",
+      },
       "targets": [
        {
-        "kind": "load",
-        "load": {
-         "kind": "absolute",
-         "unit": "lb",
-         "value": 30
-        }
+        "kind": "height",
+        "unit": "ft",
+        "value": 10
        }
       ]
      }

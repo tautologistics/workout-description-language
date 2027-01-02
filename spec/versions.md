@@ -43,7 +43,7 @@ Before 1.0 any of the three makes the next minor version. From 1.0 a change make
 - `last in a flat file`
 - `between two headers in a flat file`
 - `entries on lines of their own`
-- `going on under the line`
+- `women and men, and a height`
 - `beside a lift to build`
 - `an entry with no size`
 - `in a one-line block`

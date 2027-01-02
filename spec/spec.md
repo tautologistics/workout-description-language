@@ -803,8 +803,8 @@ loads: KB 50lb, DB 30lb, box 24in
   - 12 Box Jumps
 ```
 
-An entry is an implement and its weight, its height, or both (`wall ball 20lb to 10ft`). The size says what it
-says after an `@`, so a weight may be `heavy`, a pair (`2x30lb`) or a percentage. It may also be what women and men
+An entry is an implement and its weight, its height, or both (`wall ball 20lb to 10ft`, `wall ball (14/20lb) to 10ft`).
+The size says what it says after an `@`, so a weight may be `heavy`, a pair (`2x30lb`) or a percentage. It may also be what women and men
 take, as on a step (§10.1):
 
 ```wdl
@@ -816,7 +816,7 @@ AMRAP 12min:
 ```
 
 On input the size may come first (`50lb KB`), an `@` may stand before it, and the entries may be indented under
-`loads:` on lines of their own, or go on under it. Canonical output is one line, before the work.
+`loads:` on lines of their own. Canonical output is one line, before the work.
 
 **Who it is for.** For the whole workout, or for one block when it is indented in it. A step's own `@` always wins,
 then the nearest block that says something, and in one block the implement's size wins over what the header says of
@@ -824,6 +824,7 @@ everything. In a file written flat the line is the workout's, wherever it stands
 
 Work that says how heavy it is in another way takes no weight: `@ bodyweight`, `@ 1RM`, `@ RPE 8`, `building` or a
 `ramp`. Nor does a block whose weight the athlete is there to find: `build to`, `attempts`, or a load as its score.
+`wdl check` notes where words after an `@` did that, since they may be about something else (`@ easy`).
 
 **Which steps take an entry.** How heavy and how high are two questions, each asked like this:
 

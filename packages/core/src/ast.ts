@@ -311,6 +311,8 @@ export interface LoadsLine {
   items: SharedLoad[];
   comments: string[];
   line: number;
+  /** The line after it, where that is read as work and looks like an entry. `validate` says so. */
+  next?: { line: number; text: string };
 }
 
 /** One entry of it. It says the same things a step does, in the same fields. */

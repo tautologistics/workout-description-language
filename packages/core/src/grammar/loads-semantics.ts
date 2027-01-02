@@ -16,16 +16,16 @@ import { readRx } from './step-semantics.ts';
 type Value = Pick<SharedLoad, 'rx' | 'targets'>;
 
 /** A second size in the name, where a comma is missing (`KB 50lb and DB 30lb`) or a word is unknown (`DB 50lb x 2`). */
-const SIZED = /(?:^|\s)\d+(?:\.\d+)?\s*(?:lbs?|kgs?|pood|in|cm|ft|["#%])?(?=\s|[;/]|$)/i;
+const SIZED = /(?:^|[\s(])\d+(?:\.\d+)?\s*(?:lbs?|kgs?|pood|in|cm|ft|["#%])?(?=\s|[;/)]|$)/i;
 
 /** `box 24` is no weight, and whether it is inches or centimetres it doesn't say. */
 const isHeight = (name: string) => /\bbox(es)?\b/i.test(name);
 
 export function installLoads(semantics: Semantics): void {
   semantics.addOperation<Value>('loadsSaid()', {
-    loadsValue_rx(split) {
+    loadsValue_rx(split, _s1, _to, _s2, more) {
       const [, , a, , , , b] = split.children;
-      return { rx: readRx(a.sourceString, b.sourceString), targets: [] };
+      return { rx: readRx(a.sourceString, b.sourceString), targets: more.children.map((n) => parseTarget(n.sourceString)) };
     },
     loadsValue_sizes(first, _s1, _to, _s2, more) {
       return { targets: [first, ...more.children].map((n) => parseTarget(n.sourceString)) };

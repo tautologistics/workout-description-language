@@ -142,21 +142,43 @@ describe('loads — a weight that is somebody else\'s to say', () => {
   });
 });
 
-describe('loads — over more lines than one', () => {
-  it('a list that goes on under the line', () => {
-    for (const src of ['loads: KB 50lb,\n  DB 30lb\n', 'loads: KB 50lb\n       DB 30lb\n', 'loads:\n  KB 50lb\n  DB 30lb\n']) {
-      eq(format(read(`${src}3 rounds:\n  - 9 KB Swings\n`)), 'loads: KB 50lb, DB 30lb\n3 rounds:\n  - 9 KB Swings\n', src);
+describe('loads — the line after it', () => {
+  it('is work, and is asked about where it looks like an entry', () => {
+    for (const src of ['loads: KB 50lb,\n  DB 30lb', 'loads: KB 50lb\n       DB 30lb', 'loads: KB 50lb,\nDB 30lb', 'loads: KB 50lb\n  Goblet Squat 35lb']) {
+      const list = validate(read(`${src}\n- 9 KB Swings`)).filter((d) => d.code === 'loads-goes-on');
+      eq(list.map((d) => d.line), [2], src);
     }
   });
-  it('and no work is in it', () => {
-    eq(cues(read('2 rounds:\nloads: KB 50lb\n  - 9 KB Swings')), ['9 KB Swings @ 50lb', '9 KB Swings @ 50lb']);
-    eq(cues(read('loads: KB 50lb\n  - 9 KB Swings')), ['9 KB Swings @ 50lb']);
+  it('and isn\'t where it looks like work', () => {
+    for (const step of ['- 9 KB Swings', '9 KB Swings', 'KB Swings', '- Sled @ 90lb', 'Wall Ball @ 20lb', 'Run 400m', '- DB Snatch 30lb']) {
+      const src = `2 rounds:\nloads: KB 50lb\n  ${step}\n  - 9 Burpees`;
+      eq([run(compile(read(src))).cues.length, said(src).includes('warning loads-goes-on')], [4, false], step);
+    }
+  });
+  it('an edit elsewhere leaves the line as it is', () => {
+    for (const lines of [['loads:', '  KB 50lb', '  DB 30lb', '- 9 KB Swings', '- 9 Burpees'], ['loads: KB 50lb', '  DB 30lb', '- 9 KB Swings', '- 9 Burpees']]) {
+      eq(remove(lines, lines.length).lines, lines.slice(0, -1));
+    }
   });
 });
 
 describe('loads — what check says', () => {
+  it('which steps take none because words say how heavy, as those may be about something else', () => {
+    eq(said('loads: KB 50lb\n- 9 KB Snatch @ easy').filter((l) => l.includes('loads')), ['note loads-in-words']);
+    eq(said('loads: KB 50lb\nAMRAP 10min @ RPE 7:\n  - 9 KB Swings').filter((l) => l.includes('loads')), ['note loads-in-words']);
+  });
+  it('how two weights and one height are written', () => {
+    const [d] = validate(read('loads: wall ball 20/14lb to 10ft\n- 9 Burpees'));
+    eq([d.code, d.message.includes('`wall ball (20/14lb) to 10ft`')], ['ambiguous-load-split', true]);
+    for (const at of ['to', '@']) {
+      const w = read(`loads: wall ball (20/14lb) ${at} 10ft\n- 9 Wall Balls\n`);
+      eq(format(w), 'loads: wall ball (women 14lb / men 20lb) to 10ft\n- 9 Wall Balls\n');
+      eq(cues(resolve(w, 'women').workout), ['9 Wall Balls @ 14lb @ 10ft']);
+      eq(format(resolve(w, 'men').workout), 'loads: wall ball 20lb to 10ft\n- 9 Wall Balls\n');
+    }
+  });
   it('that an entry isn\'t read, where a comma is missing or it says too much', () => {
-    for (const entry of ['DB 50lb x 2', 'KB 50lb / DB 30lb', 'KB 50lb and DB 30lb', 'KB 50 / DB 30', 'KB 50lb; DB 30lb', '12 KB Swings']) {
+    for (const entry of ['DB 50lb x 2', 'KB 50lb / DB 30lb', 'KB 50lb and DB 30lb', 'KB 50 / DB 30', 'KB 50lb; DB 30lb', 'KB (53/35lb) and DB (50/35lb)', 'KB 50 / box 24in', '12 KB Swings']) {
       eq(said(`loads: ${entry}\n- 9 Burpees`), ['error loads-unread'], entry);
       eq(format(read(`loads: ${entry}\n- 9 Burpees\n`)), `loads: ${entry}\n- 9 Burpees\n`);
     }

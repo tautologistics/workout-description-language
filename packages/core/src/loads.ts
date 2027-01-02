@@ -36,6 +36,8 @@ export interface Taken {
   listed?: boolean;
   /** Entries that fit, where that is no answer. One alone is a movement also done without. */
   ask?: SharedLoad[];
+  /** It would have taken this, and words of its own or around it say how heavy: `@ 1RM`, `@ RPE 8`. */
+  kept?: SharedLoad;
   /** The registry says the movement has such a size, and no entry fits. */
   none?: boolean;
 }
@@ -87,6 +89,8 @@ const says = (item: SharedLoad, size: Size) =>
  */
 const answers = (targets: Target[], size: Size) =>
   targets.some((t) => t.kind === size || (size === 'load' && (t.kind === 'raw' || t.kind === 'effort')));
+/** It says so in words, which may be about something else (`@ easy`), so `validate` mentions it. */
+const inWords = (targets: Target[]) => answers(targets, 'load') && !targets.some((t) => t.kind === 'load');
 /** Whether a step says its own, or that the athlete finds it: `building`, `ramp 50% -> 70%`. */
 const has = (s: Step, size: Size) => answers(s.targets, size)
   || (size === 'load' && (!!s.rx || s.flags.includes('building') || s.notes.some((n) => /^ramp\b/i.test(n))));
@@ -144,11 +148,20 @@ export function readLoads(w: Workout, look?: Look): { workout: Workout; taken: T
   if (!loadsLines(w).length) return { workout: w, taken };
   const records = look ?? movementRecords();
 
+  const kept = (s: Step, scopes: Scope[], line: number) => {
+    for (const { items } of [...scopes].reverse()) {
+      const { item } = answer(s.movement, items, 'load', records);
+      if (item) { taken.push({ line, movement: s.movement, size: 'load', kept: item }); return; }
+    }
+  };
   const one = (s: Step, scopes: Scope[], line: number): Step => {
     let out = s;
     if (!s.movement || s.movement.startsWith('?')) return s;
     for (const size of ['load', 'height'] as const) {
-      if (has(s, size)) continue;
+      if (has(s, size)) {
+        if (size === 'load' && inWords(s.targets)) kept(s, scopes, line);
+        continue;
+      }
       let none = false;
       for (const { items, over, finds: open } of [...scopes].reverse()) {
         const got = answer(s.movement, items, size, records);
@@ -158,6 +171,7 @@ export function readLoads(w: Workout, look?: Look): { workout: Workout; taken: T
           taken.push({ line, movement: s.movement, size, ...got });
           out = { ...out, targets: [...out.targets, ...got.item.targets.filter((t) => t.kind === size)], ...(size === 'load' && got.item.rx ? { rx: got.item.rx } : {}) };
         } else if (got.ask && !header) taken.push({ line, movement: s.movement, size, ...got });
+        else if (!got.item && size === 'load' && inWords(over)) kept(s, scopes, line);
         if (got.item || got.ask || header) { none = false; break; }
       }
       if (none) taken.push({ line, movement: s.movement, size, none });
@@ -194,7 +208,7 @@ export function mapLoads(w: Workout, f: (item: SharedLoad) => SharedLoad): Worko
 /** One entry as `fmt` writes it: `KB 50lb`, `KB (women 35lb / men 53lb)`. */
 export function loadText({ of, rx, targets, unread }: SharedLoad): string {
   if (unread !== undefined) return unread;
-  return `${of} ${rx ? `(${formatRx(rx)})` : targets.map(formatTarget).join(' to ')}`;
+  return `${of} ${[...(rx ? [`(${formatRx(rx)})`] : []), ...targets.map(formatTarget)].join(' to ')}`;
 }
 export const loadsText = (l: LoadsLine): string => `loads: ${l.items.map(loadText).join(', ')}`.trimEnd();
 
