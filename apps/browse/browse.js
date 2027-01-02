@@ -5,9 +5,12 @@
  * The whole library arrives in one go and is searched here, which is right up to
  * some hundreds of workouts. docs/browse_page_plan.md says what changes past that.
  */
-import { listLibrary, countWorkoutSessions, currentUser, beginGoogleSignIn, needWatch } from '../shared/pocketbase.js';
 import {
-  toEntries, select, choices, described, movementsIn, preview, readView, writeView, sessionsBy, sessionsOf,
+  listLibrary, getByAnyId, linkKey, countWorkoutSessions, currentUser, beginGoogleSignIn, needWatch,
+} from '../shared/pocketbase.js';
+import { libraryNamed } from '../shared/libraries.js';
+import {
+  toEntries, toEntry, select, choices, described, movementsIn, preview, readView, writeView, sessionsBy, sessionsOf,
   settle, shelves, toggled, ORGS, FORMATS,
 } from '../shared/browse-model.js';
 import { workoutText } from '../shared/workout-text.js';
@@ -28,6 +31,8 @@ const workoutLink = copyLink(el('title'));
 
 /** `null` until the library has loaded. */
 let entries = null;
+/** Workouts that are in no list and were opened by a link, by what the link calls them. `null` for one that can't be had. */
+const apart = new Map();
 let view = readView(location.search);
 /** Where the list was left, so Back returns to it. */
 let left = { key: '', y: 0 };
@@ -36,7 +41,7 @@ let left = { key: '', y: 0 };
 history.scrollRestoration = 'manual';
 
 /** Whose it is, and how it is done where that is known. */
-const fromOf = ({ library, format }) => [library.label, format && format.id !== 'other' ? format.label : ''].filter(Boolean).join(' · ');
+const fromOf = ({ from, format }) => [from, format && format.id !== 'other' ? format.label : ''].filter(Boolean).join(' · ');
 
 const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
@@ -84,12 +89,15 @@ function shelf({ library, count, first }) {
   return box;
 }
 
-function drawList(missing) {
+/** `asked` is the workout of the address, where it isn't on the page: still on its way, or not to be had. */
+function drawList(asked) {
   if (el('q').value.trim() !== view.q.trim()) el('q').value = view.q;
   el('sort').value = view.sort;
   listLink.to(`./${writeView({ ...view, workout: '' })}`);
   drawFilters();
+  if (asked && !apart.has(asked)) { el('count').textContent = 'Loading the workout…'; return; }
   if (!entries) return;
+  el('failed').hidden = true;   // the list may have come after one workout didn't
   const now = settle(view);
   const shown = select(entries, now);
   const rows = shelves(entries, now);
@@ -97,7 +105,7 @@ function drawList(missing) {
   el('shelves').replaceChildren(...(rows ?? []).map(shelf));
   el('cards').replaceChildren(...(rows ? [] : shown.map((entry) => card(entry))));
   const count = plural(shown.length, 'workout');
-  el('count').textContent = missing ? `That workout isn't here. ${count}` : count;
+  el('count').textContent = asked ? `That workout isn't here, or it is private. ${count}` : count;
   el('none').hidden = shown.length > 0 || entries.length === 0;
   if (shown.length) return;
   const others = now.libraries.length ? select(entries, { ...now, libraries: [] }).length : 0;
@@ -224,16 +232,21 @@ function drawPick(pick, nothing, movements, most) {
 function drawWorkout(entry) {
   el('back').href = `./${writeView({ ...view, workout: '' })}`;
   el('title').textContent = entry.title;
-  workoutLink.to(`./${writeView({ workout: entry.key })}`);
+  workoutLink.to(entry.link && `./${writeView({ workout: entry.link })}`);
   el('from').textContent = fromOf(entry);
   el('text').replaceChildren(...workoutText(entry.text));
   const key = encodeURIComponent(entry.key);
   el('run').href = `../display/?w=${key}`;
   el('copy').href = `../builder/?w=${key}`;
+  const user = currentUser();
+  const own = Boolean(user) && entry.owner === user.id;
+  // What the builder saves over, it opens as it is. Anybody else gets a copy.
+  el('copy').textContent = own || (user?.admin && entry.library) ? 'Edit' : 'Edit a copy';
+  el('report').hidden = own;
   el('report').onclick = () => askReport({ kind: 'workout', item: entry.id, name: entry.title });
   el('said').textContent = '';
   el('as').hidden = el('sent').hidden = el('no-watch').hidden = true;
-  drawDone(entry.key);
+  drawDone(entry);
 }
 
 let sending = false;
@@ -246,7 +259,7 @@ async function sendToWatch(entry, division) {
   if (sending) { el('said').textContent = 'The last one is still being sent. Press again in a moment.'; return; }
   sending = true;
   el('as').hidden = el('sent').hidden = el('no-watch').hidden = true;
-  const here = () => view.workout === entry.key;
+  const here = () => opened() === entry;
   const said = (text) => { if (here()) el('said').textContent = text; };
   said('Sending it to your watch…');
   try {
@@ -291,32 +304,59 @@ function askWhich(entry, names) {
   el('as').hidden = false;
   el('as-list').firstChild.focus();
 }
-el('watch').onclick = () => sendToWatch(entries.find((e) => e.key === view.workout));
+el('watch').onclick = () => sendToWatch(opened());
 
 /** Who has done it (DEC-070). It comes after the page, in a line kept free for it, which stays empty where it can't be had. */
-async function drawDone(key) {
+async function drawDone(entry) {
   el('done').replaceChildren();
+  const key = entry.wdlId;
+  if (!key) return;
   let count;
   try { count = await countWorkoutSessions(key); }
   catch (e) { console.warn('could not count its sessions —', e.message); return; }
-  if (view.workout !== key) return;
+  if (opened() !== entry) return;
   if (!count.sessions) { el('done').textContent = 'No public sessions yet'; return; }
   const link = make('a', '', sessionsBy(count));
   link.href = sessionsOf(key);
   el('done').replaceChildren(link);
 }
 
+/** The workout of the address, where it has arrived. A link can name one of the library's by its record's id too. */
+const opened = () => (view.workout
+  && (entries?.find((e) => e.key === view.workout || e.id === view.workout) ?? apart.get(view.workout))) || undefined;
+
+/**
+ * Fetch the workout of the address by itself, where it isn't the library's: somebody's own, or one
+ * they shared. One that a library's name leads to is waited for, since the library is on its way.
+ */
+const asking = new Set();
+async function fetchApart(key) {
+  if (apart.has(key) || asking.has(key) || (!entries && libraryNamed(key))) return;
+  asking.add(key);
+  try {
+    const row = await getByAnyId(key);
+    apart.set(key, toEntry(row, linkKey(row)));
+  } catch (e) {
+    if (e.status === 404) apart.set(key, null);
+    else console.warn('could not load that workout —', e.message);
+  }
+  asking.delete(key);
+  if (view.workout !== key) return;
+  if (apart.has(key)) draw(); else failed();
+}
+
 /** Put `view` on the page. `moved` is a change of view someone made, so focus and scroll follow it. */
 function draw({ moved = false } = {}) {
-  const entry = entries?.find((e) => e.key === view.workout);
+  const entry = opened();
   const opening = Boolean(entry) && el('workout').hidden;
   const closing = !entry && !el('workout').hidden;
   if (opening && moved) left.y = scrollY;
   if (entry) { drawWorkout(entry); left.key = entry.key; }
-  else drawList(Boolean(entries && view.workout));
+  else drawList(view.workout);
   el('list').hidden = Boolean(entry);
   el('workout').hidden = !entry;
   document.title = entry ? `${entry.title} — WEX` : HOME;
+  if (view.workout && !entry) fetchApart(view.workout);
   if (!moved) return;
   if (entry) {
     scrollTo(0, 0);
@@ -406,16 +446,20 @@ el('toggle').addEventListener('click', () => {
 el('sort').addEventListener('change', () => go({ sort: el('sort').value, workout: '' }, { replace: true }));
 el('clear').addEventListener('click', () => { go({ ...readView(''), sort: view.sort }, { replace: true }); el('q').focus(); });
 
+function failed() {
+  el('count').textContent = '';
+  el('failed').hidden = false;
+}
 async function load() {
   el('failed').hidden = true;
   el('count').textContent = 'Loading workouts…';
+  draw();
   try {
     entries = toEntries(await listLibrary());
     draw();
   } catch (e) {
     console.warn('could not load the library —', e.message);
-    el('count').textContent = '';
-    el('failed').hidden = false;
+    failed();
   }
 }
 el('retry').addEventListener('click', load);
@@ -450,5 +494,4 @@ const fill = (list, choices) => list.append(...choices.map(([id, label]) => {
 fill(el('libraries'), [['all', 'All'], ...ORGS.map(({ handle, label }) => [handle, label])]);
 fill(el('formats'), [['all', 'All'], ...FORMATS.map(({ id, label }) => [id, label])]);
 drawIdentity();
-draw();
 load();

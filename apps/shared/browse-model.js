@@ -99,25 +99,47 @@ function covers(key, other) {
   return of.get(other);
 }
 
+/** What a workout's own page shows of a row, whoever's it is. */
+const shown = (row) => ({
+  id: row.id, owner: row.owner, wdlId: row.wdlId, source: row.source, text: board(row.source),
+  title: row.title || row.wdlId || 'Untitled workout',
+  library: LIBRARIES.find((l) => l.id === row.owner),
+  format: FORMATS.find((f) => f.id === factsOf(row)?.format) ?? null,
+});
+
 /** `workouts` rows as the page's entries, by title. A row no library owns is left out. */
 export function toEntries(rows) {
   return batches(rows.flatMap((row) => {
-    const library = LIBRARIES.find((l) => l.id === row.owner);
+    const entry = shown(row);
+    const { library, title, text } = entry;
     if (!library) return [];
-    const text = board(row.source);
-    const title = row.title || row.wdlId || 'Untitled workout';
     const facts = factsOf(row);
     const known = (library.first ?? []).indexOf(String(row.wdlId).slice(library.handle.length + 1));
+    const key = row.wdlId || row.id;
     return [{
-      key: row.wdlId || row.id, id: row.id, title, text, source: row.source, library, added: time(row.created),
+      ...entry, key, link: key, from: library.label, added: time(row.created),
       // Its place among the best known. The rest share the last.
       known: known < 0 ? 1000 : known,
-      format: FORMATS.find((f) => f.id === facts?.format) ?? null,
       // Each line's movements, more than one where it offers a choice. `null` is not known.
       moves: facts && facts.moves.map((line) => line.map((name) => ({ key: slugify(name), name }))),
       words: ` ${fold([title, library.label, row.wdlId, text].join(' '))}`,
     }];
   })).sort(byTitle);
+}
+
+/**
+ * A workout that is in no list, for whoever has its link: `key` is its `linkKey`. It says whose it
+ * is, and who can open it where that isn't everybody. `link` is what to give others, nothing for a
+ * private one.
+ */
+export function toEntry(row, key) {
+  const entry = shown(row);
+  const open = { private: 'Private', unlisted: 'Unlisted' }[row.visibility];
+  const by = /^([^\s:]+):/.exec(row.wdlId ?? '')?.[1];
+  return {
+    ...entry, key, link: row.visibility === 'private' ? '' : row.id,
+    from: [entry.library?.label ?? (by && `@${by}`), open].filter(Boolean).join(' · '),
+  };
 }
 
 /**

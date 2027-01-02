@@ -37,9 +37,9 @@ import { provide, has } from '../../build/web/core/env.js';
 import { exposures, musclesFor } from '../../build/web/core/muscles.js';
 import { mountBody, paintBody, aggregateStates, highlightStates, attachZoom } from '../shared/body-map.js';
 import {
-  currentUser, getByAnyId as pbGetByAnyId, linkKey, needWatch, shareUrl,
+  currentUser, getByAnyId as pbGetByAnyId, linkKey, needWatch, boardUrl,
 } from '../shared/pocketbase.js';
-import { stepsDone, titleOf, whatWas } from '../shared/session-model.js';
+import { stepsDone, titleOf, whatWas, workoutLink } from '../shared/session-model.js';
 import { markOf } from '../shared/edit-history.js';
 import { copyLink } from '../shared/copy-link.js';
 import { LIBRARIES } from '../shared/libraries.js';
@@ -88,6 +88,9 @@ const meta = el('meta');
 const titleLine = document.createElement('span');
 titleLine.className = 'title';
 const boardLink = copyLink(titleLine);
+/** To the saved workout's own page. In a tab of its own, because there may be a clock running here. */
+const pageLink = document.createElement('a');
+Object.assign(pageLink, { className: 'page', target: '_blank', rel: 'noopener', textContent: 'Workout page ↗' });
 const board = el('board');
 const controls = el('controls');
 const problems = el('problems');
@@ -259,7 +262,7 @@ function draw() {
  * title beside it, small and parenthesised (`Fran (crossfit:fran)`); `@tags`
  * split on comma into chips, mirroring the builder's metadata block in a
  * lighter weight. Shown only when the workout sets at least one of the three —
- * a file with none gets no strip at all.
+ * a file with none gets no strip at all. A saved one has the way to its page there.
  */
 function renderMeta() {
   const w = state.workout;
@@ -268,7 +271,7 @@ function renderMeta() {
   const id = d.id;
   const tags = d.tags ? d.tags.split(',').map((t) => t.trim()).filter(Boolean) : [];
   meta.innerHTML = '';
-  if (!title && !id && !tags.length) { meta.hidden = true; return; }
+  if (!title && !id && !tags.length && !saved) { meta.hidden = true; return; }
   meta.hidden = false;
   if (title) {
     titleLine.textContent = title;
@@ -279,6 +282,10 @@ function renderMeta() {
     span.className = 'id';
     span.textContent = title ? `(${id})` : id;
     meta.append(span);
+  }
+  if (saved) {
+    pageLink.href = workoutLink(saved.rec, saved.key).href;
+    meta.append(pageLink);
   }
   if (tags.length) {
     const chips = document.createElement('span');
@@ -1219,14 +1226,17 @@ const here = () => location.href;
 /**
  * The button beside the title, for a workout that is in the address with its text: that opens it
  * for anyone. Where the address names a saved one too, as after a division and a reload, it is
- * asked for first, so that a private one's text isn't offered. `loadShared` does its own.
+ * asked for first, so that a private one's text isn't offered, and it is that one while its text is the
+ * same. `loadShared` does its own.
  */
 function offerLink(inAddress) {
   boardLink.to(inAddress && !sharedId() ? here : '');
   if (!inAddress || !sharedId()) return;
   const { source } = state;
   pbGetByAnyId(sharedId()).then((rec) => {
-    if (state.source === source && rec.visibility !== 'private') boardLink.to(here);
+    if (state.source !== source) return;
+    if (rec.source === source) { isSaved(rec); return; }
+    if (rec.visibility !== 'private') boardLink.to(here);
   }).catch(() => { /* not to be had, so nothing to give */ });
 }
 
@@ -1255,10 +1265,16 @@ async function loadShared(id, show = showShared) {
 
 function showShared(rec) {
   load(rec.source, '', false);
+  isSaved(rec);
+}
+
+/** What is on the board is this saved workout. */
+function isSaved(rec) {
   saved = { rec, key: linkKey(rec), source: rec.source, version: markOf(rec.source) };
+  renderMeta();
   paint();
   // By its id, which outlives a changed `@id`. A division can only be given with the text, in the hash.
-  if (rec.visibility !== 'private') boardLink.to(() => (state.division ? here() : shareUrl(rec.id)));
+  if (rec.visibility !== 'private') boardLink.to(() => (state.division ? here() : boardUrl(rec.id)));
 }
 
 /** A session from a watch: `/apps/display/?run=<run>`, opened by the watch on the phone. */

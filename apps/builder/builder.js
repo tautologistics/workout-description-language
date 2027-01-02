@@ -45,7 +45,7 @@ import { mountBody, paintBody, aggregateStates, highlightStates, heatStates, hea
 import {
   currentUser, currentHandle, beginGoogleSignIn, refreshAuth, signOut,
   listMine, getById as pbGetById, getByAnyId, create as pbCreate, update as pbUpdate,
-  remove as pbRemove, shareUrl, linkKey, searchWorkouts, getHandle,
+  remove as pbRemove, pageUrl, linkKey, searchWorkouts, getHandle,
   listMovements, createMovement, updateMovement, getMovementByMovementId, removeMovement,
   createEquipmentTerm, createPatternTerm,
 } from '../shared/pocketbase.js';
@@ -55,6 +55,7 @@ import { equipmentVocab, patternVocab } from '../shared/vocab.js';
 import { LIBRARIES } from '../shared/libraries.js';
 import { readParts, rowParts } from '../shared/workout-parts.js';
 import { partNodes } from '../shared/workout-text.js';
+import { coloredText } from '../shared/colored-text.js';
 import { savePlan, withIdHandle } from '../shared/workout-id.js';
 import { copyLink } from '../shared/copy-link.js';
 import { askReport, CONTACT } from '../shared/report.js';
@@ -279,24 +280,15 @@ el('notice-undo').onclick = undo;
 // --- rendering ---------------------------------------------------------------
 
 // --- the text: the colors behind it ----------------------------------------
-// A transparent `#text` <textarea> rides over `#text-hl`, a <pre> holding the
-// same text in its colors, one element to a line, repainted on every `input`.
-// The parts and their colors are the rows' and the workout page's too
-// (`../shared/workout-text.js`). They come from the text alone, because a line
-// half typed has no parse.
+// `#text` lies over `#text-hl`, which holds the same text in its colors, one
+// element to a line (`../shared/colored-text.js`, the board's box too).
 
-/** Repaint the layer from the textarea's current value and re-sync its scroll.
+/** Repaint the colors from what the box holds now, and the mark on the line being worked on.
  *  Cheap (O(text), full re-render) — the document is small. */
+const paintColors = coloredText(el('text'), el('text-hl'));
 function paintTextHl() {
-  const ta = el('text');
-  el('text-hl').replaceChildren(...readParts(ta.value).map(({ parts }) => {
-    const row = document.createElement('div');
-    row.append(...(parts.length ? partNodes(parts) : [document.createElement('br')]));
-    return row;
-  }));
+  paintColors();
   markText();
-  el('text-hl').scrollTop = ta.scrollTop;
-  el('text-hl').scrollLeft = ta.scrollLeft;
 }
 
 /** The line the caret is on in the text, while the text is being typed in. */
@@ -355,8 +347,7 @@ function render(line) {
   renderReadsAs();
   renderFindings();
   renderBody();
-  const link = el('board');
-  link.href = `../display/#${encodeURIComponent(text())}`;
+  linkBoard();
 }
 
 /**
@@ -648,6 +639,9 @@ function paintRow(row) {
   say.replaceChildren(...rowText(line, value));
   say.setAttribute(grouping ? 'aria-pressed' : 'aria-expanded', String(on));
   say.removeAttribute(grouping ? 'aria-expanded' : 'aria-pressed');
+  const close = row.querySelector('.close');
+  if (!on || grouping) close?.remove();
+  else if (!close) row.append(button('close', 'Close', closeTools, { className: 'close', say: 'Close (Esc)' }));
 }
 
 const GRIP = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
@@ -1243,7 +1237,7 @@ outline.addEventListener('click', (e) => {
   const into = e.target.closest('.add-here')?.dataset.into;
   if (into) { openAdd({ into: Number(into) }); return; }
   const row = e.target.closest('.row');
-  if (!row) return;
+  if (!row || e.target.closest('.close')) return;
   const line = Number(row.dataset.line);
   if (grouping) { toggleGrouped(row); return; }
   if (typed) render();
@@ -1251,11 +1245,12 @@ outline.addEventListener('click', (e) => {
   else if (e.detail > 0 && typesAtOnce()) typeInLine();
   else pickLine(null);
 });
-el('line-close').onclick = () => {
+/** The tools away, and the focus on the row they were for. */
+function closeTools() {
   const row = rowOf(picked);
   pickLine(null);
   row?.querySelector('.line').focus({ preventScroll: true });
-};
+}
 
 outline.addEventListener('keydown', (e) => {
   if (!e.target.matches('.row .line') || e.metaKey || e.ctrlKey) return;
@@ -2635,13 +2630,6 @@ el('text').addEventListener('input', () => {
   renderFindings();
   renderBody();
   followCaret();
-  el('board').href = `../display/#${encodeURIComponent(text())}`;
-});
-
-// Keep the highlight layer locked to the textarea at every scroll offset.
-el('text').addEventListener('scroll', () => {
-  el('text-hl').scrollTop = el('text').scrollTop;
-  el('text-hl').scrollLeft = el('text').scrollLeft;
 });
 
 // Replace the textarea's current selection (or insert at the caret) with `str`,
@@ -4384,6 +4372,12 @@ addEventListener('keydown', (e) => {
   }
 });
 
+/** A saved workout goes to the board as that one, which then has the way to its page, and any other as its text. */
+function linkBoard() {
+  const open = !history.dirty && opened();
+  el('board').href = `../display/${open ? `?w=${encodeURIComponent(linkKey(open))}` : `#${encodeURIComponent(text())}`}`;
+}
+
 /** What came of saving or sharing. */
 function saidOfSave(message) {
   openSave(false);
@@ -4409,7 +4403,8 @@ function renderSave() {
   el('save-more').hidden = !user;
   if (!user) savePanel.hidden = true;
   const open = opened();
-  docLink.to(open && (open.visibility || 'private') !== 'private' ? shareUrl(open.id) : '');
+  docLink.to(open && (open.visibility || 'private') !== 'private' ? pageUrl(open.id) : '');
+  linkBoard();
   const { org, isNew, wdlId, unmet } = user ? planned() : {};
   const done = isSaved(isNew);
   el('save-now').textContent = done ? 'Saved' : 'Save';

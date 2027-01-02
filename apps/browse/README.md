@@ -29,6 +29,8 @@ open http://localhost:8081/apps/browse/
   `?lib=breakfast-club&sort=newest` is a bookmark. Typing replaces the history entry, opening a workout adds one.
 - **Only the library accounts' workouts show** ([`../shared/libraries.js`](../shared/libraries.js)).
   Anyone signed in can make a workout public, and nobody has approved those.
+- **Any workout opens by its link** (DEC-094), by its ID or its record's: your own, and one that somebody shared
+  with you. It is fetched by itself, and says whose it is and who can open it. Yours has *Edit* in place of *Edit a copy*.
 
 - **Who has done a workout** is a line on its page: how many public sessions and people, and a link to
   them ([`../people/`](../people/), DEC-070). It is asked for when the page opens.

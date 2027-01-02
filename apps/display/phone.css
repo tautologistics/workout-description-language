@@ -250,7 +250,8 @@ html:has(body[data-phase=work]) { overscroll-behavior: none; }
 .edit { gap: .6rem; padding: .7rem 1rem 1rem; }
 .edit-head button { font-weight: 600; }
 .edit p { font-size: 1rem; }
-#edit-text { padding: .8rem .9rem; border-color: var(--edge); font-size: 1.125rem; line-height: 1.5; }
+.edit .colored { border-color: var(--edge); }
+.edit .colored > * { padding: .8rem .9rem; font-size: 1.125rem; line-height: 1.5; }
 
 /* --- the strips under the workout ------------------------------------------- */
 

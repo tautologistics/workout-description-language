@@ -155,3 +155,15 @@ describe('workout parts — what is what', () => {
     ok(Date.now() - start < 3000, `${Date.now() - start} ms`);
   });
 });
+
+describe('the colors on the board', () => {
+  const colors = (file: string, from = '') => {
+    const css = readFileSync(join(root, file), 'utf8');
+    return [...css.slice(css.indexOf(from)).matchAll(/--part-(\w+): (#\w+)/g)].map((m) => m[0]);
+  };
+  it('are the dark ones of every other page', () => {
+    const dark = colors('apps/shared/workout-text.css', 'prefers-color-scheme: dark');
+    eq(dark.length, 5);
+    eq(colors('apps/display/board.css'), dark);
+  });
+});

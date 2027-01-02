@@ -7,7 +7,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it, eq, ok } from './lib.ts';
 // @ts-ignore plain browser modules with no types
-import { board, preview, toEntries, select, choices, described, movementsIn, readView, writeView, sessionsBy, sessionsOf, settle, shelves, toggled, ORGS, START, FORMATS } from '../../../apps/shared/browse-model.js';
+import { board, preview, toEntries, toEntry, select, choices, described, movementsIn, readView, writeView, sessionsBy, sessionsOf, settle, shelves, toggled, ORGS, START, FORMATS } from '../../../apps/shared/browse-model.js';
 // @ts-ignore
 import { markOf } from '../../../apps/shared/facts.js';
 // @ts-ignore
@@ -33,6 +33,20 @@ describe('browse — the library', () => {
   });
   it('shows a workout with no title by its id', () => {
     eq(toEntries([row({ title: '', wdlId: 'crossfit:x' }), row({ title: '' })]).map((e: any) => e.title), ['crossfit:x', 'Untitled workout']);
+  });
+});
+
+describe('browse — a workout that is in no list, opened by its link', () => {
+  const own = (over: object) => row({ owner: 'me', title: 'Legs', wdlId: 'sam:legs', source: '# Legs\n@id sam:legs\n\n10 Squats', ...over });
+  const of = (over: object, key: string) => { const e = toEntry(own(over), key); return [e.key, e.link, e.from, e.library]; };
+  it('says whose it is, and who can open it where not everybody can', () => {
+    eq(of({ visibility: 'public' }, 'sam:legs'), ['sam:legs', 'abc', '@sam', undefined]);
+    eq(of({ visibility: 'unlisted' }, 'abc'), ['abc', 'abc', '@sam · Unlisted', undefined]);
+    eq(of({ visibility: 'private', wdlId: '' }, 'abc'), ['abc', '', 'Private', undefined]);
+  });
+  it('has the same text as one from a list, and stays out of the lists', () => {
+    eq(toEntry(own({}), 'abc').text, '10 Squats');
+    eq(toEntries([own({ visibility: 'public' })]), []);
   });
 });
 

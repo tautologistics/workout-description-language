@@ -638,6 +638,12 @@ Two overlapping squares, the same on every page that shows something others can 
 the thing there is no button.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-072-one-small-button-beside-the-title-copies-the-link)
 
+## DEC-094 — Every saved workout has a page, and that is the link to give
+Status: built 2027-01-02 on Chris's ask.
+`apps/browse/?w=` opens any workout that the server gives whoever asks, and not the libraries' alone. The builder's copy button gives
+that page, and the board links to it beside the title. The board's own copy button goes on giving the board.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-094-every-saved-workout-has-a-page-and-that-is-the-link-to-give)
+
 ## DEC-066 — After a bare number, `fmt` writes a set count behind a comma
 Status: active. Built 2026-12-29 on Chris's yes to fixing the lost sets.
 `5x5 Back Squat @ RPE 8` comes out as `5 Back Squats @ RPE 8, 5 sets`. `@ RPE 8 x5` came out before,

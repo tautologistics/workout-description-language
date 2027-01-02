@@ -132,6 +132,8 @@ the workout before the start and under More after it. The text takes the screen 
 line can't be read, and Done puts it on the board. A session that has begun is paused, and Done puts it away
 like Reset does. Weights that were set before the start go along, for a movement that asks for the same.
 
+The text has its colors while you type, as in the builder (`../shared/colored-text.js`).
+
 It changes the board and nothing that is saved. The link under the text opens it in the builder, where it can
 be saved: over the saved workout, if it is one of yours, the link was used before Done and it hasn't changed
 since the board got it, and else as a new one.
@@ -139,6 +141,11 @@ since the board got it, and else as a new one.
 Back closes the text, or after Done shows the workout as it was, with its session. A session on the board at that
 moment is put away in its place, and offered. Changes that weren't used can be gone on with,
 and a reload opens the text as it stood (DEC-082).
+
+## The way to the workout
+
+A saved workout has **Workout page ↗** beside its title, in a tab of its own: to see it, edit it or give its link (DEC-094).
+The button with the two squares gives the board itself.
 
 ## On a phone
 

@@ -823,10 +823,13 @@ export function linkKey(rec) {
   return (rec.visibility === 'public' && rec.wdlId) || rec.id;
 }
 
-/** The stable share URL for a workout id — a real file path, so no rewrite. */
-export function shareUrl(id) {
-  return `${location.origin}/apps/display/?w=${encodeURIComponent(id)}`;
-}
+/**
+ * What to give somebody for a saved workout, by its record's id, which outlives a changed `@id`:
+ * the workout's own page, or the board with the workout on it. Real file paths, so no rewrite.
+ */
+const appUrl = (app, id) => `${location.origin}/apps/${app}/?w=${encodeURIComponent(id)}`;
+export const pageUrl = (id) => appUrl('browse', id);
+export const boardUrl = (id) => appUrl('display', id);
 
 // --- movement sets (DEC-027, S2) -------------------------------------------
 // The `movement_sets` collection — the palette modal's compose-by-hand

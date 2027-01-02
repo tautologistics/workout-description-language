@@ -21,8 +21,8 @@ open http://localhost:8081/apps/sessions/
   that still has the session is told (`keep.correct`). A time that several movements share can be
   split there by an estimate (DEC-085), which the comparison over time calls *about*. A round or a
   movement can be marked as skipped, or as done after all (DEC-086).
-- **It links to the workout** where the session holds an id, after looking it up: the browse page
-  if it is listed there, else the board. One that can't be opened is named, with the reason.
+- **It links to the workout** where the session holds an id, after looking it up: its page
+  under browse (DEC-094). One that can't be opened is named, with the reason.
 - **Both movement lists are loaded** (`session-view.js`), because a weight can be under a name that only the merged
   one has.
 - **Saving goes through [`../shared/session-store.js`](../shared/session-store.js)**, which keeps
