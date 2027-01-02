@@ -75,6 +75,11 @@ describe('a rest line', () => {
       eq(format(parse(once).workout), once);
     }
     eq(parse('rest 90s Walk').errors, [], 'a movement is');
+    for (const line of ['rest 200m (easy jog)', 'rest 3 x 400m Jog', 'rest 10 each side Lunge']) {
+      const { workout, errors } = parse(`- ${line}`);
+      eq([errors, format(workout)], [[], `${line}\n`], 'a distance or a count is no time');
+    }
+    eq(format(parse('- rest 3min (walk) after last').workout), 'rest 3min after last, (walk)\n');
   });
   it('is read in a record from when it was a movement', () => {
     const r = parseResult('@snapshot\n  5 rounds:\n    - 10 Burpee\n    - rest 3min\n@date 2026-12-30\n\ntimes:\n  round 1 of 5:\n    - 10 Burpees in 0:40\n    - 3:00 rest in 1:40\n');

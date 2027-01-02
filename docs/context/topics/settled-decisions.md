@@ -2909,7 +2909,8 @@ useful workouts", and "I think it will be a bad experience for someone new".*
   3:00, which looks like the same fault. Next on a phone is still two moves for two taps, because Back undoes those.
 - **On the watch** nothing had to change: it plays what WEX worked out when the workout was sent, so one sent before this has to be sent again.
 - **Older sessions are still read.** A record that says `3:00 rest in 1:40` is a rest of three minutes in `resultData`. A session kept on the device whose text has lost its last rest
-  comes back without that mark, where it couldn't come back at all. Both found in the review.
+  comes back without that mark, where it couldn't come back at all. Both found in the review. *Not covered:* with two such blocks the marks after the first stand one step
+  off, for a session begun before this and picked up after it within two hours.
 - Seen in Chromium and in WebKit, with the focus on Start and off it. Not in Firefox.
 
 ### DEC-050 One record of a session: the times are in the `.wdlr`, and JSON is printed from it

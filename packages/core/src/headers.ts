@@ -72,14 +72,19 @@ const NO_MOVEMENT = new RegExp(`^${AFTER}`, 'i');
 /**
  * A rest, and the words behind it that nothing reads. `rest 3min (walk)` is three minutes:
  * without this it was active recovery by a movement called `(walk)`, which no clock ends.
+ * `rest 200m (easy jog)` is that recovery, and stays it.
  */
 export function readRest(said: string, line?: { line: number; comments: string[] }): { rest: Rest; tail?: string } | undefined {
   const whole = wdl().tryRest(said, line);
-  if (whole.ok && !NO_MOVEMENT.test(whole.value.active?.movement ?? '')) return { rest: whole.value };
+  const active = whole.ok ? whole.value.active : undefined;
+  if (whole.ok && !(active?.quantity.kind === 'duration' && NO_MOVEMENT.test(active.movement))) return { rest: whole.value };
   const at = said.search(TAIL);
   const head = at > 0 ? wdl().tryRest(said.slice(0, at), line) : undefined;
   if (!head?.ok || !(head.value.duration || head.value.dynamic || head.value.active)) return whole.ok ? { rest: whole.value } : undefined;
-  return { rest: head.value, tail: said.slice(at).replace(/^[,\s]+/, '') };
+  const tail = said.slice(at).replace(/^[,\s]+/, '');
+  // Which rest it is can still be said behind the words: `rest 3min (walk) after last`.
+  const which = tail.replace(/\s+after\s+last$/i, '');
+  return { rest: which === tail ? head.value : { ...head.value, afterLast: true }, tail: which };
 }
 const isHeader = (text: string) => text.endsWith(':') || (!DASHED.test(text) && !!bareHeader(text));
 
