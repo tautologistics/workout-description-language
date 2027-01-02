@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head><meta name="robots" content="noindex"><script src="../../mock.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Find a workout — WEX</title>
+<meta name="description" content="Workouts written the way they go on the whiteboard. Run one on the board, or open a copy and change it.">
+<link rel="stylesheet" href="browse.css">
+<link rel="stylesheet" href="../shared/workout-text.css">
+<link rel="stylesheet" href="../shared/copy-link.css">
+<link rel="stylesheet" href="../shared/report.css">
+</head>
+<body>
+
+<!--
+  The browse page: the public library, readable without an account.
+
+  Each card is the workout as written, because that is what the format is for.
+  The page loads without the core (see browse-model.js). Opening a workout is a
+  view of this same page at `?w=<handle>:<slug>`, so Back works and a link to it
+  can be sent.
+-->
+
+<header>
+  <a class="mark" href="/?home">WEX</a>
+  <nav aria-label="Main">
+    <a href="./" aria-current="page">Browse</a>
+    <a href="../builder/">Builder</a>
+    <a href="../sessions/">Sessions</a>
+  </nav>
+  <span id="identity"></span>
+</header>
+
+<main>
+  <section id="list">
+    <h1 id="list-title" tabindex="-1">Find a workout</h1>
+    <p class="lead">Pick one and run it on the board, or open a copy and change it. You don't need an account.</p>
+
+    <form id="find" role="search">
+      <label for="q">Search by name, movement or org</label>
+      <input id="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+    </form>
+
+    <!-- What is shown, and one press from the rest. Each list opens under the row, which stays one line however long they get. -->
+    <div class="asks">
+      <div class="ask"><span id="org-is">Org</span><button id="org" type="button" aria-expanded="false" aria-controls="libraries"></button></div>
+      <ul id="libraries" class="pills" aria-labelledby="org-is" hidden></ul>
+      <!-- By facts that are in the database, so hidden until more than half the workouts have them. -->
+      <div class="ask"><span id="type-is">Type</span><button id="type" type="button" aria-expanded="false" aria-controls="formats"></button></div>
+      <ul id="formats" class="pills" aria-labelledby="type-is" hidden></ul>
+    </div>
+    <p id="about" class="about" hidden></p>
+
+    <div class="above close">
+      <p id="count" class="count" role="status">Loading workouts…</p>
+      <button id="toggle" type="button" aria-expanded="false" aria-controls="movements" hidden>By movement</button>
+      <form id="movements" aria-label="Movements" autocomplete="off" hidden>
+        <label>Has <select id="has"></select></label>
+        <label>Leaves out <select id="without"></select></label>
+      </form>
+      <label id="order" class="sort"><span>Sort</span>
+        <select id="sort" autocomplete="off">
+          <option value="known">Best known</option>
+          <option value="title">Title, A to Z</option>
+          <option value="title-desc">Title, Z to A</option>
+          <option value="newest">Newest first</option>
+          <option value="oldest">Oldest first</option>
+        </select>
+      </label>
+    </div>
+    <ul id="in-use" class="in-use" aria-label="Movements asked for" hidden></ul>
+    <p id="hint" class="about" hidden>A choice like “Run or Row” stays when you leave out only one of them.</p>
+
+    <div id="shelves" hidden></div>
+    <ul id="cards" class="cards"></ul>
+    <div id="none" class="notice" hidden>
+      <p id="none-said"></p>
+      <a id="elsewhere" class="button"></a>
+      <button type="button" id="clear">Clear search and filters</button>
+    </div>
+    <div id="failed" class="notice" hidden>
+      <p>The workouts couldn't be loaded. Check your connection, then try again.</p>
+      <button type="button" id="retry">Try again</button>
+    </div>
+    <noscript><p class="notice">This page needs JavaScript to load the workouts.</p></noscript>
+  </section>
+
+  <article id="workout" hidden>
+    <a id="back" class="back" href="./">Back to the workouts</a>
+    <h1 id="title" tabindex="-1"></h1>
+    <p id="from" class="from"></p>
+    <p id="done" class="done"></p>
+    <pre id="text"></pre>
+    <div class="actions">
+      <a id="run" class="button primary">Start on the board</a>
+      <a id="copy" class="button">Edit a copy</a>
+      <button id="watch" type="button" hidden>Send to watch</button>
+    </div>
+    <div id="as" role="group" aria-labelledby="as-which" hidden>
+      <p id="as-which">Which one are you doing?</p>
+      <div id="as-list" class="actions"></div>
+    </div>
+    <p id="said" class="count" role="status"></p>
+    <div id="no-watch" class="actions" hidden><a id="get-app" class="button">Get the watch app</a></div>
+    <div id="sent" class="actions" hidden>
+      <button id="keep" type="button">Always keep it there</button>
+      <a class="button" href="../settings/#watches">Your watch</a>
+    </div>
+    <p class="report-open"><button id="report" type="button">Report this workout</button></p>
+  </article>
+</main>
+
+<script type="module" src="browse.js"></script>
+</body>
+</html>

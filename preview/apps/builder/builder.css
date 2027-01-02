@@ -1,0 +1,1566 @@
+/*
+ * Direction C — "Document + margin", at desk distance rather than gym distance,
+ * so unlike the board this is sized in rem and is light by default.
+ *
+ * Layout: a fixed header, then a scrolling `.stage` holding a centred `.sheet`
+ * grid — the editor (`.doc-col`, Outline / Text as two tabs) beside a tabbed
+ * margin (`.right-col`): a sticky summary band, an [Analysis][Reads as] tab
+ * strip, and one bounded, internally-scrolling panel per tab. The movement
+ * palette is a summoned `.palette-modal` (⌘K / add-row), not a docked column.
+ */
+
+/*
+ * Legibility floor (2026-09-02): secondary text is dimmed by COLOUR, never by
+ * `opacity`. `--dim` on `--page` / `--panel` clears WCAG AA 4.5:1 in both
+ * themes (~4.8:1 light, ~6.3:1 dark), an `opacity` multiplier on top of it does
+ * not. `opacity` stays only on things that are not body text: the row being
+ * dragged, the cycle rails, and `:disabled`. And no text renders
+ * below .75rem (12px) — smaller secondary text is still allowed to be smaller,
+ * just not sub-12px.
+ */
+:root {
+  --ink: #14161a;
+  --dim: #6b7180;
+  --page: #fbfbfa;
+  --panel: #ffffff;
+  --rule: #e3e4e8;
+  --accent: #1f6feb;
+  --warn: #b3541e;
+  --error: #c0392b;
+  --ask: #7d4bbd;
+  /* The nesting rail in the Outline carries block structure, so it has to be
+     perceptible against both --page and --panel — unlike --rule, a hairline
+     divider that is deliberately far fainter. Keep --rail clearly darker than
+     --rule here and clearly lighter than it in the dark block. */
+  --rail: #a3a8b4;
+  /* A cycling palette for repeating blocks — distinct from --accent (which
+     stays cycle 0's colour, so a single cycle looks unchanged) and from
+     --warn/--error/--ask, which carry their own meaning and would be a false
+     alarm if reused here. */
+  --cycle-2: #1a7f5c;
+  --cycle-3: #a6790a;
+  --cycle-4: #b8348f;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #eceef2;
+    --dim: #939aa8;
+    --page: #14161a;
+    --panel: #1a1d22;
+    --rule: #2b2f38;
+    --accent: #6ea8ff;
+    --warn: #e0a45e;
+    --error: #ff7a68;
+    --ask: #b79be8;
+    --rail: #565c6a;
+    --cycle-2: #4ddb9e;
+    --cycle-3: #e8c34a;
+    --cycle-4: #ff8fd0;
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+
+/* `hidden` must win over any author `display` (the per-row `modCaret` /
+   `blockCaret` / movement-caret are hidden by the attribute, and several rules
+   below set `display` on `.caret` / `.tools`). Written as the rule, not a list
+   of the selectors that currently collide — see lessons-learned. */
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--page);
+  color: var(--ink);
+  font: 400 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+/* --- header --------------------------------------------------------------- */
+
+header {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .55rem 1rem;
+  border-bottom: 1px solid var(--rule);
+  background: var(--panel);
+}
+
+.mark { font-size: .78rem; font-weight: 700; letter-spacing: .12em; color: var(--dim); }
+
+/* The document title, read off `parse(text()).workout.title` and repainted by
+   `render()`. Centred, and allowed to shrink before the controls do. */
+header .copy-link { flex: 1 1 8rem; min-width: 8rem; justify-content: center; --title-line: 1.35rem; }
+header .copy-link > p { left: 50%; translate: -50%; }
+.doc-title {
+  font-size: .9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.file-cluster {
+  display: flex;
+  gap: .3rem;
+  padding: .15rem .3rem;
+  border: 1px solid var(--rule);
+  border-radius: .4rem;
+}
+
+header .identity { flex: none; }
+
+header button, header .button { white-space: nowrap; }
+
+/* --- the stage and the sheet ------------------------------------------------ */
+
+.stage {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  justify-content: center;
+}
+
+.sheet {
+  width: 100%;
+  max-width: 1600px;
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  /* editor | splitter | margin. The margin width is a drag handle away — JS
+     sets `--right-col-w` on this element and persists it; without a stored
+     value the per-breakpoint fallback below stands. The editor keeps a 22rem
+     floor so a drag can't crush it. */
+  grid-template-columns: minmax(22rem, 1fr) 6px var(--right-col-w, clamp(24rem, 38%, 36rem));
+}
+
+.doc-col, .right-col {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.right-col { background: var(--panel); }
+
+/* The editor/margin splitter. A 6px track carrying the hairline that used to be
+   `.doc-col`'s right border; the whole width is the grab target. */
+.col-resize {
+  border-left: 1px solid var(--rule);
+  background: transparent;
+  cursor: col-resize;
+  touch-action: none;
+}
+.col-resize:hover,
+.col-resize.dragging { background: var(--accent); border-left-color: var(--accent); }
+.col-resize:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+body.col-resizing { cursor: col-resize; user-select: none; }
+
+/* h2 bars, in the margin panel and the palette modal — the same quiet
+   uppercase label treatment. */
+.right-col h2, .palette-modal h2 {
+  margin: 0;
+  padding: .5rem 1rem;
+  border-bottom: 1px solid var(--rule);
+  font-size: .75rem;
+  font-weight: 600;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+/* Inside the scrolling Analysis panel the section bars need a little air above
+   them and no full-bleed borders fighting the panel padding. */
+#view-analysis h2 {
+  padding: .6rem 0 .4rem;
+  border-bottom: 1px solid var(--rule);
+  margin-top: .4rem;
+}
+#view-analysis h2:first-child { margin-top: 0; }
+
+/* --- tabs ------------------------------------------------------------------ */
+
+/* The phone's Blocks and Text, and the margin's panels. */
+.tabs { flex: none; display: flex; align-items: stretch; border-bottom: 1px solid var(--rule); }
+.tab {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  padding: .6rem .8rem;
+  font-size: .9rem;
+  color: var(--dim);
+}
+.tab:hover { color: var(--ink); border-bottom-color: var(--rule); }
+.tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: 600; }
+#side-tabs { padding-inline: .25rem; }
+
+.toolbar-btn {
+  margin: .3rem .5rem .3rem auto;
+  align-self: center;
+}
+button:disabled { opacity: .5; cursor: default; }
+
+.step-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+}
+.steps { flex: none; display: flex; }
+.step-btn svg { width: 1.15rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.step-btn:hover:not(:disabled) { background: var(--rule); }
+.step-btn:disabled { opacity: .35; }
+
+/* What just happened, and the way back from it. */
+.notice {
+  position: fixed;
+  z-index: 25;
+  left: 50%;
+  bottom: 1rem;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  padding: .65rem 1rem;
+  border-radius: .5rem;
+  background: var(--ink);
+  color: var(--page);
+  font-size: .9rem;
+}
+.notice[hidden] { display: none; }
+.notice button { flex: none; padding: .25rem 0; border: 0; background: none; color: inherit; font-weight: 600; text-decoration: underline; }
+
+/* The blocks and the text each fill what they are in. */
+.editor-view { display: flex; flex: 1; min-height: 0; flex-direction: column; }
+
+/* --- outline -------------------------------------------------------------- */
+
+/* The workout as rows, a block as a box around what it holds. A row is plain
+   text, on one tight line; what can be done to it is in `.line-tools`, which
+   opens for the row that is picked. */
+.outline { flex: 1; min-height: 0; overflow: auto; padding: .75rem 1rem 1.5rem; }
+
+.item.block { margin: .4rem 0; border: 1px solid var(--rule); border-radius: .5rem; background: var(--panel); }
+.item.block > .kids { padding: 0 .4rem .1rem .9rem; }
+.item.block.into { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.item.lifted, .outline .row.lifted { opacity: .35; }
+
+.outline .row {
+  display: flex;
+  align-items: stretch;
+  border-radius: .4rem;
+  font: 400 .875rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.outline .row.on { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+
+/* The dots a finger drags by. `touch-action` hands the swipe to the drag; the
+   rest of the row leaves it to the page, which scrolls. */
+.grip, .no-grip { flex: none; width: 1.6rem; }
+.grip { display: grid; place-items: center; color: var(--rail); cursor: grab; touch-action: none; }
+.grip svg { width: 1.1rem; fill: currentColor; }
+.outline .row:hover .grip { color: var(--dim); }
+
+/* Picking the lines that go in a block together: the dots are boxes to tick. */
+.outline.grouping .add-here { display: none; }
+.outline.grouping .grip { cursor: pointer; touch-action: auto; }
+.outline.grouping .grip svg { display: none; }
+.outline.grouping .row:not(.stays) .grip::before {
+  content: '';
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 1.5px solid var(--dim);
+  border-radius: .25rem;
+  color: var(--page);
+  font: 800 .85rem/1 system-ui, sans-serif;
+  text-align: center;
+}
+.outline.grouping .row.on .grip::before { content: '✓'; border-color: var(--accent); background: var(--accent); }
+.outline.grouping .row.stays { opacity: .45; }
+.outline.grouping .row.stays .line { cursor: default; }
+.line-tools.grouping .line-edit { display: none; }
+.line-tools.grouping .line-hint { margin-top: 0; }
+
+.outline .row .line {
+  flex: 1;
+  min-width: 0;
+  min-height: 2rem;
+  padding: .3rem .6rem;
+  border: 0;
+  border-radius: .4rem;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.outline .row .line:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.outline .row .line:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.outline .row .line i { font-style: normal; color: var(--dim); }
+
+.outline .row[data-kind="title"] .line { font-size: 1.15rem; }
+.outline .row[data-kind="directive"] .line { min-height: 0; padding-block: .1rem; font-size: .82rem; }
+.outline .row.bad .line { box-shadow: inset 0 0 0 1px var(--error); }
+
+.add-here {
+  display: block;
+  width: 100%;
+  min-height: 2rem;
+  padding: .2rem .6rem .2rem 2.5rem;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: .82rem;
+  text-align: left;
+}
+.add-here:hover { text-decoration: underline; }
+
+/* Under the pointer while a row is dragged, and the gap it would go in. */
+.drag-ghost {
+  position: fixed; z-index: 40; top: 0; left: 0;
+  max-width: 75vw; padding: .4rem .8rem;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  border-radius: .4rem; background: var(--ink); color: var(--page);
+  font: 600 .9rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  pointer-events: none;
+}
+.drop-mark { position: fixed; z-index: 39; height: 4px; border-radius: 2px; background: var(--accent); pointer-events: none; }
+body.row-dragging { cursor: grabbing; user-select: none; -webkit-user-select: none; }
+
+/* --- the picked line's tools ----------------------------------------------- */
+
+.line-tools {
+  margin: .15rem .5rem .5rem 1.6rem;
+  padding: .5rem;
+  border: 1px solid var(--accent);
+  border-radius: .5rem;
+  background: var(--panel);
+}
+.line-tools button { touch-action: manipulation; }
+.line-edit { position: relative; display: flex; gap: .25rem; }
+.line-edit input {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.25rem;
+  padding: 0 .6rem;
+  border: 1px solid var(--dim);
+  border-radius: .35rem;
+  background: var(--page);
+  color: inherit;
+  font: 400 .95rem ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.line-edit input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.line-close { display: grid; place-items: center; width: 2.25rem; padding: 0; border-color: transparent; background: none; }
+.line-tools svg { width: 1.2rem; height: 1.2rem; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+
+.suggestions {
+  position: absolute;
+  inset: calc(100% + .2rem) 0 auto 0;
+  z-index: 20;
+  max-height: 12rem;
+  overflow: auto;
+  padding: .25rem;
+  background: var(--panel);
+  border: 1px solid var(--dim);
+  border-radius: .35rem;
+  box-shadow: 0 .4rem 1rem rgba(0, 0, 0, .3);
+}
+.suggestion {
+  display: block;
+  width: 100%;
+  min-height: 2rem;
+  padding: .3rem .5rem;
+  border: 0;
+  border-radius: .25rem;
+  background: none;
+  color: inherit;
+  font: 400 .875rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  text-align: left;
+}
+.suggestion:hover, .suggestion.active { background: var(--rule); }
+
+.line-hint, .line-error { margin: .4rem 0 0; font-size: .85rem; }
+.line-hint { color: var(--dim); }
+.line-error { color: var(--error); }
+
+.nums, .line-chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .5rem; }
+.nums:empty, .line-chips:empty { display: none; }
+.num { display: flex; align-items: center; border: 1px solid var(--dim); border-radius: .35rem; }
+.num button { width: 2.25rem; height: 2.25rem; padding: 0; border: 0; background: none; font-size: 1.25rem; line-height: 1; }
+.num button:hover:not(:disabled) { background: var(--rule); }
+.num .who { padding-left: .6rem; color: var(--dim); font-size: .85rem; }
+.num output { min-width: 2.6rem; padding: 0 .2rem; text-align: center; font: 700 .95rem ui-monospace, SFMono-Regular, Menlo, monospace; }
+.line-chip { flex: none; min-height: 2rem; padding: 0 .75rem; border-color: var(--dim); border-radius: 1rem; background: none; font-size: .85rem; white-space: nowrap; }
+.line-chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--page); }
+
+.acts { display: flex; margin-top: .4rem; }
+.acts button {
+  display: grid;
+  justify-items: center;
+  gap: .1rem;
+  width: 4.5rem;
+  padding: .35rem 0;
+  border: 0;
+  background: none;
+  font-size: .78rem;
+}
+.acts button:hover:not(:disabled), .line-close:hover { background: var(--rule); }
+.acts button[data-key="delete"] { color: var(--error); }
+.line-tools button:disabled { opacity: .35; cursor: default; }
+
+.add-row { padding: .6rem 1rem; border-top: 1px solid var(--rule); }
+.add-row button { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* --- text ----------------------------------------------------------------- */
+
+/* The text is a transparent <textarea> over a syntax-highlight layer, so
+   paste / undo / spellcheck / IME all keep working — the real control is still
+   a textarea. The layer (#text-hl) holds the same text, one element to a line,
+   repainted on every input in the colors of its parts (workout-text.css, shared
+   with the rows and the workout page). The two elements MUST agree on every
+   text-metric property or the caret drifts off the glyphs — hence the shared
+   rule below. `scrollbar-gutter` is reserved on both so a vertical scrollbar
+   does not rewrap one and not the other. */
+.text-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+#text, #text-hl {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: .75rem 1rem;
+  border: 0;
+  font: 400 .95rem/1.65 ui-monospace, SFMono-Regular, Menlo, monospace;
+  tab-size: 2;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  scrollbar-gutter: stable;
+}
+
+#text {
+  background: transparent;
+  color: transparent;
+  caret-color: var(--ink);
+  resize: none;
+  overflow: auto;
+}
+
+/* Transparent glyphs would take the selection colour with them; keep a visible
+   wash so a drag-select still reads. */
+#text::selection { background: color-mix(in srgb, var(--accent) 25%, transparent); }
+#text:focus { outline: none; }
+
+#text-hl {
+  overflow: hidden;
+  pointer-events: none;
+  color: var(--ink);
+}
+
+/* The line being worked on, here and among the blocks. */
+#text-hl .on { background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: -1rem 0 0 color-mix(in srgb, var(--accent) 16%, transparent), 1rem 0 0 color-mix(in srgb, var(--accent) 16%, transparent); }
+.outline .row.at { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+
+/* Weight can change how wide a letter is, and the caret goes by the plain one, so
+   what is heavy elsewhere is drawn with a thicker line here. */
+#text-hl span { font-weight: inherit; }
+#text-hl :is(.p-clock, .p-repeat, .p-order, .p-section, .p-title) { -webkit-text-stroke: .035em currentColor; }
+
+/* --- the margin: tabs, a line on the workout, and a panel ----------------- */
+
+/* What the workout comes to, in a line or two. One with many repeating blocks
+   has a `cues N–M repeat` for each, and past a few they scroll in here. */
+.summary { flex: none; padding: .5rem 1rem; border-bottom: 1px solid var(--rule); font-size: .85rem; max-height: 6rem; overflow-y: auto; }
+.summary dl { display: flex; flex-wrap: wrap; gap: .1rem 1rem; margin: 0; }
+.summary dl > div { display: flex; gap: .35rem; }
+.summary dt { color: var(--dim); }
+.summary dd { margin: 0; font-variant-numeric: tabular-nums; }
+.summary:empty { display: none; }
+
+.pull, .mini { display: none; }
+
+/* --- the directive metadata block ---------------------------------------------
+   The `@key value` preamble read off `workout.directives`. It *describes* the
+   workout, so it reads as a bordered aside above the cue list.
+   Read-only; hidden entirely for a workout that sets no directives. */
+.directives {
+  margin-bottom: .7rem;
+  padding: .45rem .6rem;
+  font-size: .8rem;
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--rail);
+  border-radius: .3rem;
+  background: var(--page);
+}
+.directives dl { display: grid; grid-template-columns: auto 1fr; gap: .15rem .7rem; margin: 0; }
+.directives dt { color: var(--dim); }
+.directives dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
+.directives .chips { margin: 0; }
+.directives .chip { cursor: default; }
+
+/* The panels: only one shows, and it is the bounded scroll container the
+   read pane never had — a long analysis scrolls here instead of pushing the
+   page. */
+.rpanel { flex: 1; min-height: 0; overflow: auto; padding: .75rem 1rem 1.5rem; }
+
+/* --- the run: cue list (Reads-as tab, second subsection) -------------- */
+
+.steps .cue { display: flex; gap: .5rem; padding: .1rem 0; }
+.steps .cue .n { color: var(--dim); font-variant-numeric: tabular-nums; min-width: 1.6rem; text-align: right; }
+.steps .cue.rest { color: var(--dim); }
+/* A half-line between rounds, set in JS on the first cue of each new round. */
+.steps .cue.round-start { margin-top: .5rem; }
+
+/* Cues inside a cycle are marked by a rail down their left, closed at both
+   ends: the shape says "these come round again" without a word per row.
+   Each cycle in the workout gets its own colour from a small cycling
+   palette (`--rail`, set per row by `.cycle-hue-N`) — otherwise two
+   repeating blocks back to back read as one continuous cycle. */
+.steps .cue.looping { position: relative; --rail: var(--accent); }
+.steps .cue.cycle-hue-1 { --rail: var(--cycle-2); }
+.steps .cue.cycle-hue-2 { --rail: var(--cycle-3); }
+.steps .cue.cycle-hue-3 { --rail: var(--cycle-4); }
+.steps .cue.looping::before {
+  content: ''; position: absolute; left: 1.9rem; top: 0; bottom: 0;
+  border-left: 2px solid var(--rail); opacity: .5;
+}
+.steps .cue.cycle-start::before { top: .35rem; border-top-left-radius: 3px; }
+.steps .cue.cycle-end::before { bottom: .35rem; border-bottom-left-radius: 3px; }
+.steps .cue.cycle-start::after,
+.steps .cue.cycle-end::after {
+  content: ''; position: absolute; left: 1.9rem; width: .4rem;
+  border-top: 2px solid var(--rail); opacity: .5;
+}
+.steps .cue.cycle-start::after { top: .35rem; }
+.steps .cue.cycle-end::after { bottom: .35rem; }
+
+/* --- the run: compressed reading (Reads-as tab) ----------------------- */
+
+.reads { font-size: .9rem; line-height: 1.5; }
+.reads-group { margin: 0 0 .7rem; }
+.reads-group .reads-group {
+  margin: .35rem 0 .35rem .9rem;
+  padding-left: .7rem;
+  border-left: 2px solid var(--rule);
+}
+.reads-head { font-weight: 600; color: var(--ink); }
+.reads-body { color: var(--dim); margin-top: .1rem; }
+.reads-line { color: var(--ink); padding: .05rem 0; }
+.reads-line.rest { color: var(--dim); }
+/* The second subsection: a quiet label, then the full per-cue list under it. */
+.reads-cues-head {
+  margin-top: .8rem;
+  padding-top: .6rem;
+  border-top: 1px solid var(--rule);
+  font-size: .75rem;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--dim);
+}
+.reads-cues { margin-top: .3rem; }
+
+.diagnostics { margin: .4rem 0 0; padding: 0; list-style: none; font-size: .85rem; }
+.diagnostics:empty { display: none; }
+.diagnostics li { padding: .35rem 0; border-top: 1px solid var(--rule); }
+#problems + .diagnostics { margin-top: 0; }
+#problems li:first-child, #problems:empty + .diagnostics li:first-child { border-top: 0; }
+.diagnostics .where { color: var(--dim); font-variant-numeric: tabular-nums; }
+/* What is said of a line leads to it. */
+.diagnostics button { padding: 0; border: 0; background: none; font-size: inherit; text-align: left; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: .2em; }
+.diagnostics button:hover { text-decoration-color: currentColor; }
+.diagnostics .error { color: var(--error); }
+.diagnostics .warning { color: var(--warn); }
+.diagnostics .question { color: var(--ask); }
+/* A `note` says what the language did not read. Nothing is wrong and nothing is
+   being asked, so it takes the dim colour the margin uses rather than one of the
+   three that mean something is up — visible, and claiming nothing. */
+.diagnostics .note { color: var(--dim); }
+.diagnostics .candidates { color: var(--dim); padding-left: 1rem; }
+
+/* --- controls -------------------------------------------------------------- */
+
+button, .button {
+  padding: .35rem .7rem;
+  border: 1px solid var(--rule);
+  border-radius: .35rem;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  font-size: .82rem;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+button:hover, .button:hover { border-color: var(--dim); }
+.button { display: inline-flex; align-items: center; }
+
+/* --- responsive --------------------------------------------------------- */
+
+/* The margin narrows before it stacks. Lower fallback width; a stored
+   `--right-col-w` still overrides it, and the editor floor relaxes to 0. */
+@media (max-width: 1100px) {
+  .sheet { grid-template-columns: minmax(0, 1fr) 6px var(--right-col-w, 38%); }
+}
+
+/* Narrow: one column, and the page scrolls it as one. The picked line's tools
+   dock at the foot of the screen, and the page ends above them. The palette
+   modal is centred at every width, so nothing about it changes here. */
+@media (max-width: 820px) {
+  .stage { padding-bottom: var(--dock, 0px); }
+  .sheet { grid-template-columns: minmax(0, 1fr); height: max-content; max-width: 40rem; }
+  .col-resize { display: none; }
+  .doc-col { overflow: visible; }
+  .outline { overflow: visible; padding-inline: .5rem; }
+
+  /* The text fills the screen, and scrolls in itself under the closed drawer.
+     16px at least, or iOS zooms the page to it. */
+  .sheet:has(#view-text:not([hidden])) { height: 100%; }
+  #text, #text-hl { font-size: 1rem; padding-bottom: 6.5rem; }
+
+  /* The two tabs stay in reach wherever the page is scrolled to. */
+  #doc-tabs { position: sticky; top: 0; z-index: 10; background: var(--page); }
+  .tab { min-height: 2.75rem; }
+
+  /* --- the drawer --- */
+  .right-col {
+    position: fixed;
+    z-index: 14;
+    inset: auto 0 0;
+    height: calc(var(--open, 0) * 100dvh);
+    border-top: 1px solid var(--dim);
+    border-radius: 1rem 1rem 0 0;
+    box-shadow: 0 -.4rem 1.2rem rgba(0, 0, 0, .2);
+    transition: height .18s ease-out;
+  }
+  .right-col.pulled { transition: none; }
+  /* Not `display: none`: the closed drawer's map draws with a pattern from this one. */
+  .right-col[hidden] { display: flex !important; visibility: hidden; }
+  /* Writing goals takes more room than reading them. */
+  .right-col:has(#goal-text:focus) { height: min(24rem, 100dvh); }
+  .pull { display: grid; place-items: center; flex: none; width: 100%; height: 1.75rem; border: 0; background: none; touch-action: none; cursor: grab; }
+  .pull::before { content: ""; width: 2.5rem; height: .3rem; border-radius: 1rem; background: var(--dim); }
+  .summary { max-height: 3.6rem; }
+
+  /* The muscles come first, unless something is wrong. */
+  #margin .tab { min-height: 2.5rem; padding-block: .3rem; }
+  .rpanel { overscroll-behavior: contain; }
+  #view-analysis { display: flex; flex-direction: column; }
+  #view-analysis > * { flex: none; order: 3; }
+  #view-analysis > .body-head { order: 1; }
+  #view-analysis > #bodymap { order: 0; justify-content: center; gap: 2.5rem; margin-bottom: .4rem; }
+  #view-analysis > #bodymap .mm-view { flex: none; }
+  #view-analysis > #bodymap svg { width: auto; height: 9rem; }
+  #view-analysis > #problems:not(:empty) { order: 0; margin: -.6rem 0 .5rem; }
+  #view-analysis > #diagnostics { order: 2; margin: 0; }
+
+  .mini {
+    display: block;
+    position: fixed;
+    z-index: 13;
+    right: .75rem;
+    bottom: calc(.75rem + env(safe-area-inset-bottom));
+    padding: .4rem .5rem;
+    border-color: var(--dim);
+    border-radius: .9rem;
+    box-shadow: 0 .3rem 1rem rgba(0, 0, 0, .25);
+    touch-action: manipulation;
+  }
+  .mini .bodymap.small svg { width: auto; height: 3.9rem; }
+  .mini b {
+    position: absolute;
+    top: -.6rem;
+    right: -.5rem;
+    min-width: 1.5rem;
+    padding: 0 .35rem;
+    border-radius: 1rem;
+    background: var(--error);
+    color: var(--page);
+    line-height: 1.5rem;
+  }
+
+  /* A row is a finger high and no more. */
+  .outline .row { font-size: 1rem; scroll-margin-bottom: calc(var(--dock, 0px) + .5rem); }
+  .grip, .no-grip { width: 2.25rem; }
+  .outline .row .line { min-height: 2.25rem; padding-block: .3rem; }
+  .outline .row[data-kind="directive"] .no-grip, .outline .row[data-kind="title"] .no-grip { width: .4rem; }
+  .outline .row[data-kind="directive"] .line { min-height: 1.75rem; padding-block: .15rem; }
+  .item.block > .kids { padding-left: .5rem; }
+  .add-here { min-height: 2.25rem; padding-left: 3rem; font-size: .95rem; }
+  .add-row button { min-height: 2.75rem; font-size: .95rem; }
+
+  .dock { position: fixed; z-index: 15; inset: auto 0 0; }
+  .dock .line-tools {
+    margin: 0;
+    padding: .6rem .75rem calc(.4rem + env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-color: var(--dim);
+    border-radius: 0;
+    box-shadow: 0 -.4rem 1.2rem rgba(0, 0, 0, .2);
+  }
+  /* 16px at least, or iOS zooms the page to it. */
+  .line-edit input { min-height: 2.75rem; font-size: 1.0625rem; }
+  .line-close { width: 2.75rem; }
+  .suggestions { inset: auto 0 calc(100% + .2rem) 0; max-height: min(14rem, 40vh); }
+  .suggestion { min-height: 2.5rem; font-size: 1rem; }
+  /* Narrow enough for the three of a 21-15-9 to stand on one line. */
+  .num button { width: 2.5rem; height: 2.75rem; }
+  .num output { font-size: 1.0625rem; }
+  .line-chips { flex-wrap: nowrap; overflow-x: auto; margin-inline: -.75rem; padding-inline: .75rem; scrollbar-width: none; }
+  .line-chip { min-height: 2.5rem; border-radius: 1.25rem; font-size: .95rem; }
+  .acts button { flex: 1; width: auto; font-size: .82rem; }
+  .notice { bottom: calc(1rem + var(--dock, 0px)); }
+
+  /* The header is the workout's name and two menus; the rest is in the first. */
+  header { padding-inline: .75rem; gap: .4rem; }
+  header .copy-link { min-width: 3rem; justify-content: start; }
+  header .copy-link > p { left: 0; translate: none; }
+  .step-btn { width: 2.75rem; height: 2.5rem; }
+  .steps { margin-left: auto; align-self: center; }
+  .toolbar-btn { margin-inline: .25rem; }
+  #canon { order: 1; }
+  .save > button { min-height: 2.5rem; }
+  header > #board { display: flex; align-items: center; min-height: 2.5rem; }
+  header > .file-cluster, header > #browse { display: none; }
+  .menu > summary { min-height: 2.5rem; display: flex; align-items: center; gap: .3rem; }
+}
+@media (max-width: 480px) {
+  .mark { display: none; }
+  /* The buttons need the room first. The name is in the workout too. */
+  header .copy-link { min-width: 0; }
+}
+/* The keyboard is up, and the workout needs what room is left. */
+@media (max-width: 820px) and (max-height: 560px) and (orientation: portrait) {
+  .line-chips, .acts { display: none; }
+}
+
+/* --- adding a line, or swapping its movement ------------------------------- */
+
+.add-sheet {
+  width: min(34rem, calc(100vw - 2rem));
+  max-width: none;
+  height: min(36rem, 84vh);
+  max-height: none;
+  margin-top: 9vh;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: .75rem;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 1rem 3rem rgba(0, 0, 0, .3);
+}
+.add-sheet[open] { display: flex; flex-direction: column; }
+.add-sheet::backdrop { background: rgba(0, 0, 0, .35); }
+.add-form { flex: none; min-width: 0; padding: .4rem 1rem .5rem; border-bottom: 1px solid var(--rule); }
+.add-head { display: flex; align-items: center; gap: .5rem; }
+.add-head h2 { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1rem; }
+.add-head button { min-height: 2.5rem; padding: 0 .6rem; border: 0; background: none; color: var(--accent); font-weight: 600; font-size: .95rem; }
+.add-form input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0 .75rem;
+  border: 1px solid var(--dim);
+  border-radius: .4rem;
+  background: var(--page);
+  color: inherit;
+  font: 400 1.0625rem ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.add-form input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.add-hint, .add-said { margin: .35rem 0 .5rem; font-size: .85rem; color: var(--dim); }
+.add-said { color: var(--ink); font-weight: 600; }
+/* One line of words under the box: what was just added, or else how it works. */
+.add-said:empty, .add-hint:has(+ .add-said:not(:empty)) { display: none; }
+.kinds { display: flex; gap: .4rem; margin-inline: -1rem; padding: 0 1rem .1rem; overflow-x: auto; scrollbar-width: none; }
+.kinds button { flex: none; min-height: 2rem; padding: 0 .75rem; border-color: var(--dim); border-radius: 1rem; background: none; font-size: .85rem; }
+.filters { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .4rem 1rem; }
+.filters > .muscles { flex: 1 1 8rem; margin: .4rem 0 0; }
+.filters > .muscles[open] { flex-basis: 100%; }
+.filters > .muscles .chips { max-height: 11rem; overflow: auto; }
+.filters > select { max-width: 60%; margin-top: .4rem; padding: .2rem .4rem; border: 1px solid var(--dim); border-radius: .35rem; background: var(--page); color: inherit; font: inherit; font-size: .85rem; }
+/* A swap is for one movement, so nothing else to add is offered. */
+.add-sheet.swap :is(.kinds, #add-set) { display: none; }
+.add-list { flex: 1; min-height: 0; padding: .35rem .5rem 1rem; overflow: auto; overscroll-behavior: contain; }
+.add-list button {
+  display: block;
+  width: 100%;
+  min-height: 2.25rem;
+  padding: .35rem .5rem;
+  border: 0;
+  border-radius: .35rem;
+  background: none;
+  font: 400 .95rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+  text-align: left;
+  white-space: pre-wrap;
+}
+.add-list button:hover { background: var(--rule); }
+.add-list button.on { background: color-mix(in srgb, var(--accent) 18%, var(--panel)); }
+.add-list small { margin-left: .75rem; color: var(--dim); font: 400 .8rem ui-sans-serif, system-ui, sans-serif; }
+
+@media (max-width: 820px) {
+  /* A sheet at the foot of the screen, above the keyboard when that is up. */
+  .add-sheet {
+    position: fixed;
+    inset: auto 0 var(--below, 0px);
+    width: 100%;
+    height: calc(var(--seen, 100dvh) - 2.5rem);
+    max-width: 40rem;
+    margin: 0 auto;
+    border-width: 1px 0 0;
+    border-radius: 1rem 1rem 0 0;
+  }
+  .add-head button { min-height: 2.75rem; }
+  /* What is found needs the room, with the keyboard up. */
+  .add-sheet.typing :is(.add-hint, .kinds, .filters) { display: none; }
+  .add-form input { min-height: 3rem; }
+  .kinds button { min-height: 2.5rem; border-radius: 1.25rem; font-size: .95rem; }
+  .add-list button { min-height: 2.9rem; padding-block: .5rem; font-size: 1rem; }
+  .filters > .muscles summary { padding-block: .4rem; font-size: .95rem; }
+  .filters > select { min-height: 2.25rem; font-size: 1rem; }
+  .filters .chip { min-height: 2.25rem; padding-inline: .7rem; font-size: .9rem; }
+}
+
+/* --- the Movements window: sets, and the movements themselves --------------- */
+
+/* Opened by its button in the header, for whoever is signed in. */
+.palette-modal {
+  width: min(30rem, 92vw);
+  max-height: min(40rem, 84vh);
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 1rem 3rem rgba(0, 0, 0, .3);
+}
+.palette-modal[open] {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.palette-modal::backdrop { background: rgba(0, 0, 0, .3); }
+
+.palette-modal h2 { display: flex; align-items: center; }
+.palette-close {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  color: var(--dim);
+  font-size: .9rem;
+  line-height: 1;
+  padding: .1rem .3rem;
+  cursor: pointer;
+}
+.palette-close:hover { color: var(--ink); }
+
+.palette-modal > :not(h2):not(#palette) { flex: none; margin: 0 1rem; }
+.palette-modal > .filters { margin-bottom: .4rem; }
+.palette-modal > .palette-controls.palette-controls { margin-top: .6rem; }
+
+.palette-controls { display: grid; gap: .35rem; margin-bottom: .4rem; }
+.palette-controls input,
+.palette-controls select { width: 100%; font: inherit; padding: .3rem .4rem; border: 1px solid var(--dim); border-radius: .35rem; background: var(--page); color: inherit; }
+.row.tight { display: flex; flex-wrap: wrap; gap: .35rem; }
+/* Two buttons share the width; four in a narrow column would each get a quarter
+   and wrap their labels mid-phrase, so only a pair is stretched. */
+.row.tight:not(.goal-tools):not(.repertoire-tools) button { flex: 1; }
+
+.hint { margin: 0 0 .4rem; font-size: .75rem; color: var(--dim); }
+
+/* `minmax(0, 1fr)`, not the implicit `auto` column: an auto track is as wide as
+   its widest card's min-content, so one long name + muscle list pushed the whole
+   list wider than the modal, scrolled it sideways and cut the edit / copy
+   buttons off the right edge. */
+.palette { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; align-content: start; padding: 0 1rem 1rem; }
+
+/* The name hugs the left; the muscle meta and any trailing glyphs are pushed to
+   the right by `.meta { margin-left: auto }` — NOT by `justify-content:
+   space-between`, which distributed the slack *around* the name and left it
+   floating mid-row (dead-centre in compose mode, where the row is tick · name ·
+   meta). See `.meta` / `.db-mark` below. */
+.movement {
+  min-width: 0;
+  display: flex; align-items: baseline; gap: .5rem;
+  text-align: left; font: inherit; padding: .25rem .45rem;
+  border: 1px solid transparent; border-radius: 3px; background: none; cursor: grab;
+}
+.movement:hover { border-color: currentColor; }
+.movement:active { cursor: grabbing; }
+.movement .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.movement .meta { margin-left: auto; padding-left: .5rem; font-size: .75rem; color: var(--dim); white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* `.tick` is a state glyph (＋ / ✓), not text — opacity is its off/on. */
+.movement .tick { flex: none; width: 1em; text-align: center; opacity: .4; font-size: .8em; }
+.movement.in-set { border-color: currentColor; }
+.movement.in-set .tick { opacity: 1; }
+/* P2: the card for the movement a search resolves to, pinned above the folded
+   list. The `↳ matches "…"` marker sits between the name and the muscle meta. */
+.movement.pinned { border-color: var(--accent); }
+.movement .pin-mark { flex: none; font-size: .7rem; color: var(--accent); white-space: nowrap; }
+
+/* X2: a quiet "not in the movement database" marker. A DB-backed movement has
+   none. `●` curated-static (in registry/movements.json, no DB row yet — worth
+   promoting); `○` canonical-only (only in the 5-source merge). Dimmed by
+   colour, not a new token; a glyph rather than body text, and aria-hidden (the
+   card `title` carries the words), so .75rem is a fine floor and the opacity on
+   the fainter tier is the same class of use as `.tick`. It packs tight to the
+   name on its own (the right cluster is pushed away by `.meta`'s auto margin);
+   a card without one is unchanged. Non-interactive — no hit-target rule. */
+.movement .db-mark { flex: none; font-size: .75rem; line-height: 1; color: var(--dim); }
+.movement .db-mark--canonical-only { opacity: .55; }
+
+.compose-hint { color: var(--accent); }
+
+/* --- the repertoire of sets --------------------------------------------- */
+
+/* A first-class section at the top of the modal: a full-bleed "Sets" bar in the
+   same treatment as the "Movements" head, its whole-repertoire tools inline on
+   the right, then the (scrolling) list of set cards. When a set is open it is
+   the subject of the dialog; the movement search sits below it. */
+#palette-modal > #repertoire {
+  margin: 0;
+  border-bottom: 1px solid var(--rule);
+  font-size: .85em;
+}
+.repertoire-head {
+  display: flex; align-items: center; flex-wrap: wrap; gap: .3rem .5rem;
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: .35rem;
+}
+.repertoire-head h2 {
+  margin: 0; flex: 1 1 6rem; border: 0;   /* the section border is on .repertoire-head */
+  padding-bottom: 0;
+}
+.repertoire h2 span { color: var(--dim); font-weight: 400; letter-spacing: 0; }
+
+/* "Act on the whole repertoire" — New set / Save showing as primary buttons,
+   Import · Export as a low-key pair (DEC-027: the movement-sets.json carrier
+   stays, kept understated). */
+.repertoire-tools { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem; padding-right: 1rem; }
+.repertoire-tools > button {
+  font: inherit; font-size: .72rem; line-height: 1;
+  padding: .28rem .5rem; border-radius: 3px;
+}
+.repertoire-file { display: flex; gap: .5rem; margin-left: .3rem; padding-left: .5rem; border-left: 1px solid var(--rule); }
+.repertoire-file .link { font-size: .72rem; }
+
+.set-list {
+  display: grid; gap: .3rem;
+  margin: .5rem 1rem;
+  max-height: 13rem; overflow-y: auto;
+}
+.set-card { border: 1px solid var(--rule); border-radius: 4px; background: var(--panel); }
+.set-card[data-drop] { outline: 2px solid var(--accent); outline-offset: -2px; }
+.set-card.composing { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+/* A set you cannot edit (org-library, or another person's public one) reads as
+   reference, not a workbench: recessed ground, dimmed name, a LIBRARY tag. */
+.set-card.readonly { background: color-mix(in srgb, var(--ink) 4%, var(--panel)); }
+.set-card.readonly .set-name { color: var(--dim); font-weight: 500; }
+
+/* Fixed count + action columns so the numbers and the glyph cluster line up
+   straight down the list — an editable card (five actions) and a read-only one
+   (just ↧) share the same right-hand geometry. */
+.set-card > summary {
+  display: grid; align-items: center;
+  grid-template-columns: minmax(0, 1fr) 1.6rem 8.6rem;
+  column-gap: .4rem;
+  padding: .35rem .5rem; cursor: pointer; list-style: none;
+}
+.set-card > summary::-webkit-details-marker { display: none; }
+.set-card .set-name {
+  font-weight: 600; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+/* The composing card edits its name in place — "New set" lands here, not in a
+   prompt(). Fills the name column of the summary grid. */
+.set-card > summary .set-name-input {
+  font: inherit; font-weight: 600;
+  width: 100%; min-width: 0;
+  margin: -.15rem 0; padding: .1rem .35rem;
+  border: 1px solid var(--accent); border-radius: 3px;
+  background: var(--panel); color: var(--ink);
+}
+#set-done { border-color: var(--accent); color: var(--accent); }
+.set-tag {
+  font-size: .62rem; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--dim); border: 1px solid var(--rule); border-radius: 3px;
+  padding: 0 .3rem; margin-left: .4rem; font-weight: 600;
+}
+.set-card .set-n {
+  color: var(--dim); font-size: .72rem; font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.set-actions { display: flex; gap: .1rem; justify-content: flex-end; }
+.set-actions button, .set-movements button {
+  font: inherit; font-size: .8rem; line-height: 1;
+  min-width: 1.6rem; height: 1.6rem; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: none; border: 1px solid transparent; border-radius: 3px;
+  cursor: pointer; color: var(--dim);
+}
+.set-actions button:hover, .set-movements button:not(:disabled):hover {
+  border-color: var(--dim); color: var(--ink);
+}
+.set-actions button[aria-pressed="true"] { border-color: currentColor; color: var(--accent); }
+.set-actions .danger:hover { border-color: var(--error); color: var(--error); }
+.set-movements button:disabled { opacity: .3; cursor: default; }
+
+/* The movement list: a numbered rail on the left, name flexing, the
+   reorder/remove cluster in a fixed column so it lines up down the card. */
+.set-movements {
+  list-style: none; margin: 0; padding: .15rem .5rem .4rem;
+  border-top: 1px solid var(--rule);
+  display: grid; gap: .1rem;
+  counter-reset: setmv;
+}
+.set-movements li {
+  display: grid; align-items: center;
+  grid-template-columns: 1.5rem minmax(0, 1fr) auto auto;
+  column-gap: .35rem;
+  counter-increment: setmv;
+}
+.set-movements li:not(.empty)::before {
+  content: counter(setmv) ".";
+  color: var(--dim); font-variant-numeric: tabular-nums;
+}
+.set-movements li > .mv-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* An editable entry is the cue line itself, as free text (DEC-030): it reads
+   like a line of the outline until focused. */
+.set-movements li > input.mv-fragment {
+  font: inherit; width: 100%; padding: .05rem .25rem;
+  border: 1px solid transparent; border-radius: 3px;
+  background: transparent; color: var(--ink);
+}
+.set-movements li > input.mv-fragment:hover { border-color: var(--rule); }
+.set-movements li > input.mv-fragment:focus { border-color: var(--accent); background: var(--panel); outline: none; }
+/* Kept-but-flagged entry: not in the registry, or not one cue line. */
+.set-movements li > .mv-flag { grid-column: 3; color: var(--warn, #b45309); cursor: help; }
+.set-movements li[data-flag] > .mv-name { text-decoration: underline wavy var(--warn, #b45309); text-underline-offset: 3px; }
+.set-movements li > .mv-tools { grid-column: 4; display: flex; gap: .1rem; justify-content: flex-end; }
+.set-movements li.empty { grid-template-columns: 1fr; counter-increment: none; color: var(--dim); font-style: italic; padding: .1rem 0 .1rem 1.5rem; }
+
+@media (max-width: 820px) {
+  /* All of it scrolls as one, instead of a list in a list. */
+  .palette-modal {
+    position: fixed;
+    inset: auto 0 0;
+    width: 100%;
+    max-width: 40rem;
+    height: calc(100dvh - 2.5rem);
+    max-height: none;
+    margin: 0 auto;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border-width: 1px 0 0;
+    border-radius: 1rem 1rem 0 0;
+  }
+  .palette-modal > h2 { position: sticky; top: 0; z-index: 1; min-height: 3rem; background: var(--panel); font-size: .9rem; }
+  .palette-modal .palette { flex: none; overflow: visible; }
+  .palette-modal .set-list { max-height: none; }
+  .palette-close { min-width: 2.75rem; min-height: 2.75rem; font-size: 1.1rem; }
+  #palette-modal > #repertoire { font-size: .95em; }
+  .repertoire-tools { padding-inline: 1rem; }
+  .repertoire-tools > button { min-height: 2.5rem; padding: 0 .75rem; font-size: .9rem; }
+  .repertoire-file { gap: 0; }
+  .repertoire-file .link { min-height: 2.5rem; padding: 0 .5rem; font-size: .9rem; }
+  .palette-controls input, .palette-controls select, .palette-controls button { min-height: 2.75rem; font-size: 1rem; }
+  .set-card > summary { grid-template-columns: minmax(0, 1fr) 1.6rem; min-height: 2.75rem; }
+  .set-card > summary > .set-actions { grid-column: 1 / -1; justify-content: flex-start; }
+  .set-card > summary > .set-actions:empty, .set-card:not([open]) > summary > .set-actions { display: none; }
+  .set-actions button, .set-movements button { min-width: 2.5rem; height: 2.5rem; font-size: 1rem; }
+  .set-movements li > input.mv-fragment { min-height: 2.5rem; font-size: 1rem; }
+  .movement .meta { display: none; }
+  .movement .movement-actions { margin-left: auto; }
+  .movement { align-items: center; min-height: 2.75rem; font-size: 1rem; }
+  .movement .movement-edit { display: grid; place-items: center; min-width: 2.75rem; min-height: 2.75rem; font-size: 1.05rem; }
+}
+
+/* --- the body map ----------------------------------------------------------- */
+
+.body-head { display: flex; align-items: baseline; gap: .5rem; justify-content: space-between; }
+.body-head select { font: inherit; font-size: .8rem; }
+#bodymap { margin-bottom: .2rem; }
+
+/* The map grows with the margin. The shared stylesheet pins each figure at
+   78px; here the two figures split the panel width, each capped so a very wide
+   margin doesn't blow them up. Click-to-enlarge (`.mm-zoomable`) is untouched. */
+#bodymap.bodymap { width: 100%; }
+#bodymap.bodymap .mm-view { flex: 1 1 0; min-width: 0; }
+#bodymap.bodymap svg { width: 100%; max-width: 190px; height: auto; }
+
+/* --- per-section muscle "adds" -------------------------------------------
+   One terse line per top-level named section, below the body map: what that
+   section brings in. Only present for workouts with named sections. */
+.block-adds:not(:empty) { margin: .1rem 0 .5rem; }
+.adds-line {
+  font-size: .8em;
+  line-height: 1.5;
+  color: var(--dim);
+  border-top: 1px solid var(--rule);
+  padding-top: .25rem;
+}
+.adds-line + .adds-line { border-top: 0; padding-top: 0; }
+.adds-label { color: var(--ink); font-weight: 600; }
+
+/* --- the goals block -------------------------------------------------------
+   A titled unit in the Analysis panel: the set picker and the rule-management
+   actions (Edit rules / Open… / Save as… / .wdlg / Delete) grouped as one
+   toolbar under the heading, the .wdlg editor revealing inline beneath it, and
+   errors / notes / findings reading as the block's output. All behaviour is in
+   builder.js already — this is layout and rules only, both themes. */
+
+.goals-block { margin-top: .4rem; }
+.goals-block .goals-head { margin-top: 0; }
+
+.goals-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem .5rem;
+  margin: .5rem 0 .1rem;
+}
+.goals-bar #goal-pick {
+  flex: 1 1 9rem;
+  min-width: 0;
+  font: inherit;
+  font-size: .8rem;
+  padding: .25rem .3rem;
+  border: 1px solid var(--rule);
+  border-radius: .35rem;
+  background: var(--panel);
+  color: var(--ink);
+}
+.findings .ok { color: var(--dim); }
+
+/* The findings / notes read as this block's output, set a touch below the bar. */
+.goals-out { margin-top: .3rem; }
+
+/* --- the muscle filter ---------------------------------------------------- */
+
+.muscles { margin-bottom: .4rem; font-size: .85em; }
+.muscles summary { cursor: pointer; color: var(--dim); }
+.muscles summary span { color: var(--ink); }
+.chips { display: flex; flex-wrap: wrap; gap: .2rem; margin: .35rem 0 .2rem; align-items: baseline; }
+.chip-region {
+  width: 100%; font-size: .75rem; text-transform: uppercase;
+  letter-spacing: .04em; color: var(--dim); margin-top: .2rem;
+}
+.chip {
+  font: inherit; font-size: .8rem; padding: .1rem .4rem; cursor: pointer;
+  border: 1px solid var(--rule); border-radius: 999px; background: none;
+}
+.chip[aria-pressed="true"] { border-color: currentColor; font-weight: 600; }
+.link { font: inherit; font-size: .8rem; background: none; border: 0; padding: 0; cursor: pointer; color: var(--dim); text-decoration: underline; }
+
+/* --- writing your own goals ----------------------------------------------- */
+
+/* The action toolbar: buttons sized to their labels, wrapping as a group when
+   the pane is narrow. `Save as…` broken across two lines is not a smaller
+   button, it is a taller one. */
+.goal-tools { display: flex; flex-wrap: wrap; gap: .25rem; margin: 0; }
+.goal-tools button { flex: 0 0 auto; white-space: nowrap; padding: .25rem .5rem; font-size: .82rem; }
+.goal-text {
+  width: 100%; min-height: 9rem; resize: vertical; font: inherit;
+  font-size: .85em; padding: .4rem; margin: .1rem 0 .4rem;
+  border: 1px solid var(--rule); border-radius: .35rem;
+  background: transparent; color: inherit;
+}
+
+/* A note is not a finding: it says how to read the list, so it does not look
+   like an item in it. Dim and unlaboured, the way a margin remark should be. */
+.notes {
+  margin: .3rem 0 .1rem;
+  font-size: .8rem;
+  line-height: 1.45;
+  color: var(--dim);
+}
+
+/* Notes stack; each is its own fact. */
+.notes div + div { margin-top: .2rem; }
+
+/* --- accounts: identity, Workouts menu, sharing ------------------------- */
+
+.identity { display: inline-flex; align-items: center; gap: .4rem; }
+.identity .who {
+  font-size: .82rem; color: var(--dim);
+  max-width: 10rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.identity .avatar { width: 1.4rem; height: 1.4rem; border-radius: 999px; object-fit: cover; }
+
+.to-settings { font-size: .82rem; color: inherit; }
+
+/* The "Workouts" dropdown: a <details> whose panel is absolutely positioned
+   so opening it never reflows the header or the panes below. Same visual
+   language as the outline's suggestion popups. */
+.menu { position: relative; flex: none; }
+.menu > summary {
+  list-style: none;
+  padding: .35rem .7rem;
+  border: 1px solid var(--rule);
+  border-radius: .35rem;
+  background: var(--panel);
+  font-size: .82rem;
+  cursor: pointer;
+}
+.menu > summary::-webkit-details-marker { display: none; }
+.menu > summary::after { content: " ▾"; color: var(--dim); }
+.menu[open] > summary { border-color: var(--dim); }
+.menu > summary:hover { border-color: var(--dim); }
+
+.save { display: flex; }
+.save > button { min-height: 2rem; }
+.save:has(#save-more:not([hidden])) #save-now { border-start-end-radius: 0; border-end-end-radius: 0; }
+#save-more { margin-left: -1px; padding-inline: .5rem; border-start-start-radius: 0; border-end-start-radius: 0; }
+#save-more::before { content: "▾"; color: var(--dim); }
+#save.wanted #save-now, #save.wanted #save-more { background: var(--accent); border-color: var(--accent); color: var(--page); font-weight: 600; }
+#save.wanted #save-more { border-inline-start-color: var(--page); }
+#save.wanted #save-more::before { color: inherit; }
+
+.menu-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + .3rem);
+  z-index: 30;
+  width: 24rem;
+  max-width: 90vw;
+  max-height: 72vh;
+  overflow: auto;
+  padding: .5rem;
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: .4rem;
+  box-shadow: 0 .5rem 1.4rem rgba(0, 0, 0, .3);
+  display: flex;
+  flex-direction: column;
+  gap: .4rem;
+}
+
+@media (max-width: 1100px) {
+  /* A menu hangs from the header's edge and not from its button, which can be
+     anywhere along it, so no menu can run off the screen. */
+  .menu { position: static; }
+  .menu-panel { right: .75rem; max-width: calc(100% - 1.5rem); }
+}
+
+/* What the header has no room for: links, file buttons and the account. */
+#more > summary { font-size: 0; }
+#more > summary::after { content: "⋯"; color: var(--ink); font-size: 1.25rem; line-height: 1; }
+#more-panel { width: 18rem; }
+#more-panel .file-cluster { display: grid; gap: .4rem; padding: 0; border: 0; }
+#more-panel button, #more-panel .button { min-height: 2.75rem; justify-content: flex-start; text-align: left; font-size: .95rem; }
+#more-panel .identity { display: flex; flex-wrap: wrap; padding-top: .4rem; border-top: 1px solid var(--rule); }
+#more-panel .identity .who, #more-panel .to-settings { max-width: 100%; font-size: .9rem; }
+#more-panel .to-settings { padding: .6rem 0; }
+
+.menu-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.menu-row button, .menu-row select { font: inherit; font-size: .82rem; }
+.menu-row select { padding: .25rem .3rem; border: 1px solid var(--rule); border-radius: .3rem;
+  background: var(--panel); color: var(--ink); }
+
+label.menu-row { font-size: .82rem; color: var(--dim); }
+
+.menu-hint { margin: 0; font-size: .78rem; color: var(--dim); line-height: 1.45; }
+
+.share-row { border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+  padding: .4rem 0; }
+.share-row .share-label {
+  font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--dim);
+}
+
+.mine-search {
+  width: 100%;
+  font: inherit; font-size: .82rem;
+  padding: .3rem .4rem;
+  border: 1px solid var(--rule); border-radius: .3rem;
+  background: var(--panel); color: var(--ink);
+}
+.mine-search::placeholder { color: var(--dim); }
+.mine-search:focus { outline: none; border-color: var(--accent); }
+
+.mine-list { display: flex; flex-direction: column; gap: 1px; }
+
+.mine-row { display: flex; align-items: stretch; gap: .15rem; }
+.mine-row.current .mine-open { border-color: var(--accent); }
+
+.mine-open {
+  flex: 1; min-width: 0;
+  display: flex; justify-content: space-between; align-items: baseline; gap: .6rem;
+  text-align: left;
+  padding: .35rem .45rem;
+  border: 1px solid transparent; border-radius: .3rem;
+  background: transparent; color: inherit; font: inherit; cursor: pointer;
+}
+.mine-open:hover { border-color: var(--rule); background: var(--page); }
+.mine-open .mine-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mine-open .mine-when { flex: none; font-size: .75rem; color: var(--dim); font-variant-numeric: tabular-nums; }
+.mine-open .mine-label { flex: none; font-size: .75rem; color: var(--dim); }
+.mine-open .mine-label.is-mine { color: var(--accent); }
+
+.mine-examples { align-items: baseline; row-gap: .3rem; }
+.mine-examples .examples-label {
+  font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--dim);
+}
+.mine-chip {
+  font: inherit; font-size: .78rem;
+  padding: .12rem .55rem;
+  border: 1px solid var(--rule); border-radius: 999px;
+  background: var(--panel); color: var(--ink); cursor: pointer;
+}
+.mine-chip:hover { border-color: var(--dim); }
+.mine-chip.active { background: var(--accent); border-color: var(--accent); color: var(--page); }
+
+.menu-icon {
+  flex: none; width: 1.7rem;
+  border: 1px solid transparent; border-radius: .3rem;
+  background: transparent; color: var(--dim); font-size: .8rem; cursor: pointer;
+}
+.menu-icon:hover { border-color: var(--dim); color: var(--ink); }
+
+/* --- the movement editor modal (M5) ------------------------------------- */
+
+/* The reusable `apps/shared/movement-editor.js` form, hosted in a <dialog>.
+   A form over one movement's curated fields; writes a `scope: "global"` row via
+   /api. Styling stays on the shared --ink/--dim/--rule/--panel tokens so the
+   widget carries no host-specific look. */
+.movement-editor-modal {
+  width: min(40rem, 94vw);
+  max-height: 90vh;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 1rem 3rem rgba(0, 0, 0, .3);
+}
+.movement-editor-modal::backdrop { background: rgba(0, 0, 0, .3); }
+#movement-editor-host { overflow-y: auto; max-height: 90vh; }
+/* The editor opens on the DB row, so there is a fetch between the click and the
+   form. This is what the modal shows meanwhile, and where a failed read is
+   reported — the same box, so an error cannot land somewhere the user is not
+   already looking. */
+#movement-editor-host.me-loading { padding: 1.4rem 1.1rem; color: var(--dim); font-size: .88rem; }
+
+.movement-editor { display: flex; flex-direction: column; gap: .7rem; padding: 1rem 1.1rem 1.1rem; }
+.movement-editor .me-title { margin: 0; font-size: 1rem; }
+/* X2: dim line under the title when the editor opened on a movement with no DB
+   row (both the static-registry and merged-corpus cases). Same treatment as
+   `.me-hint`. */
+.movement-editor .me-provenance { margin: -.2rem 0 0; font-size: .8rem; color: var(--dim); }
+.movement-editor .me-row { display: flex; flex-wrap: wrap; gap: .7rem; }
+.movement-editor .me-row > .me-field { flex: 1 1 10rem; min-width: 0; }
+/* The container a token input is mounted into — a plain flex item, but one that
+   must be allowed to shrink or a long chip widens the whole modal. */
+.me-tokens { min-width: 0; }
+
+.me-field { display: flex; flex-direction: column; gap: .2rem; }
+.me-label { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); }
+.me-hint { font-size: .75rem; color: var(--dim); }
+.me-caption { display: flex; align-items: center; gap: .35rem; }
+.me-help {
+  flex: none; width: 1.05rem; height: 1.05rem; padding: 0; border-radius: 50%;
+  border: 1px solid var(--dim); background: none; color: var(--dim);
+  font: inherit; font-size: .68rem; line-height: 1; cursor: pointer;
+}
+.me-help:hover, .me-help[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+.me-help-text {
+  position: fixed; z-index: 10; box-sizing: border-box; width: min(19rem, calc(100vw - 1rem));
+  margin: 0; padding: .45rem .6rem; font-size: .78rem; line-height: 1.4; text-transform: none;
+  letter-spacing: 0; color: var(--ink); background: var(--panel);
+  border: 1px solid var(--rule); border-left: 2px solid var(--accent); border-radius: 4px;
+  box-shadow: 0 .4rem 1.2rem rgba(0, 0, 0, .3);
+}
+.me-help-text[hidden] { display: none; }
+.me-input, .me-select {
+  font: inherit; font-size: .88rem; padding: .3rem .4rem;
+  border: 1px solid var(--rule); border-radius: .3rem;
+  background: var(--page); color: var(--ink);
+}
+.me-input:read-only { color: var(--dim); background: var(--panel); }
+/* A disabled control has to look disabled (ME1: the axis select is locked until
+   `per-side` is ticked, and was indistinguishable from an active one). */
+.me-select:disabled { color: var(--dim); background: var(--panel); border-style: dashed; cursor: not-allowed; opacity: .6; }
+.me-field:has(.me-select:disabled) .me-label,
+.me-field:has(.me-select:disabled) .me-hint { opacity: .55; }
+.me-num { width: 6rem; }
+
+.me-checks { display: flex; flex-wrap: wrap; gap: .1rem .9rem; padding-top: .15rem; }
+.me-check { display: inline-flex; align-items: center; gap: .3rem; font-size: .85rem; text-transform: none; letter-spacing: 0; }
+.me-check input { margin: 0; }
+
+.me-errors { margin: 0; padding-left: 1.1rem; color: var(--error); font-size: .82rem; }
+.me-status { margin: 0; font-size: .85rem; }
+.me-status[data-kind="error"] { color: var(--error); }
+.me-status[data-kind="ok"] { color: var(--accent); }
+.me-status[data-kind="busy"] { color: var(--dim); }
+
+.me-actions { display: flex; gap: .5rem; margin-top: .2rem; }
+.me-save { border-color: var(--accent); color: var(--accent); }
+/* Admin-only soft-delete (D5). Set off to the right, away from Save/Cancel, and
+   destructive on hover — the same red-on-hover the set-card `✕` uses. */
+.me-delete { margin-left: auto; color: var(--dim); }
+.me-delete:hover { border-color: var(--error); color: var(--error); }
+.me-delete:disabled { opacity: .4; cursor: default; }
+/* Admin-only "Duplicate movement" (real DB rows only). Sits with Save/Cancel on
+   the left; not destructive, so a plain button treatment — dim by default, an
+   accent hint on hover to mark it as the constructive shortcut it is. */
+.me-copy { color: var(--dim); }
+.me-copy:hover { border-color: var(--accent); color: var(--accent); }
+.me-copy:disabled { opacity: .4; cursor: default; }
+
+/* The per-card "edit this movement" affordance in the palette. */
+.movement-edit {
+  flex: none; margin-left: .35rem; padding: 0 .25rem;
+  color: var(--dim); font-size: .75rem; cursor: pointer; border-radius: 3px;
+}
+.movement-edit:hover { color: var(--accent); }
+/* The palette card's ✎ (edit) + ⧉ (duplicate) pair — the wrapper carries the gap. */
+.movement-actions { flex: none; display: inline-flex; margin-left: .35rem; }
+.movement-actions .movement-edit { margin-left: 0; }
+
+/* "This needs you signed in / an admin" — `requireAccount` in builder.js. */
+.auth-notice {
+  width: min(26rem, 92vw);
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 1rem 3rem rgba(0, 0, 0, .3);
+}
+.auth-notice::backdrop { background: rgba(0, 0, 0, .3); }
+.auth-notice p { margin: 0 0 .9rem; font-size: .92rem; line-height: 1.4; }
+.auth-notice-actions { display: flex; gap: .5rem; justify-content: flex-end; }
+
+/* --- the token input (V4) ------------------------------------------------ */
+
+/* `apps/shared/token-input.js` — chips + type-ahead + a filter/select picker,
+   the movement editor's seven list fields. Styled here on the shared
+   --ink/--dim/--rule/--accent/--page/--panel tokens only, so the widget carries
+   no host-specific look and a second host restyles nothing.
+
+   One composition at every vocabulary size: no count threshold, no "show N then
+   More" (DEC-024). Size only changes how far the two bounded lists scroll.
+
+   Both the type-ahead menu and the picker sit in normal flow rather than
+   floating, so neither can be clipped by, or overflow, the modal's own
+   scroll container at any width. They are shown/hidden by the `hidden`
+   attribute, which the `[hidden] { display: none !important }` rule at the top
+   of this file makes win over the `display`s below. */
+.ti { display: flex; flex-direction: column; gap: .3rem; min-width: 0; }
+
+.ti-field {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .25rem;
+  min-width: 0; padding: .2rem .2rem .2rem .3rem;
+  border: 1px solid var(--rule); border-radius: .3rem;
+  background: var(--page); cursor: text;
+}
+.ti-field:focus-within { border-color: var(--accent); }
+
+.ti-chips { display: contents; }
+.ti-chip {
+  display: inline-flex; align-items: center; gap: .1rem;
+  min-height: 2rem; max-width: 100%;
+  padding-left: .5rem;
+  border: 1px solid var(--rule); border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel));
+  color: var(--ink); font-size: .8rem;
+}
+.ti-chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A 2rem square hit box for WCAG 2.2 target size; the glyph stays small. */
+.ti-x {
+  flex: none; width: 2rem; align-self: stretch;
+  border: none; border-radius: 0 999px 999px 0;
+  background: transparent; color: var(--dim);
+  font: inherit; font-size: .95rem; line-height: 1; cursor: pointer;
+}
+.ti-x:hover { color: var(--error); }
+
+.ti-entry {
+  flex: 1 1 7rem; min-width: 4rem; min-height: 2rem;
+  border: none; outline: none; background: transparent;
+  color: var(--ink); font: inherit; font-size: .88rem;
+}
+.ti-entry::placeholder { color: var(--dim); }
+
+.ti-browse {
+  flex: none; margin-left: auto; width: 2rem; height: 2rem;
+  border: 1px solid transparent; border-radius: .3rem;
+  background: transparent; color: var(--dim);
+  font: inherit; font-size: .8rem; line-height: 1; cursor: pointer;
+}
+.ti-browse:hover { border-color: var(--rule); color: var(--ink); }
+
+.ti-menu {
+  margin: 0; padding: 0; list-style: none;
+  max-height: 11rem; overflow-y: auto;
+  border: 1px solid var(--rule); border-radius: .3rem;
+  background: var(--panel);
+}
+.ti-opt {
+  display: flex; align-items: center; min-height: 2rem;
+  padding: .1rem .5rem; font-size: .82rem; cursor: pointer;
+}
+.ti-opt:hover, .ti-opt.on { background: var(--accent); color: var(--page); }
+.ti-add { color: var(--dim); font-style: italic; }
+.ti-add:hover, .ti-add.on { color: var(--page); font-style: normal; }
+
+.ti-picker {
+  display: flex; flex-direction: column; gap: .25rem;
+  min-width: 0; padding: .3rem;
+  border: 1px solid var(--rule); border-radius: .3rem;
+  background: var(--panel);
+}
+.ti-filter {
+  min-width: 0; min-height: 2rem; padding: .2rem .4rem;
+  border: 1px solid var(--rule); border-radius: .3rem;
+  background: var(--page); color: var(--ink); font: inherit; font-size: .82rem;
+}
+.ti-filter::placeholder { color: var(--dim); }
+.ti-filter:focus { outline: none; border-color: var(--accent); }
+
+/* V9: the "＋ new term" row — an admin mints a global vocabulary term without
+   leaving the editor. In normal flow inside the picker, so the modal's scroll
+   container can never clip it. */
+.ti-new {
+  min-height: 2rem; padding: .2rem .5rem; text-align: left;
+  border: 1px dashed var(--rule); border-radius: .3rem;
+  background: var(--page); color: var(--dim);
+  font: inherit; font-size: .82rem; font-style: italic; cursor: pointer;
+}
+.ti-new:hover:not(:disabled) { border-color: var(--accent); color: var(--ink); font-style: normal; }
+.ti-new:disabled { cursor: default; }
+.ti-error { margin: 0; padding: .1rem .25rem; font-size: .78rem; color: var(--error); }
+
+/* Bounded and scrolling, so the widget's height is the same for 11 terms as for
+   1100 — the reason no size threshold is needed. Columns fill the width a wide
+   modal offers without letting a long vocabulary run off the bottom. */
+.ti-list {
+  max-height: 9rem; overflow-y: auto;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0 .4rem;
+}
+.ti-term {
+  display: flex; align-items: center; gap: .35rem;
+  min-height: 2rem; min-width: 0; padding: 0 .25rem;
+  font-size: .82rem; text-transform: none; letter-spacing: 0; cursor: pointer;
+}
+.ti-term:hover { color: var(--accent); }
+.ti-term input { flex: none; margin: 0; }
+.ti-term span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ti-empty { margin: 0; padding: .3rem .25rem; font-size: .78rem; color: var(--dim); }
