@@ -528,7 +528,7 @@ const everyLine = (lines: Line[]): Line[] => lines.flatMap((l) => [l, ...everyLi
  */
 function goesOn(line: Line, next: Line | undefined): boolean {
   if (!next || line.children.length) return false;
-  const comma = /,\s*$/.test(line.text);
+  const comma = line.text.trimEnd().endsWith(',');
   if (!comma && (next.indent <= line.indent || /^-\s|@/.test(next.text))) return false;
   const text = next.text.replace(/^-\s+/, '');
   const got = wdl().tryLoads(`loads: ${text}`);

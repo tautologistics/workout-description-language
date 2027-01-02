@@ -163,6 +163,11 @@ describe('loads — the line after it', () => {
 });
 
 describe('loads — what check says', () => {
+  it('soon, whatever the line is', () => {
+    const t = performance.now();
+    for (const text of ['0'.repeat(5000), `0${' '.repeat(5000)}x`, '0/'.repeat(2500), '( '.repeat(2500)]) validate(parse(`loads: ${text}\n- 9 Burpees`).workout);
+    ok(performance.now() - t < 5000, `${Math.round(performance.now() - t)}ms`);
+  });
   it('which steps take none because words say how heavy, as those may be about something else', () => {
     eq(said('loads: KB 50lb\n- 9 KB Snatch @ easy').filter((l) => l.includes('loads')), ['note loads-in-words']);
     eq(said('loads: KB 50lb\nAMRAP 10min @ RPE 7:\n  - 9 KB Swings').filter((l) => l.includes('loads')), ['note loads-in-words']);
@@ -170,6 +175,10 @@ describe('loads — what check says', () => {
   it('how two weights and one height are written', () => {
     const [d] = validate(read('loads: wall ball 20/14lb to 10ft\n- 9 Burpees'));
     eq([d.code, d.message.includes('`wall ball (20/14lb) to 10ft`')], ['ambiguous-load-split', true]);
+    for (const kb of ['KB 53/35lb', 'KB 53lb / 35lb', 'KB 53 / 35 lb']) {
+      const [q] = validate(read(`loads: ${kb}\n- 9 Burpees`));
+      eq([q.code, /write `(KB \(53(?:lb)?\/35lb\))`/.test(q.message)], ['ambiguous-load-split', true], `${kb}: ${q.message}`);
+    }
     for (const at of ['to', '@']) {
       const w = read(`loads: wall ball (20/14lb) ${at} 10ft\n- 9 Wall Balls\n`);
       eq(format(w), 'loads: wall ball (women 14lb / men 20lb) to 10ft\n- 9 Wall Balls\n');
@@ -184,7 +193,7 @@ describe('loads — what check says', () => {
     }
   });
   it('that two heights are for a variants: table, which takes them', () => {
-    for (const box of ['box 24/20in', 'box (24/20in)', 'box 24/20', 'box (women 20in / men 24in)']) {
+    for (const box of ['box 24/20in', 'box (24/20in)', 'box 24/20', 'box (women 20in / men 24in)', 'box (24/20)', 'box 24in / 20 in', 'medicine ball 20/14lb to 10/9ft']) {
       const [d] = validate(read(`loads: ${box}\n- 9 Burpees`));
       eq([d.code, d.message.includes('two heights')], ['loads-unread', true], box);
     }

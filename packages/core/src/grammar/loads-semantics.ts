@@ -35,7 +35,7 @@ export function installLoads(semantics: Semantics): void {
   const entry = (whole: string, name: OhmNode, value: OhmNode): SharedLoad[] => {
     const of = name.sourceString.trim();
     if (SIZED.test(of)) return [{ of: '', targets: [], unread: whole.trim() }];
-    if (isHeight(of) && /^\d+(?:\.\d+)?$/.test(value.sourceString)) return [{ of, targets: [], unread: whole.trim() }];
+    if (isHeight(of) && /^(?:\d+(?:\.\d+)?$|\((?![^)]*(?:lb|kg|pood|#)))/i.test(value.sourceString)) return [{ of, targets: [], unread: whole.trim() }];
     return [{ of, ...value.loadsSaid() }];
   };
   semantics.addOperation<SharedLoad[]>('sharedLoads()', {

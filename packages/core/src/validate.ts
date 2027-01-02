@@ -137,6 +137,37 @@ function heldSchemeMessage(written: string, s: Step): string {
     + perRoundHint(written, s.movement);
 }
 
+/**
+ * Two numbers with a slash between them on a `loads:` line that couldn't be read: `KB 53/35lb`,
+ * `box (20in / 24in)`. Word by word, because a pattern over a whole line of somebody else's
+ * text can be made to take minutes.
+ */
+function twoSizes(text: string): { of: string; sizes: string; to: string; high: boolean } | null {
+  const words = text.replace(/[/()]/g, ' $& ').split(/\s+/).filter(Boolean);
+  const size = (number = '', after = '') => {
+    const m = number.match(/^(\d+(?:\.\d+)?)([a-z#"]*)$/i);
+    const apart = !!m && !m[2] && /^(?:lbs?|kgs?|pood|in|cm|ft|[#"])$/i.test(after);
+    return m && { text: `${m[1]}${apart ? after : m[2]}`, unit: apart ? after : m[2], long: apart ? 2 : 1 };
+  };
+  const high = (unit: string) => /^(?:in|cm|ft|")$/i.test(unit);
+  const box = words.findIndex((w) => /^box(?:es)?$/i.test(w));
+  const plain = !words.includes('(');
+  let first: ReturnType<typeof twoSizes> = null;
+  for (let i = words.indexOf('/'); i > 0; i = words.indexOf('/', i + 1)) {
+    const apart = size(words[i - 2], words[i - 1]);
+    const a = apart?.long === 2 ? apart : size(words[i - 1]);
+    const at = /^(?:women|men|w|m)$/i.test(words[i + 1] ?? '') ? i + 2 : i + 1;
+    const b = size(words[at], words[at + 1]);
+    if (!a || !b) continue;
+    const next = at + b.long;
+    const heights = (high(b.unit) && (!a.unit || high(a.unit))) || (box >= 0 && box < i);
+    if (!heights && (first || !plain || (next < words.length && !/^to$/i.test(words[next])))) continue;
+    first = { of: words.slice(0, i - a.long).join(' '), sizes: `${a.text}/${b.text}`, to: words.slice(next).map((w) => ` ${w}`).join(''), high: heights };
+    if (heights) break;
+  }
+  return first;
+}
+
 /** Blocks that repeat what is in them, so "each round" is a round of theirs. */
 const HAS_ROUNDS = new Set(['repeat', 'ladder', 'clock', 'amrap', 'attempts']);
 
@@ -706,14 +737,14 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
       }
       for (const { unread: text, of } of l.items) {
         if (text === undefined) continue;
-        const split = text.match(/^(.*?)\s*(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)\s*([a-z#]*)((?:\s+to\s.*)?)$/i);
-        if (/\d\s*(?:in|cm|ft|")?\s*\/\s*(?:(?:wo)?m(?:en)?\s+)?\d+(?:\.\d+)?\s*(?:in\b|cm\b|ft\b|")/i.test(text) || (split && /\bbox(es)?\b/i.test(split[1]))) {
+        const split = twoSizes(text);
+        if (split?.high) {
           add({ severity: 'error', code: 'loads-unread', line: l.line,
                 message: `\`${text}\` says two heights, and this line takes one for everybody. Give one here, and the other in a \`variants:\` table` });
         } else if (split) {
           add({ severity: 'question', code: 'ambiguous-load-split', line: l.line,
                 message: `\`${text}\` has more than one common reading, so nothing takes it. `
-                  + `For women and men, write \`${split[1]} (${split[2]}/${split[3]}${split[4]})${split[5]}\``,
+                  + `For women and men, write \`${split.of} (${split.sizes})${split.to}\``,
                 candidates: ['men / women', 'Rx / scaled', 'two separate loads'] });
         } else {
           add({ severity: 'error', code: 'loads-unread', line: l.line,
