@@ -119,12 +119,13 @@ function answer(name: string, all: SharedLoad[], size: Size, look: Look): Answer
 
   const entries = look(name);
   const sizes = sizesOf(name, entries);
-  if (size === 'load' ? !sizes.weight : !sizes.height) return {};
+  if (size === 'load' ? !sizes.weight && !sizes.optional : !sizes.height) return {};
   const titled = closest(items, entries.map((e) => canon(e.title)));
   if (titled.length === 1) return { item: titled[0], listed: true };
-  const kit = entries.flatMap((e) => e.equipment ?? []);
+  // Where there is a height to ask for, what has it is a box, in the record or not.
+  const kit = [...entries.flatMap((e) => e.equipment ?? []), ...(size === 'height' ? ['box'] : [])];
   const fits = items.filter((i) => closest([i], kit.map(canon)).length);
-  const without = size === 'load' && kit.some((k) => /^body ?weight$/i.test(k));
+  const without = size === 'load' && sizes.optional;
   if (!fits.length) return without ? {} : { none: true };
   return fits.length > 1 || without ? { ask: fits } : { item: fits[0], listed: true };
 }

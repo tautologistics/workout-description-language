@@ -263,6 +263,7 @@ export function recordPanel({
       return { box, read: () => compose({ other: parts.other.value }), hint() {} };
     }
     if (row.sizes.weight) {
+      if (row.sizes.height) box.append(node('span', { className: 'of-what of-weight', textContent: 'weight' }));
       const count = is.count ?? asked.count ?? (row.sizes.pair ? 2 : 1);
       if (row.sizes.pairs || count > 1) {
         box.append(parts.count = pick([[1, 'one'], [2, 'pair of'], ...(count > 2 ? [[count, `${count} ×`]] : [])], count, `${name}, how many`, onchange));
@@ -395,17 +396,31 @@ export function recordPanel({
    */
   const showing = (all) => all.filter((r) => (r.sized && !r.open) || added.has(r.key) || recorded(record.loads, r, look));
 
+  /** And which fields it has: those it is asked for, a weight it was given anyway, and whatever is recorded, so that none of it is lost. */
+  function fieldsOf(row) {
+    const values = loadsOf({ value: recorded(record.loads, row, look)?.value ?? '' }).map(fields);
+    const has = (key) => values.some((f) => f[key]);
+    // A value is a band or a weight, so a band that is there takes the place of the weight it isn't asked for beside.
+    const banded = has('band') && !row.sizes.band;
+    return {
+      ...row.sizes,
+      weight: has('weight') || (!banded && (row.sizes.weight || !row.sized || added.has(row.key))),
+      height: row.sizes.height || has('height'),
+      band: row.sizes.band || has('band'),
+    };
+  }
+
   function weights() {
     const choosing = picks();
     const all = rows(record);
-    const shown = showing(all)
-      .map((r) => (r.sized ? r : { ...r, sizes: { ...r.sizes, weight: true } }));
+    const shown = showing(all).map((r) => ({ ...r, sizes: fieldsOf(r) }));
     const usual = usualUnit(all);
     const box = el('weights');
     box.replaceChildren();
     for (const row of shown) {
       const now = recorded(record.loads, row, look)?.value ?? '';
       const [values, asked] = [loadsOf({ value: now }), row.times.map((t) => t.written)];
+      const hint = row.hint && !asked.some((t) => fields(t).weight) ? `written as ${row.hint}` : '';
       const changes = new Set(row.times.map((t) => t.split ?? t.written)).size > 1;
       const apart = row.times.length > 1 && (byRound.has(row.key) || values.length > 1 || (changes && row.times.length <= 12));
       const count = apart ? Math.max(row.times.length, values.length) : 1;
@@ -430,7 +445,7 @@ export function recordPanel({
       const state = node('span', { className: 'weight-state' });
       const mark = () => {
         const has = !!recorded(record.loads, row, look);
-        state.textContent = has ? 'recorded' : !changes && row.times[0]?.split ? row.times[0].split : asked.some(Boolean) ? 'not recorded yet' : row.hint ? `written as ${row.hint}` : '';
+        state.textContent = has ? 'recorded' : !changes && row.times[0]?.split ? row.times[0].split : hint || (asked.some(Boolean) ? 'not recorded yet' : '');
         state.classList.toggle('has', has);
       };
       mark();
@@ -445,7 +460,8 @@ export function recordPanel({
       }
       box.append(line);
     }
-    const rest = all.filter((r) => !shown.some((x) => x.key === r.key));
+    // A band has no weight beside it, and a box may have.
+    const rest = all.filter((r) => !shown.some((x) => x.key === r.key && (x.sizes.weight || x.sizes.band)));
     const add = el('weight-add');
     add.hidden = !rest.length;
     add.replaceChildren(node('option', { value: '', textContent: 'Add a weight to…' }),
@@ -460,6 +476,7 @@ export function recordPanel({
     el('weights-title').hidden = !all.length;
     offer(all);
     restFields();
+    naming();
     shape = shapeOf(all, choosing);
   }
   // The whole of each row, since any of it can change what is drawn: the larger movement list
@@ -615,10 +632,18 @@ export function recordPanel({
   };
   const titles = () => {
     const { picks: toPick, rests: toRest, all } = api.tally();
-    const sized = all > toPick + toRest || rows(record).some((r) => r.sized);
-    const kinds = [rests().length && 'rests', toPick && 'movements', sized && 'weights'].filter(Boolean);
-    const list = [kinds.slice(0, -1).join(', '), kinds[kinds.length - 1]].filter(Boolean).join(' and ') || 'weights';
-    return TITLES[list] ?? [`What ${list} will you use?`, `${list[0].toUpperCase()}${list.slice(1)}`];
+    const list = rows(record);
+    const asked = [...new Set([...list.filter((r) => r.sized), ...showing(list)])].map(fieldsOf);
+    const sizes = asked.length && asked.every((f) => !f.weight && !f.band) ? 'heights' : 'weights';
+    const sized = all > toPick + toRest || asked.length;
+    const kinds = [rests().length && 'rests', toPick && 'movements', sized && sizes].filter(Boolean);
+    const said = [kinds.slice(0, -1).join(', '), kinds[kinds.length - 1]].filter(Boolean).join(' and ') || 'weights';
+    return TITLES[said] ?? [`What ${said} will you use?`, `${said[0].toUpperCase()}${said.slice(1)}`];
+  };
+
+  /** The title goes by the fields, and those also change where the session didn't: a weight added, or the larger movement list. */
+  const naming = () => {
+    el('record-title').textContent = saved || record.times.length ? title() : titles()[asking ? 0 : 1];
   };
 
   function draw() {
@@ -627,7 +652,7 @@ export function recordPanel({
     const begun = saved || record.times.length > 0;
     panel.classList.toggle('before', !begun);
     panel.classList.toggle('asking', asking);
-    el('record-title').textContent = begun ? title() : titles()[asking ? 0 : 1];
+    naming();
     const rounds = roundsOf(record).filter((r) => !r.within.length && !r.unfinished && !r.skipped && !r.partly);
     el('record-when').textContent = begun ? [
       dayAndTime(data.date), record.times.length ? clockText(totalOf(record)) : '', rounds.length > 1 ? `${rounds.length} ${rounds[0].is.word}s` : '',

@@ -69,6 +69,8 @@ export interface Cue {
   targets?: Target[];
   /** What women and men take, where nobody has said which of them is doing it. */
   rx?: Record<string, Load>;
+  /** What is worn while doing it, as the line or the block around it says: `for time, wearing 45lb Pack:`. */
+  worn?: string[];
   /** Every movement the athlete may pick between, where the step offers a choice nobody has made. */
   choices?: string[];
   /**
@@ -155,6 +157,8 @@ function workOf(s: TimelineStep, round = 1): string {
     + sideLabel(shared);
 }
 
+const wearing = (notes: string[] = []) => notes.flatMap((n) => /^wearing\s+(.+)/i.exec(n)?.[1] ?? []);
+
 /** Groups that run their contents more than once. */
 const REPEATS: GroupType[] = ['repeat', 'amrap', 'clock', 'attempts', 'build'];
 
@@ -190,6 +194,7 @@ export function run(t: Timeline, opts: RunOptions = {}): Run {
     pacing: item.pacing, seconds: item.seconds,
     movement: item.movement, quantity: item.quantity, work: workOf(item), targets: item.targets,
     ...(item.rx ? { rx: item.rx } : {}),
+    ...(wearing(item.notes).length ? { worn: wearing(item.notes) } : {}),
     ...(item.perRound ? { workAt: (n: number) => workOf(item, n) } : {}),
     choices: item.options?.map((o) => o.movement), rounds,
   });
@@ -197,8 +202,14 @@ export function run(t: Timeline, opts: RunOptions = {}): Run {
   const met = new Map<number, number>();
   const choosing: { cue: Cue; each: TimelineStep[] }[] = [];
 
-  /** `closes` is whether nothing comes after it in a round of the nearest block that repeats. */
   const walk = (item: TimelineItem, rounds: RoundContext[], spine: boolean, closes = false) => {
+    const from = cues.length;
+    lay(item, rounds, spine, closes);
+    if (item.kind !== 'group' || !item.equipment.length) return;
+    for (const cue of cues.slice(from)) if (cue.kind === 'step') cue.worn = [...item.equipment, ...(cue.worn ?? [])];
+  };
+  /** `closes` is whether nothing comes after it in a round of the nearest block that repeats. */
+  const lay = (item: TimelineItem, rounds: RoundContext[], spine: boolean, closes = false) => {
     if (cues.length >= maxCues) { truncated = true; return; }
 
     if (item.kind === 'step') {
@@ -288,7 +299,7 @@ export function run(t: Timeline, opts: RunOptions = {}): Run {
     /** The cue as the alternative picked that time, or the choice where nobody said. */
     const on = (n: number): Cue => {
       const one = each[pickAt(list, n)];
-      return one ? { ...stepCue(one, index, rounds), turn } : cue;
+      return one ? { ...(cue.worn ? { worn: cue.worn } : {}), ...stepCue(one, index, rounds), turn } : cue;
     };
     if (turn.each) cue.atLap = (lap) => on(turn.nth + lap * turn.each!);
     else cues[index] = on(turn.nth);
