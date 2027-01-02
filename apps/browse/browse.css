@@ -126,7 +126,9 @@ main .ask button { display: flex; min-width: 0; min-height: 2.75rem; padding: 0;
 /* The smallest phones have no room for the arrow, and the number says that there are more. */
 @media (max-width: 24rem) {
   .ask .rest::after { display: none; }
-  .above .sort select, main #toggle { padding-inline: .5rem; font-size: .9rem; }
+  .above { column-gap: .35rem; }
+  .above .count { font-size: .85rem; }
+  .above .sort select, main #toggle { padding-inline: .4rem; font-size: .9rem; }
 }
 @media (min-width: 40rem) { .asks { column-gap: 1.5rem; } }
 
