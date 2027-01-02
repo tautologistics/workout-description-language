@@ -4213,3 +4213,8 @@ there is one site".
 
 **BP2. ~~Filters on the browse page.~~ DONE 2027-01-02 (DEC-087),** by library, format, a movement and one to leave out. The clock
 and the body map on the cards, which were in the same stage of [the plan](../../browse_page_plan.md), stay in the queue.
+
+---
+
+**G8. ~~One load per implement, stated once.~~ DONE 2027-01-02 (DEC-088),** as `loads: KB 50lb, DB 30lb, box 24in`, WDL 0.8. G6, G7 and G9, from the
+same boards, stay in the queue.

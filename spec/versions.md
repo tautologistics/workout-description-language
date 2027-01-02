@@ -20,11 +20,11 @@ Before 1.0 any of the three makes the next minor version. From 1.0 a change make
 
 **Added**
 
-- The weight or height of each implement, said once: `loads: KB 50lb, DB (women 35lb / men 50lb), box 24in` (§7.2, DEC-087)
+- The weight or height of each implement, said once: `loads: KB 50lb, DB (women 35lb / men 50lb), box 24in` (§7.2, DEC-088)
 
 **Changed**
 
-- `loads:` over lines of its own is that too, where it was a part of the workout called `loads` (§7.2, DEC-087)
+- `loads:` over lines of its own is that too, where it was a part of the workout called `loads` (§7.2, DEC-088)
 
 <details>
 <summary>Forms it is the first to read: 16</summary>

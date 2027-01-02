@@ -96,6 +96,7 @@ convention:
 | Time domain | Infer it from the type ("metcon" ≈ 8–20 min, "strength day" ≈ 45–60 min). |
 | Equipment | Assume a standard gym (barbell, rack, DBs, KBs, pull-up bar, rower, bike). |
 | Athlete level / loads | Use RPE, `% 1RM`, `heavy`/`moderate`/`light`, or an rx split `(women 35lb / men 53lb)` rather than inventing one absolute number. |
+| The same implement on several lines | If it states one weight per implement ("KB 50, DB 30"), write it once: `loads: KB 50lb, DB 30lb`. |
 | Scoring | Use the block's default (`for time` → time, `AMRAP` → rounds + reps). Only write `score:` when it differs or matters. |
 | Units | Write lb if the request uses lb and kg if it uses kg. Never convert. |
 

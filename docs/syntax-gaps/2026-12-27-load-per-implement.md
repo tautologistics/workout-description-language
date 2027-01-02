@@ -2,7 +2,7 @@
 
 - **Date:** 2026-12-27
 - **Classification:** verbose
-- **Status:** open
+- **Status:** **closed 2027-01-02 (G8, DEC-088).** Candidate 2, WDL 0.8, spec §7.2. By the word in the name and then by the registry; where two fit, no load and `check` asks
 - **Related:** spec §5.0 (a header target is inherited by every step)
 
 ## The workout as intended

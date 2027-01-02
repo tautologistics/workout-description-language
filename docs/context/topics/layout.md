@@ -7,6 +7,9 @@ something new belongs.
 packages/core/src/     the whole language and analysis. Portable — relative imports only.
 packages/core/src/parse.ts  phase 2. Matches spec/grammar.ohm and walks it; what is
                        left here is dispatch and the assembly across lines.
+packages/core/src/loads.ts  the `loads:` line: which step takes which entry, and the
+                       workout with them on its steps (DEC-088). What a size is, and
+                       which implement a name means, is sizes.ts.
 packages/core/src/estimate.ts  how a time that several movements share likely splits, by
                        the rounds where each was timed. An offer, never a measurement.
 packages/core/src/choices.ts  which alternative of `A or B` was picked, each time round: the
