@@ -652,6 +652,23 @@ test('only an organization\'s movement sets are listed for everyone', real, () =
   assert.deepEqual(await listed(eve.token), [library.id, theirs.id].sort());
 }));
 
+test('the facts beside a workout are stored by whoever may save it, and read and filtered by anyone who sees it', real, () => pocketbase(async ({ send, su, person }) => {
+  const [ann, eve, boss] = [await person('ann'), await person('eve'), await person('boss', true)];
+  const facts = { v: 1, of: 'x-1', format: 'amrap', moves: [['Pull-Up'], ['Run', 'Row']] };
+  const add = (who, owner, wdlId, more) => send('POST', 'workouts/records', who.token, { owner, wdlId, title: 'T', source: '- 5 Pull-Ups', visibility: 'public', ...more });
+  const mine = await add(ann, ann.id, 'ann:one', { facts }), library = await add(boss, ORG, 'crossfit:one', { facts });
+  assert.deepEqual([mine.status, library.status], [200, 200]);
+  const path = `workouts/records/${mine.id}`;
+  assert.deepEqual((await send('GET', path)).facts, facts);
+  assert.equal((await send('PATCH', path, eve.token, { facts: null })).status, 404);
+  assert.deepEqual((await send('GET', `workouts/records?fields=facts&filter=${encodeURIComponent(`facts.format="amrap" && owner="${ORG}"`)}`)).items, [{ facts }]);
+  // A save by an app from before them: the column keeps what it had, and is none of the new text's (apps/shared/facts.js).
+  assert.equal((await send('PATCH', path, ann.token, { source: '- 5 Burpees' })).status, 200);
+  assert.deepEqual((await send('GET', path)).facts, facts);
+  assert.equal((await add(ann, ann.id, 'ann:two')).facts, null);
+  assert.equal((await send('PATCH', `workouts/records/${library.id}`, su, { facts: null })).facts, null);
+}));
+
 test('rolling the newest migration back leaves every collection as it was before', real, () => {
   const dir = mkdtempSync(join(tmpdir(), 'wdl-down-'));
   try {

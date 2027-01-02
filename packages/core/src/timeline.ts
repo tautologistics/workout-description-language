@@ -93,6 +93,8 @@ export interface TimelineRest {
   afterLast: boolean;
   pacing: Pacing;
   label: string;
+  /** What is done in an active one, `rest 400m Run`. */
+  movement?: string;
   /** The source line this came from. */
   line?: number;
 }
@@ -394,6 +396,7 @@ function compileRest(r: Rest): TimelineRest {
       : r.dynamic === 'equal-to-work' ? 'rest (equal to work)'
       : r.dynamic === 'as-needed' ? 'rest as needed'
       : `rest ${seconds !== undefined ? fmtClock(seconds) : ''}`.trim(),
+    ...(r.active && { movement: r.active.movement }),
   };
 }
 

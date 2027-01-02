@@ -2779,6 +2779,32 @@ block. Chris did not accept losing the labels.
 - **Not covered:** the volume and muscle figures of `wdl result`
   still count the workout as it is written, as they do for one that was stopped halfway (known-debts.md). The check says so.
 
+### DEC-087 What a workout is filtered by is worked out once, and stored beside its text
+
+*Status: active. Built 2027-01-02 as stage 2 of [the browse plan](../../browse_page_plan.md), which Chris approved 2026-12-26. That day also: no guessed times.*
+
+- **`describe()` in `packages/core/src/describe.ts` is the only place** a format or a movement is worked out. The builder's save, `make workouts:load`
+  and `make workouts:describe` all store what it says, so the browse page filters without the core.
+- **One JSON column, `facts`, in place of the plan's six.** `{ v, of, format, moves }`. The next fact then needs no database step: raise `FACTS_VERSION` and run
+  `make workouts:describe`. PocketBase filters inside it (`facts.format="amrap"`), so the plan's way past 500 workouts stays open. *The cost:* no index on the format, which a
+  few thousand rows don't need.
+- **The facts carry a mark of the text they are of** (`of`, in `apps/shared/facts.js`), and count as none once the text is another. A page left open since before this, PocketBase's
+  own admin page and an old checkout's load all change a text without its facts. *Rejected:* a hook that empties them, which would have to guess whether facts that came along unchanged are right.
+- **The formats, the first that fits:** an AMRAP among the parts; a time score anywhere; an AMRAP inside something; work on a clock, if it is more than one piece; attempts or a build; else
+  *Not timed*, where no clock, cap or score is written, or `other`, which is never said on a card (a cap with no `for time`, a score of reps). Of Breakfast Club's files nearly half are *Not timed*, so "Other" would have said nothing. **No duration is stored**, and none is guessed.
+- **A movement is every movement with its words in the name, next to each other.** Burpee is also the weighted burpee and the burpee broad jump, Push-Up is also the
+  handstand one. Somebody who leaves out burpees doesn't want those either, and the library names some 140 movements, many of them once. **Row is the exception:** it is the machine, and a
+  ring row isn't one (`ONLY_ITSELF` in `browse-model.js`).
+- **What a key alone changes in a movement list waits for Enter, or for leaving it.** With the list closed, Windows and Linux report each arrow key and letter as a
+  choice, and every one became a filter (found in the review).
+- **An active rest counts:** `rest 400m Run` is running (found in the review, which filtered a workout as without Run that had it). Only what the registry knows, so `rest 1min between rounds` adds nothing.
+- **Leaving one out keeps what can be done without it.** `Run or Row` passes "without Run", and not "without Run, without Row". `moves` holds each line's movements together for that.
+- **A workout with no facts is in no answer about formats or movements.** The plan had it count as `other`, but then "without Run" would show one with running in it. The filters
+  hide until more than half have facts, so the apps and the database step can go in either order, and one save in between doesn't bring them out.
+- **`make workouts:describe` writes library rows only.** A write makes a row the last one edited, and people's own lists are in that order (2026-12-31). Stage 4 needs another way for other people's.
+- **Not covered:** a division that swaps a movement is filtered by the workout as written. Lifting by sets with no attempts or build (`5x5 Back Squat`) is *Not timed*, or `other` with a `score:` line, and not *Strength*; the
+  library has none, so stage 3 decides. The clock and the small body map on a card, also in the plan's stage 2, aren't built.
+
 ### DEC-050 One record of a session: the times are in the `.wdlr`, and JSON is printed from it
 *Status: active. Chris, 2026-12-27: "capture all of the metrics or all the stats, like time taken for every movement as it cycles through each round, time for every round, and total time", saved "to like a JSON file or something, or to their account", with "the weight or the scale of the equipment used, along with [...] the date and time".*
 

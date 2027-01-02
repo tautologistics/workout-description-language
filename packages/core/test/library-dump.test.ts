@@ -12,6 +12,9 @@ import { fileURLToPath } from 'node:url';
 import { describe, it, eq, ok } from './lib.ts';
 // @ts-ignore a plain .mjs with no types
 import { createMockApi } from '../../../scripts/mock-api.mjs';
+import { describe as facts } from '../src/describe.ts';
+// @ts-ignore
+import { factsFor } from '../../../apps/shared/facts.js';
 // @ts-ignore
 import { plan } from '../../../scripts/workouts-from-db.mjs';
 // @ts-ignore
@@ -43,9 +46,10 @@ const rowOf = async (wdlId: string) => (await site()).find((r) => r.wdlId === wd
 /** What the builder does when an admin saves: new text, and the ID to match. */
 const edit = async (wdlId: string, from: string, to: string, newId = wdlId) => {
   const row = await rowOf(wdlId);
+  const source = row.source.replace(from, to).replace(`@id ${wdlId}`, `@id ${newId}`);
   await fetch(`${records}/${row.id}`, {
     method: 'PATCH', headers: { 'content-type': 'application/json', authorization: 't' },
-    body: JSON.stringify({ source: row.source.replace(from, to).replace(`@id ${wdlId}`, `@id ${newId}`), wdlId: newId }),
+    body: JSON.stringify({ source, wdlId: newId, facts: factsFor(source, facts) }),
   });
 };
 const files = (dir: string) => Object.fromEntries(readdirSync(dir).filter((f) => !f.startsWith('.')).sort()
@@ -68,7 +72,7 @@ await edit('breakfast-club:delta', '10 Push-Ups', '15 Push-Ups', 'breakfast-club
 await fetch(`${records}/${(await rowOf('breakfast-club:echo')).id}`, { method: 'DELETE' }); // deleted
 await fetch(records, { // only on the site
   method: 'POST', headers: { 'content-type': 'application/json' },
-  body: JSON.stringify({ owner: 'org0breakfast01', title: 'golf', wdlId: 'breakfast-club:golf', source: wdl('golf', '16 Push-Ups'), visibility: 'public' }),
+  body: JSON.stringify({ owner: 'org0breakfast01', title: 'golf', wdlId: 'breakfast-club:golf', source: wdl('golf', '16 Push-Ups'), visibility: 'public', facts: factsFor(wdl('golf', '16 Push-Ups'), facts) }),
 });
 writeFileSync(join(club, 'hotel.wdl'), wdl('hotel', '17 Push-Ups')); // only here
 const beforeDry = files(club);

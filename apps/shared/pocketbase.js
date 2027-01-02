@@ -52,6 +52,7 @@
 
 import { validateHandle, randomHandle } from './handle.js';
 import { cleanList } from './set-fragments.js';
+import { factsFor } from './facts.js';
 import { LIBRARIES, byTitle, libraryNamed } from './libraries.js';
 import { baseSlug, slugify, slugOfIdValue, writeIdLine } from './workout-id.js';
 
@@ -761,21 +762,26 @@ async function searchLibrary(library, term) {
  * there is a way to approve them (docs/browse_page_plan.md, stage 4).
  */
 export function listLibrary() {
-  return publicRows(`(${OF_LIBRARIES})`, { fields: 'id,owner,wdlId,title,source,created' });
+  return publicRows(`(${OF_LIBRARIES})`, { fields: 'id,owner,wdlId,title,source,created,facts' });
 }
 
 /**
  * Create a workout: `private`, or under `org`, a `LIBRARIES` entry, and `public`,
  * which the server allows to admins only (DEC-059).
  * Forces `@id` / `wdlId` to `<owner-handle>:<slug>` first (DEC-021, L3).
+ * `describe` is the core's, where the caller has it: what the browse page filters by is
+ * then stored with the text (`facts.js`).
  */
-export async function create({ title = '', source, org }) {
+export async function create({ title = '', source, org, describe }) {
   const uid = currentUser()?.id;
   if (!uid) throw new Error('not signed in');
   const ns = await forceNamespace(source, { owner: org });
   return call(RECORDS, {
     method: 'POST',
-    body: { owner: org?.id ?? uid, title, source: ns.source, wdlId: ns.wdlId, visibility: org ? 'public' : 'private' },
+    body: {
+      owner: org?.id ?? uid, title, source: ns.source, wdlId: ns.wdlId, visibility: org ? 'public' : 'private',
+      ...(describe && { facts: factsFor(ns.source, describe) }),
+    },
   });
 }
 
@@ -791,12 +797,14 @@ export async function create({ title = '', source, org }) {
  *
  * `wdlId` is the ID the workout has, and it keeps it. Without that it takes the one
  * the text asks for, and links with the old one stop working (DEC-059).
+ *
+ * `describe` is as for `create`, and is only asked about a new `source`.
  */
-export async function update(id, patch, { org, wdlId } = {}) {
+export async function update(id, patch, { org, wdlId, describe } = {}) {
   let body = patch;
   if (patch && typeof patch.source === 'string') {
     const ns = await forceNamespace(patch.source, { excludeId: id, owner: org ?? undefined, keep: wdlId });
-    body = { ...patch, source: ns.source, wdlId: ns.wdlId };
+    body = { ...patch, source: ns.source, wdlId: ns.wdlId, ...(describe && { facts: factsFor(ns.source, describe) }) };
   }
   return call(`${RECORDS}/${encodeURIComponent(id)}`, { method: 'PATCH', body });
 }

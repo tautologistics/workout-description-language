@@ -392,3 +392,9 @@ Binary and data discarded.
   but an admin reads or changes anything, and that neither an owner nor somebody blocked can undo it. Another test
   rolls it back and compares every collection with one that never had it. `down` loses the reports, and **what was hidden
   or blocked can be seen again**.
+
+- `1799100000_add_workout_facts.js` — `workouts.facts`, one JSON column for the format and the movements the browse page
+  filters by (DEC-087). No rule changes. It is empty until `make workouts:describe` has run, and the page then has no such filters.
+  Checked on a throwaway v0.40.1 instance by `../pb_rules.test.mjs`, and the loaders and that script were run against one with
+  the column and one without: without it, a save and a load work as before and the script says what is missing. `down 1` / `up` is
+  clean, and down loses only what the script can write again.
