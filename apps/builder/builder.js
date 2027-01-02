@@ -482,6 +482,9 @@ const titleMatchLen = (fragment, entryTitle) => {
   return entryTitle.length + tail.length;
 };
 
+/** Whether a line says a weight that has no `@`, like `5x5x225lb Back Squat`. */
+const weightOn = (line) => parse(line).workout.body.some((n) => n.node === 'step' && n.targets.length > 0);
+
 /**
  * What one curated movement supports, as insertable defaults — derived from
  * the registry so this can never lag the grammar the way a hand-maintained
@@ -1031,7 +1034,7 @@ function lineChips(line, value) {
         act: () => rewrite(withModifier(value, entry.title, { addition: m.text, position: 'end' }).next),
       });
     }
-    if (mods.load && !value.includes('@') && !numbersIn(value).some((n) => n.who)) {
+    if (mods.load && !value.includes('@') && !weightOn(value) && !numbersIn(value).some((n) => n.who)) {
       chips.push({
         label: 'Add a weight', say: mods.load.label,
         act: () => {
