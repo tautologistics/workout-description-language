@@ -8,7 +8,9 @@
  * registry, some hundred times the size of the whole library's text, and the
  * text is what this page is for.
  */
+import { factsOf } from './facts.js';
 import { LIBRARIES, byTitle as titles } from './libraries.js';
+import { slugify } from './workout-id.js';
 
 /** Lower case, accents off, every run of anything else one space. */
 const fold = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -68,6 +70,34 @@ const SORTS = {
 };
 export const [PLAIN_SORT] = Object.keys(SORTS);
 
+/** The formats to choose from: what `describe()` calls each, and what the page does. */
+export const FORMATS = [
+  { id: 'for-time', label: 'For time' },
+  { id: 'amrap', label: 'AMRAP' },
+  { id: 'intervals', label: 'Intervals' },
+  { id: 'strength', label: 'Strength' },
+  { id: 'untimed', label: 'Not timed' },
+  { id: 'other', label: 'Other' },
+];
+
+/**
+ * A movement stands for every movement with its words in the name, next to each other:
+ * `burpee` is also the burpee broad jump and the weighted burpee. A page that left out
+ * burpees and showed those would be no use to somebody with a bad wrist. `row` is the
+ * machine, and a ring row isn't one.
+ */
+const ONLY_ITSELF = new Set(['row']);
+const singular = (word) => (word.length < 3 ? word : word.replace(/(ch|sh|ss|x)es$/, '$1').replace(/([^s])s$/, '$1'));
+const wordsOf = (key) => ` ${key.split('-').map(singular).join(' ')} `;
+/** Every movement asks this of every line on each letter typed, so an answer is kept. */
+const answers = new Map();
+function covers(key, other) {
+  if (!answers.has(key)) answers.set(key, new Map());
+  const of = answers.get(key);
+  if (!of.has(other)) of.set(other, key === other || (!ONLY_ITSELF.has(key) && wordsOf(other).includes(wordsOf(key))));
+  return of.get(other);
+}
+
 /** `workouts` rows as the page's entries, by title. A row no library owns is left out. */
 export function toEntries(rows) {
   return batches(rows.flatMap((row) => {
@@ -75,8 +105,12 @@ export function toEntries(rows) {
     if (!library) return [];
     const text = board(row.source);
     const title = row.title || row.wdlId || 'Untitled workout';
+    const facts = factsOf(row);
     return [{
       key: row.wdlId || row.id, id: row.id, title, text, source: row.source, library, added: time(row.created),
+      format: FORMATS.find((f) => f.id === facts?.format) ?? null,
+      // Each line's movements, more than one where it offers a choice. `null` is not known.
+      moves: facts && facts.moves.map((line) => line.map((name) => ({ key: slugify(name), name }))),
       words: ` ${fold([title, library.label, row.wdlId, text].join(' '))}`,
     }];
   })).sort(byTitle);
@@ -95,20 +129,64 @@ function matcher(q) {
     || (t.length >= 5 && words.replaceAll(' ', '').includes(t.replaceAll(' ', ''))));
 }
 
-/** The entries a view leaves, in the order it asks for. No library chosen means all of them. */
-export function select(entries, { q, libraries, sort = PLAIN_SORT }) {
+/** Whether a workout has a movement, and whether it can be done without all of these. */
+const hasMove = (e, key) => e.moves.some((line) => line.some((m) => covers(key, m.key)));
+const canLeaveOut = (e, keys) => e.moves.every((line) => line.some((m) => !keys.some((key) => covers(key, m.key))));
+
+/**
+ * The entries a view leaves, in the order it asks for. No library or format chosen means
+ * all of them. A workout whose movements aren't known is in no answer about movements:
+ * it can't be said to have one or to do without.
+ */
+export function select(entries, { q, libraries = [], formats = [], has = [], without = [], sort = PLAIN_SORT }) {
   const matches = matcher(q);
-  return entries.filter((e) => (!libraries.length || libraries.includes(e.library.handle)) && matches(e))
-    .sort(SORTS[sort]);
+  return entries.filter((e) => (!libraries.length || libraries.includes(e.library.handle))
+    && (!formats.length || formats.includes(e.format?.id))
+    && (!(has.length || without.length) || e.moves)
+    && has.every((key) => hasMove(e, key))
+    && (!without.length || canLeaveOut(e, without))
+    && matches(e)).sort(SORTS[sort]);
+}
+
+/** Every movement in `entries`, by name: `{ key, name }`. */
+export function movementsIn(entries) {
+  const found = new Map();
+  for (const e of entries) for (const line of e.moves ?? []) for (const m of line) if (!found.has(m.key)) found.set(m.key, m);
+  return [...found.values()].sort((a, b) => titles(a.name, b.name));
+}
+
+/**
+ * What each choice would leave, given the rest of the view: `libraries` and `formats` as
+ * `{ id: count }`, `has` and `without` as the movements still worth choosing, `{ key, name, count }`.
+ * One that would leave nothing, or change nothing, isn't.
+ */
+export function choices(entries, view) {
+  const shown = select(entries, view);
+  const count = (list, of) => list.reduce((n, e) => { const id = of(e); if (id) n[id] = (n[id] ?? 0) + 1; return n; }, {});
+  const movements = movementsIn(shown).filter((m) => !view.has.includes(m.key) && !view.without.includes(m.key));
+  return {
+    libraries: count(select(entries, { ...view, libraries: [] }), (e) => e.library.handle),
+    formats: count(select(entries, { ...view, formats: [] }), (e) => e.format?.id),
+    has: movements.map((m) => ({ ...m, count: shown.filter((e) => e.moves && hasMove(e, m.key)).length }))
+      .filter((m) => m.count && m.count < shown.length),
+    without: movements.map((m) => ({ ...m, count: shown.filter((e) => e.moves && canLeaveOut(e, [...view.without, m.key])).length }))
+      .filter((m) => m.count && m.count < shown.length),
+  };
 }
 
 /** The view an address asks for. Anything it doesn't recognise is dropped. */
 export function readView(search) {
   const params = new URLSearchParams(search);
-  const asked = (params.get('lib') ?? '').split(',');
+  const asked = (name) => (params.get(name) ?? '').split(',');
+  // A movement isn't checked against a list: there is none until the library is here.
+  const movements = (name) => [...new Set(asked(name))].filter((key) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(key));
+  const has = movements('has');
   return {
     q: params.get('q') ?? '',
-    libraries: LIBRARIES.map((l) => l.handle).filter((h) => asked.includes(h)),
+    libraries: LIBRARIES.map((l) => l.handle).filter((h) => asked('lib').includes(h)),
+    formats: FORMATS.map((f) => f.id).filter((id) => asked('format').includes(id)),
+    has,
+    without: movements('without').filter((key) => !has.includes(key)),
     sort: Object.hasOwn(SORTS, params.get('sort') ?? '') ? params.get('sort') : PLAIN_SORT,
     workout: params.get('w') ?? '',
   };
@@ -120,10 +198,13 @@ export const sessionsBy = ({ sessions, people }) => `${sessions} public session$
   + ` by ${people === 1 ? '1 person' : `${people} people`}`;
 
 /** The address of a view: `''`, or a query string with only what differs from the plain list. */
-export function writeView({ q = '', libraries = [], sort = PLAIN_SORT, workout = '' }) {
+export function writeView({ q = '', libraries = [], formats = [], has = [], without = [], sort = PLAIN_SORT, workout = '' }) {
   const parts = [];
   if (q.trim()) parts.push(`q=${encodeURIComponent(q.trim())}`);
   if (libraries.length) parts.push(`lib=${libraries.join(',')}`);
+  if (formats.length) parts.push(`format=${formats.join(',')}`);
+  if (has.length) parts.push(`has=${has.join(',')}`);
+  if (without.length) parts.push(`without=${without.join(',')}`);
   if (sort !== PLAIN_SORT) parts.push(`sort=${sort}`);
   if (workout) parts.push(`w=${encodeURIComponent(workout).replaceAll('%3A', ':')}`);
   return parts.length ? `?${parts.join('&')}` : '';

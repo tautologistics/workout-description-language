@@ -39,13 +39,11 @@
     <form id="find" role="search">
       <label for="q">Search by name, movement or library</label>
       <input id="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
-      <fieldset id="libraries">
-        <legend>Library</legend>
-      </fieldset>
     </form>
 
     <div class="above">
       <p id="count" class="count" role="status">Loading workouts…</p>
+      <button id="toggle" type="button" aria-expanded="false" aria-controls="filters">Filters</button>
       <label class="sort">Sort
         <select id="sort" autocomplete="off">
           <option value="title">Title, A to Z</option>
@@ -55,11 +53,30 @@
         </select>
       </label>
     </div>
-    <ul id="cards" class="cards"></ul>
+    <ul id="in-use" class="in-use" aria-label="Filters in use" hidden></ul>
 
-    <div id="none" class="notice" hidden>
-      <p>No workouts match that.</p>
-      <button type="button" id="clear">Clear the search</button>
+    <div class="body">
+      <!-- Beside the cards on a wide screen, and behind the button above on a narrow one. -->
+      <form id="filters" aria-label="Filters" autocomplete="off">
+        <fieldset id="libraries"><legend>Library</legend></fieldset>
+        <!-- These two are for workouts whose facts are in the database, and are hidden while none are. -->
+        <fieldset id="formats" hidden><legend>Format</legend></fieldset>
+        <div id="movements" hidden>
+          <label for="has">Has a movement</label>
+          <select id="has"></select>
+          <label for="without">Leaves out a movement</label>
+          <select id="without" aria-describedby="without-hint"></select>
+          <p id="without-hint" class="hint">You can do these without it. “Run or Row” counts as no running.</p>
+        </div>
+        <button id="show" type="button"></button>
+      </form>
+      <div>
+        <ul id="cards" class="cards"></ul>
+        <div id="none" class="notice" hidden>
+          <p>No workouts match all of that.</p>
+          <button type="button" id="clear">Clear search and filters</button>
+        </div>
+      </div>
     </div>
     <div id="failed" class="notice" hidden>
       <p>The workouts couldn't be loaded. Check your connection, then try again.</p>
