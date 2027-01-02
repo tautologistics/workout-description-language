@@ -122,7 +122,53 @@ describe('loads — writing it back', () => {
   });
 });
 
+describe('loads — a weight that is somebody else\'s to say', () => {
+  it('said on the line in words', () => {
+    for (const at of ['bodyweight', '1RM', 'AHAP', 'empty bar', 'RPE 8', 'heavy', '75%']) {
+      const plain = cues(read(`- 5 Deadlifts @ ${at}`));
+      eq(cues(read(`loads: barbell 95lb\n- 5 Deadlifts @ ${at}`)), plain, at);
+    }
+  });
+  it('found by the athlete, in a step or a block', () => {
+    for (const [head, step] of [['build to a heavy single in 12min', 'Back Squat'], ['3 attempts', '1 Deadlift'], ['5 rounds, building', '5 Deadlifts'],
+      ['3 rounds', '5 Deadlifts, building'], ['3 rounds', '5 Deadlifts, ramp 50% -> 70% 1RM']]) {
+      const body = `${head}:\n  - ${step}`;
+      eq(cues(read(`loads: barbell 95lb\n${body}`)), cues(read(body)), body);
+    }
+    eq(cues(read('loads: barbell 95lb\nfor 12min:\n  - 1 Clean\n  score: max load\n3 rounds:\n  - 5 Deadlifts')).map((l) => l.includes('95lb')), [false, true, true, true]);
+  });
+  it('and a line in that block is for it all the same', () => {
+    eq(cues(read('loads: barbell 95lb\nbuild to a heavy single in 12min:\n  loads: barbell 135lb\n  - 1 Deadlift')), ['1 Deadlift @ 135lb']);
+  });
+});
+
+describe('loads — over more lines than one', () => {
+  it('a list that goes on under the line', () => {
+    for (const src of ['loads: KB 50lb,\n  DB 30lb\n', 'loads: KB 50lb\n       DB 30lb\n', 'loads:\n  KB 50lb\n  DB 30lb\n']) {
+      eq(format(read(`${src}3 rounds:\n  - 9 KB Swings\n`)), 'loads: KB 50lb, DB 30lb\n3 rounds:\n  - 9 KB Swings\n', src);
+    }
+  });
+  it('and no work is in it', () => {
+    eq(cues(read('2 rounds:\nloads: KB 50lb\n  - 9 KB Swings')), ['9 KB Swings @ 50lb', '9 KB Swings @ 50lb']);
+    eq(cues(read('loads: KB 50lb\n  - 9 KB Swings')), ['9 KB Swings @ 50lb']);
+  });
+});
+
 describe('loads — what check says', () => {
+  it('that an entry isn\'t read, where a comma is missing or it says too much', () => {
+    for (const entry of ['DB 50lb x 2', 'KB 50lb / DB 30lb', 'KB 50lb and DB 30lb', 'KB 50 / DB 30', 'KB 50lb; DB 30lb', '12 KB Swings']) {
+      eq(said(`loads: ${entry}\n- 9 Burpees`), ['error loads-unread'], entry);
+      eq(format(read(`loads: ${entry}\n- 9 Burpees\n`)), `loads: ${entry}\n- 9 Burpees\n`);
+    }
+  });
+  it('that two heights are for a variants: table, which takes them', () => {
+    for (const box of ['box 24/20in', 'box (24/20in)', 'box 24/20', 'box (women 20in / men 24in)']) {
+      const [d] = validate(read(`loads: ${box}\n- 9 Burpees`));
+      eq([d.code, d.message.includes('two heights')], ['loads-unread', true], box);
+    }
+    const w = read('loads: box 24in\n- 9 Box Jumps\nvariants:\n  women:\n    box-jump: 20in');
+    eq(cues(resolve(w, 'women').workout), ['9 Box Jumps @ 20in']);
+  });
   it('nothing, where every name says it', () => eq(said('loads: KB 50lb, box 24in\nfor time:\n  - 9 KB Swings\n  - 9 Box Jumps'), []));
   it('which steps went by the movement list, in one note', () => {
     const list = validate(read('loads: KB 50lb, barbell 95lb\nfor time:\n  - 9 Goblet Squats\n  - 9 Clean and Press\n  - 9 Goblet Squats'));

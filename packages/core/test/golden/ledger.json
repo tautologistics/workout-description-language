@@ -2761,6 +2761,16 @@
   "text": "933bb8a133e4",
   "meaning": "c288b5b2d7c7"
  },
+ "loads :: going on under the line": {
+  "since": "0.8",
+  "text": "933bb8a133e4",
+  "meaning": "c288b5b2d7c7"
+ },
+ "loads :: beside a lift to build": {
+  "since": "0.8",
+  "text": "07fd6cb5ad42",
+  "meaning": "4a2717d89394"
+ },
  "loads :: an entry with no size": {
   "since": "0.8",
   "text": "560f97358763",

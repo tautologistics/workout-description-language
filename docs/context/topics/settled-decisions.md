@@ -2822,9 +2822,13 @@ block. Chris did not accept losing the labels.
   registry, so the same file may read otherwise once a movement gains an implement.
 - **Which one holds:** the step's own, then the nearest block. In one block the implement beats the header's `@`, which is said of everything. Weight and height are
   asked separately, so `9 Wall Ball @ 20lb` still takes a height.
+- **Work that says how heavy it is in any other way takes none,** nor does a block whose weight the athlete is there to find. So a strength part and a metcon
+  can share the page. *Corrected in review:* only a weight in figures counted as a step's own, and `build to a heavy single` over `Back Squat` read `Back Squat @ 95lb`.
+- **The browse page and the board fetch the long movement list for a workout with this line,** some 250 kB on the wire. The short one often leaves out what a movement is done with. *Found in
+  review:* a workout sent to the watch from its page had no list at all, and lost the weights that go by it.
 - **A flat file's line is the workout's, wherever it stands,** as `score:` is. So a block that has nothing else indented under it takes in what follows as if the line weren't there
   (`aside` in `lines.ts`). Found by trying the line at every place of some 1,700 workouts: it cut a header off from its steps.
-- **An entry without a size is an error and not a movement,** and nothing under `loads:` is ever work. Before, `loads:` with lines under it was a part of the workout called *loads*.
+- **An entry without a size is an error and not a movement,** and work is never read as an entry. Entries may go on under the line; a step under it is still work. Before, `loads:` with lines under it was a part of the workout called *loads*.
 - **In the builder** the line is a row like any other, and Add offers it for what is typed (`KB 50lb`) where every entry is an implement with a size.
 - **Not covered:** a height for women and another for men, which a step can't say either (a `variants:` table can). `medium` isn't a word for a weight, `moderate` is. Where a
   barbell and dumbbells are both listed, `Clean and Press` takes the barbell, as the movement list has it, and the note says so. The line can't be made from weights that are on the steps already.

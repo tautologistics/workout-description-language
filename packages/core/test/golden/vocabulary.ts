@@ -878,6 +878,8 @@ export const SOURCES: { group: string; name: string; src: string }[] = [
   { group: 'loads', name: 'last in a flat file', src: 'AMRAP 12\n12 KB Swing\nloads: KB 50lb\nscore: rounds + reps' },
   { group: 'loads', name: 'between two headers in a flat file', src: 'for time:\nloads: KB 50lb\n21-15-9:\n- KB Swing' },
   { group: 'loads', name: 'entries on lines of their own', src: 'loads:\n  - KB 50lb\n  - DB 30lb\n3 rounds:\n  - 12 KB Swing\n  - 8 DB Snatch' },
+  { group: 'loads', name: 'going on under the line', src: 'loads: KB 50lb,\n  DB 30lb\n3 rounds:\n  - 12 KB Swing\n  - 8 DB Snatch' },
+  { group: 'loads', name: 'beside a lift to build', src: 'loads: barbell 95lb\nbuild to a heavy single in 12min:\n  - Back Squat\n3 rounds:\n  - 5 Deadlift' },
   { group: 'loads', name: 'an entry with no size', src: 'loads: KB, DB 30lb, box 24, KB 53/35lb\n3 rounds:\n  - 8 DB Snatch' },
   { group: 'loads', name: 'in a one-line block', src: 'every 2min x 5:\n  work 40s:\n    loads: KB 50lb\n    - KB Swing' },
 

@@ -19131,6 +19131,142 @@
   },
   "fixpoint": true
  },
+ "loads :: going on under the line": {
+  "canonical": "loads: KB 50lb, DB 30lb\n3 rounds:\n  - 12 KB Swings\n  - 8 DB Snatches",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "KB Swing",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 12
+       }
+      },
+      {
+       "movement": "DB Snatch",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 8
+       }
+      }
+     ],
+     "count": 3,
+     "flags": [
+      "rounds"
+     ],
+     "node": "block",
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "loads": {
+    "items": [
+     {
+      "of": "KB",
+      "targets": [
+       {
+        "kind": "load",
+        "load": {
+         "kind": "absolute",
+         "unit": "lb",
+         "value": 50
+        }
+       }
+      ]
+     },
+     {
+      "of": "DB",
+      "targets": [
+       {
+        "kind": "load",
+        "load": {
+         "kind": "absolute",
+         "unit": "lb",
+         "value": 30
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "loads :: beside a lift to build": {
+  "canonical": "loads: barbell 95lb\nbuild to a heavy single in 12min:\n  - Back Squat\n3 rounds:\n  - 5 Deadlifts",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "buildTarget": "a heavy single",
+     "children": [
+      {
+       "movement": "Back Squat",
+       "node": "step",
+       "quantity": {
+        "kind": "open"
+       }
+      }
+     ],
+     "duration": {
+      "kind": "duration",
+      "seconds": 720
+     },
+     "node": "block",
+     "score": {
+      "implied": true,
+      "primary": "max load",
+      "raw": "max load"
+     },
+     "type": "build"
+    },
+    {
+     "children": [
+      {
+       "movement": "Deadlift",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 5
+       }
+      }
+     ],
+     "count": 3,
+     "flags": [
+      "rounds"
+     ],
+     "node": "block",
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "loads": {
+    "items": [
+     {
+      "of": "barbell",
+      "targets": [
+       {
+        "kind": "load",
+        "load": {
+         "kind": "absolute",
+         "unit": "lb",
+         "value": 95
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
  "loads :: an entry with no size": {
   "canonical": "loads: KB, DB 30lb, box 24, KB 53/35lb\n3 rounds:\n  - 8 DB Snatches",
   "errors": [],

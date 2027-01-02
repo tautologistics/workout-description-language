@@ -15,6 +15,9 @@ import { readRx } from './step-semantics.ts';
 
 type Value = Pick<SharedLoad, 'rx' | 'targets'>;
 
+/** A second size in the name, where a comma is missing (`KB 50lb and DB 30lb`) or a word is unknown (`DB 50lb x 2`). */
+const SIZED = /(?:^|\s)\d+(?:\.\d+)?\s*(?:lbs?|kgs?|pood|in|cm|ft|["#%])?(?=\s|[;/]|$)/i;
+
 /** `box 24` is no weight, and whether it is inches or centimetres it doesn't say. */
 const isHeight = (name: string) => /\bbox(es)?\b/i.test(name);
 
@@ -31,13 +34,18 @@ export function installLoads(semantics: Semantics): void {
 
   const entry = (whole: string, name: OhmNode, value: OhmNode): SharedLoad[] => {
     const of = name.sourceString.trim();
+    if (SIZED.test(of)) return [{ of: '', targets: [], unread: whole.trim() }];
     if (isHeight(of) && /^\d+(?:\.\d+)?$/.test(value.sourceString)) return [{ of, targets: [], unread: whole.trim() }];
     return [{ of, ...value.loadsSaid() }];
   };
   semantics.addOperation<SharedLoad[]>('sharedLoads()', {
     loadsLine(_word, _s, _colon, entries) { return entries.sharedLoads(); },
     loadsEntries(first, _commas, more) { return [first, ...more.children].flatMap((n) => n.sharedLoads()); },
-    loadsEntry_valueFirst(_s1, value, _s2, name, _end) { return entry(this.sourceString, name, value); },
+    // `12 KB Swing` is twelve of them, so in front of a name a number needs its unit.
+    loadsEntry_valueFirst(_s1, value, _s2, name, _end) {
+      if (/^\d+(?:\.\d+)?$/.test(value.sourceString)) return [{ of: '', targets: [], unread: this.sourceString.trim() }];
+      return entry(this.sourceString, name, value);
+    },
     loadsEntry_nameFirst(_s, name, _at, value, _end) { return entry(this.sourceString, name, value); },
     loadsEntry_unread(text) {
       const unread = text.sourceString.trim();

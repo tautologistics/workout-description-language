@@ -81,7 +81,18 @@ function closest(items: SharedLoad[], texts: string[]): SharedLoad[] {
 
 const says = (item: SharedLoad, size: Size) =>
   item.targets.some((t) => t.kind === size) || (size === 'load' && !!item.rx);
-const has = (s: Step, size: Size) => s.targets.some((t) => t.kind === size) || (size === 'load' && !!s.rx);
+/**
+ * Whether targets answer how heavy, or how high. `@ bodyweight`, `@ 1RM` and `@ RPE 8`
+ * say how heavy too, in words that are no `Load`.
+ */
+const answers = (targets: Target[], size: Size) =>
+  targets.some((t) => t.kind === size || (size === 'load' && (t.kind === 'raw' || t.kind === 'effort')));
+/** Whether a step says its own, or that the athlete finds it: `building`, `ramp 50% -> 70%`. */
+const has = (s: Step, size: Size) => answers(s.targets, size)
+  || (size === 'load' && (!!s.rx || s.flags.includes('building') || s.notes.some((n) => /^ramp\b/i.test(n))));
+/** A block whose weight is what the athlete is there to find, so none from outside is its. */
+const finds = (b: Block) => b.type === 'build' || b.type === 'attempts' || b.flags.includes('building')
+  || /\bload\b|^\d+ ?RM\b/i.test(b.score?.primary ?? '');
 
 type Answer = Pick<Taken, 'item' | 'listed' | 'ask' | 'none'>;
 
@@ -108,7 +119,7 @@ function answer(name: string, all: SharedLoad[], size: Size, look: Look): Answer
 // --- the workout -------------------------------------------------------------
 
 /** What is said around a step, from the outside in. `over` is what a header says of everything in it. */
-interface Scope { items: SharedLoad[]; over: Target[] }
+interface Scope { items: SharedLoad[]; over: Target[]; finds?: boolean }
 
 /** What a line gives to its steps. An implement said twice is the first one's. */
 const given = (l: LoadsLine | undefined): SharedLoad[] => {
@@ -124,7 +135,7 @@ export const loadsLines = (w: Workout): LoadsLine[] => [...(w.loads ? [w.loads] 
 /**
  * The workout with each step's shared size written on it, and what became of each.
  *
- * A step's own always wins. Around it the nearest block that says something wins, and in
+ * A step's own always wins, and so does work whose weight the athlete is to find. Around it the nearest block that says something wins, and in
  * one block what is said of the implement wins over what the header says of everything.
  * Steps that have taken theirs have one of their own, so reading this twice is reading it once.
  */
@@ -139,9 +150,9 @@ export function readLoads(w: Workout, look?: Look): { workout: Workout; taken: T
     for (const size of ['load', 'height'] as const) {
       if (has(s, size)) continue;
       let none = false;
-      for (const { items, over } of [...scopes].reverse()) {
+      for (const { items, over, finds: open } of [...scopes].reverse()) {
         const got = answer(s.movement, items, size, records);
-        const header = over.some((t) => t.kind === size);
+        const header = answers(over, size) || (!!open && size === 'load');
         none ||= !!got.none;
         if (got.item) {
           taken.push({ line, movement: s.movement, size, ...got });
@@ -161,7 +172,7 @@ export function readLoads(w: Workout, look?: Look): { workout: Workout; taken: T
     if (n.node === 'step') return step(n, scopes);
     if (n.node === 'interrupt') return { ...n, body: n.body.map((c) => walk(c, scopes)) };
     if (n.node !== 'block') return n;
-    const inner = [...scopes, { items: given(n.loads), over: n.inherited }];
+    const inner = [...scopes, { items: given(n.loads), over: n.inherited, finds: finds(n) }];
     return { ...n, children: n.children.map((c) => walk(c, inner)) };
   };
   const body = w.body.map((n) => walk(n, [{ items: given(w.loads), over: [] }]));

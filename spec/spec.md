@@ -816,11 +816,14 @@ AMRAP 12min:
 ```
 
 On input the size may come first (`50lb KB`), an `@` may stand before it, and the entries may be indented under
-`loads:` on lines of their own. Canonical output is one line, before the work.
+`loads:` on lines of their own, or go on under it. Canonical output is one line, before the work.
 
 **Who it is for.** For the whole workout, or for one block when it is indented in it. A step's own `@` always wins,
 then the nearest block that says something, and in one block the implement's size wins over what the header says of
 everything. In a file written flat the line is the workout's, wherever it stands.
+
+Work that says how heavy it is in another way takes no weight: `@ bodyweight`, `@ 1RM`, `@ RPE 8`, `building` or a
+`ramp`. Nor does a block whose weight the athlete is there to find: `build to`, `attempts`, or a load as its score.
 
 **Which steps take an entry.** How heavy and how high are two questions, each asked like this:
 
@@ -835,7 +838,8 @@ everything. In a file written flat the line is the workout's, wherever it stands
 
 Everything after reads the step as if the weight were written on it. `wdl fmt` doesn't write it there. An entry with
 no size (`KB`), or a box with no unit (`box 24`), is kept as written and is an error, and `KB 53/35lb` is a question,
-as `@ 53/35` is.
+as `@ 53/35` is. An entry with a second size in it, where a comma is missing, is an error. So are two heights
+(`box (20/24in)`): give one here and the other in a `variants:` table (§10).
 
 ---
 

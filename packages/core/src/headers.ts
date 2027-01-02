@@ -14,6 +14,7 @@
 import { readLines, type Line, type Place } from './lines.ts';
 import { wdl } from './grammar/parser.ts';
 import type { Block, Step } from './ast.ts';
+import { isImplement } from './sizes.ts';
 
 const undashed = (text: string) => text.replace(/^-\s+/, '');
 const DASHED = /^-(?:\s|$)/;
@@ -94,6 +95,7 @@ function isTabata(text: string): boolean {
  *   the scheme is said of the squat and not of what comes next.
  */
 export function opensBare({ text, above, below }: Place): boolean {
+  if (LOADS.test(text)) return !!below?.deeper && (/,$/.test(text) || isEntry(below.text));
   if (!below || (ABOUT.test(below.text) && !LOADS.test(below.text)) || ABOUT.test(text)) return false;
   const said = undashed(text);
   const header = bareHeader(said);
@@ -136,6 +138,15 @@ export function marked(lines: string[]): string[] {
   walk(readTree(`${lines.join('\n')}\n`));
   return out;
 }
+
+/**
+ * An entry of `loads:` on a line of its own, `DB 30lb`. One that names a movement is work:
+ * the steps of a block may stand deeper than a `loads:` line that is flush with the header.
+ */
+const isEntry = (text: string) => {
+  const got = wdl().tryLoads(`loads: ${undashed(text)}`);
+  return got.ok && !!got.value.length && got.value.every((i) => i.unread === undefined && isImplement(i.of));
+};
 
 /** `loads:` holds what is indented under it, and never takes in the work that comes next. */
 const emptyLoads = ({ text, below }: Place) => LOADS.test(text) && !below?.deeper;

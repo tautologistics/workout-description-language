@@ -707,7 +707,10 @@ export function validate(w: Workout, opts: ValidateOptions = {}): Diagnostic[] {
       for (const { unread: text, of } of l.items) {
         if (text === undefined) continue;
         const split = text.match(/^(.*?)\s*(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)\s*([a-z#]*)$/i);
-        if (split) {
+        if (/\d\s*(?:in|cm|ft|")?\s*\/.*\d\s*(?:in|cm|ft|")/i.test(text) || (split && /\bbox(es)?\b/i.test(split[1]))) {
+          add({ severity: 'error', code: 'loads-unread', line: l.line,
+                message: `\`${text}\` says two heights, and this line takes one for everybody. Give one here, and the other in a \`variants:\` table` });
+        } else if (split) {
           add({ severity: 'question', code: 'ambiguous-load-split', line: l.line,
                 message: `\`${text}\` has more than one common reading, so nothing takes it. `
                   + `For women and men, write \`${split[1]} (${split[2]}/${split[3]}${split[4]})\``,

@@ -27,7 +27,7 @@ Before 1.0 any of the three makes the next minor version. From 1.0 a change make
 - `loads:` over lines of its own is that too, where it was a part of the workout called `loads` (§7.2, DEC-090)
 
 <details>
-<summary>Forms it is the first to read: 16</summary>
+<summary>Forms it is the first to read: 18</summary>
 
 - `one for each implement`
 - `the size first, and an @`
@@ -43,6 +43,8 @@ Before 1.0 any of the three makes the next minor version. From 1.0 a change make
 - `last in a flat file`
 - `between two headers in a flat file`
 - `entries on lines of their own`
+- `going on under the line`
+- `beside a lift to build`
 - `an entry with no size`
 - `in a one-line block`
 
@@ -476,4 +478,4 @@ Before 1.0 any of the three makes the next minor version. From 1.0 a change make
 
 2026-08-30.
 
-The first version with a number. It reads 448 of the 757 forms the tests hold.
+The first version with a number. It reads 448 of the 759 forms the tests hold.
