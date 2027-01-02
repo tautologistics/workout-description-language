@@ -8,7 +8,7 @@ file. If anything here disagrees with the spec, the spec wins.
 ## Shape of a file
 
 ```wdl
-@wdl 0.8
+@wdl 0.9
 @tags conditioning
 
 # Fran
@@ -116,7 +116,7 @@ side: `, first arm` / `, second arm` / `, right arm`.
 ## Rest (§6, §5.2)
 
 `rest 3min` · `rest as needed` · `rest = work` · `rest 400m Jog` (active) ·
-`rest 3min after last`. A trailing rest fires **between** rounds, not after the
+`rest 3min after last`. No dash and nothing after a comma. A trailing rest fires **between** rounds, not after the
 last one, except inside a `work Xs:` interval, where it fires every round.
 
 ## Scoring (§9)

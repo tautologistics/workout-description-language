@@ -934,7 +934,11 @@ WDL {
                | anyQuantity spaces stepRestName  -- active
   stepRestName = (~"," ~(space+ afterLast) any)+
 
-  restLine = restWord ~wordChar restBody? trailingAfterLast?
+  // The time may come first here too: `3min rest`. A dash in front is the caller's to take
+  // off, as on a step, and says nothing (`headers.ts`, `restOf`). `400m rest` is a distance
+  // and not most of a day, though `rest 3 m` is minutes.
+  restLine = ~(digit digit digit+ spaces caseInsensitive<"m"> space) headerDuration space+ restWord ~wordChar trailingAfterLast?  -- timeFirst
+           | restWord ~wordChar restBody? trailingAfterLast?              -- restFirst
   restWord = caseInsensitive<"rest">
   restBody = spaces restSpec
   trailingAfterLast = spaces afterLast

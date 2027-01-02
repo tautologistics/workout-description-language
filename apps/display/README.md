@@ -228,7 +228,7 @@ validation hints go quiet and it says so in the console.
 
 | | |
 |---|---|
-| `space` | start, or skip the countdown; then advance an athlete-paced cue, start a timed one that waits, or pause one that runs |
+| `space` | start, or skip the countdown; then advance an athlete-paced cue, start a timed one that waits, or pause one that runs (a rest too; the second half of a double press doesn't) |
 | `→` `←` | next, back |
 | `e` | end the section you are in, when one repeats |
 | `r` | reset |

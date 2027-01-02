@@ -11,7 +11,7 @@
  * make it a header.
  */
 
-import { readLines, type Line, type Place } from './lines.ts';
+import { readLines, splitTopLevel, type Line, type Place } from './lines.ts';
 import { wdl } from './grammar/parser.ts';
 import type { Block, Step } from './ast.ts';
 
@@ -47,12 +47,29 @@ export function bareHeader(text: string): Block | undefined {
   return got.value;
 }
 
-const REST = /^rest\b/i;
+/** The word itself, and not the start of a name: `Rest-Pause Squat` is a movement. */
+const REST = /^rest(?!\w|-[a-z])/i;
+
+/**
+ * A line as the rest it is, without its dash, or undefined where it is something else.
+ *
+ * A dash says step, and nobody does a movement called "rest": in a list where every line
+ * has one, the rest has one too. So `- rest 3min` is `rest 3min`, and `- 3min rest` is
+ * as well. *Until 0.9 both were a movement by that name, and the board held its clock for
+ * a press, as it does for a plank.* What follows a comma isn't read, but it is a rest all
+ * the same.
+ */
+export function restOf(text: string): string | undefined {
+  const said = undashed(text);
+  if (REST.test(said)) return said;
+  if (!/\srest\b/i.test(said)) return undefined;
+  return wdl().tryRest(splitTopLevel(said, ',')[0]).ok ? said : undefined;
+}
 const isHeader = (text: string) => text.endsWith(':') || (!DASHED.test(text) && !!bareHeader(text));
 
 /** A line as the step it would be, or undefined where it is something else. */
 function stepOf(text: string): Step | undefined {
-  if (ABOUT.test(text) || isHeader(text) || REST.test(text)) return undefined;
+  if (ABOUT.test(text) || isHeader(text) || restOf(text) !== undefined) return undefined;
   const got = wdl().tryStep(undashed(text));
   return got.ok ? got.value : undefined;
 }
@@ -103,7 +120,7 @@ export function opensBare({ text, above, below }: Place): boolean {
   }
   if (!header || DASHED.test(text) || INDENTED.has(header.type)) return false;
   const count = COUNTS.has(header.type) && !header.score;
-  if (count && above && !above.gap && stepOf(above.text) && /^(?:-\s+)?rest\b|\srest$/i.test(below.text)) return false;
+  if (count && above && !above.gap && stepOf(above.text) && restOf(below.text) !== undefined) return false;
   if (header.type === 'section' || !below.gap || !above || above.gap) return true;
   const before = stepOf(above.text);
   if (hasAmount(before)) return false;

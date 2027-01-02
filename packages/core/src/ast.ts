@@ -211,8 +211,13 @@ export interface Rest {
    * read (`rest 2-3min`), held verbatim. No `duration`/`dynamic`/`active` is set
    * with it, and a rest with none of those means *unbounded*, so `wdl fmt` must
    * write this back or the line changes meaning. Reported as a parse error.
+   *
+   * With a bound it is what came after a comma (`rest 3min, easy`), and the rest is
+   * still three minutes.
    */
   unknown?: string[];
+  /** Lines indented under it, held as on a step: see `Step.strayLines`. */
+  strayLines?: string[];
   comments: string[];
   line: number;
 }

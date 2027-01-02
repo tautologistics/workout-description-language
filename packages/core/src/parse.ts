@@ -3,8 +3,8 @@
 import type {
   Workout, Node, Step, Rest, Block, Interrupt, Score, TabataSaid, LoadsLine,
 } from './ast.ts';
-import { expandInline, type Line } from './lines.ts';
-import { bareHeader, readTree } from './headers.ts';
+import { expandInline, splitTopLevel, type Line } from './lines.ts';
+import { bareHeader, readTree, restOf } from './headers.ts';
 import { wdl } from './grammar/parser.ts';
 import { blankStep } from './grammar/step-semantics.ts';
 import { alternatives, readAlternatives } from './options.ts';
@@ -69,23 +69,30 @@ class Parser {
   // ---------- rest ----------
 
   /**
-   * One `rest …` line, read by the grammar's `restLine` rule.
-   *
-   * Unlike a step or a header this line carries its own keyword, so the rule
-   * selects the lines it applies to rather than being pointed at them — the
-   * dispatch above still keys on `rest` because phase 1 hands over lines and
-   * something has to choose, but the reading is one rule.
+   * One rest line, without its dash, read by the grammar's `restLine` rule. Which
+   * lines those are is `restOf`'s to say.
    *
    * A rest is bounded five ways — a clock, the athlete, the work before it, a
-   * sensor reading, or work of its own — and the failure below is the sixth
-   * case: a bound written in a spelling the language does not accept there. The
-   * spelled-out duration words (`rest 45 seconds`) are the known one, and they
-   * are a debt rather than a swap casualty: neither implementation read them
-   * before this change either.
+   * sensor reading, or work of its own — and the failures below are a sixth and a
+   * seventh case: something after a comma, which a rest has no use for (`rest 3min,
+   * easy`), and a bound in a spelling the language does not accept there (`rest
+   * 2-3min`).
    */
   parseRest(text: string, line: Line): Rest {
     const got = wdl().tryRest(text, line);
     if (got.ok) return got.value;
+
+    const [head, ...more] = splitTopLevel(text, ',');
+    const known = wdl().tryRest(head, line);
+    if (more.length && known.ok && (known.value.duration || known.value.dynamic || known.value.active)) {
+      const said = more.join(', ');
+      this.errors.push({
+        line: line.line,
+        message: `\`${said}\` is kept, but nothing reads it on a rest. For a note, write it after \`//\`.`,
+        text: line.text,
+      });
+      return { ...known.value, unknown: [said] };
+    }
 
     const rest: Rest = { node: 'rest', afterLast: false, comments: line.comments, line: line.line };
     let t = text.replace(/^rest\s*/i, '').trim();
@@ -218,7 +225,7 @@ class Parser {
     if (!opensBlock) {
       const stepText = text.replace(/^-\s+/, '');
       const colon = stepText.indexOf(':');
-      if (colon > 0 && !/^rest\b/i.test(stepText)) {
+      if (colon > 0 && restOf(stepText) === undefined) {
         const before = stepText.slice(0, colon);
         const probe = wdl().tryHeader(before, line);
         // A recognized kind — not the catch-all `headerName`, which sets a `name`
@@ -241,8 +248,9 @@ class Parser {
       }
     }
 
+    const rest = opensBlock ? undefined : restOf(text);
+    if (rest !== undefined) return this.holdStray(this.parseRest(rest, line), line);
     if (/^-\s+/.test(text)) return this.holdStray(this.parseStep(text.replace(/^-\s+/, ''), line), line);
-    if (/^rest\b/i.test(text)) return this.parseRest(text, line);
 
     // `every 1min: 5 Burpee` with inline body is an interrupt overlay (spec §5.8);
     // `choice:` with alternatives under it. Still one step — the athlete does
@@ -299,8 +307,9 @@ class Parser {
     const m = text.match(CHILD_BODY);
     if (m) {
       const block = this.parseHeader(m[1], line);
-      const child = /^rest\b/i.test(m[2])
-        ? this.parseRest(m[2], line)
+      const off = restOf(m[2]);
+      const child = off !== undefined
+        ? this.parseRest(off, line)
         : this.parseStep(m[2].replace(/^-\s+/, ''), line);
       block.children.push(child);
       return block;
@@ -381,13 +390,13 @@ class Parser {
   }
 
   /**
-   * Lines indented under a step. A step is not a container and has no child
+   * Lines indented under a step, or a rest. Neither is a container or has a child
    * form, so each is text the language cannot read. They used to vanish — `check`
    * clean, `fmt` deleting them — which for `note: "easy"` lost what the author
    * wrote (DEC-038). Held verbatim on `Step.strayLines`, written back by `fmt`,
    * and reported as an error per line, the shape W1 gave an unreadable rest.
    */
-  holdStray(step: Step, line: Line): Step {
+  holdStray<T extends Step | Rest>(node: T, line: Line): T {
     const held: string[] = [];
     const walk = (kids: Line[], depth: number) => {
       for (const k of kids) {
@@ -396,16 +405,17 @@ class Parser {
         held.push(`${pad}${k.text}`);
         this.errors.push({
           line: k.line,
-          message: `\`${k.text}\` is indented under a step, and a step takes no child lines — `
-            + 'kept as written, read by nothing. Put a note on the step line: `, note: "…"`.',
+          message: `\`${k.text}\` is indented under a ${node.node}, and a ${node.node} takes no child lines — `
+            + `kept as written, read by nothing. ${node.node === 'rest' ? 'Put a note after `//`.'
+              : 'Put a note on the step line: `, note: "…"`.'}`,
           text: k.text,
         });
         walk(k.children, depth + 1);
       }
     };
     walk(line.children, 0);
-    if (held.length) step.strayLines = held;
-    return step;
+    if (held.length) node.strayLines = held;
+    return node;
   }
 }
 

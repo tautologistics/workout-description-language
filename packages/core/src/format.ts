@@ -243,12 +243,15 @@ function restText(r: Rest): string {
     if (r.duration?.kind === 'threshold') return formatQuantity(r.duration);
     if (r.duration) return formatDuration(r.duration);
     // An unread bound goes back verbatim: bare `rest` means unbounded (W1).
-    return (r.unknown ?? []).join(' ');
+    return unread;
   };
+  const unread = (r.unknown ?? []).join(' ');
+  const bounded = !!(r.dynamic || r.active || r.duration);
   // Joined rather than concatenated, so an unbounded `rest after last` does not
   // come out with two spaces in it and a bound is never reformatted on its way
   // through — an active recovery's movement name is held verbatim.
-  return ['rest', bound(), r.afterLast ? 'after last' : ''].filter(Boolean).join(' ');
+  const said = ['rest', bound(), r.afterLast ? 'after last' : ''].filter(Boolean).join(' ');
+  return bounded && unread ? `${said}, ${unread}` : said;
 }
 
 /**
@@ -413,7 +416,10 @@ function emit(n: Node, depth: number, out: string[], scheme?: Scheme) {
       for (const l of n.strayLines ?? []) out.push(`${pad}${IND}${l}`);
       return;
     }
-    case 'rest': out.push(pad + restText(n)); return;
+    case 'rest':
+      out.push(pad + restText(n));
+      for (const l of n.strayLines ?? []) out.push(`${pad}${IND}${l}`);
+      return;
     case 'interrupt': {
       // The bound is spelled exactly as a clock-driven block header spells it
       // (§5.5), minus the `EMOM` sugar — the overlay keeps the `every …` prefix

@@ -47,6 +47,9 @@ export interface Version {
   changes: VersionChange[];
 }
 
+/** A rest in the tree, or a line that 0.8 took for a movement by that name. */
+const A_REST = /"node":"rest"|^\s*(?:-\s+rest\b|(?:-\s+)?\d[\d:]*\s*[a-z]*\s+rest\b)/im;
+
 export const VERSIONS: Version[] = [
   // The parser as it stood the day the site first went public. Nobody could have
   // kept a workout in it before that, so its own history isn't numbered.
@@ -127,6 +130,17 @@ export const VERSIONS: Version[] = [
     changes: [
       { kind: 'added', what: 'The weight or height of each implement, said once: `loads: KB 50lb, DB (women 35lb / men 50lb), box 24in`', spec: '§7.2', decision: 'DEC-090' },
       { kind: 'changed', what: '`loads:` over lines of its own is that too, where it was a part of the workout called `loads`', spec: '§7.2', decision: 'DEC-090', about: /^\s*loads\s*:|"loads":/im },
+    ],
+  },
+  {
+    version: '0.9',
+    date: '2027-01-02',
+    changes: [
+      { kind: 'changed', what: 'A rest with a dash is the same rest as without one: `- rest 3min` is `rest 3min`, where it was a movement called `rest`', spec: '§6', decision: 'DEC-092', about: A_REST },
+      { kind: 'changed', what: 'The time of a rest may come first on its own line too: `3min rest`, where that was a movement as well', spec: '§6', decision: 'DEC-092', about: A_REST },
+      { kind: 'changed', what: 'What comes after a comma on a rest is kept and is an error, and the rest keeps its time: `rest 3min, easy`', spec: '§6', decision: 'DEC-092', about: A_REST },
+      { kind: 'changed', what: 'A line indented under a rest is an error, where it was dropped', spec: '§6', decision: 'DEC-092', about: A_REST },
+      { kind: 'added', what: 'A movement whose name begins with "Rest" is one: `Rest-Pause Squat`', spec: '§6', decision: 'DEC-092' },
     ],
   },
 ];

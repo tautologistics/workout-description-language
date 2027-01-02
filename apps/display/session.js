@@ -52,6 +52,15 @@ export const couldBe = (cue, seconds) => seconds >= least(cue);
 /** Whether forward again so soon after Back means that Back was the slip. */
 export const soon = (seconds) => seconds < REDO;
 
+/** Seconds after a clock starts, or a timed movement comes up, in which a press was meant for what was there before. */
+export const MEANT_BEFORE = 0.7;
+
+/**
+ * Whether a press this soon after the last mark is the other half of the press that made
+ * it. Where a clock moved the board on there was none, so there it is a press of its own.
+ */
+export const doubled = ({ at, by }, total) => total - at < MEANT_BEFORE && by !== 'clock' && by !== 'cut';
+
 /** Whether a cue's own clock ends it. */
 export const timed = (cue) => cue?.pacing === 'timed' && cue.seconds !== undefined;
 

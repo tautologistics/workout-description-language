@@ -48,7 +48,7 @@ import { WATCH_APP_FOR, appFor } from '../shared/watch-app.js';
 import { choiceRows, layOut, stepsOf } from './choices.js';
 import { cueOn, onPass, roundClock, slots } from './stats.js';
 import { measuredOf } from './measure.js';
-import { couldBe, soon, startsBy, stay, timed, trail, visits } from './session.js';
+import { couldBe, doubled, MEANT_BEFORE, soon, startsBy, stay, timed, trail, visits } from './session.js';
 import { canSkip, placeOf, skipFrom, skipRows } from './skip.js';
 import { keep } from './keep.js';
 import { recordPanel } from './record-panel.js';
@@ -705,9 +705,6 @@ function skip() {
   log.note({ over: over_ });
   persist();
 }
-
-/** Seconds after a clock starts, or a timed movement comes up, in which Next was meant for what was there before. */
-const MEANT_BEFORE = 0.7;
 
 /**
  * The countdown ran out under the finger, or the press was a double one. Nobody has
@@ -1590,8 +1587,12 @@ addEventListener('keydown', (e) => {
   // would move two things with one press.
   if (/^(TEXTAREA|SELECT|INPUT|SUMMARY)$/.test(e.target.tagName) || e.target.closest?.('#record, #kept')) return;
   const keys = {
-    ' ': () => (leading() || (state.running && holding()) ? advance(1)
-      : state.cues[state.at]?.pacing === 'timed' || !state.running ? toggle() : advance(1)),
+    // Where a clock runs, space pauses it. Not with the second half of a double press: that
+    // would leave the rest it has just brought up standing at 3:00.
+    ' ': () => {
+      if (leading() || (state.running && (holding() || state.cues[state.at]?.pacing !== 'timed'))) advance(1);
+      else if (!state.running || !doubled(log.last, totalElapsed())) toggle();
+    },
     ArrowRight: () => advance(1),
     ArrowLeft: back,
     e: leave,

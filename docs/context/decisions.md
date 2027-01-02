@@ -456,6 +456,12 @@ Status: built 2027-01-02, stage 2 of the browse plan.
 Facts of another text count as none. A movement stands for all with its words in the name, except Row. *Without Run* keeps `Run or Row`. No duration.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-087-what-a-workout-is-filtered-by-is-worked-out-once-and-stored-beside-its-text)
 
+## DEC-092 — A rest with a dash is the same rest as without one
+Status: built 2027-01-02, on Chris's report. WDL 0.9.
+`- rest 3min`, `3min rest` and `- 3min rest` are `rest 3min`, and `fmt` writes that. They were a timed movement called "rest", which waited for a press and came after the last round too.
+Space pauses a rest, but not with the second half of a double press.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-092-a-rest-with-a-dash-is-the-same-rest-as-without-one)
+
 ## DEC-091 — The browse page opens on one org, and the org and the type are one pill each
 Status: built 2027-01-02, after Chris found the filters of DEC-087 hard to discover.
 *Org* on CrossFit and *Type* on All, one row, each a pill that opens its list. `START` in `browse-model.js` sets the two. A search looks in every org. The best known come first.

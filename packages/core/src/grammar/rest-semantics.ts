@@ -51,7 +51,13 @@ export function installRest(semantics: Semantics): void {
   });
 
   semantics.addOperation<Rest>('toRest(origin)', {
-    restLine(_word, body, afterLast) {
+    restLine_timeFirst(time, _s, _word, afterLast) {
+      const rest = blankRest(origin(this.args.origin));
+      rest.duration = time.unit();
+      rest.afterLast = afterLast.numChildren > 0;
+      return rest;
+    },
+    restLine_restFirst(_word, body, afterLast) {
       const rest = blankRest(origin(this.args.origin));
       if (body.numChildren) body.child(0).child(1).addToRest(rest);
       rest.afterLast = afterLast.numChildren > 0;

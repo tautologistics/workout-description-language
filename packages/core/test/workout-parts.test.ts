@@ -73,6 +73,11 @@ describe('workout parts — the same workout the parser reads', () => {
 });
 
 describe('workout parts — what is what', () => {
+  it('a rest, whichever way round and with a dash or not', () => {
+    eq(said('rest 3min\n- rest 3min\n3min rest\n- 90 sec rest after last'),
+      ['rest:rest 3min', 'mark:- rest:rest 3min', 'rest:3min rest', 'mark:- rest:90 sec rest after last']);
+    ok(!said('- 400m rest\n- 5 Rest-Pause Squat\n- Rest-Pause Curl').some((l) => l.includes('rest:')));
+  });
   it('a header, by what makes it end', () => {
     eq(said('5 rounds for time @ 155lb:'), ['repeat:5 rounds clock:for time load:@ 155lb mark::']);
     eq(said('AMRAP 20min:\n21-15-9:\nany order:\nBarbell work:'),

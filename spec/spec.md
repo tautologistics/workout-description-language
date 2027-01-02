@@ -4,7 +4,7 @@
 
 The test of this draft is §13 — the hardest workouts in the corpus, written out. If any of them reads badly, the notation is wrong, not the workout.
 
-File extension `.wdl`. This is WDL 0.8, and a file may say so with `@wdl 0.8`. What each version added and changed is in [versions.md](versions.md).
+File extension `.wdl`. This is WDL 0.9, and a file may say so with `@wdl 0.9`. What each version added and changed is in [versions.md](versions.md).
 
 ---
 
@@ -23,7 +23,7 @@ Restating from the spec development plan, because they decide every question bel
 ## 2. File structure
 
 ```wdl
-@wdl 0.8
+@wdl 0.9
 @id crossfit:fran
 @date 2026-08-09
 @tags conditioning, benchmark
@@ -55,7 +55,7 @@ score: time
 ```
 - **Sections** (optional) group blocks: `warmup:`, `strength:`, `conditioning:`, `accessory:`, `cooldown:`, or any custom label (§5.1) — a bare heading with no digit and no kind-word, read literally and noted.
 
-Nesting is by indentation (two spaces canonical). A line ending in `:` opens a block, and a line that can only be a block's header may leave it out (below). A line beginning with `- ` is a step. `//` begins a comment, which survives round-tripping.
+Nesting is by indentation (two spaces canonical). A line ending in `:` opens a block, and a line that can only be a block's header may leave it out (below). A line beginning with `- ` is a step, unless it says it is a rest (§6). `//` begins a comment, which survives round-tripping.
 
 **A line that is both wins on the colon.** `- AMRAP 3min:` opens a block, and the `- ` is decoration, exactly as it is on a step. *Stated 2026-08-15; the two rules above had collided since 0.1 was written and neither said which applied.* A step never ends in a colon, so the colon is the more specific signal — and reading the line as a step made a movement named `AMRAP 3min:` and dropped everything indented under it without a word. *Extended 2026-08-28 to the one-line forms that carry a body after the colon — `- min 1: 12cal Row`, `- work 20s: Pull-Up`, `- every 1min: 5 Burpee`: the dash is decoration there too, and `wdl fmt` writes it back without one. A *general* block header carrying an inline body (`AMRAP 3min: 10 Push-Up`, `for time: 50 Burpee`, `21-15-9: Thruster`, dashed or not) has no rule and stays a step — but as of 2026-08-28 it is **reported**, not silent: the parser sees a recognized block kind before the colon with text after it, and says the header opens a block whose body belongs on the next line (or in braces). Only `min`/`work`/`every` and the brace form put a body on the header line.*
 
@@ -711,6 +711,16 @@ rest as needed        // athlete discretion
 rest = work           // dynamic: matches the preceding work interval
 rest 400m Jog         // active recovery — the interval is work, not a clock
 ```
+
+**A rest is a rest with a dash in front, or with its time first.** `- rest 3min`, `3min rest` and `- 3min rest` are all
+`rest 3min`, at any depth and however the rest is bounded, and canonical output writes that. In a list where every line has
+a dash the rest gets one too, and nobody does a movement called "rest". *Since 2027-01-02 (0.9, DEC-092). Before that the dash
+made a movement by that name: it came after the last round as well, and a board waited for a press before it counted.*
+
+- `400m rest` is a distance and stays a step. Write `rest 400m Jog`.
+- `Rest-Pause Squat` is a movement.
+- A rest takes nothing after a comma and no lines under it. Both are kept and reported, and `rest 3min, easy` is still
+  three minutes. A note goes after `//`.
 
 ---
 
