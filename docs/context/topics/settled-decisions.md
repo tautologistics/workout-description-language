@@ -4171,3 +4171,26 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
 - **The apps work before the database step and after it.** Until it has run, an account has no `blocked`, and the
   dialog gives the address to write to in place of the form. So it is one pull request, as DEC-045 was.
 - **Copies stay.** Somebody's own copy of a hidden workout, or their session of it, is theirs, and can be reported itself.
+
+### DEC-088 A visitor's address is believed from the proxy alone
+
+*Status: built 2027-01-02, the first half of what was left of MOD1. Needs a database step for the hook. The setting that makes it count is Chris's, in the admin UI.*
+
+- **What was wrong.** PocketBase's request limit counts by address, and all that comes through DreamHost's proxy has one: the server's own. So
+  every visitor shares one limit, and a few people signing in at once, or one who tries passwords, shut out the rest. Tried on PocketBase 0.40.1 behind Apache and behind nginx:
+  after one visitor's two sign-ins, the other's first was refused. On the live server, 2027-01-02: 1416 requests through the proxy, all from the
+  server's own address, counted as one visitor (`visitors.mjs`, run by Chris). So the hook will know the proxy.
+- **PocketBase's setting is the fix,** *IP proxy headers*, with the address the proxy added last. What a visitor writes into the header
+  stands before it, and isn't read.
+- **Alone it would open a hole.** Port 8090 answers the internet too (SEC-5). There nobody adds an address, so whoever goes there names a new one
+  with each request and is never limited: every password guess got through on the copy, where without the setting the third was stopped.
+- **So a hook takes the header away** from a request that didn't come from this machine, and that one counts by the address it came
+  from. The proxy runs on the server and connects over its public address, so what comes through it does come from there.
+- **The server's address is asked of the server** (`hostname -I`), at most once a minute, and isn't in this repo, which is public. If it can't be asked, or the
+  proxy turns out to be elsewhere, every visitor counts as one again, as before: nobody is let past, and the site stays up.
+- **Rejected: refusing what comes straight to port 8090,** which would close SEC-5 as far as PocketBase goes. If the server's address were read wrong, the
+  whole site would be down and not only the count wrong. It is one line more in the same hook, and the live log shows that the address is right. In that log nobody had come straight to the port at all.
+- **Rejected: setting it in a migration.** Whether DreamHost's proxy sends the header shows only when it is tried, and the admin UI
+  shows it on the spot. If it didn't, the setting would have to go off again, because then what a visitor writes would be believed.
+- **The rules stay PocketBase's own.** They were meant for one visitor each. A gym on one Wi-Fi still counts as one.
+- *Not covered:* somebody with many addresses, as anyone with IPv6 has. Against guessing passwords there is the superuser's own.
