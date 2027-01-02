@@ -53,8 +53,11 @@ Need a design pass or a decision first:
 - **TM1** — a proper token mapping.
 - **MOD1: what is left of reporting, hiding and blocking** (built, [DEC-084](../topics/settled-decisions.md#dec-084-anyone-signed-in-can-report-what-is-shared-and-an-admin-hides-it-or-blocks-the-person)),
   before strangers are asked to sign in:
-  - Whether PocketBase's rate limiter tells visitors apart behind DreamHost's proxy (stage 4 of the browse plan).
-  - The privacy page's address at Google, which asks for one before it shows the app's name at sign-in.
+  - **The request limit counts all visitors as one** until a setting is changed, tried on a copy on 2027-01-02
+    ([DEC-087](../topics/settled-decisions.md#dec-087-a-visitors-address-is-believed-from-the-proxy-alone)). Built, not live: the database step, then
+    the setting, both Chris's ([deploy/README.md](../../../deploy/README.md) §5, "Telling visitors apart"). `visitors.mjs` says on the server whether it worked.
+  - **Google shows "androidempathy.com" at sign-in and not WEX.** Strangers can sign in all the same. Four steps at Google, Chris's
+    ([deploy/README.md](../../../deploy/README.md) §8, "Before strangers sign in").
 
 - **FV1: stars, featured workouts, and sorting by most popular.** Chris, 2026-12-29, for "down the
   road": "favorite certain workouts, to star them. And then workouts could also be featured or sorted

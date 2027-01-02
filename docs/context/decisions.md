@@ -369,6 +369,12 @@ mailbox gets one email for each thing, and an admin a page with who reported and
 sets are listed for everyone.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-084-anyone-signed-in-can-report-what-is-shared-and-an-admin-hides-it-or-blocks-the-person)
 
+## DEC-087 — A visitor's address is believed from the proxy alone
+Status: built 2027-01-02. Needs a database step, and then a setting that is Chris's.
+Behind DreamHost's proxy PocketBase's request limit counts every visitor as one. Trusting the proxy's `X-Forwarded-For` tells them apart,
+and a hook takes that header from requests that come straight to port 8090, where anybody could make one up.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-087-a-visitors-address-is-believed-from-the-proxy-alone)
+
 ## DEC-082 — A workout's text can be changed wherever it is shown, and goes along as text
 Status: built 2026-12-31 on Chris's ask.
 The front page's box opens in the builder, and the board changes any workout's text in place: Done, and it is
