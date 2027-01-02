@@ -1,0 +1,442 @@
+/**
+ * The browse page. What a view holds is `browse-model.js`; this puts it on the
+ * page and keeps the address bar in step.
+ *
+ * The whole library arrives in one go and is searched here, which is right up to
+ * some hundreds of workouts. docs/browse_page_plan.md says what changes past that.
+ */
+import { listLibrary, countWorkoutSessions, currentUser, beginGoogleSignIn, needWatch } from '../shared/pocketbase.js';
+import {
+  toEntries, select, choices, described, movementsIn, preview, readView, writeView, sessionsBy, sessionsOf,
+  settle, shelves, inOrg, ORGS, FORMATS,
+} from '../shared/browse-model.js';
+import { workoutText } from '../shared/workout-text.js';
+import { copyLink } from '../shared/copy-link.js';
+import { askReport } from '../shared/report.js';
+import { WATCH_APP_FOR, appFor } from '../shared/watch-app.js';
+
+const el = (id) => document.getElementById(id);
+const make = (tag, className, text) => {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+};
+const HOME = document.title;
+const listLink = copyLink(el('list-title'));
+const workoutLink = copyLink(el('title'));
+
+/** `null` until the library has loaded. */
+let entries = null;
+let view = readView(location.search);
+/** Where the list was left, so Back returns to it. */
+let left = { key: '', y: 0 };
+
+// The browser would restore a scroll position before the list is drawn again.
+history.scrollRestoration = 'manual';
+
+/** Whose it is, and how it is done where that is known. */
+const fromOf = ({ library, format }) => [library.label, format && format.id !== 'other' ? format.label : ''].filter(Boolean).join(' · ');
+
+const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
+
+/** `heading` is one level lower where a library's name is above it. */
+function card(entry, heading = 'h2') {
+  const item = make('li');
+  const box = make('div', 'card');
+  const title = make(heading, 'name');
+  const link = make('a', '', entry.title);
+  link.href = `./${writeView({ ...view, workout: entry.key })}`;
+  link.dataset.key = entry.key;
+  title.append(link);
+  const { text, more } = preview(entry.text);
+  const written = make('pre');
+  written.append(...workoutText(text));
+  box.append(title, make('p', 'from', fromOf(entry)), written);
+  if (more) box.append(make('p', 'more', `and ${plural(more, 'more line')}`));
+  item.append(box);
+  return item;
+}
+
+/** A link to a view of this page. Following one is a step that Back takes back. */
+function to(next, text, className) {
+  const link = make('a', className, text);
+  link.href = `./${writeView(next)}`;
+  return link;
+}
+
+/** A library's name, what it is, a few of its workouts, and the way to the rest. */
+function shelf({ library, count, first }) {
+  const box = make('section', 'shelf');
+  const all = inOrg(entries, view, library.handle);
+  const name = make('h2');
+  name.append(to(all, library.label));
+  const cards = make('ul', 'row');
+  cards.append(...first.map((entry) => card(entry, 'h3')));
+  const top = make('div', 'shelf-top');
+  top.append(name);
+  if (count > first.length) {
+    const rest = to(all, `See all ${count}`, 'all');
+    rest.setAttribute('aria-label', `See all ${count} from ${library.label}`);
+    top.append(rest);
+  }
+  box.append(top, make('p', 'about', library.about), cards);
+  return box;
+}
+
+function drawList(missing) {
+  if (el('q').value.trim() !== view.q.trim()) el('q').value = view.q;
+  el('sort').value = view.sort;
+  listLink.to(`./${writeView({ ...view, workout: '' })}`);
+  drawFilters();
+  if (!entries) return;
+  const now = settle(view);
+  const shown = select(entries, now);
+  const rows = shelves(entries, now);
+  el('shelves').hidden = !rows;
+  el('shelves').replaceChildren(...(rows ?? []).map(shelf));
+  el('order').hidden = Boolean(rows);
+  el('cards').replaceChildren(...(rows ? [] : shown.map((entry) => card(entry))));
+  const count = plural(shown.length, 'workout');
+  el('count').textContent = missing ? `That workout isn't here. ${count}` : count;
+  el('none').hidden = shown.length > 0 || entries.length === 0;
+  if (shown.length) return;
+  const others = now.libraries.length ? select(entries, { ...now, libraries: [] }).length : 0;
+  el('none-said').textContent = `No ${now.libraries.length ? `${named(ORGS, 'handle', now.libraries)} ` : ''}workouts match all of that.`;
+  el('elsewhere').hidden = !others;
+  el('elsewhere').textContent = `See ${others} from other orgs`;
+  el('elsewhere').href = `./${writeView({ ...view, libraries: ['all'] })}`;
+}
+
+const named = (list, id, chosen) => list.filter((one) => chosen.includes(one[id])).map((one) => one.label).join(', ');
+
+/** The org and the type, one pill each with how many more there are, and the lists that they open. */
+function drawFilters() {
+  const now = settle(view);
+  const known = Boolean(entries && described(entries));
+  const left = entries && choices(entries, now);
+  for (const link of el('libraries').querySelectorAll('a')) {
+    const { id } = link.dataset;
+    link.href = `./${writeView(inOrg(entries, view, id))}`;
+    mark(link, id === 'all' ? !now.libraries.length : now.libraries.includes(id));
+  }
+  pill('org', named(ORGS, 'handle', now.libraries), ORGS.length - now.libraries.length);
+
+  el('type').parentNode.hidden = !known;
+  for (const link of el('formats').querySelectorAll('a')) {
+    const { id } = link.dataset;
+    const on = id === 'all' ? !now.formats.length : now.formats.includes(id);
+    // One that this org has none of stays where it is, and goes nowhere.
+    if (on || id === 'all' || left?.formats[id]) link.href = `./${writeView({ ...view, formats: [id], workout: '' })}`;
+    else link.removeAttribute('href');
+    link.parentNode.hidden = id === 'other' && !on;
+    mark(link, on);
+  }
+  pill('type', named(FORMATS, 'id', now.formats), FORMATS.length - 1 - now.formats.length);
+
+  const only = (list, id, chosen) => (chosen.length === 1 ? list.find((one) => one[id] === chosen[0]).about : '');
+  el('about').textContent = (known && only(FORMATS, 'id', now.formats)) || only(ORGS, 'handle', now.libraries);
+  el('about').hidden = !el('about').textContent;
+
+  drawMovements(known, left);
+}
+function mark(link, on) { if (on) link.setAttribute('aria-current', 'true'); else link.removeAttribute('aria-current'); }
+function pill(which, chosen, more) {
+  const on = make('span', 'on');
+  on.append(make('b', '', chosen || 'All'));
+  el(which).replaceChildren(on, make('span', 'rest', `+${more}`));
+  el(which).setAttribute('aria-label', `${which === 'org' ? 'Org' : 'Type'}: ${chosen || 'All'}, ${more} more`);
+}
+
+/** Opens one of the two lists, and closes the other. `null` closes both. */
+const LISTS = { org: 'libraries', type: 'formats' };
+function unfold(which) {
+  for (const [button, list] of Object.entries(LISTS)) {
+    el(button).setAttribute('aria-expanded', button === which);
+    el(list).hidden = button !== which;
+  }
+}
+for (const which of Object.keys(LISTS)) {
+  el(which).addEventListener('click', () => unfold(el(which).getAttribute('aria-expanded') === 'true' ? null : which));
+  for (const part of [which, LISTS[which]]) {
+    el(part).addEventListener('keydown', (e) => { if (e.key === 'Escape') { unfold(null); el(which).focus(); } });
+  }
+}
+
+function drawMovements(known, left) {
+  const names = new Map(movementsIn(entries ?? []).map((m) => [m.key, m.name]));
+  // A link can ask for a movement that no workout here has.
+  const title = (key) => names.get(key) ?? key.replaceAll('-', ' ');
+  const inUse = [
+    ...view.has.map((key) => ['has', key, `Has ${title(key)}`]),
+    ...view.without.map((key) => ['without', key, `Without ${title(key)}`]),
+  ];
+  const at = document.activeElement?.closest?.('#in-use button')?.textContent;
+  el('in-use').hidden = !inUse.length;
+  el('hint').hidden = !view.without.length;
+  el('in-use').replaceChildren(...inUse.map(([part, value, label]) => {
+    const button = make('button', '', label);
+    button.type = 'button';
+    button.setAttribute('aria-label', `Remove filter: ${label}`);
+    button.onclick = () => {
+      go({ [part]: view[part].filter((v) => v !== value), workout: '' }, { replace: true });
+      const next = el('in-use').querySelector('button') ?? (el('toggle').offsetParent ? el('toggle') : el('list-title'));
+      next.focus();
+    };
+    const item = make('li');
+    item.append(button);
+    return item;
+  }));
+  if (at) [...el('in-use').querySelectorAll('button')].find((b) => b.textContent === at)?.focus();
+  el('toggle').textContent = inUse.length ? `By movement (${inUse.length})` : 'By movement';
+  el('toggle').hidden = el('movements').hidden = !known;
+  if (!left) return;
+  drawPick(el('has'), view.has.length ? 'Add another' : 'Any movement', left.has, (m) => m.count);
+  drawPick(el('without'), view.without.length ? 'Add another' : 'Nothing', left.without, (m) => -m.count);
+}
+
+/** A list of movements to pick one from. `most` puts the ones most people want ahead of the long tail. */
+function drawPick(pick, nothing, movements, most) {
+  const options = (list) => list.map(({ key, name, count }) => new Option(`${name} (${count})`, key));
+  const group = (label, list) => {
+    const node = make('optgroup');
+    node.label = label;
+    node.append(...options(list));
+    return node;
+  };
+  const common = [...movements].sort((a, b) => most(b) - most(a)).slice(0, 10);
+  pick.replaceChildren(new Option(movements.length ? nothing : 'No other movement', ''), ...(movements.length > 20
+    ? [group('Most common', common), group('All, A to Z', movements)] : options(movements)));
+  pick.disabled = !movements.length;
+}
+
+function drawWorkout(entry) {
+  el('back').href = `./${writeView({ ...view, workout: '' })}`;
+  el('title').textContent = entry.title;
+  workoutLink.to(`./${writeView({ workout: entry.key })}`);
+  el('from').textContent = fromOf(entry);
+  el('text').replaceChildren(...workoutText(entry.text));
+  const key = encodeURIComponent(entry.key);
+  el('run').href = `../display/?w=${key}`;
+  el('copy').href = `../builder/?w=${key}`;
+  el('report').onclick = () => askReport({ kind: 'workout', item: entry.id, name: entry.title });
+  el('said').textContent = '';
+  el('as').hidden = el('sent').hidden = el('no-watch').hidden = true;
+  drawDone(entry.key);
+}
+
+let sending = false;
+
+/**
+ * To the watch of whoever is signed in. Where the workout has divisions, which one is asked
+ * first, so that the watch shows the weights of that one. `''` is the workout as it is written.
+ */
+async function sendToWatch(entry, division) {
+  if (sending) { el('said').textContent = 'The last one is still being sent. Press again in a moment.'; return; }
+  sending = true;
+  el('as').hidden = el('sent').hidden = el('no-watch').hidden = true;
+  const here = () => view.workout === entry.key;
+  const said = (text) => { if (here()) el('said').textContent = text; };
+  said('Sending it to your watch…');
+  try {
+    await needWatch();
+    const { divisionsOf, send } = await import('./send.js');
+    const names = division === undefined ? await divisionsOf(entry.source) : [];
+    if (names.length) {
+      said('');
+      if (here()) askWhich(entry, names);
+    } else {
+      const keep = await send(entry, division ?? '');
+      said(`${entry.title} is on its way to your watch. Open WEX there with your phone near. To do it with weights of your own, set them on the board and send it from there.`);
+      if (here()) drawSent(entry, keep, said);
+    }
+  } catch (e) {
+    const app = appFor(e);
+    said(`It could not be sent to your watch: ${e.message}${app && ` ${WATCH_APP_FOR}`}`);
+    if (app && here()) { el('get-app').href = app; el('no-watch').hidden = false; }
+  }
+  sending = false;
+}
+
+/** What can be done with it once it is sent: have it stay on the watch, or see all that is there. */
+function drawSent(entry, keep, said) {
+  el('sent').hidden = false;
+  el('keep').hidden = !keep;
+  el('keep').disabled = false;
+  el('keep').onclick = async () => {
+    el('keep').disabled = true;
+    try { await keep(); el('keep').hidden = true; said(`${entry.title} stays on your watch now.`); }
+    catch (e) { el('keep').disabled = false; said(`It was sent, but it could not be kept there for good: ${e.message}`); }
+  };
+}
+
+function askWhich(entry, names) {
+  el('as-list').replaceChildren(...[...names, ''].map((name) => {
+    const button = make('button', '', name || 'As written');
+    button.type = 'button';
+    button.onclick = () => { el('watch').focus(); sendToWatch(entry, name); };
+    return button;
+  }));
+  el('as').hidden = false;
+  el('as-list').firstChild.focus();
+}
+el('watch').onclick = () => sendToWatch(entries.find((e) => e.key === view.workout));
+
+/** Who has done it (DEC-070). It comes after the page, in a line kept free for it, which stays empty where it can't be had. */
+async function drawDone(key) {
+  el('done').replaceChildren();
+  let count;
+  try { count = await countWorkoutSessions(key); }
+  catch (e) { console.warn('could not count its sessions —', e.message); return; }
+  if (view.workout !== key) return;
+  if (!count.sessions) { el('done').textContent = 'No public sessions yet'; return; }
+  const link = make('a', '', sessionsBy(count));
+  link.href = sessionsOf(key);
+  el('done').replaceChildren(link);
+}
+
+/** Put `view` on the page. `moved` is a change of view someone made, so focus and scroll follow it. */
+function draw({ moved = false } = {}) {
+  const entry = entries?.find((e) => e.key === view.workout);
+  const opening = Boolean(entry) && el('workout').hidden;
+  const closing = !entry && !el('workout').hidden;
+  if (opening && moved) left.y = scrollY;
+  if (entry) { drawWorkout(entry); left.key = entry.key; }
+  else drawList(Boolean(entries && view.workout));
+  el('list').hidden = Boolean(entry);
+  el('workout').hidden = !entry;
+  document.title = entry ? `${entry.title} — WEX` : HOME;
+  if (!moved) return;
+  if (entry) {
+    scrollTo(0, 0);
+    el('title').focus({ preventScroll: true });
+  } else if (closing) {
+    const link = [...el('list').querySelectorAll('a[data-key]')].find((a) => a.dataset.key === left.key);
+    (link ?? el('list-title')).focus({ preventScroll: true });
+    scrollTo(0, left.y);
+  }
+}
+
+/** Change the view and the address. A search replaces its entry: Back shouldn't undo typing. */
+function go(next, { replace = false } = {}) {
+  view = { ...view, ...next };
+  try {
+    // How far down this one was, for Back.
+    if (!replace) history.replaceState({ ...history.state, y: scrollY }, '');
+    history[replace ? 'replaceState' : 'pushState']({ inPage: !replace || history.state?.inPage }, '', `./${writeView(view)}`);
+  } catch { /* Safari refuses a hundred changes in a few seconds; the next one catches up */ }
+  draw({ moved: !replace });
+}
+
+/** A plain click, not one asking for a new tab or window. */
+const plain = (e) => e.button === 0 && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey);
+
+/** Every link in the list is to a view of this page: a workout, a library, a format. */
+el('list').addEventListener('click', (e) => {
+  const link = e.target.closest('a[href]');
+  if (!link || !plain(e)) return;
+  e.preventDefault();
+  go(readView(link.search));
+  if (view.workout) return;
+  const list = link.closest('.pills');
+  if (list) { unfold(null); el(list.id === LISTS.org ? 'org' : 'type').focus(); return; }
+  // From further down the page to another list, which starts at its top.
+  scrollTo(0, 0);
+  el('org').focus({ preventScroll: true });
+});
+
+el('back').addEventListener('click', (e) => {
+  if (!plain(e)) return;
+  e.preventDefault();
+  // Opened from the list, it is the Back button. Opened from a link, there is no list to go back to.
+  if (history.state?.inPage) history.back();
+  else go({ workout: '' });
+});
+
+addEventListener('popstate', ({ state }) => {
+  const fromList = !el('list').hidden;
+  view = readView(location.search);
+  draw({ moved: true });
+  if (fromList && !el('list').hidden) scrollTo(0, state?.y ?? 0);
+});
+
+el('find').addEventListener('submit', (e) => { e.preventDefault(); el('q').blur(); });
+el('q').addEventListener('input', () => go({ q: el('q').value, workout: '' }, { replace: true }));
+/**
+ * With the list closed, Windows and Linux change a select on every arrow key and letter, and each
+ * would be taken as a pick. So what the keys alone chose waits for Enter, or for leaving the list.
+ * A Mac opens the list first for all but the letters, and a space opens it unless it is part of a name.
+ */
+for (const pick of [el('has'), el('without')]) {
+  let byKey = false;
+  let typed = -Infinity;
+  const take = () => { if (pick.value) pick.dispatchEvent(new Event('change', { bubbles: true })); };
+  pick.addEventListener('pointerdown', () => { byKey = false; });
+  pick.addEventListener('keydown', (e) => {
+    const typing = e.key.length === 1 && (e.key !== ' ' || e.timeStamp - typed < 1000);
+    if (typing) typed = e.timeStamp;
+    const opens = e.altKey || e.key === 'F4' || (!typing && (e.key === ' ' || /Mac/.test(navigator.platform)));
+    byKey = !opens && e.key !== 'Enter';
+    if (e.key === 'Enter' && pick.value) { e.preventDefault(); take(); }
+  });
+  pick.addEventListener('change', (e) => { if (byKey) e.stopPropagation(); });
+  // After the focus has moved on, since taking it draws the buttons above again.
+  pick.addEventListener('blur', () => { byKey = false; setTimeout(take); });
+}
+
+el('movements').addEventListener('change', ({ target }) => {
+  const part = ['has', 'without'].find((name) => name === target.id);
+  if (part && target.value) go({ [part]: [...view[part], target.value], workout: '' }, { replace: true });
+});
+el('movements').addEventListener('submit', (e) => e.preventDefault());
+el('toggle').addEventListener('click', () => {
+  el('toggle').setAttribute('aria-expanded', el('movements').classList.toggle('open'));
+});
+el('sort').addEventListener('change', () => go({ sort: el('sort').value, workout: '' }, { replace: true }));
+el('clear').addEventListener('click', () => { go({ ...readView(''), sort: view.sort }, { replace: true }); el('q').focus(); });
+
+async function load() {
+  el('failed').hidden = true;
+  el('count').textContent = 'Loading workouts…';
+  try {
+    entries = toEntries(await listLibrary());
+    draw();
+  } catch (e) {
+    console.warn('could not load the library —', e.message);
+    el('count').textContent = '';
+    el('failed').hidden = false;
+  }
+}
+el('retry').addEventListener('click', load);
+
+function drawIdentity() {
+  const user = currentUser();
+  el('watch').hidden = !user;
+  if (user) {
+    const link = make('a', '', user.name || user.handle || 'Your account');
+    link.href = '../settings/';
+    el('identity').replaceChildren(link);
+    return;
+  }
+  const button = make('button', '', 'Sign in');
+  button.type = 'button';
+  button.addEventListener('click', async () => {
+    try { await beginGoogleSignIn(location.href); }
+    catch (e) { el(el('list').hidden ? 'said' : 'count').textContent = `Sign-in could not start: ${e.message}`; }
+  });
+  el('identity').replaceChildren(button);
+}
+addEventListener('wdl-auth-change', drawIdentity);
+
+const fill = (list, choices) => list.append(...choices.map(([id, label]) => {
+  const item = make('li');
+  const link = make('a', '', label);
+  link.dataset.id = id;
+  item.append(link);
+  return item;
+}));
+fill(el('libraries'), [['all', 'All'], ...ORGS.map(({ handle, label }) => [handle, label])]);
+fill(el('formats'), [['all', 'All'], ...FORMATS.map(({ id, label }) => [id, label])]);
+drawIdentity();
+draw();
+load();
