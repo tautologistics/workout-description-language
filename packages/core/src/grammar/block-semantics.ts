@@ -42,6 +42,13 @@ export const blankBlock = (o: Origin): Block => ({
   children: [], comments: o.comments, line: o.line,
 });
 
+/** `superset x3:` is `3 sets:` of what is under it, and `fmt` writes it back as it was said. */
+function supersets(block: Block, n: number) {
+  block.type = 'repeat';
+  block.count = n;
+  block.flags.push('sets', 'superset');
+}
+
 const implied = (primary: string): Score => ({ primary, raw: primary, implied: true });
 
 /**
@@ -260,6 +267,8 @@ export function installBlock(semantics: Semantics): void {
     // reason it is its own kind rather than a `team of 2` qualifier (spec §5.11.1).
     blockKind_partnerRotation(_p, _s, _r, _end) { this.args.block.type = 'partnerRotation'; },
     blockKind_tally(_any, _s, _order, _end) { this.args.block.type = 'tally'; },
+    blockKind_supersetTimes(_word, _s1, _x, _s2, n, _gap, _round, _end) { supersets(this.args.block, num(n)); },
+    blockKind_timesSuperset(n, _s1, _x, _s2, _of, _s3, _word, _end) { supersets(this.args.block, num(n)); },
     blockKind_superset(_word, _end) { this.args.block.type = 'superset'; },
     blockKind_complex(_word, _end) { this.args.block.type = 'complex'; },
     blockKind_sequence(_word, _end) { this.args.block.type = 'sequence'; },

@@ -38,7 +38,7 @@
  */
 
 import type { Line } from './lines.ts';
-import { marked, readTree } from './headers.ts';
+import { marked, readTree, saysRests } from './headers.ts';
 
 export interface Span {
   node: Line;
@@ -191,7 +191,7 @@ interface Item {
   kids: Item[];
   /** Comments after it that sit on nothing below. */
   trail: string[];
-  /** A `score:` or `loads:` that belongs to the workout, wherever in a flat file it stands. */
+  /** A `score:`, `loads:` or rest between all sets that belongs to the workout, wherever in a flat file it stands. */
   loose: boolean;
   /** In the workout's `variants:` table, or the entries under a `loads:`, which holds fields and no work. */
   table: boolean;
@@ -209,8 +209,9 @@ const opens = (item: Item) => item.text.endsWith(':');
 const isBlank = (item: Item) => item.text === BLANK && !item.kids.length;
 const isPreamble = (item: Item) => /^[#@]/.test(item.text);
 const TABLE = /^(?:variants|loads):$/i;
-/** The lines `parse` lifts out to the workout when nobody indented them. */
+/** The lines `parse` lifts out to the workout when nobody indented them: see `liftScores`. */
 const SCORE = /^(?:score|on cap|tiebreak|loads)\s*:/i;
+const isLoose = (text: string, first: boolean) => SCORE.test(text) || (saysRests(text) && !first);
 /** The ones that say how the work is scored, which is said once. */
 const RATES = /^(?:score|on cap|tiebreak)\s*:/i;
 /** The ones that say more about the score above them, and mean nothing without it. */
@@ -237,7 +238,7 @@ function toDoc(text: string[]): Doc {
         own: lines.slice(n.line - 1, end),
         kids: [],
         trail: [],
-        loose: SCORE.test(n.text) && (!parent || !!n.adopted),
+        loose: isLoose(n.text, !!parent && n === nodes.find((k) => !SCORE.test(k.text))) && (!parent || !!n.adopted),
         table: !!parent?.table || TABLE.test(n.text),
       };
       into.push(item);
@@ -458,7 +459,7 @@ function put(doc: Doc, lines: string[], what: Item[], spot: Spot, moved?: At): P
     const indent = beside ? indentAt(beside) : into ? indentAt(into) + 2 : 0;
     what.forEach((item, i) => {
       reindent(item, indent - indentAt(item));
-      item.loose = !into && SCORE.test(item.text);
+      item.loose = !into && isLoose(item.text, false);
       putIn(kids, at + i, item, into);
     });
   }
@@ -703,7 +704,7 @@ export function ungroup(lines: string[], line: number): Placed {
   const [first, last] = [inner[0], inner.at(-1)!];
   for (const k of inner) {
     reindent(k, indentAt(item) - indentAt(k));
-    k.loose = !parent && SCORE.test(k.text);
+    k.loose = !parent && isLoose(k.text, false);
   }
   first.gap = item.gap;
   first.lead = [...item.lead, ...item.own.filter((l) => COMMENT.test(l)).map((l) => ' '.repeat(indentAt(item)) + l.trim()), ...first.lead];

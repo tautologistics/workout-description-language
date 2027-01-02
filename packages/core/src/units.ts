@@ -86,6 +86,11 @@ export function formatDuration(u: Unit): string {
   return out;
 }
 
+/** `2-3min` and `60-90s`: both ends in one unit, the largest that says both whole. */
+export function formatRestRange(from: number, to: number): string {
+  return from % 60 || to % 60 ? `${from}-${to}s` : `${from / 60}-${to / 60}min`;
+}
+
 /** Parse the leading quantity of a step. Returns the unit and the rest of the text. */
 /** `until HR < 130bpm`, `until power > 250W`. */
 export function parseThreshold(text: string): Unit | null {

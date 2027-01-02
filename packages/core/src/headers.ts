@@ -17,10 +17,13 @@ import type { Block, Step } from './ast.ts';
 
 const undashed = (text: string) => text.replace(/^-\s+/, '');
 const DASHED = /^-(?:\s|$)/;
+/** `rest 2min between sets`, `rests: 2min`: said of every set around it. The grammar's `restsLine` reads it. */
+export const saysRests = (text: string): boolean => /^(?:-\s+)?rests\s*:/i.test(text)
+  || (/\sbetween\s(?:\s*(?:all|each|every|the)\s)?\s*sets?\b/i.test(text) && /^(?:-\s+)?(?:rest\b|\d.{0,20}\srest\b)/i.test(text));
+/** Said of the work around it, so it may come first in a block: `AMRAP 12`, `loads: KB 50lb`, `10 KB Swing`. */
+const isShared = (text: string) => /^(?:-\s+)?loads\s*:/i.test(text) || saysRests(text);
 /** Lines about the workout. They are nobody's work. */
-const ABOUT = /^(?:[#@]|(?:score|on cap|tiebreak|variants|loads)\s*:)/i;
-/** And the one that may come first in a block: `AMRAP 12`, `loads: KB 50lb`, `10 KB Swing`. */
-const LOADS = /^(?:-\s+)?loads\s*:/i;
+const isAbout = (text: string) => /^(?:[#@]|(?:score|on cap|tiebreak|variants|loads)\s*:)/i.test(text) || saysRests(text);
 /** Kinds that need their lines indented, or a colon: see `opensBare`. */
 const INDENTED = new Set(['build', 'work', 'cycleEntry']);
 /** Kinds that are only a number of times, which is said of a movement as well. */
@@ -52,7 +55,7 @@ const isHeader = (text: string) => text.endsWith(':') || (!DASHED.test(text) && 
 
 /** A line as the step it would be, or undefined where it is something else. */
 function stepOf(text: string): Step | undefined {
-  if (ABOUT.test(text) || isHeader(text) || REST.test(text)) return undefined;
+  if (isAbout(text) || isHeader(text) || REST.test(text)) return undefined;
   const got = wdl().tryStep(undashed(text));
   return got.ok ? got.value : undefined;
 }
@@ -94,12 +97,12 @@ function isTabata(text: string): boolean {
  *   the scheme is said of the squat and not of what comes next.
  */
 export function opensBare({ text, above, below }: Place): boolean {
-  if (!below || (ABOUT.test(below.text) && !LOADS.test(below.text)) || ABOUT.test(text)) return false;
+  if (!below || (isAbout(below.text) && !isShared(below.text)) || isAbout(text)) return false;
   const said = undashed(text);
   const header = bareHeader(said);
   if (below.deeper) {
     const work = undashed(below.text);
-    return !!header || isTabata(said) || (!DASHED.test(text) && isLabel(text) && (isHeader(work) || LOADS.test(work) || hasAmount(stepOf(work)) || wdl().tryTabataLine(work).ok));
+    return !!header || isTabata(said) || (!DASHED.test(text) && isLabel(text) && (isHeader(work) || isShared(work) || hasAmount(stepOf(work)) || wdl().tryTabataLine(work).ok));
   }
   if (!header || DASHED.test(text) || INDENTED.has(header.type)) return false;
   const count = COUNTS.has(header.type) && !header.score;
@@ -119,7 +122,7 @@ export function opensBare({ text, above, below }: Place): boolean {
  */
 export function marked(lines: string[]): string[] {
   const out = [...lines];
-  const isWork = (l: string | undefined) => !!l?.trim() && !/^\s*\/\//.test(l) && !ABOUT.test(l.trim());
+  const isWork = (l: string | undefined) => !!l?.trim() && !/^\s*\/\//.test(l) && !isAbout(l.trim());
   const last = lines.findLastIndex(isWork) + 1;
   const walk = (nodes: Line[]) => {
     for (const { text, line, opens, children } of nodes) {
@@ -137,8 +140,8 @@ export function marked(lines: string[]): string[] {
   return out;
 }
 
-/** `loads:` holds what is indented under it, and never takes in the work that comes next. */
-const emptyLoads = ({ text, below }: Place) => LOADS.test(text) && !below?.deeper;
+/** `loads:` holds what is indented under it, and never takes in the work that comes next. `rests:` holds nothing. */
+const holdsNone = ({ text, below }: Place) => isShared(text) && (!below?.deeper || saysRests(text));
 
 /** Phase 1 for a workout: the line tree, with the headers that have no colon in it. */
-export const readTree = (source: string): Line[] => readLines(source, { opens: opensBare, shut: emptyLoads, aside: (text) => LOADS.test(text) });
+export const readTree = (source: string): Line[] => readLines(source, { opens: opensBare, shut: holdsNone, aside: isShared });

@@ -10,6 +10,9 @@ packages/core/src/parse.ts  phase 2. Matches spec/grammar.ohm and walks it; what
 packages/core/src/loads.ts  the `loads:` line: which step takes which entry, and the
                        workout with them on its steps (DEC-090). What a size is, and
                        which implement a name means, is sizes.ts.
+packages/core/src/rests.ts  the rest between sets: which places take the one said for all,
+                       where a rest on a step's line goes, and the lengths given before the
+                       start (DEC-093). `compile()` calls `withRests`.
 packages/core/src/estimate.ts  how a time that several movements share likely splits, by
                        the rounds where each was timed. An offer, never a measurement.
 packages/core/src/choices.ts  which alternative of `A or B` was picked, each time round: the
@@ -28,6 +31,7 @@ apps/display/          the board: a workout as written, with a marker for where 
                        and the result it writes down when the session ends. `phone.css`,
                        `phone.js`, `glance.js` and `press.js` are the same board on a phone.
                        `skip.js` is for what wasn't done: what one press skips, and the times with it.
+                       `rows.js` is the workout's rows: a line each, and one for a rest that is said on a line.
 apps/sessions/         what you did: the sessions saved to your account, and each time a
                        workout was done side by side.
 apps/people/           what people share: public sessions, by person or by workout, no account needed.

@@ -3,6 +3,7 @@ export { choiceLines, choicesOf, pickAt, picksOf, withPicks } from '../../build/
 export { loadsLines } from '../../build/web/core/loads.js';
 export { parse } from '../../build/web/core/parse.js';
 export { clockText, declaredScore, formatResult, loadsOf, parseResult } from '../../build/web/core/result.js';
+export { giveRests, isOpen, readRest, restPlaces } from '../../build/web/core/rests.js';
 export { run } from '../../build/web/core/run.js';
 export { compile } from '../../build/web/core/timeline.js';
 export { formatTarget } from '../../build/web/core/units.js';

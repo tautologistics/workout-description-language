@@ -11,13 +11,29 @@
  * arity check reads `fn.length` and a rest parameter reports zero.
  */
 
-import type { Semantics } from './vendor/ohm.js';
+import type { Node as OhmNode, Semantics } from './vendor/ohm.js';
 import type { Rest } from '../ast.ts';
 import { origin, type Origin } from './lexical-semantics.ts';
+import { parseDuration } from '../units.ts';
 
 export const blankRest = (o: Origin): Rest => ({
   node: 'rest', afterLast: false, comments: o.comments, line: o.line,
 });
+
+/** Both ends of `2-3min`, `60 to 90 sec` or `1:30-2:00`, in seconds and the shorter first. */
+function rangeIn(text: string): [number, number] {
+  const [a, b] = text.split(/\s*[-–]\s*(?=\d)|\s+to\s+/i).map((t) => t.trim());
+  const unit = /^[\d.]+[-\s]*([a-z]+)/i.exec(b)?.[1] ?? 'min';
+  const seconds = (t: string) => (parseDuration(/^[\d.]+$/.test(t) ? `${t}${unit}` : t, true) as { seconds: number }).seconds;
+  return [seconds(a), seconds(b)].sort((x, y) => x - y) as [number, number];
+}
+
+/** A rest with the one bound it was given, or with none. */
+function bounded(o: Origin, [bound]: OhmNode[]): Rest {
+  const rest = blankRest(origin(o));
+  bound?.addToRest(rest);
+  return rest;
+}
 
 export function installRest(semantics: Semantics): void {
   semantics.addOperation<void>('addToRest(rest)', {
@@ -32,7 +48,14 @@ export function installRest(semantics: Semantics): void {
     restSpec_threshold(t) { this.args.rest.duration = t.unit(); },
     restSpec_asNeeded(_a) { this.args.rest.dynamic = 'as-needed'; },
     restSpec_equalToWork(_e) { this.args.rest.dynamic = 'equal-to-work'; },
-    restSpec_duration(d, _s) { this.args.rest.duration = d.unit(); },
+    restSpec_duration(d) { this.args.rest.duration = d.unit(); },
+    headerDuration(_d) { this.args.rest.duration = this.unit(); },
+    // `2-3min`: the clock runs to the longer, and the shorter is from when it may end.
+    restRange(_r) {
+      const [from, to] = rangeIn(this.sourceString);
+      this.args.rest.duration = { kind: 'duration', seconds: to };
+      if (from < to) this.args.rest.atLeast = from;
+    },
 
     stepRestSpec_threshold(t) { this.args.rest.duration = t.unit(); },
     stepRestSpec_asNeeded(_a) { this.args.rest.dynamic = 'as-needed'; },
@@ -41,6 +64,8 @@ export function installRest(semantics: Semantics): void {
     stepRestSpec_active(quantity, _s, movement) {
       this.args.rest.active = { quantity: quantity.unit(), movement: movement.sourceString.trim() };
     },
+
+    restsSpec(_s, spec) { spec.addToRest(this.args.rest); },
 
     activeRecovery(quantity, _s, movement) {
       this.args.rest.active = {
@@ -51,7 +76,11 @@ export function installRest(semantics: Semantics): void {
   });
 
   semantics.addOperation<Rest>('toRest(origin)', {
-    restLine(_word, body, afterLast) {
+    restsLine_word(_word, _s, _colon, spec) { return bounded(this.args.origin, spec.children); },
+    restsLine_last(_word, _between, _s, _colon, spec) { return bounded(this.args.origin, spec.children); },
+    restsLine_first(_word, spec, _between, _s, _colon) { return bounded(this.args.origin, [spec]); },
+    restsLine_trailing(spec, _s, _word, _between) { return bounded(this.args.origin, [spec]); },
+    restLine(_word, body, _between, afterLast) {
       const rest = blankRest(origin(this.args.origin));
       if (body.numChildren) body.child(0).child(1).addToRest(rest);
       rest.afterLast = afterLast.numChildren > 0;

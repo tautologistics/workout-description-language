@@ -4,7 +4,8 @@ import type {
   Workout, Node, Step, Rest, Block, Interrupt, Score, TabataSaid, LoadsLine,
 } from './ast.ts';
 import { expandInline, type Line } from './lines.ts';
-import { bareHeader, readTree } from './headers.ts';
+import { bareHeader, readTree, saysRests } from './headers.ts';
+import { restsText } from './format.ts';
 import { wdl } from './grammar/parser.ts';
 import { blankStep } from './grammar/step-semantics.ts';
 import { alternatives, readAlternatives } from './options.ts';
@@ -94,7 +95,10 @@ class Parser {
     // quietly cost the "only after the last round" as well.
     if (/after\s+last$/i.test(t)) { rest.afterLast = true; t = t.replace(/after\s+last$/i, '').trim(); }
     if (t) {
-      this.errors.push({ line: line.line, message: `unreadable rest duration "${t}"`, text: line.text });
+      const length = /^:\s*(\S.*)$/.exec(t)?.[1];
+      this.errors.push({ line: line.line, text: line.text, message: length && wdl().tryRest(`rest ${length}`).ok
+        ? `\`rest: ${length}\` could be one rest here or the one between all the sets. Write \`rest ${length}\`, or \`rest ${length} between sets\``
+        : `unreadable rest duration "${t}"` });
       // Held, not dropped: a rest with no bound reads as *unbounded*, so losing
       // the text would flip the meaning when `wdl fmt` rewrites the line (W1).
       rest.unknown = [t];
@@ -325,6 +329,7 @@ class Parser {
         }
         const loads = readLoadsLine(k, block.loads, this.errors);
         if (loads) { block.loads = loads; continue; }
+        if (readRestsLine(k, block, this.errors)) continue;
         // Which score an `on cap:` qualifies is a question about several lines,
         // so the grammar reads the line and the answer is here: the one above it.
         // With no score above it the line is not a qualifier at all and falls
@@ -348,6 +353,7 @@ class Parser {
       }
       const tailScore = tail ? readScore(tail) : null;
       if (tailScore) block.score = tailScore;
+      restOfRounds(block);
       if (tabata) this.clocked(block, tabata, facts, line);
       return block;
     }
@@ -444,6 +450,39 @@ function readLoadsLine(line: Line, before: LoadsLine | undefined, errors: ParseE
 }
 
 /**
+ * A `rest 2min between sets` line, if this is one, put on the block or workout it is in
+ * (spec §6.1).
+ */
+function readRestsLine(line: Line, into: { rests?: Rest }, errors: ParseError[]): boolean {
+  const text = line.text.trim().replace(/^-\s+/, '');
+  if (!saysRests(text)) return false;
+  const got = wdl().tryRests(text, line);
+  if (!got.ok) return false;
+  for (const c of line.children) {
+    errors.push({ line: c.line, text: c.text, message: `\`${c.text}\` is indented under the rest between sets, which takes no lines of its own` });
+  }
+  if (into.rests) {
+    errors.push({
+      line: line.line, text: line.text,
+      message: `\`${restsText(into.rests)}\` already says the rest between sets here. Put another one on the line of its own sets `
+        + '(`5x5 Back Squat, rest 3min`), or indent it in the part it is for',
+    });
+  } else into.rests = got.value;
+  return true;
+}
+
+/**
+ * Right in `5 sets:` the rest between sets is the rest between those, which is what a
+ * `rest` line there has always been. Where its steps have sets of their own it is theirs.
+ */
+function restOfRounds(block: Block): void {
+  if (!block.rests || !['repeat', 'ladder', 'attempts'].includes(block.type)) return;
+  if (block.children.some((c) => c.node === 'rest' || (c.node === 'step' && (c.sets ?? 0) > 1))) return;
+  block.children.push(block.rests);
+  delete block.rests;
+}
+
+/**
  * A `score:` line has no children, and a line indented under one is reported.
  *
  * **The nested block form is not part of WDL 0.1**, decided 2026-08-15 — spec
@@ -508,7 +547,9 @@ function liftScores(roots: Line[]): Line[] {
     for (const n of nodes) {
       const kept = n.children.filter((c) => {
         const t = c.text.trim();
-        if (!c.adopted || !(readScore(t) || wdl().tryQualifier(t).ok || wdl().tryLoads(t).ok)) return true;
+        // First in its block, the rest between sets is that block's: a flat file may have one for each part.
+        const rests = saysRests(t) && c !== n.children.find((k) => !wdl().tryLoads(k.text.trim()).ok);
+        if (!c.adopted || !(readScore(t) || wdl().tryQualifier(t).ok || wdl().tryLoads(t).ok || rests)) return true;
         lifted.push(c);
         return false;
       });
@@ -573,6 +614,7 @@ export function parse(source: string): { workout: Workout; errors: ParseError[] 
     }
     const loads = readLoadsLine(line, workout.loads, p.errors);
     if (loads) { workout.loads = loads; continue; }
+    if (readRestsLine(line, workout, p.errors)) continue;
     // `on cap:` and `tiebreak:` are continuations of the score above them.
     const cont = wdl().tryQualifier(text);
     if (cont.ok) {

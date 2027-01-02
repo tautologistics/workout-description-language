@@ -131,9 +131,11 @@ const TYPE_NOTES: Record<string, { label: string; say: string; header: string } 
   blockKind_emom: { label: 'EMOM', say: 'Every minute on the minute', header: 'EMOM 10min' },
   forTime: { label: 'For time', say: 'Once through, against the clock', header: 'for time' },
   blockKind_ladder: { label: 'Ladder', say: 'Rounds with a count that changes', header: '21-15-9' },
-  blockKind_superset: { label: 'Superset', say: 'One line straight after the other', header: 'superset' },
+  blockKind_supersetTimes: { label: 'Superset', say: 'One line straight after the other, then the rest, and again', header: 'superset x3' },
   blockKind_tally: { label: 'Any order', say: 'All of it, split up as you like', header: 'any order' },
   blockKind_section: { label: 'Section', say: 'A part of the workout with a name', header: 'warmup' },
+  blockKind_superset: null,
+  blockKind_timesSuperset: null,
   blockKind_roundsForTime: null,
   blockKind_forTimeRounds: null,
   blockKind_tabata: null,
@@ -297,6 +299,9 @@ const byTheClock = (b: Block) => b.score?.primary === 'time';
 /** A line that says no more than `for time`. A plain `sequence` is not this. */
 const onlyForTime = (b: Block) => b.type === 'sequence' && !b.name && byTheClock(b);
 
+/** `superset x3` goes round its lines, and the older `superset` is a type of its own. */
+const isSuperset = (b: Block) => b.type === 'superset' || b.flags.includes('superset');
+
 const readType = (reader: HeaderReader, header: string): Block => {
   const read = reader.tryHeader(header);
   if (!read.ok) throw new Error(`block-affordances: the grammar doesn't read \`${header}\``);
@@ -308,7 +313,10 @@ export function blockTypes(reader: HeaderReader): BlockTypeOption[] {
   return Object.entries(TYPE_NOTES).flatMap(([rule, note]) => {
     if (!note) return [];
     const { type } = readType(reader, note.header);
-    return [{ rule, ...note, is: rule === 'forTime' ? onlyForTime : (b: Block) => b.type === type }];
+    const is = rule === 'forTime' ? onlyForTime
+      : rule === 'blockKind_supersetTimes' ? isSuperset
+      : (b: Block) => b.type === type && !isSuperset(b);
+    return [{ rule, ...note, is }];
   });
 }
 
@@ -324,7 +332,7 @@ export function blockTypes(reader: HeaderReader): BlockTypeOption[] {
 export function retyped(block: Block, to: BlockTypeOption, reader: HeaderReader): string {
   const next = readType(reader, to.header);
   const timed = !!next.duration;
-  const structural = ['rounds', 'sets', 'for-duration'];
+  const structural = ['rounds', 'sets', 'superset', 'for-duration'];
   if (next.type === 'repeat' && block.count && !block.every) next.count = block.count;
   if (timed) next.duration = block.duration ?? block.cap ?? next.duration;
   else {

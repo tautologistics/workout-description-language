@@ -461,6 +461,17 @@ Status: built 2027-01-02, after Chris found the filters of DEC-087 hard to disco
 *Org* on CrossFit and *Type* on All, one row, each a pill that opens its list. `START` in `browse-model.js` sets the two. A search looks in every org. The best known come first.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-091-the-browse-page-opens-on-one-org-and-the-org-and-the-type-are-one-pill-each)
 
+## DEC-093 — The rest between sets: on the line, once for all of them, or given before the start
+Status: built 2027-01-02 on Chris's ask. WDL 0.9.
+`rest 2min between sets`, for the workout or a block; with no length it is asked for before the start. After each round of a superset (`superset x3:`), and not in work for time or on a clock.
+`- 10 Back Squat, rest 3min` with no sets rests after the step, which reverses a part of DEC-042. The board gives such a rest a row of its own, and says when something isn't acted on.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-093-the-rest-between-sets-on-the-line-once-for-all-of-them-or-given-before-the-start)
+
+## DEC-092 — Sets, reps and weight in one go, and a weight is known by its unit
+Status: built 2027-01-02 on Chris's ask. WDL 0.9.
+`5x5x225lb Back Squat`. Sets first, always. `21 Thrusters 95lb` needs no `@`. `fmt` writes it.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-092-sets-reps-and-weight-in-one-go-and-a-weight-is-known-by-its-unit)
+
 ## DEC-090 — A weight for each implement is said once, on a line of its own
 Status: built 2027-01-02, on Chris's pick of the notation. WDL 0.8.
 `loads: KB 50lb, DB (women 35lb / men 50lb), box 24in`, for the workout or for a block. By the implement in the name, then by the movement list.
@@ -491,7 +502,7 @@ number at the end stays in the name.
 ## DEC-042 — A rest on a sets line is the rest between the sets
 Status: active. Chris's call, 2026-12-26.
 `5x5 Back Squat, rest 3min` is the block `5 sets:` over the step and the rest:
-same cues, total and export. Without a set count it is held and reported.
+same cues, total and export. Without a set count it was held and reported until DEC-093.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-042-a-rest-on-a-sets-line-is-the-rest-between-the-sets)
 
 ## DEC-049 — A run on a step, `8..1 Burpee`, is ±1 each round with a stated end

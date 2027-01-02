@@ -115,8 +115,8 @@ describe('external truth: durations', () => {
   it('Chelsea is 30 minutes', () => eq(secs('10-chelsea.wdl'), 30 * 60));
   it('the Cooper test is 12 minutes', () => eq(secs('95-cooper-test.wdl'), 12 * 60));
   it('a pyramid interval session totals 1..5..1 minutes of work plus rest', () => {
-    // 10 warmup + (1+2+3+4+5+4+3+2+1 = 25 work) + 9 rests x 2min + 10 cooldown
-    eq(secs('114-pyramid-intervals.wdl'), (10 + 25 + 18 + 10) * 60);
+    // 10 warmup + (1+2+3+4+5+4+3+2+1 = 25 work) + 8 rests x 2min between them + 10 cooldown
+    eq(secs('114-pyramid-intervals.wdl'), (10 + 25 + 16 + 10) * 60);
   });
 });
 

@@ -1807,7 +1807,7 @@ movement editor offers.*
   held-and-inert must not also be lossy). DEC-010 / `Step.unknown`, one construct
   over.
 - Still an error, not a note: a rest bound is read-or-wrong, and `check` already
-  said so. Whether a rest range becomes syntax is not decided here.
+  said so. Whether a rest range becomes syntax is not decided here. *It did, 2027-01-02 (DEC-093).*
 - Tests: `errors.test.ts`, "fmt round-trips an unreadable rest".
 
 What was *tried* and turned out wrong is in
@@ -2787,6 +2787,35 @@ block. Chris did not accept losing the labels.
 - **Not covered:** the volume and muscle figures of `wdl result`
   still count the workout as it is written, as they do for one that was stopped halfway (known-debts.md). The check says so.
 
+### DEC-093 The rest between sets: on the line, once for all of them, or given before the start
+*Status: active. Chris, 2027-01-02: "if we're going to say that we're supporting strength training, then being able to properly and efficiently express a strength training session is important." The spelling is a pick of the session that Chris has been shown.*
+
+- **`rest 2min between sets`**, [spec §6.1](../../../spec/spec.md), WDL 0.9, for the workout or for a block. Chris: it "would cover breaks between sets only".
+  `rests: 2min` reads as well, in the image of `loads:`. *Why it isn't what `fmt` writes:* beside `rest 2min`, which is one rest, a single `s` is easy to miss on a board. `rest: 2min` is an error for the same reason.
+- **Both ways to train.** All the sets of one exercise and then the next, each on one line with no block around it. And supersets, "the way I actually do things a lot of times": the rest comes after each
+  round but the last, and not between the exercises. `superset x3:` says the rounds, which `superset:` couldn't. With `3x10` on each of its lines a `superset:` is three rounds too. It was all the sets of one and then all of the next, which is no superset.
+- **Which rounds are sets.** `5 sets:` always. `5 rounds:` only when everything in it is counted in reps and nothing is for time, because Chris writes lifting as `5 Rounds:` and a run in a round mostly means conditioning.
+  `check` says which rounds were passed over, and the board shows that. *Rejected: only the word `sets`*, which would have left out the workout Chris was running. Not taken by: work for time or on a clock, teams, any order, builds, complexes, warm-ups and cool-downs.
+- **A rest on the line of a step with no sets comes after that step,** in rounds and outside them. This reverses the third bullet of DEC-042. Chris ran `5 Rounds:` with `- 10 Back Squats @ 50lbs, rest 3min` and had no rest. `check` had said so, and nobody runs `check` from the board.
+  With a rest line right under it too, there is one rest, the one on its own line.
+- **Open rests are asked for before the start,** in the form that asks for the weights, one for all or one for each exercise. Once begun they stay as they were, since the marks of a session are places in its list of steps. They are `rests:` in the record.
+  The form opens by itself only where the workout leaves a rest open. Sets that say nothing of a rest can be given one there too, and nobody is asked. `90` typed is 90 seconds and `2` is two minutes.
+- **A range is one rest with two ends.** The clock runs to the longer and the person can go on sooner. *Rejected: a second clock, or a mark at the shorter end.* Chris wants the workout itself "very, very simple and minimal".
+- **The line stays in the tree as written,** as `loads:` does. `withRests` in `packages/core/src/rests.ts` puts the rests where they are taken, and `compile()` calls it, so the board, the totals, the exports and the watch see ordinary rests.
+- **Two flaws went with it.** In the last round every rest was left out, also one in the middle of it; now only the last thing of the round is. And a rep scheme rested after its last tier.
+- **On the board a rest that is said on an exercise's line has a row of its own,** indented under it, and the marker is on it during the rest (`apps/display/rows.js`). Chris, the same day, "more inclined to move the rest to the line below it and indent it", over two shades of one line.
+  The text stays one line. A rest said once for all sets gets its row too. Under a superset it stands level with the exercises, since it is the round's.
+- **The board says when part of a workout isn't acted on:** the findings in `NOT_ACTED_ON` (`validate.ts`), where errors already stood. None of the 190 workouts of the corpus has one. Words that are only kept aren't among them, since they are on the board as written.
+- **Not covered:** see queue item ST1.
+
+### DEC-092 Sets, reps and weight in one go, and a weight is known by its unit
+*Status: active. Chris, 2027-01-02, asked to write "5 sets of 5 reps at 25 pounds" as one thing. WDL 0.9.*
+
+- **`5x5x225lb Back Squat`**, before the name or after it, with a percentage, bodyweight or a pair as well. It makes the tree that `5x5 Back Squat @ 225lb` makes, and `fmt` writes the `@`.
+- **The third number is pounds where it has no unit** (DEC-022), and no weight where it has another one: `3x5x100m`.
+- **Sets come first, always.** Some logs have the weight first, `225x5x5`. Telling the two apart by size would read `50x5x5` one way and `45x5x5` another, so it is 225 sets and `check` warns. The board shows that too.
+- **A weight with its unit needs no `@` beside a movement,** which closes an entry of [known-debts.md](known-debts.md). `lb` and `kg` measure nothing else a step can have. *Not* heights, since `24in` can be how far, and not a pair with no count before it, since the `2` may be the count.
+
 ### DEC-091 The browse page opens on one org, and the org and the type are one pill each
 
 *Status: active. Built 2027-01-02. Chris that day, on the filters of DEC-087 behind a button: not "easily discoverable", newcomers get "blasted with a bunch of not necessarily interesting to
@@ -3373,7 +3402,8 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
   under `5 sets:`, and it is what the rest on a sets line means in all five of the
   everyday lines that carry one.
 - **Only with sets.** `10 Curl, rest 60s` could be a rest after the step or between
-  sets nobody wrote, so it is held and reported.
+  sets nobody wrote, so it is held and reported. *Reversed 2027-01-02 by DEC-093:* it is the rest
+  after the step. Chris wrote one in `5 Rounds:`, and a report that only `check` makes didn't reach them.
 - **Cost.** `Step` gains one optional field, `rest`, and a rest can now be written
   two ways. `fmt` keeps whichever was written.
 

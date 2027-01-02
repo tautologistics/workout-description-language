@@ -64,7 +64,7 @@ import * as goalsStore from '../shared/goals-store.js';
 import { editHistory, changedAt, draftStore, handedOver, markOf } from '../shared/edit-history.js';
 import { drawer } from './drawer.js';
 import { addSheet } from './add-sheet.js';
-import { asked, written, swapped, blockAsked, loadsAsked, similar, partsOf } from './add-line.js';
+import { asked, written, swapped, blockAsked, loadsAsked, restsAsked, similar, partsOf } from './add-line.js';
 import { rowDrag } from './row-drag.js';
 
 const GRAMMAR = '../../spec/grammar.ohm';
@@ -417,7 +417,7 @@ const movementSuggestions = (fragment) => {
 };
 
 /** Rows that say something about the workout and are no work: they can just go. */
-const SAYS = /^(?:[#@]|(?:score|on cap|tiebreak|loads)\s*:)/i;
+const SAYS = /^(?:[#@]|(?:score|on cap|tiebreak|loads|rests)\s*:|rest\b.*\bbetween\b.*\bsets?\b)/i;
 
 /**
  * The directive keys the builder recognises on a zero-indent `@` line. This is
@@ -606,11 +606,13 @@ function readOutline() {
       else if (n.node === 'block') {
         read.blockOf.set(n.line, n);
         read.kindOf.set(n.line, n.type === 'section' ? 'section' : 'header');
+        if (n.rests) read.kindOf.set(n.rests.line, 'rest');
         collect(n.children);
       } else if (n.node === 'interrupt') { read.kindOf.set(n.line, 'header'); collect(n.body); }
     }
   };
   collect(workout.body);
+  if (workout.rests) read.kindOf.set(workout.rests.line, 'rest');
 }
 
 /** A line that doesn't parse is still a header if it ends like one, or else a step. */
@@ -662,7 +664,7 @@ function makeRow(line, { grip = true } = {}) {
 }
 
 /** Said of the workout and not work in it: it stays where it is written. */
-const STAYS = /^(?:[#@]|(?:score|on cap|tiebreak|variants|loads)\s*:)/i;
+const STAYS = /^(?:[#@]|(?:score|on cap|tiebreak|variants|loads|rests)\s*:|rest\b.*\bbetween\b.*\bsets?\b)/i;
 
 function renderOutline() {
   const held = focusInTools();
@@ -2174,7 +2176,7 @@ function toAdd(value, put) {
   if (part && part.part !== 'maybe') special.push({ text: part.text, note: part.part ? 'a new part of the workout' : 'a new block', act: () => put(part.text, part.text.replace(/:$/, '')) });
   const loads = loadsAsked(typedLine, wdl(), (name) => isImplement(name) && !isKnown(name));
   if (loads) special.push({ text: loads, note: 'once, for every line that uses it', act: () => put(loads, loads) });
-  if (wdl().tryRest(typedLine).ok) special.push({ text: typedLine, act: () => put(typedLine, typedLine) });
+  for (const { text, note } of restsAsked(typedLine, wdl())) special.push({ text, note, act: () => put(text, text) });
   if (special.length) return special;
 
   // Nothing named yet: what the workout has already, then the everyday ones.

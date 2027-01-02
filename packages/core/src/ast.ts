@@ -201,6 +201,10 @@ export interface Rest {
   node: 'rest';
   duration?: Unit;
   dynamic?: 'as-needed' | 'equal-to-work';
+  /** The shorter end of `rest 2-3min`, in seconds. `duration` is the longer one. */
+  atLeast?: number;
+  /** The line this comes after, where it has none of its own: it is said on that line, or once for all sets. Put there by `rests.ts`. */
+  under?: number;
   /** Active recovery — `rest 400m Jog`. The interval is work, not a clock. */
   active?: { quantity: Unit; movement: string };
   afterLast: boolean;                                  // spec §5.2, N1
@@ -208,7 +212,7 @@ export interface Rest {
   made?: boolean;
   /**
    * The bound's text when it was written in a spelling the language does not
-   * read (`rest 2-3min`), held verbatim. No `duration`/`dynamic`/`active` is set
+   * read (`rest a while`), held verbatim. No `duration`/`dynamic`/`active` is set
    * with it, and a rest with none of those means *unbounded*, so `wdl fmt` must
    * write this back or the line changes meaning. Reported as a parse error.
    */
@@ -282,6 +286,8 @@ export interface Block {
   score?: Score;
   /** A `loads:` line in this block, for the steps in it. */
   loads?: LoadsLine;
+  /** A `rest 2min between sets` in this block, for the sets in it. */
+  rests?: Rest;
   /**
    * This header was never indented into the block that holds it — it is here by
    * the adoption rule (spec §2), not because anyone wrote it here. Carried so
@@ -358,6 +364,8 @@ export interface Workout {
   score?: Score;
   /** A `loads:` line for the whole workout. */
   loads?: LoadsLine;
+  /** `rest 2min between sets`, said once of every set (`rests.ts`). With no bound it is asked before the start. */
+  rests?: Rest;
   variants?: Record<string, Record<string, string>>;
   comments: string[];
 }

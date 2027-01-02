@@ -112,8 +112,8 @@ export function phone({ view, act }) {
     drawn = '';
 
     const row = document.querySelector('.row.now');
-    if (work && look === 'list' && row && row.dataset.line !== line) row.scrollIntoView({ block: 'center', behavior: line ? 'smooth' : 'auto' });
-    line = look === 'list' ? row?.dataset.line : undefined;
+    if (work && look === 'list' && row && row.dataset.row !== line) row.scrollIntoView({ block: 'center', behavior: line ? 'smooth' : 'auto' });
+    line = look === 'list' ? row?.dataset.row : undefined;
   }
 
   /** A row of bars. Too many of them are one that fills, and an AMRAP's is one that empties. */

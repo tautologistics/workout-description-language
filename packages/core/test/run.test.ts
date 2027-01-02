@@ -39,7 +39,7 @@ describe('run: order', () => {
 
   it('runs `3x5 Squat, rest 3min` as the block it stands for', () => {
     // Everything but the line a cue points at, since one form is written on one.
-    const strip = (x: unknown) => JSON.parse(JSON.stringify(x, (k, v) => (k === 'line' ? undefined : v)));
+    const strip = (x: unknown) => JSON.parse(JSON.stringify(x, (k, v) => (k === 'line' || k === 'under' ? undefined : v)));
     for (const [step, rest] of [
       ['3x5 Back Squat @ 225lb', 'rest 3min'], ['3x30s Plank', 'rest 1min'], ['4x500m Row', 'rest 200m Jog'],
       ['3x5 Back Squat', 'rest 2min after last'], ['3x5 Back Squat', 'rest as needed'],
@@ -126,8 +126,15 @@ describe('run: what a display shows', () => {
     eq(roundLabel(cues[2].rounds), '', 'the count already says it');
   });
 
-  it('keeps every rest it had inside a rep scheme', () => {
-    eq(r('21-15-9:\n  - Thruster\n  rest 1min').cues.filter((c) => c.kind === 'rest').length, 3);
+  it('rests between the tiers of a rep scheme, as between rounds', () => {
+    eq(r('21-15-9:\n  - Thruster\n  rest 1min').cues.filter((c) => c.kind === 'rest').length, 2);
+  });
+
+  it('a rest in the middle of a round is in every round, the last one too', () => {
+    const kinds = (text: string) => r(text).cues.map((c) => c.kind[0]).join('');
+    eq(kinds('2 rounds:\n  - 10 Curl\n  rest 1min\n  - 10 Dip\n  rest 2min'), 'srsrsrs');
+    eq(kinds('2 rounds:\n  superset:\n    - 10 Curl\n    - 10 Dip\n    rest 2min'), 'ssrss');
+    eq(kinds('3 rounds:\n  21-15-9:\n    - Curl\n    rest 1min'), 'srsrssrsrssrsrs');
   });
 
   it('carries the cadence of a clock-driven block, written out by round or not', () => {
