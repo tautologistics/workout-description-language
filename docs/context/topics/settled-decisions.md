@@ -2797,12 +2797,12 @@ block. Chris did not accept losing the labels.
   ring row isn't one (`ONLY_ITSELF` in `browse-model.js`).
 - **What a key alone changes in a movement list waits for Enter, or for leaving it.** With the list closed, Windows and Linux report each arrow key and letter as a
   choice, and every one became a filter (found in the review).
-- **An active rest counts:** `rest 400m Run` is running (found in the review, which filtered a workout as without Run that had it).
+- **An active rest counts:** `rest 400m Run` is running (found in the review, which filtered a workout as without Run that had it). Only what the registry knows, so `rest 1min between rounds` adds nothing.
 - **Leaving one out keeps what can be done without it.** `Run or Row` passes "without Run", and not "without Run, without Row". `moves` holds each line's movements together for that.
 - **A workout with no facts is in no answer about formats or movements.** The plan had it count as `other`, but then "without Run" would show one with running in it. The filters
   hide until more than half have facts, so the apps and the database step can go in either order, and one save in between doesn't bring them out.
 - **`make workouts:describe` writes library rows only.** A write makes a row the last one edited, and people's own lists are in that order (2026-12-31). Stage 4 needs another way for other people's.
-- **Not covered:** a division that swaps a movement is filtered by the workout as written. Lifting by sets with no attempts or build (`5x5 Back Squat`) is *Not timed* and not *Strength*; the
+- **Not covered:** a division that swaps a movement is filtered by the workout as written. Lifting by sets with no attempts or build (`5x5 Back Squat`) is *Not timed*, or `other` with a `score:` line, and not *Strength*; the
   library has none, so stage 3 decides. The clock and the small body map on a card, also in the plan's stage 2, aren't built.
 
 ### DEC-050 One record of a session: the times are in the `.wdlr`, and JSON is printed from it

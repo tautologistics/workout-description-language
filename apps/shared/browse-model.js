@@ -206,11 +206,12 @@ export const sessionsBy = ({ sessions, people }) => `${sessions} public session$
 /** The address of a view: `''`, or a query string with only what differs from the plain list. */
 export function writeView({ q = '', libraries = [], formats = [], has = [], without = [], sort = PLAIN_SORT, workout = '' }) {
   const parts = [];
+  const list = (values) => values.map((v) => encodeURIComponent(v)).join(',');
   if (q.trim()) parts.push(`q=${encodeURIComponent(q.trim())}`);
-  if (libraries.length) parts.push(`lib=${libraries.join(',')}`);
-  if (formats.length) parts.push(`format=${formats.join(',')}`);
-  if (has.length) parts.push(`has=${has.join(',')}`);
-  if (without.length) parts.push(`without=${without.join(',')}`);
+  if (libraries.length) parts.push(`lib=${list(libraries)}`);
+  if (formats.length) parts.push(`format=${list(formats)}`);
+  if (has.length) parts.push(`has=${list(has)}`);
+  if (without.length) parts.push(`without=${list(without)}`);
   if (sort !== PLAIN_SORT) parts.push(`sort=${sort}`);
   if (workout) parts.push(`w=${encodeURIComponent(workout).replaceAll('%3A', ':')}`);
   return parts.length ? `?${parts.join('&')}` : '';

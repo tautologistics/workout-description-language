@@ -272,14 +272,17 @@ el('q').addEventListener('input', () => go({ q: el('q').value, workout: '' }, { 
 /**
  * With the list closed, Windows and Linux change a select on every arrow key and letter, and each
  * would be taken as a pick. So what the keys alone chose waits for Enter, or for leaving the list.
- * A Mac opens the list first, as these keys do everywhere.
+ * A Mac opens the list first for all but the letters, and a space opens it unless it is part of a name.
  */
 for (const pick of [el('has'), el('without')]) {
   let byKey = false;
+  let typed = -Infinity;
   const take = () => { if (pick.value) pick.dispatchEvent(new Event('change', { bubbles: true })); };
   pick.addEventListener('pointerdown', () => { byKey = false; });
   pick.addEventListener('keydown', (e) => {
-    const opens = e.altKey || e.key === ' ' || e.key === 'F4' || /Mac/.test(navigator.platform);
+    const typing = e.key.length === 1 && (e.key !== ' ' || e.timeStamp - typed < 1000);
+    if (typing) typed = e.timeStamp;
+    const opens = e.altKey || e.key === 'F4' || (!typing && (e.key === ' ' || /Mac/.test(navigator.platform)));
     byKey = !opens && e.key !== 'Enter';
     if (e.key === 'Enter' && pick.value) { e.preventDefault(); take(); }
   });

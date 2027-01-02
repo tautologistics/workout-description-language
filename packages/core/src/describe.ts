@@ -70,8 +70,8 @@ function movesOf(root: TimelineGroup): string[][] {
   const walk = (items: TimelineItem[]) => {
     for (const i of items) {
       if (i.kind === 'group') { walk(i.items); walk(i.interrupt?.items ?? []); continue; }
-      // An active rest, `rest 400m Run`, is running too.
-      const offered: { movement?: string }[] = i.kind === 'step' && i.options?.length ? i.options : [i];
+      const offered: { movement?: string }[] = i.kind === 'rest' ? activeIn(i.movement)
+        : i.kind === 'step' && i.options?.length ? i.options : [i];
       // `? squat` is a hole in a template, not a movement.
       const names = [...new Set(offered.map((o) => o.movement).filter((m): m is string => !!m && !m.startsWith('?')).map(nameOf))];
       const line = [...names].sort().join('|');
@@ -80,6 +80,19 @@ function movesOf(root: TimelineGroup): string[][] {
   };
   walk(root.items);
   return [...found.values()];
+}
+
+/**
+ * An active rest, `rest 400m Run`, is running too. The text keeps all that follows the amount as it
+ * is, which can also be `easy Row` or `between rounds`, so it counts from where the registry knows it.
+ */
+function activeIn(text = ''): { movement: string }[] {
+  const known = text.split(/\s+or\s+/i).map((one) => {
+    const words = one.trim().split(/\s+/);
+    while (words.length && canonicalRegistry().resolve(words.join(' ')).status !== 'ok') words.shift();
+    return words.join(' ');
+  });
+  return known.every(Boolean) ? known.map((movement) => ({ movement })) : [];
 }
 
 const SPELLED: Record<string, string> = { db: 'Dumbbell', kb: 'Kettlebell', bb: 'Barbell' };

@@ -62,6 +62,9 @@ describe('describe — the movements', () => {
   it('of an active rest count, since somebody does them', () => {
     eq(moves('5 rounds:\n  - 10 Thrusters\n  rest 400m Run\n'), [['Thruster'], ['Run']]);
     eq(moves('5 rounds:\n  - 10 Thrusters\n  rest 1min\n'), [['Thruster']]);
+    eq(moves('5 rounds:\n  - 10 Thrusters\n  rest 400m Run or Row\n'), [['Thruster'], ['Run', 'Row']]);
+    eq(moves('5 rounds:\n  - 10 Thrusters\n  rest 1min easy Row\n'), [['Thruster'], ['Row']]);
+    eq(moves('5 rounds:\n  - 10 Thrusters\n  rest 1min between rounds\n'), [['Thruster']]);
   });
   it('of a rep scheme, an interruption and a superset are all there', () => {
     eq(moves('for time:\n  21-15-9:\n    - Thrusters\n    - Pull-Ups\n'), [['Thruster'], ['Pull-Up']]);
