@@ -16,6 +16,7 @@ export {
 } from './timeline.ts';
 export { Registry, fold, foldTokens, depluralize, type MovementEntry, type Resolution } from './fold.ts';
 export { defaultRegistry, canonicalRegistry } from './registry.ts';
+export { describe, FACTS_VERSION, type Facts, type WorkoutFormat } from './describe.ts';
 export { run, roundLabel, type Run, type Cue, type RoundContext, type RunOptions } from './run.ts';
 export { validate, errorsOnly, type Diagnostic, type ValidateOptions } from './validate.ts';
 export {

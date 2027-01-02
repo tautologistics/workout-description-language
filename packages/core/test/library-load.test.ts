@@ -12,6 +12,8 @@ import { describe, it, eq, ok } from './lib.ts';
 // @ts-ignore a plain .mjs with no types
 import { createMockApi } from '../../../scripts/mock-api.mjs';
 // @ts-ignore
+import { factsOf } from '../../../apps/shared/facts.js';
+// @ts-ignore
 import { LIBRARIES } from '../../../apps/shared/libraries.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../..');
@@ -36,10 +38,11 @@ const server = createServer(async (req, res) => {
 await new Promise<void>((r) => server.listen(0, r));
 const base = `http://127.0.0.1:${(server.address() as any).port}`;
 const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('WDL_')));
-const load = (...args: string[]) => new Promise<{ code: number; out: string }>((done) => {
-  execFile(process.execPath, [join(root, 'scripts/workouts-to-db.mjs'), '--api', base, ...args], { cwd: root, env },
+const script = (name: string, ...args: string[]) => new Promise<{ code: number; out: string }>((done) => {
+  execFile(process.execPath, [join(root, 'scripts', name), '--api', base, ...args], { cwd: root, env },
     (err: any, stdout, stderr) => done({ code: err ? err.code : 0, out: stdout + stderr }));
 });
+const load = (...args: string[]) => script('workouts-to-db.mjs', ...args);
 const listed = async () => (await (await fetch(`${base}/api/collections/workouts/records?perPage=500`)).json() as any).items;
 
 const from = ['--from', folder, '--library', 'breakfast-club'];
@@ -52,6 +55,18 @@ const second = await load(...from);
 const afterSecond = await listed();
 const halfAsked = await load('--from', folder);
 const stranger = await load('--from', folder, '--library', 'nobody');
+
+// As it is before they are first described, and after an edit by something that stores no facts.
+const patch = (id: string, body: object) => fetch(`${base}/api/collections/workouts/records/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
+const [bare, edited] = afterSecond.filter((r: any) => r.owner === LIBRARIES.find((l: any) => l.handle === 'breakfast-club').id);
+await patch(bare.id, { facts: null });
+await patch(edited.id, { source: `${edited.source}- 400m Run\n` });
+const undescribed = await listed();
+const tried = await script('describe-workouts.mjs', '--dry-run');
+const afterTry = await listed();
+const described = await script('describe-workouts.mjs');
+const afterDescribe = await listed();
+const again = await script('describe-workouts.mjs');
 server.close();
 rmSync(tmp, { recursive: true, force: true });
 
@@ -84,4 +99,24 @@ describe('workouts:load — a library kept outside the repo', () => {
     eq([halfAsked.code, stranger.code], [1, 1]);
     ok(/go together/.test(halfAsked.out) && /not a library account/.test(stranger.out));
   });
+});
+
+describe('workouts:describe — the library workouts that have no facts, or those of another text', () => {
+  const row = (rows: any[], id: string) => rows.find((r) => r.id === id);
+  it('a load stores them already', () => {
+    for (const r of afterFirst.filter((r: any) => !start.some((s: any) => s.id === r.id))) eq(factsOf(r)?.moves.length, 1, r.wdlId);
+  });
+  it('says what it would do and does nothing on a dry run', () => {
+    ok(/would be: 2 changed, 44 unchanged/.test(tried.out), tried.out);
+    eq(afterTry, undescribed);
+  });
+  it('writes those and no others, and nothing but the facts', () => {
+    ok(/done: 2 changed, 44 unchanged/.test(described.out), described.out);
+    const rest = ({ facts, updated, ...r }: any) => r;
+    eq(afterDescribe.map(rest), undescribed.map(rest));
+    eq(afterDescribe.filter((r: any, i: number) => JSON.stringify(r) !== JSON.stringify(undescribed[i])).map((r: any) => r.id).sort(), [bare.id, edited.id].sort());
+    eq(factsOf(row(afterDescribe, bare.id)), bare.facts);
+    eq(factsOf(row(afterDescribe, edited.id)).moves.at(-1), ['Run']);
+  });
+  it('changes nothing the second time', () => ok(/done: 0 changed, 46 unchanged/.test(again.out), again.out));
 });

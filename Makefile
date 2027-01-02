@@ -44,7 +44,7 @@ WDL_BACKUP_DIR ?= db-backups
 
 .PHONY: help install test test\:deploy build serve registry goldens versions aliases corpora watch\:plans watch\:build watch\:package watch\:store watch\:models watch\:secrets \
         curation\:sheet curation\:check curation\:apply movements\:load movements\:dump \
-        movements\:load\:dry workouts\:load workouts\:dump vocab\:load goals\:load deploy deploy\:dry deploy\:db deploy\:unit backups\:pull backups\:check clean
+        movements\:load\:dry workouts\:load workouts\:dump workouts\:describe vocab\:load goals\:load deploy deploy\:dry deploy\:db deploy\:unit backups\:pull backups\:check clean
 
 help: ## List the targets
 	@grep -hE '^[a-z][a-z:\\-]*:.*## ' $(MAKEFILE_LIST) \
@@ -127,6 +127,9 @@ workouts\:load: ## Ingest examples/workouts/**/*.wdl -> the workouts collection 
 
 workouts\:dump: ## Copy the live library workouts back into examples/workouts/ over /api, before a load overwrites them  (ARGS=--dry-run, or --to <folder> --library <handle>; no creds)
 	node scripts/workouts-from-db.mjs $(ARGS)
+
+workouts\:describe: ## Store each library workout's format and movements in the database, for the browse page's filters  (idempotent; ARGS=--dry-run; superuser creds for prod)
+	node scripts/describe-workouts.mjs $(ARGS)
 
 vocab\:load: ## Ingest registry/{equipment,patterns}.json -> the equipment + patterns collections over /api  (idempotent; ARGS=--dry-run; WDL_PB_URL / admin creds for prod)
 	node scripts/vocab-to-db.mjs $(ARGS)

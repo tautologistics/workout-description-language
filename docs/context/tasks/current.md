@@ -27,9 +27,9 @@ No order has been set by Chris. Dispatchable as they stand:
 5. **RD1** — regenerate the static movement files from the database by script.
 6. **RD2** — `wdl check` can optionally resolve against the live API.
 7. **AGENTS.md names a tool that has been renamed** (loose bullets).
-8. **BP2: facts and filters on the browse page**, stage 2 of
-   [../../browse_page_plan.md](../../browse_page_plan.md). Stages 0 and 1 are live,
-   and Chris settled the plan's four choices 2026-12-26. Stages 3 and 4 follow it.
+8. **BP2: what is left of stage 2 of** [the browse plan](../../browse_page_plan.md): the clock a workout states and a small body map
+   on each card. The filters are built (DEC-087); they show once the database step and `make workouts:describe` have run.
+   Each is one more thing in `describe()`, with `FACTS_VERSION` raised, and no database step. Stages 3 and 4 follow.
 
 Need a design pass or a decision first:
 

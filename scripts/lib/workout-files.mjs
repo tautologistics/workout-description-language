@@ -6,6 +6,8 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { describe } from '../../packages/core/node.ts';
+import { factsFor } from '../../apps/shared/facts.js';
 import { LIBRARIES } from '../../apps/shared/libraries.js';
 import { baseSlug, readTitleLine, writeIdLine } from '../../apps/shared/workout-id.js';
 
@@ -102,6 +104,7 @@ function rewriteWorkoutsFixture(rows) {
     source: r.source,
     wdlId: r.wdlId,
     visibility: r.visibility,
+    facts: factsFor(r.source, describe),
     created: FIXTURE_TS,
     updated: FIXTURE_TS,
   }));

@@ -7,7 +7,9 @@
  */
 import { listLibrary, countWorkoutSessions, currentUser, beginGoogleSignIn, needWatch } from '../shared/pocketbase.js';
 import { LIBRARIES } from '../shared/libraries.js';
-import { toEntries, select, preview, readView, writeView, sessionsBy, sessionsOf } from '../shared/browse-model.js';
+import {
+  toEntries, select, choices, described, movementsIn, preview, readView, writeView, sessionsBy, sessionsOf, FORMATS,
+} from '../shared/browse-model.js';
 import { workoutText } from '../shared/workout-text.js';
 import { copyLink } from '../shared/copy-link.js';
 import { askReport } from '../shared/report.js';
@@ -33,6 +35,9 @@ let left = { key: '', y: 0 };
 // The browser would restore a scroll position before the list is drawn again.
 history.scrollRestoration = 'manual';
 
+/** Whose it is, and how it is done where that is known. */
+const fromOf = ({ library, format }) => [library.label, format && format.id !== 'other' ? format.label : ''].filter(Boolean).join(' · ');
+
 const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
 function card(entry) {
@@ -46,7 +51,7 @@ function card(entry) {
   const { text, more } = preview(entry.text);
   const written = make('pre');
   written.append(...workoutText(text));
-  box.append(heading, make('p', 'from', entry.library.label), written);
+  box.append(heading, make('p', 'from', fromOf(entry)), written);
   if (more) box.append(make('p', 'more', `and ${plural(more, 'more line')}`));
   item.append(box);
   return item;
@@ -56,9 +61,10 @@ function drawList(missing) {
   if (el('q').value.trim() !== view.q.trim()) el('q').value = view.q;
   el('sort').value = view.sort;
   listLink.to(`./${writeView({ ...view, workout: '' })}`);
-  for (const box of el('libraries').querySelectorAll('input')) box.checked = view.libraries.includes(box.value);
+  drawFilters();
   if (!entries) return;
   const shown = select(entries, view);
+  el('show').textContent = shown.length ? `Show ${plural(shown.length, 'workout')}` : 'No workouts match';
   el('cards').replaceChildren(...shown.map(card));
   el('none').hidden = shown.length > 0 || entries.length === 0;
   const count = shown.length === entries.length
@@ -67,11 +73,69 @@ function drawList(missing) {
   el('count').textContent = missing ? `That workout isn't in the library. ${count}` : count;
 }
 
+/** What is switched on, as buttons that switch it off again, and what each choice would leave. */
+function drawFilters() {
+  const names = new Map(movementsIn(entries ?? []).map((m) => [m.key, m.name]));
+  // A link can ask for a movement that no workout here has.
+  const named = (key) => names.get(key) ?? key.replaceAll('-', ' ');
+  const inUse = [
+    ...view.libraries.map((h) => ['libraries', h, LIBRARIES.find((l) => l.handle === h).label]),
+    ...view.formats.map((id) => ['formats', id, FORMATS.find((f) => f.id === id).label]),
+    ...view.has.map((key) => ['has', key, `Has ${named(key)}`]),
+    ...view.without.map((key) => ['without', key, `Without ${named(key)}`]),
+  ];
+  const at = document.activeElement?.closest?.('#in-use button')?.textContent;
+  el('in-use').hidden = !inUse.length;
+  el('in-use').replaceChildren(...inUse.map(([part, value, label]) => {
+    const button = make('button', '', label);
+    button.type = 'button';
+    button.setAttribute('aria-label', `Remove filter: ${label}`);
+    button.onclick = () => {
+      go({ [part]: view[part].filter((v) => v !== value), workout: '' }, { replace: true });
+      const next = el('in-use').querySelector('button') ?? (el('toggle').offsetParent ? el('toggle') : el('list-title'));
+      next.focus();
+    };
+    const item = make('li');
+    item.append(button);
+    return item;
+  }));
+  if (at) [...el('in-use').querySelectorAll('button')].find((b) => b.textContent === at)?.focus();
+  el('toggle').textContent = inUse.length ? `Filters (${inUse.length})` : 'Filters';
+
+  for (const box of el('filters').querySelectorAll('input')) box.checked = view[box.name].includes(box.value);
+  el('formats').hidden = el('movements').hidden = !(entries && described(entries));
+  if (!entries) return;
+  const left = choices(entries, view);
+  for (const box of el('filters').querySelectorAll('input')) {
+    const count = left[box.name][box.value] ?? 0;
+    box.parentNode.lastChild.textContent = count;
+    // A format that no workout has at all isn't a choice.
+    if (box.name === 'formats') box.parentNode.hidden = !entries.some((e) => e.format?.id === box.value);
+  }
+  drawPick(el('has'), view.has.length ? 'Add another' : 'Any', left.has, (m) => m.count);
+  drawPick(el('without'), view.without.length ? 'Add another' : 'Nothing', left.without, (m) => -m.count);
+}
+
+/** A list of movements to pick one from. `most` puts the ones most people want ahead of the long tail. */
+function drawPick(pick, nothing, movements, most) {
+  const options = (list) => list.map(({ key, name, count }) => new Option(`${name} (${count})`, key));
+  const group = (label, list) => {
+    const node = make('optgroup');
+    node.label = label;
+    node.append(...options(list));
+    return node;
+  };
+  const common = [...movements].sort((a, b) => most(b) - most(a)).slice(0, 10);
+  pick.replaceChildren(new Option(movements.length ? nothing : 'No other movement', ''), ...(movements.length > 20
+    ? [group('Most common', common), group('All, A to Z', movements)] : options(movements)));
+  pick.disabled = !movements.length;
+}
+
 function drawWorkout(entry) {
   el('back').href = `./${writeView({ ...view, workout: '' })}`;
   el('title').textContent = entry.title;
   workoutLink.to(`./${writeView({ workout: entry.key })}`);
-  el('from').textContent = entry.library.label;
+  el('from').textContent = fromOf(entry);
   el('text').replaceChildren(...workoutText(entry.text));
   const key = encodeURIComponent(entry.key);
   el('run').href = `../display/?w=${key}`;
@@ -205,12 +269,49 @@ addEventListener('popstate', () => { view = readView(location.search); draw({ mo
 
 el('find').addEventListener('submit', (e) => { e.preventDefault(); el('q').blur(); });
 el('q').addEventListener('input', () => go({ q: el('q').value, workout: '' }, { replace: true }));
-el('libraries').addEventListener('change', () => go({
-  libraries: [...el('libraries').querySelectorAll('input:checked')].map((box) => box.value),
-  workout: '',
-}, { replace: true }));
+/**
+ * With the list closed, Windows and Linux change a select on every arrow key and letter, and each
+ * would be taken as a pick. So what the keys alone chose waits for Enter, or for leaving the list.
+ * A Mac opens the list first for all but the letters, and a space opens it unless it is part of a name.
+ */
+for (const pick of [el('has'), el('without')]) {
+  let byKey = false;
+  let typed = -Infinity;
+  const take = () => { if (pick.value) pick.dispatchEvent(new Event('change', { bubbles: true })); };
+  pick.addEventListener('pointerdown', () => { byKey = false; });
+  pick.addEventListener('keydown', (e) => {
+    const typing = e.key.length === 1 && (e.key !== ' ' || e.timeStamp - typed < 1000);
+    if (typing) typed = e.timeStamp;
+    const opens = e.altKey || e.key === 'F4' || (!typing && (e.key === ' ' || /Mac/.test(navigator.platform)));
+    byKey = !opens && e.key !== 'Enter';
+    if (e.key === 'Enter' && pick.value) { e.preventDefault(); take(); }
+  });
+  pick.addEventListener('change', (e) => { if (byKey) e.stopPropagation(); });
+  // After the focus has moved on, since taking it draws the buttons above again.
+  pick.addEventListener('blur', () => { byKey = false; setTimeout(take); });
+}
+
+el('filters').addEventListener('change', ({ target }) => {
+  const part = ['libraries', 'formats', 'has', 'without'].find((name) => name === (target.name || target.id));
+  if (!part) return;
+  const next = target.type === 'checkbox'
+    ? [...el('filters').querySelectorAll(`input[name=${part}]:checked`)].map((box) => box.value)
+    : [...view[part], target.value].filter(Boolean);
+  go({ [part]: next, workout: '' }, { replace: true });
+});
+el('filters').addEventListener('submit', (e) => e.preventDefault());
+function openFilters(open) {
+  el('filters').classList.toggle('open', open);
+  el('toggle').setAttribute('aria-expanded', open);
+}
+el('toggle').addEventListener('click', () => openFilters(el('toggle').getAttribute('aria-expanded') !== 'true'));
+el('show').addEventListener('click', () => {
+  openFilters(false);
+  el('toggle').focus({ preventScroll: true });
+  el('toggle').scrollIntoView({ block: 'nearest' });
+});
 el('sort').addEventListener('change', () => go({ sort: el('sort').value, workout: '' }, { replace: true }));
-el('clear').addEventListener('click', () => { go({ q: '', libraries: [] }, { replace: true }); el('q').focus(); });
+el('clear').addEventListener('click', () => { go({ q: '', libraries: [], formats: [], has: [], without: [] }, { replace: true }); el('q').focus(); });
 
 async function load() {
   el('failed').hidden = true;
@@ -245,14 +346,17 @@ function drawIdentity() {
 }
 addEventListener('wdl-auth-change', drawIdentity);
 
-for (const { handle, label } of LIBRARIES) {
-  const chip = make('label', 'chip');
+const option = (name, value, label) => {
+  const row = make('label', 'option');
   const box = make('input');
   box.type = 'checkbox';
-  box.value = handle;
-  chip.append(box, make('span', '', label));
-  el('libraries').append(chip);
-}
+  box.name = name;
+  box.value = value;
+  row.append(box, make('span', '', label), make('span', 'left'));
+  return row;
+};
+el('libraries').append(...LIBRARIES.map(({ handle, label }) => option('libraries', handle, label)));
+el('formats').append(...FORMATS.map(({ id, label }) => option('formats', id, label)));
 drawIdentity();
 draw();
 load();

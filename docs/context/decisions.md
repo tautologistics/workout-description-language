@@ -450,6 +450,12 @@ Status: built 2027-01-01 on Chris's ask. The watch app doesn't have it.
 trend or estimate counts. Any round or movement can be marked afterwards. First built for doing things out of order, which isn't what Chris meant.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-086-one-press-skips-a-round-and-the-record-says-it-wasnt-done)
 
+## DEC-087 — What a workout is filtered by is worked out once, and stored beside its text
+Status: built 2027-01-02, stage 2 of the browse plan.
+`describe()` in the core gives the format and the movements, and every save stores them in one JSON column, `facts`, with a mark of the text they are of.
+Facts of another text count as none. A movement stands for all with its words in the name, except Row. *Without Run* keeps `Run or Row`. No duration.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-087-what-a-workout-is-filtered-by-is-worked-out-once-and-stored-beside-its-text)
+
 ## DEC-040 — A set count goes in front of any amount, and a unit is one word however it is attached
 Status: active. Settled 2026-12-26.
 `3x8-12`, `3x30s`, `4 x 500m`, `3 sets of 10` and `3xmax` are one rule: a set

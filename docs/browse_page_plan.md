@@ -1,6 +1,6 @@
 # Browse page: build plan
 
-*Written 2026-12-26 at `07a9cd8`. Chris approved it the same day, with all four choices as recommended. Stages 0 and 1 are live since that day. Serves the second goal in [context/goals.md](context/goals.md): "a place where people can create, share, and discover new workouts (web and mobile)".*
+*Written 2026-12-26 at `07a9cd8`. Chris approved it the same day, with all four choices as recommended. Stages 0 and 1 are live since that day, and stage 2's filters were built 2027-01-02. Serves the second goal in [context/goals.md](context/goals.md): "a place where people can create, share, and discover new workouts (web and mobile)".*
 
 **Build a read-only page first, at `/apps/browse/`, over the 43 public library workouts.** It needs no database column, no sign-in and no moderation, because nobody outside can add to it. Filters come second and need stored facts about each workout. Letting other people publish into it comes last.
 
@@ -57,7 +57,9 @@ Each stage is one pull request and is useful by itself. Merging publishes the ap
 
 **Done when** a signed-out person on a phone finds Fran and starts it on the board.
 
-### 2. Facts and filters
+### 2. Facts and filters (the filters are built)
+
+*Built 2027-01-02, with changes that [DEC-087](context/topics/settled-decisions.md#dec-087-what-a-workout-is-filtered-by-is-worked-out-once-and-stored-beside-its-text) gives the reasons for: one JSON column `facts` in place of the six below, a format "Not timed", a workout with no facts left out of the filters' answers and not counted as `other`, and a movement that stands for its variations. Still open: the clock and the body map. What follows is the plan as it was written.*
 
 - `describe(source)` in `packages/core/src/describe.ts` is the only place a fact is worked out. The builder, the loader and the backfill all call it.
 - Migration, new columns on `workouts`:
