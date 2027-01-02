@@ -112,18 +112,19 @@ h1 {
 /* --- what there is --------------------------------------------------------- */
 
 /* The org and the type on one line. A list opens under it and wraps, so nothing is off the side of a phone. */
-.asks { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; margin-top: 1rem; }
-.ask { display: flex; align-items: center; gap: .5rem; font-size: .9rem; font-weight: 600; }
+.asks { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, max-content); gap: .5rem 1.25rem; margin-top: 1rem; }
+.ask { grid-row: 1; display: flex; align-items: center; gap: .5rem; font-size: .9rem; font-weight: 600; }
 /* The chosen one, and the rest of them tucked behind it. */
-main .ask button { min-height: 2.75rem; padding: 0; border: 0; border-radius: 1.4rem; background: none; font-size: .95rem; }
+main .ask button { display: flex; min-width: 0; min-height: 2.75rem; padding: 0; border: 0; border-radius: 1.4rem; background: none; font-size: .95rem; }
 .ask button span { display: inline-flex; align-items: center; min-height: 2.75rem; border: 1px solid var(--edge); border-radius: 1.4rem; }
-.ask button .on { position: relative; z-index: 1; padding: 0 1rem; border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 600; }
-.ask .rest { gap: .4rem; margin-left: -1.4rem; padding: 0 .8rem 0 1.9rem; background: var(--panel); font-weight: 400; }
+.ask button .on { position: relative; z-index: 1; min-width: 0; padding: 0 1rem; border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.ask .on b { overflow: hidden; font-weight: inherit; text-overflow: ellipsis; white-space: nowrap; }
+.ask .rest { flex: none; gap: .4rem; margin-left: -1.4rem; padding: 0 .8rem 0 1.9rem; background: var(--panel); font-weight: 400; }
 .ask .rest::after { content: ""; width: .45rem; height: .45rem; margin-top: -.25rem; border: solid; border-width: 0 2px 2px 0; transform: rotate(45deg); }
 .ask [aria-expanded=true] .rest::after { margin-top: .2rem; transform: rotate(225deg); }
 .ask button:hover .rest { border-color: var(--ink); }
 
-.pills { order: 1; flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none; animation: unfold .15s ease-out; }
+.pills { grid-area: 2 / 1 / 3 / -1; display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none; animation: unfold .15s ease-out; }
 @keyframes unfold { from { opacity: 0; transform: translateY(-.5rem); } }
 @media (prefers-reduced-motion: reduce) { .pills { animation: none; } }
 .pills a {

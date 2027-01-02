@@ -142,7 +142,9 @@ function drawFilters() {
 }
 function mark(link, on) { if (on) link.setAttribute('aria-current', 'true'); else link.removeAttribute('aria-current'); }
 function pill(which, chosen, more) {
-  el(which).replaceChildren(make('span', 'on', chosen || 'All'), make('span', 'rest', `+${more}`));
+  const on = make('span', 'on');
+  on.append(make('b', '', chosen || 'All'));
+  el(which).replaceChildren(on, make('span', 'rest', `+${more}`));
   el(which).setAttribute('aria-label', `${which === 'org' ? 'Org' : 'Type'}: ${chosen || 'All'}, ${more} more`);
 }
 
