@@ -123,7 +123,10 @@ describe('workout parts — what is what', () => {
     eq(said('3 rounds, rest 1min:\n5 rounds, 1min rest:'), ['repeat:3 rounds mark:, rest:rest 1min mark::', 'repeat:5 rounds mark:, rest:1min rest mark::']);
   });
   it('a comment with a brace in it takes the lines after it, as it does for the parser', () => {
-    eq(said('# A { // b\nfor time:\n  - 5 Squat'), ['title:# A { comment:// b', 'comment:for time:', 'comment:  - 5 Squat']);
+    eq(said('3 rounds: { // b\n- 5 Squat').slice(1), ['comment:- 5 Squat']);
+  });
+  it('but not in a title, whose words are its own', () => {
+    eq(said('# A { // b\nfor time:\n  - 5 Squat'), ['title:# A { comment:// b', 'clock:for time mark::', 'mark:- amount:5 movement:Squat']);
   });
   it('a row says every word of its line, right or wrong', () => {
     const plain = (s: string) => s.replace(/\s+/g, ' ').trim();

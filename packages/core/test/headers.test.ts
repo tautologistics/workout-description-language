@@ -14,7 +14,7 @@ import { parse } from '../src/parse.ts';
 import { format } from '../src/format.ts';
 import { validate } from '../src/validate.ts';
 import { readLines } from '../src/lines.ts';
-import { bareHeader, marked, readTree } from '../src/headers.ts';
+import { bareHeader, isPreamble, marked, readTree } from '../src/headers.ts';
 import { canonicalRegistry } from '../src/registry.ts';
 import * as edit from '../src/edit.ts';
 import { allCases } from './golden/vocabulary.ts';
@@ -45,7 +45,7 @@ describe('a header without its colon — every workout in the repo', () => {
       let text = src;
       try { text = format(parse(src).workout); } catch { continue; }
       if (parse(text).errors.length) continue;
-      eq(readTree(text), readLines(text), name);
+      eq(readTree(text), readLines(text, { words: isPreamble }), name);
     }
   });
 

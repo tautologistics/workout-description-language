@@ -2886,6 +2886,30 @@
   "text": "fa758945180e",
   "meaning": "3c2391fa113f"
  },
+ "preamble :: a title that ends in a colon": {
+  "since": "0.1",
+  "changed": [
+   "0.9"
+  ],
+  "text": "a566c4dd7799",
+  "meaning": "f539cfa4f59d"
+ },
+ "preamble :: a title over an indented workout": {
+  "since": "0.1",
+  "changed": [
+   "0.9"
+  ],
+  "text": "3484c76baded",
+  "meaning": "c77e4f7cc444"
+ },
+ "preamble :: a title with an open brace": {
+  "since": "0.1",
+  "changed": [
+   "0.9"
+  ],
+  "text": "d13830935957",
+  "meaning": "280add6b37de"
+ },
  "preamble :: directive": {
   "since": "0.1",
   "text": "e3c521c3691e",
@@ -3112,82 +3136,82 @@
   "meaning": "39c2e071f8f9"
  },
  "rest :: dashed, rest 3min": {
-  "since": "0.9",
+  "since": "0.10",
   "text": "8e2b3c6bf978",
   "meaning": "3c12abb1a374"
  },
  "rest :: dashed, rest": {
-  "since": "0.9",
+  "since": "0.10",
   "text": "9347d81a937c",
   "meaning": "6942bc1c54c1"
  },
  "rest :: dashed, rest as needed": {
-  "since": "0.9",
+  "since": "0.10",
   "text": "21c84d9b2ed2",
   "meaning": "e974138d2213"
  },
  "rest :: dashed, rest = work": {
-  "since": "0.9",
+  "since": "0.10",
   "text": "9784f7298bbb",
   "meaning": "dc49d4daf7ca"
  },
  "rest :: dashed, rest until HR < 120bpm": {
-  "since": "0.9",
+  "since": "0.10",
   "text": "dc5e0f2b5e4c",
   "meaning": "ba7913bc3189"
  },
  "rest :: dashed, rest 400m Jog": {
-  "since": "0.9",
+  "since": "0.10",
   "text": "4fcde98b005d",
   "meaning": "68ffe3524cce"
  },
  "rest :: dashed, rest 1:30 after last": {
-  "since": "0.9",
+  "since": "0.10",
   "text": "378ab0edd375",
   "meaning": "f6815626239b"
  },
  "rest :: dashed, 3min rest": {
-  "since": "0.9",
+  "since": "0.10",
   "text": "8e2b3c6bf978",
   "meaning": "3c12abb1a374"
  },
  "rest :: dashed, 90 sec rest": {
-  "since": "0.9",
+  "since": "0.10",
   "text": "8ce4e860c24a",
   "meaning": "6dec677f7f07"
  },
  "rest :: dashed, 1 min 30 s rest": {
-  "since": "0.9",
+  "since": "0.10",
   "text": "8ce4e860c24a",
   "meaning": "6dec677f7f07"
  },
  "rest :: dashed, 3min rest after last": {
-  "since": "0.9",
+  "since": "0.10",
   "text": "10dbca393892",
   "meaning": "d1ed0a6c6a6d"
  },
  "rest :: the time first, no dash": {
-  "since": "0.9",
+  "since": "0.10",
   "text": "8e2b3c6bf978",
   "meaning": "3c12abb1a374"
  },
  "rest :: dashed, at the top level": {
-  "since": "0.9",
+  "since": "0.10",
   "text": "608528080041",
   "meaning": "2e43d8f72677"
  },
  "rest :: dashed, in a one-line block": {
-  "since": "0.9",
+  "since": "0.10",
   "text": "758ea7b32edc",
   "meaning": "c109fc77c636"
  },
  "rest :: dashed, in an EMOM": {
-  "since": "0.9",
+  "since": "0.10",
   "text": "d931f01e2b67",
   "meaning": "01a71512939e"
  },
  "rest :: dashed, in an interval": {
-  "since": "0.9",
+  "since": "0.10",
   "text": "669e295871de",
   "meaning": "ea8f6e1b7eb1"
  },
@@ -3222,7 +3246,7 @@
   "meaning": "f3ab71b31266"
  },
  "rest :: a name that begins with it": {
-  "since": "0.9",
+  "since": "0.10",
   "text": "c876b57a0894",
   "meaning": "5cd9e3cbae88"
  },

@@ -55,7 +55,7 @@ const REST = /^rest(?!\w|-[a-z])/i;
  *
  * A dash says step, and nobody does a movement called "rest": in a list where every line
  * has one, the rest has one too. So `- rest 3min` is `rest 3min`, and `- 3min rest` is
- * as well. *Until 0.9 both were a movement by that name, and the board held its clock for
+ * as well. *Until 0.10 both were a movement by that name, and the board held its clock for
  * a press, as it does for a plank.*
  */
 export function restOf(text: string): string | undefined {
@@ -178,5 +178,8 @@ export function marked(lines: string[]): string[] {
 /** `loads:` holds what is indented under it, and never takes in the work that comes next. */
 const emptyLoads = ({ text, below }: Place) => LOADS.test(text) && !below?.deeper;
 
+/** The title and the `@` lines. `# Day 1:` is a name, and the workout under it is not inside it. */
+export const isPreamble = (text: string) => /^[#@]/.test(text);
+
 /** Phase 1 for a workout: the line tree, with the headers that have no colon in it. */
-export const readTree = (source: string): Line[] => readLines(source, { opens: opensBare, shut: emptyLoads, aside: (text) => LOADS.test(text) });
+export const readTree = (source: string): Line[] => readLines(source, { opens: opensBare, shut: emptyLoads, aside: (text) => LOADS.test(text), words: isPreamble });

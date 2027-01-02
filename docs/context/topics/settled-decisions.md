@@ -2894,7 +2894,7 @@ useful workouts", and "I think it will be a bad experience for someone new".*
 
 *Status: active. Chris, 2027-01-02, with `- rest 3min` under `- 10 Back Squats @ 50lbs` on the board: "it then moved to the 3-minute countdown for rest, but didn't just start. It waited for me to click space again", "There's no need for an explicit beginning of a rest." And: "Tidy" should make it "the normative `rest 3min`".*
 
-- **`- rest 3min`, `3min rest` and `- 3min rest` are `rest 3min`,** [spec §6](../../../spec/spec.md), WDL 0.9. `restOf` in `packages/core/src/headers.ts` says which lines those are,
+- **`- rest 3min`, `3min rest` and `- 3min rest` are `rest 3min`,** [spec §6](../../../spec/spec.md), WDL 0.10. `restOf` in `packages/core/src/headers.ts` says which lines those are,
   and the parser, the headers without a colon and the tests all ask it. `fmt`, and so *Tidy up*, writes the one spelling.
 - **The fault was in the reading, not in the board.** A dash made a movement called "rest" with a time, and a timed movement waits for its press (DEC-063). It also came once more after the
   last round, where a rest doesn't, and `fmt` settled it as `- 3min rest`. `check` only said that no movement is called that. *Rejected:* teaching the board that a movement
@@ -4227,6 +4227,22 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
   writes a workout without touching the rows.
 - **The end of the workout is outside its last block.** `add()` with nothing picked went into it. The
   button now says where it adds, "to 5 rounds", "after 10 Push-Up" or "to the workout", and does that.
+  *Corrected 2027-01-02: that button was the only way to the end of the workout, and with any row picked
+  it said something else, so Chris couldn't find a way to add a top-level line. It also stood at the foot
+  of the window, "where no one is ever going to look". Now* + Add to the workout *is a link under the last
+  row, level with the edge of the blocks, and goes to the workout itself whatever is picked. Adding after
+  a step is* Insert*, among that step's tools. Ctrl or ⌘ K still goes by the row that is picked.*
+- **A workout without a name says so** *(2027-01-02, Chris: "people not realize that titles are, you know,
+  something to do").* "Name of workout" stands dimmed in the header and above the blocks, and a press on
+  either starts typing it. It is a placeholder and never in the text, so it isn't saved or shared. A new
+  workout no longer starts as `# New workout`, which hid that it had no name of its own; saved without one
+  it is "Untitled workout" in the lists, as any other was. *Rejected:* putting an empty `#` line in the
+  text on the press, because it stays there if nothing is typed.
+  *Found in review:* `# Day 1:` was read as a block with the whole workout inside it, without an error,
+  and deleting that title deleted the workout. An open `{` did the same. The words of a title or an `@`
+  line over the workout are now only words (WDL 0.9, `words` in `lines.ts`), also where the workout is
+  indented under it, which was lost the same way. A `#` line in the middle of a flat block is still read
+  as a line of that block, with an error.
 - **A swap keeps the amount, the weight and the notes,** but not what the new movement can't have:
   400 m of Pull-Up, or a count split between the sides of a squat. With nothing typed it offers what
   works the same muscles in the same way.

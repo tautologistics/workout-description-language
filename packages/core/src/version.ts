@@ -47,7 +47,7 @@ export interface Version {
   changes: VersionChange[];
 }
 
-/** A rest in the tree, or a line that 0.8 took for a movement by that name. */
+/** A rest in the tree, or a line that 0.9 took for a movement by that name. */
 const A_REST = /"node":"rest"|^\s*(?:-\s+rest\b|(?:-\s+)?\d[\d:]*\s*[a-z]*\s+rest\b)/im;
 
 export const VERSIONS: Version[] = [
@@ -134,6 +134,13 @@ export const VERSIONS: Version[] = [
   },
   {
     version: '0.9',
+    date: '2027-01-02',
+    changes: [
+      { kind: 'changed', what: 'A title or an `@` line is only words, and no longer takes in the work under it where it ends in `:`, has an open `{` or stands over lines indented more: `# Day 1:`', spec: '§2', decision: 'DEC-061', about: /^[ \t]*[#@].*(?:(?::|\{[^}\n]*)[ \t]*$|\n\s*\n?[ \t]+\S)/m },
+    ],
+  },
+  {
+    version: '0.10',
     date: '2027-01-02',
     changes: [
       { kind: 'changed', what: 'A rest with a dash is the same rest as without one: `- rest 3min` is `rest 3min`, where it was a movement called `rest`', spec: '§6', decision: 'DEC-092', about: A_REST },

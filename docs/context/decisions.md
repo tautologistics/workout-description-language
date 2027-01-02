@@ -457,7 +457,7 @@ Facts of another text count as none. A movement stands for all with its words in
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-087-what-a-workout-is-filtered-by-is-worked-out-once-and-stored-beside-its-text)
 
 ## DEC-092 — A rest with a dash is the same rest as without one
-Status: built 2027-01-02, on Chris's report. WDL 0.9.
+Status: built 2027-01-02, on Chris's report. WDL 0.10.
 `- rest 3min`, `3min rest` and `- 3min rest` are `rest 3min`, and `fmt` writes that. They were a timed movement called "rest", which waited for a press and came after the last round too.
 Space pauses a rest, but not with the second half of a double press.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-092-a-rest-with-a-dash-is-the-same-rest-as-without-one)
@@ -694,7 +694,8 @@ test holds them to the parser.
 Status: built 2026-12-29, part 5 of the editor redesign.
 Type `20 wall ball 14lb`, press Enter, and go on with the next line. Swap uses the same sheet and
 keeps the count and the weight. Movement sets and the admin's movement tools moved to their own
-window, Chris's pick.
+window, Chris's pick. Since 2027-01-02 the workout's own Add is a link under the last block, and a
+workout without a name shows a placeholder for one.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-061-one-sheet-adds-lines-and-swaps-movements-and-movements-is-a-window-of-its-own)
 
 ## DEC-060 — The text stands beside the blocks, and on a phone the rest is a drawer
