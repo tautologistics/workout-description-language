@@ -78,7 +78,7 @@ class Parser {
    * sensor reading, or work of its own — and the failures below are a sixth and a
    * seventh case: something behind it that a rest has no use for (`rest 3min,
    * easy`), and a bound in a spelling the language does not accept there (`rest
-   * 2-3min`).
+   * a while`).
    */
   parseRest(text: string, line: Line): Rest {
     const got = readRest(text, line);

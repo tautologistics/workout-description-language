@@ -35,7 +35,7 @@ Before 1.0 any of the three makes the next minor version. From 1.0 a change make
 - `rest 2min between sets` is two minutes, where it was two minutes of a movement called `between sets` (§6.1, DEC-094)
 
 <details>
-<summary>Forms it is the first to read: 76</summary>
+<summary>Forms it is the first to read: 59</summary>
 
 - `10 Curl, rest 60s`
 - `1x5 Curl, rest 60s`
@@ -74,23 +74,6 @@ Before 1.0 any of the three makes the next minor version. From 1.0 a change make
 - `5 Back Squat 100 kilos`
 - `10 50 pound Sandbag Clean`
 - `95lb Thruster @ 65lb`
-- `dashed, rest 3min`
-- `dashed, rest`
-- `dashed, rest as needed`
-- `dashed, rest = work`
-- `dashed, rest until HR < 120bpm`
-- `dashed, rest 400m Jog`
-- `dashed, rest 1:30 after last`
-- `dashed, 3min rest`
-- `dashed, 90 sec rest`
-- `dashed, 1 min 30 s rest`
-- `dashed, 3min rest after last`
-- `the time first, no dash`
-- `dashed, at the top level`
-- `dashed, in a one-line block`
-- `dashed, in an EMOM`
-- `dashed, in an interval`
-- `a name that begins with it`
 - `for the whole workout`
 - `open`
 - `as a word with a colon`
@@ -139,6 +122,29 @@ Before 1.0 any of the three makes the next minor version. From 1.0 a change make
 - The time of a rest may come first on its own line too: `3min rest`, where that was a movement as well (§6, DEC-092)
 - More behind a rest is kept and is an error, and the rest keeps its time: `rest 3min, easy`, `rest 3min (walk)` (§6, DEC-092)
 - A line indented under a rest is an error, where it was dropped (§6, DEC-092)
+
+<details>
+<summary>Forms it is the first to read: 17</summary>
+
+- `dashed, rest 3min`
+- `dashed, rest`
+- `dashed, rest as needed`
+- `dashed, rest = work`
+- `dashed, rest until HR < 120bpm`
+- `dashed, rest 400m Jog`
+- `dashed, rest 1:30 after last`
+- `dashed, 3min rest`
+- `dashed, 90 sec rest`
+- `dashed, 1 min 30 s rest`
+- `dashed, 3min rest after last`
+- `the time first, no dash`
+- `dashed, at the top level`
+- `dashed, in a one-line block`
+- `dashed, in an EMOM`
+- `dashed, in an interval`
+- `a name that begins with it`
+
+</details>
 
 ## 0.9
 
