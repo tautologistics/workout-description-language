@@ -125,8 +125,8 @@ export const VERSIONS: Version[] = [
     version: '0.8',
     date: '2027-01-02',
     changes: [
-      { kind: 'added', what: 'The weight or height of each implement, said once: `loads: KB 50lb, DB (women 35lb / men 50lb), box 24in`', spec: '§7.2', decision: 'DEC-088' },
-      { kind: 'changed', what: '`loads:` over lines of its own is that too, where it was a part of the workout called `loads`', spec: '§7.2', decision: 'DEC-088', about: /^\s*loads\s*:|"loads":/im },
+      { kind: 'added', what: 'The weight or height of each implement, said once: `loads: KB 50lb, DB (women 35lb / men 50lb), box 24in`', spec: '§7.2', decision: 'DEC-090' },
+      { kind: 'changed', what: '`loads:` over lines of its own is that too, where it was a part of the workout called `loads`', spec: '§7.2', decision: 'DEC-090', about: /^\s*loads\s*:|"loads":/im },
     ],
   },
 ];

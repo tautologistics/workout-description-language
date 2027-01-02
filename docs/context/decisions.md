@@ -369,6 +369,12 @@ mailbox gets one email for each thing, and an admin a page with who reported and
 sets are listed for everyone.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-084-anyone-signed-in-can-report-what-is-shared-and-an-admin-hides-it-or-blocks-the-person)
 
+## DEC-088 — A visitor's address is believed from the proxy alone
+Status: built 2027-01-02. Needs a database step, and then a setting that is Chris's.
+Behind DreamHost's proxy PocketBase's request limit counts every visitor as one. Trusting the proxy's `X-Forwarded-For` tells them apart,
+and a hook takes that header from requests that come straight to port 8090, where anybody could make one up.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-088-a-visitors-address-is-believed-from-the-proxy-alone)
+
 ## DEC-082 — A workout's text can be changed wherever it is shown, and goes along as text
 Status: built 2026-12-31 on Chris's ask.
 The front page's box opens in the builder, and the board changes any workout's text in place: Done, and it is
@@ -450,11 +456,11 @@ Status: built 2027-01-02, stage 2 of the browse plan.
 Facts of another text count as none. A movement stands for all with its words in the name, except Row. *Without Run* keeps `Run or Row`. No duration.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-087-what-a-workout-is-filtered-by-is-worked-out-once-and-stored-beside-its-text)
 
-## DEC-088 — A weight for each implement is said once, on a line of its own
+## DEC-090 — A weight for each implement is said once, on a line of its own
 Status: built 2027-01-02, on Chris's pick of the notation. WDL 0.8.
 `loads: KB 50lb, DB (women 35lb / men 50lb), box 24in`, for the workout or for a block. By the implement in the name, then by the movement list.
 Where two fit, or the movement is done without one too, the step has no weight and `check` asks. A step's own weight wins. `fmt` keeps the line.
--> [topics/settled-decisions.md](topics/settled-decisions.md#dec-088-a-weight-for-each-implement-is-said-once-on-a-line-of-its-own)
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-090-a-weight-for-each-implement-is-said-once-on-a-line-of-its-own)
 
 ## DEC-040 — A set count goes in front of any amount, and a unit is one word however it is attached
 Status: active. Settled 2026-12-26.

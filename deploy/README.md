@@ -53,12 +53,13 @@ convenience backup, mode `600`) in `deploy/pocketbase/pocketbase.env` on the box
 | `pocketbase/pb_migrations/` | collection schema migrations (`workouts`, `users.admin`, `movements`), auto-applied on start ([README](pocketbase/pb_migrations/README.md)) |
 | `pocketbase/env.example` | secret-file template |
 | `pocketbase/backup-to-s3.mjs` | encrypts the nightly snapshot and copies it to Wasabi or Backblaze B2, and checks a copy before a restore (§9); its tests run with `make test:deploy` |
+| `pocketbase/visitors.mjs` | run on the VPS: whether the request limit tells visitors apart (§5) |
 | `nginx/wdl.conf` | a hand-managed nginx vhost — **not used on DreamHost** (panel does it); kept for a self-managed host |
 | `../scripts/deploy-web.mjs` | builds + stages the static builder/board, checks it loads, and rsyncs it into `pb_public/` (item 19) |
 | `dreamhost/deploy.sh` | publishes `origin/main` on the VPS; run by the GitHub Action (§11) |
 | `dreamhost/database.sh` | the part of `deploy.sh` that applies migrations and hooks, when a person starts it (§11, "Database changes") |
 | `dreamhost/deploy.test.mjs`, `dreamhost/database.test.mjs` | those two against a pretend VPS (`make test:deploy`, Linux) |
-| `pocketbase/pb_hooks.test.mjs`, `pocketbase/pb_rules.test.mjs` | the hooks and the access rules, asked of a real PocketBase. `pocketbase/test-server.mjs` starts it, and ends one that hangs |
+| `pocketbase/pb_hooks.test.mjs`, `pocketbase/pb_rules.test.mjs`, `pocketbase/proxy.test.mjs` | the hooks, the access rules and the request limit, asked of a real PocketBase. `pocketbase/test-server.mjs` starts it, and ends one that hangs |
 | `../.github/workflows/deploy.yaml` | on a push to `main`: tests, then `deploy.sh` over SSH. By hand with "database" ticked: the database step (§11) |
 | `../.github/workflows/test.yaml` | those tests, which every pull request runs too |
 
@@ -190,8 +191,8 @@ wrong". Once it was off, the same save worked.
 **What that gives up:** a filter in front of PocketBase and its admin sign-in for known kinds of attack. DreamHost's guide names injected SQL and
 scripts, and some password guessing. So a hole in PocketBase itself has one layer less over it, and upgrades (§9) matter more.
 Against guessing there are now the superuser's password and the rate limiter alone. What guards WEX was never this: it is the collection rules,
-the hooks, PocketBase's rate limiter and the superuser's password. (Whether the limiter tells visitors apart behind the proxy is not
-checked: task MOD1.) Nothing in
+the hooks, PocketBase's rate limiter and the superuser's password. (The limiter tells visitors apart only with the setting in
+"Telling visitors apart", below.) Nothing in
 [the security audit](../docs/context/topics/security-audit.md) counted on it, and port 8090 (below) went past it all along.
 
 **If it comes back,** after a change in the panel for instance, saves in the admin UI fail again. Try one, then look for a new line here,
@@ -212,6 +213,38 @@ ssh -N -L 8091:127.0.0.1:8090 <alias>
 `<alias>` is the WEX entry in `~/.ssh/config`. Then sign in at `http://127.0.0.1:8091/_/` on the same computer.
 Ctrl-C ends the tunnel.
 
+### Telling visitors apart
+
+PocketBase's request limit counts by address, and behind the proxy every visitor has the server's own. So all of them share one
+limit: two sign-ins in three seconds, with PocketBase's own rules, for the whole site. Tried on a copy of 0.40.1 behind Apache and nginx
+([DEC-088](../docs/context/topics/settled-decisions.md#dec-088-a-visitors-address-is-believed-from-the-proxy-alone)).
+
+**Whether it is so on the server** is for `visitors.mjs` to say. It reads the log and the settings, and prints counts without an address:
+
+```sh
+ssh <alias> '~/.local/node/bin/node --no-warnings ~/wdl/deploy/pocketbase/visitors.mjs'
+```
+
+Most requests should be under "through the proxy". If they are under "from elsewhere" and mostly from one address, the hook below doesn't know the
+proxy's address and would take its header away: change `lib/proxy.js` first.
+
+**To switch it on,** in this order, because of port 8090 (below):
+
+1. Run the database step (§11), so that `pb_hooks/wdl_proxy.pb.js` is there. Without it, anybody who goes straight to port 8090 could
+   name a new address with every request and never be limited, where now they are.
+2. In the admin UI, at the site's own address and not through the tunnel, *Settings → Application → IP proxy headers*: type `X-Forwarded-For`, leave *IP priority* on **Use rightmost IP**, and
+   save. Leftmost is the one a visitor can make up.
+3. **Resolved user IP** there must now be your own address, the one a "what is my IP" page shows. If it still is the server's, the proxy sends no such
+   header: clear the field again, because then what a visitor writes in it would be believed.
+4. Open the site on a phone without Wi-Fi and on a computer, then run `visitors.mjs` again. *In the last 15 minutes* it must count two
+   visitors or more through the proxy, and say that a made-up address was not believed.
+
+*Detected proxy header* says N/A before step 2 whatever the proxy sends: PocketBase 0.40.1 looks for `X‑Forwarded-For`, with a
+hyphen that isn't one (`apis/health.go`).
+
+**What else changes with it:** the log and "Login from a new location" (§8a) go by the visitor's address too. So everybody who signed in before gets that mail
+once at their next sign-in, and then from each new network, as a phone has often.
+
 ### Known issue: port 8090 exposure
 
 The panel proxy connects to the daemon over the VPS **public IP**, so PocketBase
@@ -221,7 +254,8 @@ tested and both make the proxy 503.
 
 - **Mitigation in place:** every PocketBase route requires auth; collection
   rules are the real gate; superuser password is strong and in a password
-  manager; PocketBase's built-in rate limiting is on (Chris enabled it 2026-11-21);
+  manager; PocketBase's built-in rate limiting is on (Chris enabled it 2026-11-21), and
+  what comes in on this port can't name an address of its own ("Telling visitors apart", above);
   the app sets **Application URL** = `https://wex.androidempathy.com`
   so all generated links/redirects are HTTPS regardless of which port a request
   came in on. All real traffic uses the `https://` origin.
@@ -467,6 +501,8 @@ index by hand to match the above, then snapshot the schema
   ([DEC-048](../docs/context/topics/settled-decisions.md#dec-048-an-admin-may-save-over-an-organizations-workout-and-the-builder-asks-which-every-time)):
   an admin may save over an organization's workout, and its key then stays under the
   organization's `<handle>:`. Needs the hooks that ship with it; `make deploy:db` syncs both.
+- **`pb_hooks/wdl_proxy.pb.js`** ([DEC-088](../docs/context/topics/settled-decisions.md#dec-088-a-visitors-address-is-believed-from-the-proxy-alone)):
+  a visitor's address in a header is believed from the proxy alone (§5, "Telling visitors apart").
 - **`pb_hooks/wdl_cache.pb.js`** isn't a guard: it has browsers check the site's files for
   a new version (§10, "Cache headers").
 - **`pb_hooks/wdl_watch.pb.js`** isn't a guard either: it is what a Garmin watch may ask
@@ -488,10 +524,9 @@ index by hand to match the above, then snapshot the schema
 Cloud Console half (Chris's Google account):
 
 1. <https://console.cloud.google.com/> → project "WDL hosted".
-2. *APIs & Services → OAuth consent screen* → **External**; app name, support +
-   developer email; scopes `openid` / `email` / `profile`; add Chris + training
-   partners as **test users**; leave it in "Testing" mode (no Google
-   verification needed for a handful of users).
+2. *APIs & Services → OAuth consent screen* (now *Google Auth Platform*) → **External**; app name, support +
+   developer email; scopes `openid` / `email` / `profile`. It was left in "Testing" mode, with Chris and training
+   partners as test users. See "Before strangers sign in", below.
 3. *APIs & Services → Credentials → Create credentials → OAuth client ID → Web
    application*:
    - **Authorized JavaScript origin:** `https://wex.androidempathy.com`
@@ -524,6 +559,25 @@ Then drive the flow with a test-user Google account — the admin UI's provider
 Google, confirm the redirect lands back on the app (`.../api/oauth2-redirect`
 for the Test button, `.../apps/builder/auth-callback.html` for the builder)
 with a `code`, and a `users` record is created.
+
+### Before strangers sign in
+
+**"Testing" mode keeps nobody out.** Google [lets anyone in](https://support.google.com/cloud/answer/15549945) without a list or a warning where an app asks for
+no more than name, email and profile, and WEX asks for `userinfo.profile` and `userinfo.email` alone (read from the address of Google's page,
+2027-01-02). *Corrected 2027-01-02:* this file said that it was for test users.
+
+**What they see is "to continue to androidempathy.com"** and not WEX (seen on the live site, signed out, 2027-01-02). Google shows the name once the
+brand is [verified](https://developers.google.com/identity/protocols/oauth2/production-readiness/brand-verification). All of it is Chris's:
+
+1. In [Search Console](https://search.google.com/search-console), with the Google account that owns the project, add `androidempathy.com` as a **Domain** property. It gives a TXT
+   record to add to the domain's DNS in DreamHost's panel. *It worked* when Search Console says "Ownership verified".
+2. In [*Branding*](https://console.cloud.google.com/auth/branding), project "WDL hosted": **App name** `WEX`, **home page** `https://wex.androidempathy.com/`, **privacy policy**
+   `https://wex.androidempathy.com/apps/privacy/`, **authorized domain** `androidempathy.com`. Leave the logo out. *It worked* when it still says so after a reload.
+   Google wants the home page to link to the privacy policy, and the front page does since this was written: publish that first.
+3. In [*Audience*](https://console.cloud.google.com/auth/audience): **Publish app**. *It worked* when the publishing status is "In production".
+4. Back in *Branding*: **Verify branding**. Google says a few minutes, or two to three working days when a person looks at it. At "Ready to publish", press
+   **Publish branding** there, within seven days: step 3 published the app and not the brand. *It worked* when **Sign in with Google**, in a private
+   window, says "to continue to WEX".
 
 ---
 

@@ -4216,5 +4216,5 @@ and the body map on the cards, which were in the same stage of [the plan](../../
 
 ---
 
-**G8. ~~One load per implement, stated once.~~ DONE 2027-01-02 (DEC-088),** as `loads: KB 50lb, DB 30lb, box 24in`, WDL 0.8. G6, G7 and G9, from the
+**G8. ~~One load per implement, stated once.~~ DONE 2027-01-02 (DEC-090),** as `loads: KB 50lb, DB 30lb, box 24in`, WDL 0.8. G6, G7 and G9, from the
 same boards, stay in the queue.
