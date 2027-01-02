@@ -141,6 +141,7 @@ async function call(path, { method = 'GET', body, auth: useAuth = true, explain 
   const res = await fetch(`${API}${path}`, {
     method,
     headers,
+    cache: 'no-store',   // or Back to a page may bring the answer from before an edit
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   if (res.status === 204) return null;

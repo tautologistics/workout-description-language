@@ -459,13 +459,21 @@ function failed() {
   el('count').textContent = '';
   el('failed').hidden = false;
 }
+/** The library's rows, drawn only if they differ from those that are here, or a row moved sideways would jump back. */
+let library = '';
+function takeLibrary(rows) {
+  const now = JSON.stringify(rows);
+  if (entries && now === library) return;
+  library = now;
+  entries = toEntries(rows);
+  draw();
+}
 async function load() {
   el('failed').hidden = true;
   el('count').textContent = 'Loading workouts…';
   draw();
   try {
-    entries = toEntries(await listLibrary());
-    draw();
+    takeLibrary(await listLibrary());
   } catch (e) {
     console.warn('could not load the library —', e.message);
     failed();
@@ -483,7 +491,7 @@ addEventListener('pageshow', ({ persisted }) => {
   const shown = apart.get(key);
   apart.clear();
   if (shown) { apart.set(key, shown); fetchApart(key, { again: true }); }
-  listLibrary().then((rows) => { entries = toEntries(rows); draw(); }, () => { /* what is here stays */ });
+  listLibrary().then(takeLibrary, () => { /* what is here stays */ });
 });
 
 function drawIdentity() {
