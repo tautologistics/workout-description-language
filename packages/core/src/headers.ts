@@ -20,7 +20,7 @@ const DASHED = /^-(?:\s|$)/;
 /** `rest 2min between sets`, `rests: 2min`: said of every set around it. The grammar's `restsLine` reads it. */
 export const saysRests = (text: string): boolean => /^(?:-\s+)?rests\s*:/i.test(text)
   // Not `- 3x10 Dip, rest 60s between sets`, which is work, and says it of its own.
-  || (/\srest\b|^(?:-\s+)?rest\b/i.test(text) && /\sbetween\s.*\bsets?\b/i.test(text) && wdl().tryRests(undashed(text)).ok);
+  || (/\brest\b/i.test(text) && /\bbetween\b/i.test(text) && wdl().tryRests(undashed(text)).ok);
 /** Said of the work around it, so it may come first in a block: `AMRAP 12`, `loads: KB 50lb`, `10 KB Swing`. */
 const isShared = (text: string) => /^(?:-\s+)?loads\s*:/i.test(text) || saysRests(text);
 /** Lines about the workout. They are nobody's work. */
