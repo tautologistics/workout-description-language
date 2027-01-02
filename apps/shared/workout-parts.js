@@ -207,7 +207,7 @@ class Line {
   // --- any line ---
 
   /** One statement: a line, or one of the entries inside braces. Says which kind it was. */
-  say(text, { variant = false, bare = false, tabata = false } = {}) {
+  say(text, { variant = false, loads = false, bare = false, tabata = false } = {}) {
     const dash = text.match(/^-\s+|^-$/)?.[0] ?? '';
     const said = text.slice(dash.length);
     const score = !variant && said.match(/^((?:score|on\s*cap|tiebreak)\s*:)([^]*)$/i);
@@ -215,6 +215,17 @@ class Line {
       this.add('score', score[1]);
       this.add('score', score[2]);
       return 'score';
+    }
+    const key = !variant && said.match(/^(loads\s*)(:)/i);
+    if (loads || key) {
+      this.add('mark', dash);
+      if (key) { this.add('load', key[1]); this.add('mark', key[2]); }
+      for (let at = key ? key[0].length : 0, end; at <= said.length; at = end + 1) {
+        end = edge(said, at, null);
+        this.add('load', said.slice(at, end));
+        if (end < said.length) this.add('mark', ',');
+      }
+      return 'loads';
     }
     if (variant) {
       const [, key, tail] = said.match(/^([^:]*)(:?[^]*)$/);
@@ -379,10 +390,10 @@ function bareAt(code, i) {
   const said = code[i].trim();
   const below = code[next].trim();
   const words = said.replace(/^-\s+/, '');
-  if (depth(code[next]) < depth(code[i]) || /^(?:[#@]|(?:score|on cap|tiebreak|variants)\s*:)/i.test(below)) return false;
+  if (depth(code[next]) < depth(code[i]) || /^(?:[#@]|(?:score|on cap|tiebreak|variants)\s*:)/i.test(below) || LOADS.test(words)) return false;
   const known = isBare(words) && !DATE.test(words);
   const work = below.replace(/^-\s+/, '');
-  const amount = /^\d/.test(work) && !isBare(work);
+  const amount = (/^\d/.test(work) && !isBare(work)) || LOADS.test(work);
   if (depth(code[next]) > depth(code[i])) return known || /^(?:alt\w*\s+)?tabatas?\b!?\s+[a-z][a-z -]*$/i.test(words) || (/^(?!rest\b|(?:choice|variants)$)[a-z][a-z -]*$/i.test(said) && (amount || /:$/.test(work) || isBare(work) || tabataLine(work) > 0));
   if (!known || said !== words || /^(?:work\s*\d|min|build)/i.test(words)) return false;
   const above = code[i - 1]?.trim();
@@ -390,6 +401,9 @@ function bareAt(code, i) {
   if (PART_BARE.test(words) || next === i + 1 || !above || /^[#@]|:$|^(?:score|rest)\b/i.test(above) || isBare(above)) return true;
   return !/\d/.test(above) && (!COUNT_BARE.test(words) || amount);
 }
+
+/** What each implement weighs, said once: `loads: KB 50lb, box 24in`. */
+const LOADS = /^loads\s*:/i;
 
 /** Another way to do the step: `or`, `|`, or a `/` that isn't in a number. */
 const OR = /(?<=\s)or\b|\||\/(?!\d|(?:arm|leg|side|hand|direction)\b)/iy;
@@ -431,7 +445,7 @@ function commentAt(raw) {
  * Every line of a workout as its parts: `[{ kind, parts: [{ part, text }] }]`,
  * one entry for each line of the text.
  *
- * - `kind`: title, directive, comment, header, section, step, rest, score,
+ * - `kind`: title, directive, comment, header, section, step, rest, score, loads,
  *   variant, or '' for an empty line.
  * - `part`: `clock` (AMRAP, for time, EMOM), `repeat` (5 rounds, 21-15-9),
  *   `order` (sequence, any order), `section` (a name of your own), `amount`,
@@ -445,6 +459,8 @@ export function readParts(source) {
   const stripped = raw.map((l) => l.slice(0, commentAt(l)));
   /** The indent of the `variants:` these lines are under, or -1. */
   let variants = -1;
+  /** And of a `loads:` with its entries under it. */
+  let loads = -1;
   /** Whether the lines may still be saying something of the Tabata over them. */
   let tabata = false;
   for (let i = 0; i < raw.length; i++) {
@@ -462,6 +478,7 @@ export function readParts(source) {
     let kind = '';
     if (said) {
       if (indent.length <= variants) variants = -1;
+      if (indent.length <= loads) loads = -1;
       if (!indent && /^@[\w-]/.test(said)) { line.add('directive', said); kind = 'directive'; }
       else if (!indent && said[0] === '#') { line.add('title', said); kind = 'title'; }
       else if (/^variants\s*:$/i.test(said)) {
@@ -471,7 +488,8 @@ export function readParts(source) {
         variants = indent.length;
       } else {
         const words = !/\{|:(?!\d)/.test(said) || (/^(?:-\s+)?(?:alt\w*\s+)?tabata/i.test(said) && !/\{|:$/.test(said));
-        kind = line.say(said, { variant: variants >= 0, bare: variants < 0 && words && bareAt(stripped, i), tabata });
+        kind = line.say(said, { variant: variants >= 0, loads: loads >= 0, bare: variants < 0 && words && bareAt(stripped, i), tabata });
+        if (loads < 0 && /^(?:-\s+)?loads\s*:$/i.test(said)) loads = indent.length;
         tabata = (kind === 'section' && /^(?:-\s+)?(?:alt\w*\s+)?tabata/i.test(said))
           || (tabata && (kind === 'header' || line.parts.every((p) => !p.part || p.part === 'mark' || p.part === 'clock')));
       }

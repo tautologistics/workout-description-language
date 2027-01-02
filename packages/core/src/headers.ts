@@ -18,7 +18,9 @@ import type { Block, Step } from './ast.ts';
 const undashed = (text: string) => text.replace(/^-\s+/, '');
 const DASHED = /^-(?:\s|$)/;
 /** Lines about the workout. They are nobody's work. */
-const ABOUT = /^(?:[#@]|(?:score|on cap|tiebreak|variants)\s*:)/i;
+const ABOUT = /^(?:[#@]|(?:score|on cap|tiebreak|variants|loads)\s*:)/i;
+/** And the one that may come first in a block: `AMRAP 12`, `loads: KB 50lb`, `10 KB Swing`. */
+const LOADS = /^(?:-\s+)?loads\s*:/i;
 /** Kinds that need their lines indented, or a colon: see `opensBare`. */
 const INDENTED = new Set(['build', 'work', 'cycleEntry']);
 /** Kinds that are only a number of times, which is said of a movement as well. */
@@ -92,12 +94,12 @@ function isTabata(text: string): boolean {
  *   the scheme is said of the squat and not of what comes next.
  */
 export function opensBare({ text, above, below }: Place): boolean {
-  if (!below || ABOUT.test(below.text) || ABOUT.test(text)) return false;
+  if (!below || (ABOUT.test(below.text) && !LOADS.test(below.text)) || ABOUT.test(text)) return false;
   const said = undashed(text);
   const header = bareHeader(said);
   if (below.deeper) {
     const work = undashed(below.text);
-    return !!header || isTabata(said) || (!DASHED.test(text) && isLabel(text) && (isHeader(work) || hasAmount(stepOf(work)) || wdl().tryTabataLine(work).ok));
+    return !!header || isTabata(said) || (!DASHED.test(text) && isLabel(text) && (isHeader(work) || LOADS.test(work) || hasAmount(stepOf(work)) || wdl().tryTabataLine(work).ok));
   }
   if (!header || DASHED.test(text) || INDENTED.has(header.type)) return false;
   const count = COUNTS.has(header.type) && !header.score;
@@ -135,5 +137,8 @@ export function marked(lines: string[]): string[] {
   return out;
 }
 
+/** `loads:` holds what is indented under it, and never takes in the work that comes next. */
+const emptyLoads = ({ text, below }: Place) => LOADS.test(text) && !below?.deeper;
+
 /** Phase 1 for a workout: the line tree, with the headers that have no colon in it. */
-export const readTree = (source: string): Line[] => readLines(source, { opens: opensBare });
+export const readTree = (source: string): Line[] => readLines(source, { opens: opensBare, shut: emptyLoads, aside: (text) => LOADS.test(text) });

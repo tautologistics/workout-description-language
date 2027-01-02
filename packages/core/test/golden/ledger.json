@@ -2691,6 +2691,96 @@
   "text": "419b047d1e3b",
   "meaning": "720622a5ee09"
  },
+ "loads :: one for each implement": {
+  "since": "0.8",
+  "text": "d4c5345e844f",
+  "meaning": "daa831ef4fe7"
+ },
+ "loads :: the size first, and an @": {
+  "since": "0.8",
+  "text": "23e700f4bf97",
+  "meaning": "6bc5dd6b778c"
+ },
+ "loads :: women and men": {
+  "since": "0.8",
+  "text": "4e5aac53e9a4",
+  "meaning": "2b72b572ce09"
+ },
+ "loads :: in words": {
+  "since": "0.8",
+  "text": "202585d3a44b",
+  "meaning": "324d5826a9a9"
+ },
+ "loads :: a weight and a height": {
+  "since": "0.8",
+  "text": "755690b33397",
+  "meaning": "554cb4fa4028"
+ },
+ "loads :: a percentage": {
+  "since": "0.8",
+  "text": "2c5358874717",
+  "meaning": "540c787fefb9"
+ },
+ "loads :: a percentage of a training max, and of bodyweight": {
+  "since": "0.8",
+  "text": "326bc32178ac",
+  "meaning": "17e80f54ccda"
+ },
+ "loads :: a split with no space": {
+  "since": "0.8",
+  "text": "d2bd518aca85",
+  "meaning": "d37c1b286cbc"
+ },
+ "loads :: a bare number is pounds": {
+  "since": "0.8",
+  "text": "ed0ec982d6ca",
+  "meaning": "aec539ba2402"
+ },
+ "loads :: in a block": {
+  "since": "0.8",
+  "text": "851accf509c2",
+  "meaning": "ebc7491b6b4c"
+ },
+ "loads :: first under a header with no colon": {
+  "since": "0.8",
+  "text": "d6974d44c2cb",
+  "meaning": "9b8dbe17c8aa"
+ },
+ "loads :: last in a flat file": {
+  "since": "0.8",
+  "text": "593bb12b5d3c",
+  "meaning": "abf489bae5c6"
+ },
+ "loads :: between two headers in a flat file": {
+  "since": "0.8",
+  "text": "cf9a2bc8f011",
+  "meaning": "34c7f874d8d3"
+ },
+ "loads :: entries on lines of their own": {
+  "since": "0.8",
+  "text": "933bb8a133e4",
+  "meaning": "c288b5b2d7c7"
+ },
+ "loads :: women and men, and a height": {
+  "since": "0.8",
+  "text": "e93c7796d138",
+  "meaning": "ebbebb3e2ab3"
+ },
+ "loads :: beside a lift to build": {
+  "since": "0.8",
+  "text": "07fd6cb5ad42",
+  "meaning": "4a2717d89394"
+ },
+ "loads :: an entry with no size": {
+  "since": "0.8",
+  "text": "560f97358763",
+  "meaning": "bd93bdb21248"
+ },
+ "loads :: in a one-line block": {
+  "since": "0.8",
+  "text": "a52ba03e9322",
+  "meaning": "e8505bf7ccd9"
+ },
  "score :: simple": {
   "since": "0.1",
   "text": "959d97477bbd",

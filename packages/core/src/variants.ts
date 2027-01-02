@@ -36,6 +36,7 @@ import { defaultRegistry, canonicalRegistry } from './registry.ts';
 import { has } from './env.ts';
 import { alternatives, mapAlternatives } from './options.ts';
 import { parseTarget } from './units.ts';
+import { loadsLines, mapLoads } from './loads.ts';
 
 export interface ResolveOptions {
   registry?: Registry;
@@ -61,6 +62,7 @@ export function divisions(w: Workout): string[] {
   walkSteps(w.body, (s) => {
     for (const alt of alternatives(s)) for (const name of Object.keys(alt.rx ?? {})) add(name);
   });
+  for (const { items } of loadsLines(w)) for (const { rx } of items) for (const name of Object.keys(rx ?? {})) add(name);
   return out;
 }
 
@@ -127,8 +129,10 @@ export function resolve(w: Workout, division: string, opts: ResolveOptions = {})
     return step;
   })));
 
-  const { variants: _spent, ...rest } = w;
-  return { workout: { ...rest, body } as Workout, diagnostics };
+  // A split on a `loads:` line is the same statement, for every step that takes it.
+  const { variants: _spent, ...rest } = mapLoads({ ...w, body }, ({ rx, ...item }) =>
+    (rx?.[division] ? { ...item, targets: [{ kind: 'load', load: rx[division] }, ...item.targets] } : { ...item, ...(rx ? { rx } : {}) }));
+  return { workout: rest as Workout, diagnostics };
 }
 
 /**

@@ -129,6 +129,19 @@ export function blockAsked(typed, grammar) {
   return name ? null : { text: `${head}:` };
 }
 
+/**
+ * `KB 50lb, box 24in` with no movement: what each implement weighs, for the whole
+ * workout. With `loads:` in front it is that whatever it says, and without it only
+ * where every entry is an implement and has its size.
+ */
+export function loadsAsked(typed, grammar, isImplement) {
+  const said = typed.trim().replace(/^-\s*/, '');
+  const named = /^loads\s*:/i.test(said);
+  const read = grammar.tryLoads(named ? said : `loads: ${said}`);
+  if (!read.ok || !read.value.length || read.value.some((i) => i.unread !== undefined)) return null;
+  return named ? said : read.value.every((i) => isImplement(i.of)) ? `loads: ${said}` : null;
+}
+
 /** Movements that do about what this one does, the nearest first. */
 export function similar(m, list, howMany = 12) {
   const mine = new Set(m.muscles?.primary ?? []);

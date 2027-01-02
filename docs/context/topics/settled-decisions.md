@@ -2822,6 +2822,36 @@ block. Chris did not accept losing the labels.
 - **Titles are typed the way people search:** `5x5 Back Squat` and not `5 × 5`, which the browse page's search doesn't find by `5x5` (found in the review).
 - **Not covered:** the weights dialog holds one weight a movement for each round, so the three weights of a wave or a drop set can't all be written down.
 
+### DEC-090 A weight for each implement is said once, on a line of its own
+
+*Status: active. Chris, 2027-01-02, asked to choose between this and the same words in the header: "Their own line". And: "It also should be able to support the form of the split for women versus men, which is a syntax supported on movement lines."*
+
+- **`loads: KB 50lb, DB 30lb, box 24in`**, [spec §7.2](../../../spec/spec.md), WDL 0.8. *Rejected: `5 rounds for time, KB @ 50lb, DB @ 30lb:`*. A workout with three
+  parts has three headers, or none, and a header's `@` already means every step under it.
+- **The line stays in the tree as it is written,** and `fmt` writes it back. `withLoads` in `packages/core/src/loads.ts` puts the sizes on the
+  steps, and `compile()` calls it first, so the cues, the totals, the exports, the form for weights and the watch see ordinary steps and
+  know nothing of it. *Rejected:* the parser putting them there, which would lose the line at the first format.
+- **By the name first, then by the movement list.** The name is what the author said, and needs no registry. The list knows that a goblet squat is done with a
+  kettlebell. Tried on the 233 workouts we have with made-up weights before it was built, and no step got one that it shouldn't.
+- **Where two fit, or the movement is often done with nothing, no weight is given** and `check` asks. A wrong weight on a board looks like the coach's
+  word. A missing one shows. Of a name that fits two entries the longer match wins, so a movement can have an entry of its own.
+- **`check` lists in one note what went by the movement list,** because that is the part the author can't see in the text. Elsewhere the list changes with the
+  registry, so the same file may read otherwise once a movement gains an implement.
+- **Which one holds:** the step's own, then the nearest block. In one block the implement beats the header's `@`, which is said of everything. Weight and height are
+  asked separately, so `9 Wall Ball @ 20lb` still takes a height.
+- **Work that says how heavy it is in any other way takes none,** nor does a block whose weight the athlete is there to find. So a strength part and a metcon
+  can share the page. *Corrected in review:* only a weight in figures counted as a step's own, and `build to a heavy single` over `Back Squat` read `Back Squat @ 95lb`.
+  `check` notes it where only words did that, because `@ easy` may not be about the weight.
+- **The browse page and the board fetch the long movement list for a workout with this line,** some 250 kB on the wire. The short one often leaves out what a movement is done with. *Found in
+  review:* a workout sent to the watch from its page had no list at all, and lost the weights that go by it.
+- **A flat file's line is the workout's, wherever it stands,** as `score:` is. So a block that has nothing else indented under it takes in what follows as if the line weren't there
+  (`aside` in `lines.ts`). Found by trying the line at every place of some 1,700 workouts: it cut a header off from its steps.
+- **An entry without a size is an error and not a movement,** and work is never read as an entry. Where the next line looks like one (`loads: KB 50lb,` and `DB 30lb`), it is work and `check` asks.
+  *Tried in review and taken out:* reading such lines as entries. What is an entry and what is a step there is a guess, and every edit in the builder broke the line. Before, `loads:` with lines under it was a part of the workout called *loads*.
+- **In the builder** the line is a row like any other, and Add offers it for what is typed (`KB 50lb`) where every entry is an implement with a size.
+- **Not covered:** a height for women and another for men, which a step can't say either (a `variants:` table can). `medium` isn't a word for a weight, `moderate` is. Where a
+  barbell and dumbbells are both listed, `Clean and Press` takes the barbell, as the movement list has it, and the note says so. The line can't be made from weights that are on the steps already.
+
 ### DEC-050 One record of a session: the times are in the `.wdlr`, and JSON is printed from it
 *Status: active. Chris, 2026-12-27: "capture all of the metrics or all the stats, like time taken for every movement as it cycles through each round, time for every round, and total time", saved "to like a JSON file or something, or to their account", with "the weight or the scale of the equipment used, along with [...] the date and time".*
 

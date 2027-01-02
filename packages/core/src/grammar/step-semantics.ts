@@ -48,6 +48,20 @@ function rxSide(text: string): { who?: string; value: number; unit?: string } {
   return { who, value: Number(g[2]), unit };
 }
 
+/** Both sides of a split, on a step's line or a `loads:` line. */
+export function readRx(a: string, b: string): Record<string, Load> {
+  const left = rxSide(a), right = rxSide(b);
+  // A unit on one side covers both: `(105/145lb)` is two weights in pounds.
+  const unit = left.unit ?? right.unit;
+  // Labels win. Unlabelled, the heavier is the men's, whichever side it is on.
+  const [women, men] = left.who && right.who
+    ? (left.who === 'women' ? [left, right] : [right, left])
+    : (left.value <= right.value ? [left, right] : [right, left]);
+  const load = (side: typeof left): Load =>
+    ({ kind: 'absolute', value: side.value, unit: (side.unit ?? unit) as never });
+  return { women: load(women), men: load(men) };
+}
+
 /** The run a step's count was written as, `8..1`, or undefined. */
 const runOf = (s: Step): string | undefined =>
   s.perRound?.to !== undefined && s.quantity.kind === 'reps'
@@ -186,16 +200,7 @@ export function installStep(semantics: Semantics): void {
     },
 
     rxSplit(_o, _s1, a, _s2, _slash, _s3, b, _s4, _c) {
-      const left = rxSide(a.sourceString), right = rxSide(b.sourceString);
-      // A unit on one side covers both: `(105/145lb)` is two weights in pounds.
-      const unit = left.unit ?? right.unit;
-      // Labels win. Unlabelled, the heavier is the men's, whichever side it is on.
-      const [women, men] = left.who && right.who
-        ? (left.who === 'women' ? [left, right] : [right, left])
-        : (left.value <= right.value ? [left, right] : [right, left]);
-      const load = (side: typeof left): Load =>
-        ({ kind: 'absolute', value: side.value, unit: (side.unit ?? unit) as never });
-      this.args.step.rx = { women: load(women), men: load(men) };
+      this.args.step.rx = readRx(a.sourceString, b.sourceString);
     },
 
     thresholdPart(t) { this.args.step.quantity = t.unit(); },

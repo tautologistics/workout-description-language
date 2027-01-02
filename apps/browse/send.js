@@ -16,7 +16,8 @@ async function grammar() {
   provide({ grammar: () => text });
 }
 
-/** A division may do another movement, `pull-up: Ring Row`, and what is one is read with these. */
+/** A division may do another movement, `pull-up: Ring Row`, and what is one is read with these. So is what a
+ *  `loads:` line gives to a goblet squat, which doesn't say that it is done with a kettlebell. */
 async function movements() {
   if (has('canonicalMovements')) return;
   const [curated, all] = await Promise.all(['movements', 'movements.canonical'].map((name) => read(`registry/${name}.json`, 'json')));
@@ -31,6 +32,7 @@ export async function divisionsOf(source) {
 
 /** `division` is `''` for the workout as it is written. Gives back what `toWatch` does. */
 export async function send({ source, title }, division) {
-  await Promise.all([grammar(), division && movements()]);
+  await grammar();
+  if (division || core.loadsLines(core.parse(source).workout).length) await movements();
   return toWatch({ record: recordOf(source, division, core), title }, core);
 }

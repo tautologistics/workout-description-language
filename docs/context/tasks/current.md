@@ -366,7 +366,7 @@ and grammar, record it in `settled-decisions.md` (or
   ([DEC-047](../topics/settled-decisions.md#dec-047-breakfast-club-is-a-library-account-whose-workouts-are-only-in-the-database)).
   - **G6:** [the same work before each movement](../../syntax-gaps/2026-12-27-before-each-movement.md)
   - **G7:** [cumulative rounds](../../syntax-gaps/2026-12-27-cumulative-rounds.md)
-  - **G8:** [one load per implement, stated once](../../syntax-gaps/2026-12-27-load-per-implement.md), the most common
+  - ~~**G8:** one load per implement, stated once~~ **Landed 2027-01-02 (DEC-090)**, see [completed.md](completed.md).
   - **G9:** [one partner works a list while the other does something else](../../syntax-gaps/2026-12-27-partner-works-while.md)
 - ~~**G5: one `.wdl` file is one complete workout.**~~ **Landed 2026-12-04 (DEC-039)** — see [completed.md](completed.md).
 - **RD1: regenerate the static movement files from the database by script.**

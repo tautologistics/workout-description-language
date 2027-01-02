@@ -31,7 +31,7 @@ export function numbersIn(line: string): LineNumber[] {
   const start = line.length - line.trimStart().length;
   const skip = [...line.matchAll(WORDS)].map((m) => [m.index, m.index + m[0].length]);
   // `90 Degree Push-Up` is a name with a number in it.
-  const step = /:$|:\s*\{/.test(text) ? undefined : wdl().tryStep(text.replace(/^-\s+/, ''));
+  const step = /:$|:\s*\{|^(?:-\s+)?loads\s*:/i.test(text) ? undefined : wdl().tryStep(text.replace(/^-\s+/, ''));
   if (step?.ok) {
     let from = start;
     for (const name of [step.value.movement, ...(step.value.options ?? []).map((o) => o.movement)]) {

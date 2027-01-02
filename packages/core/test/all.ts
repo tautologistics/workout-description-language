@@ -29,6 +29,7 @@ import './watch.test.ts';
 import './watch-build.test.ts';
 import './glance.test.ts';
 import './weights.test.ts';
+import './loads.test.ts';
 import './choices.test.ts';
 import './edit.test.ts';
 import './line-numbers.test.ts';

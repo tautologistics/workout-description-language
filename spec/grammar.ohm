@@ -15,11 +15,11 @@
 // below. (A block's header may leave the colon out: `bareHeader`.) That the colon is what tells `21-15-9` (a rep scheme) from `8-12` (a
 // rep range) is therefore stated as *which start rule the caller picks*, and the
 // two shapes never have to be told apart inside one derivation. The line kinds
-// that carry a keyword — `rest`, `score:`, `@`, `#` — do state it, so their rules
+// that carry a keyword — `rest`, `score:`, `loads:`, `@`, `#` — do state it, so their rules
 // select the lines they apply to.
 //
 // Start rules, one per kind: `step`, `blockHeader`, `restLine`, `scoreLine`,
-// `scoreQualifierLine`, `directiveLine`, `titleLine`, `variantLine`, `fieldLine`,
+// `scoreQualifierLine`, `loadsLine`, `directiveLine`, `titleLine`, `variantLine`, `fieldLine`,
 // `tabataLine`, `tabataFacts` —
 // and `amountLast` and `bareHeader`, which are not kinds of line but questions about
 // one: see them.
@@ -962,6 +962,41 @@ WDL {
   activeRecovery = anyQuantity spaces restMovement
   restMovement = restMovChar+
   restMovChar = ~(space+ afterLast) any
+
+  // ================== the loads line ==================
+  //
+  // `loads: KB 50lb, DB (women 35lb / men 50lb), box 24in` — what each implement
+  // weighs or how high it is, said once. Each entry is a name and a size, either way
+  // round (`50lb KB`), with or without an `@`. The name is an open vocabulary, as a
+  // movement's is, so it is stated as the words before the size. Which steps take
+  // which entry is a question about several lines, and is in `src/loads.ts`.
+  loadsLine = loadsWord spaces ":" loadsEntries
+  loadsWord = caseInsensitive<"loads">
+  loadsEntries = loadsEntry ("," loadsEntry)*
+  loadsEntry = spaces loadsValue space+ loadsName loadsEnd        -- valueFirst
+             | spaces loadsName loadsAt loadsValue loadsEnd       -- nameFirst
+             | loadsUnread                                       -- unread
+  loadsAt = spaces "@" spaces  -- at
+          | space+             -- space
+          | &"("               -- split
+  loadsEnd = spaces &("," | end)
+  loadsName = loadsNameChar+
+  loadsNameChar = ~"," ~"@" ~loadsEnd ~(loadsAt loadsValue loadsEnd) any
+  loadsUnread = (~"," any)*
+
+  // The sizes that say what they are. A bare number is pounds, as after an `@`.
+  loadsValue = rxSplit (spaces (caseInsensitive<"to"> | "@") space+ loadsSize)?  -- rx
+             | loadsSize (space+ caseInsensitive<"to"> space+ loadsSize)*  -- sizes
+  loadsSize = (integer spaces timesSign spaces)? number spaces sizeUnit  -- unit
+            | number "%" (space+ loadsMax)?                              -- percent
+            | number caseInsensitive<"x"> space+ caseInsensitive<"bw"> ~wordChar  -- multiple
+            | loadsInWords ~wordChar                                     -- words
+            | number ~wordChar ~"%" ~"/"                                 -- bare
+  sizeUnit = "\"" | "#" | (loadUnit | caseInsensitive<"in"> | caseInsensitive<"cm"> | caseInsensitive<"ft">) ~wordChar
+  loadsMax = integer caseInsensitive<"rm"> ~wordChar  -- rm
+           | caseInsensitive<"tm"> ~wordChar           -- tm
+  loadsInWords = caseInsensitive<"heavy"> | caseInsensitive<"moderate">
+               | caseInsensitive<"light"> | caseInsensitive<"unloaded">
 
   // ================== the score line ==================
   //
