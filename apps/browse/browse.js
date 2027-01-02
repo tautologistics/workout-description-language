@@ -8,7 +8,7 @@
 import { listLibrary, countWorkoutSessions, currentUser, beginGoogleSignIn, needWatch } from '../shared/pocketbase.js';
 import {
   toEntries, select, choices, described, movementsIn, preview, readView, writeView, sessionsBy, sessionsOf,
-  settle, shelves, inOrg, ORGS, FORMATS,
+  settle, shelves, toggled, inOrgs, ORGS, FORMATS,
 } from '../shared/browse-model.js';
 import { workoutText } from '../shared/workout-text.js';
 import { copyLink } from '../shared/copy-link.js';
@@ -68,7 +68,7 @@ function to(next, text, className) {
 /** A library's name, what it is, a few of its workouts, and the way to the rest. */
 function shelf({ library, count, first }) {
   const box = make('section', 'shelf');
-  const all = inOrg(entries, view, library.handle);
+  const all = inOrgs(entries, view, [library.handle]);
   const name = make('h2');
   name.append(to(all, library.label));
   const cards = make('ul', 'row');
@@ -101,7 +101,7 @@ function drawList(missing) {
   el('none').hidden = shown.length > 0 || entries.length === 0;
   if (shown.length) return;
   const others = now.libraries.length ? select(entries, { ...now, libraries: [] }).length : 0;
-  el('none-said').textContent = `No ${now.libraries.length ? `${named(ORGS, 'handle', now.libraries)} ` : ''}workouts match all of that.`;
+  el('none-said').textContent = `No ${now.libraries.length ? `${named(ORGS, 'handle', now.libraries).replace(/, (?=[^,]*$)/, ' or ')} ` : ''}workouts match all of that.`;
   el('elsewhere').hidden = !others;
   el('elsewhere').textContent = `See ${others} from other orgs`;
   el('elsewhere').href = `./${writeView({ ...view, libraries: ['all'] })}`;
@@ -114,24 +114,22 @@ function drawFilters() {
   const now = settle(view);
   const known = Boolean(entries && described(entries));
   const left = entries && choices(entries, now);
-  for (const link of el('libraries').querySelectorAll('a')) {
-    const { id } = link.dataset;
-    link.href = `./${writeView(inOrg(entries, view, id))}`;
-    mark(link, id === 'all' ? !now.libraries.length : now.libraries.includes(id));
+  for (const button of el('libraries').querySelectorAll('button')) {
+    const { id } = button.dataset;
+    button.setAttribute('aria-pressed', id === 'all' ? !now.libraries.length : now.libraries.includes(id));
   }
-  pill('org', named(ORGS, 'handle', now.libraries), ORGS.length - now.libraries.length);
+  pill('org', named(ORGS, 'handle', now.libraries), now.libraries.length, ORGS.length);
 
   el('type').parentNode.hidden = !known;
-  for (const link of el('formats').querySelectorAll('a')) {
-    const { id } = link.dataset;
+  for (const button of el('formats').querySelectorAll('button')) {
+    const { id } = button.dataset;
     const on = id === 'all' ? !now.formats.length : now.formats.includes(id);
-    // One that this org has none of stays where it is, and goes nowhere.
-    if (on || id === 'all' || left?.formats[id]) link.href = `./${writeView({ ...view, formats: [id], workout: '' })}`;
-    else link.removeAttribute('href');
-    link.parentNode.hidden = id === 'other' && !on;
-    mark(link, on);
+    button.setAttribute('aria-pressed', on);
+    // One that these orgs have none of stays where it is, and does nothing.
+    button.setAttribute('aria-disabled', !(on || id === 'all' || left?.formats[id]));
+    button.parentNode.hidden = id !== 'all' && !types(now).includes(id);
   }
-  pill('type', named(FORMATS, 'id', now.formats), FORMATS.length - 1 - now.formats.length);
+  pill('type', named(FORMATS, 'id', now.formats), now.formats.length, types(now).length);
 
   const only = (list, id, chosen) => (chosen.length === 1 ? list.find((one) => one[id] === chosen[0]).about : '');
   el('about').textContent = (known && only(FORMATS, 'id', now.formats)) || only(ORGS, 'handle', now.libraries);
@@ -139,12 +137,14 @@ function drawFilters() {
 
   drawMovements(known, left);
 }
-function mark(link, on) { if (on) link.setAttribute('aria-current', 'true'); else link.removeAttribute('aria-current'); }
-function pill(which, chosen, more) {
+/** The types to choose from. `other` is only there for a link that asks for it. */
+const types = ({ formats }) => FORMATS.map((f) => f.id).filter((id) => id !== 'other' || formats.includes(id));
+/** Two are named, and more would push the workouts down, so those are counted. */
+function pill(which, names, chosen, all) {
   const on = make('span', 'on');
-  on.append(make('b', '', chosen || 'All'));
-  el(which).replaceChildren(on, make('span', 'rest', `+${more}`));
-  el(which).setAttribute('aria-label', `${which === 'org' ? 'Org' : 'Type'}: ${chosen || 'All'}, ${more} more`);
+  on.append(make('b', '', chosen > 2 ? `${chosen} ${which}s` : names || 'All'));
+  el(which).replaceChildren(on, make('span', 'rest', `+${all - chosen}`));
+  el(which).setAttribute('aria-label', `${which === 'org' ? 'Org' : 'Type'}: ${names || 'All'}, ${all - chosen} more`);
 }
 
 /** Opens one of the two lists, and closes the other. `null` closes both. */
@@ -157,6 +157,15 @@ function unfold(which) {
 }
 for (const which of Object.keys(LISTS)) {
   el(which).addEventListener('click', () => unfold(el(which).getAttribute('aria-expanded') === 'true' ? null : which));
+  // Any number can be checked, so the list stays open, and like the movements it is no step for Back.
+  el(LISTS[which]).addEventListener('click', ({ target }) => {
+    const button = target.closest('button');
+    if (!button || button.getAttribute('aria-disabled') === 'true') return;
+    const now = settle(view);
+    const { id } = button.dataset;
+    go(which === 'org' ? inOrgs(entries, view, toggled(ORGS.map((l) => l.handle), now.libraries, id))
+      : { formats: toggled(types(now), now.formats, id), workout: '' }, { replace: true });
+  });
   for (const part of [which, LISTS[which]]) {
     el(part).addEventListener('keydown', (e) => { if (e.key === 'Escape') { unfold(null); el(which).focus(); } });
   }
@@ -332,15 +341,13 @@ function go(next, { replace = false } = {}) {
 /** A plain click, not one asking for a new tab or window. */
 const plain = (e) => e.button === 0 && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey);
 
-/** Every link in the list is to a view of this page: a workout, a library, a format. */
+/** Every link in the list is to a view of this page: a workout, or a library. */
 el('list').addEventListener('click', (e) => {
   const link = e.target.closest('a[href]');
   if (!link || !plain(e)) return;
   e.preventDefault();
   go(readView(link.search));
   if (view.workout) return;
-  const list = link.closest('.pills');
-  if (list) { unfold(null); el(list.id === LISTS.org ? 'org' : 'type').focus(); return; }
   // From further down the page to another list, which starts at its top.
   scrollTo(0, 0);
   el('org').focus({ preventScroll: true });
@@ -431,9 +438,10 @@ addEventListener('wdl-auth-change', drawIdentity);
 
 const fill = (list, choices) => list.append(...choices.map(([id, label]) => {
   const item = make('li');
-  const link = make('a', '', label);
-  link.dataset.id = id;
-  item.append(link);
+  const button = make('button', '', label);
+  button.type = 'button';
+  button.dataset.id = id;
+  item.append(button);
   return item;
 }));
 fill(el('libraries'), [['all', 'All'], ...ORGS.map(({ handle, label }) => [handle, label])]);

@@ -222,12 +222,21 @@ export function shelves(entries, view) {
 }
 
 /**
- * Where choosing an org goes, or `all`: to the same view of it, and without the type where the org has
- * none of that. A search or a movement stays, and so the page can say that nothing matches: somebody
+ * What is checked after a press on `id`, one of `ids`, with `checked` before it. Nothing checked and
+ * everything checked are both `all`, and so is a press on `all` itself.
+ */
+export function toggled(ids, checked, id) {
+  const next = id === 'all' ? [] : ids.filter((one) => checked.includes(one) !== (one === id));
+  return next.length && next.length < ids.length ? next : ['all'];
+}
+
+/**
+ * Where choosing orgs goes, or `['all']`: to the same view of them, and without the types where they have
+ * none of those. A search or a movement stays, and so the page can say that nothing matches: somebody
  * who leaves out running isn't shown runs because they chose another org.
  */
-export function inOrg(entries, view, org) {
-  const same = { ...view, libraries: [org], workout: '' };
+export function inOrgs(entries, view, orgs) {
+  const same = { ...view, libraries: orgs, workout: '' };
   const any = { ...same, formats: ['all'] };
   const has = (next) => select(entries, settle(next)).length > 0;
   return entries && !has(same) && has(any) ? any : same;
