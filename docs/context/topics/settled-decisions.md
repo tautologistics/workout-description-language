@@ -2778,7 +2778,8 @@ block. Chris did not accept losing the labels.
   - *What a clock ends while the list is open isn't skipped for it.* If the workout has gone on to another round by then, nothing is skipped.
 - **One movement of a round, on the watch since version 1.3.0,** built 2027-01-02. Asked whether to, with the advice to leave it out, Chris said: "Add it". The rest is ours:
   - *It is a line of its own under* Skip round 3, *Skip movement* with the movement's name: DOWN three times, then START. So the line for the round stays where it was.
-    It is there whenever the round has another movement, also at the last one, where both lines do the same: a list that is the same everywhere is easier to press without reading.
+    It is there whenever the round has another movement, also at the last one, where both lines do the same unless the round ends with a rest, which *Skip movement* still takes: a list that is the same
+    everywhere is easier to press without reading.
   - *Not where the round is only that movement,* like a set of 5x5 or the minute of an EMOM, and not inside an AMRAP.
   - *At the first set of a round with sets in it* it is that one set, and the line above it is the whole round.
   - *The link and WEX needed nothing new:* it is `k8000n0`, as in a workout without rounds. So there is no database step, and the page reads it as it is.
@@ -4228,7 +4229,7 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
 
 ### DEC-088 A visitor's address is believed from the proxy alone
 
-*Status: built 2027-01-02, the first half of what was left of MOD1. Needs a database step for the hook. The setting that makes it count is Chris's, in the admin UI.*
+*Status: built 2027-01-02, the first half of what was left of MOD1. The hook is live since that day. The setting that makes it count is Chris's, in the admin UI.*
 
 - **What was wrong.** PocketBase's request limit counts by address, and all that comes through DreamHost's proxy has one: the server's own. So
   every visitor shares one limit, and a few people signing in at once, or one who tries passwords, shut out the rest. Tried on PocketBase 0.40.1 behind Apache and behind nginx:

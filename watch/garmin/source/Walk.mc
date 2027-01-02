@@ -295,10 +295,17 @@ class Walk {
         if (deep < 0 || self.skippedAt(i)) {
             return -1;
         }
-        for (var k = i; k > 0 && self.sameRound(self.marks[k - 1] as Mark, self.marks[i] as Mark, deep); k--) {
+        var k = i;
+        while (k > 0 && self.sameRound(self.marks[k - 1] as Mark, self.marks[i] as Mark, deep)) {
             if ((self.marks[k] as Mark).over >= 0) {
                 return -1;
             }
+            k--;
+        }
+        // Its first movement can be skipped from the rest before it.
+        var first = self.marks[k] as Mark;
+        if (first.over >= 0 && !self.opens(first.cue, deep)) {
+            return -1;
         }
         if (i + 1 < self.marks.size()) {
             var then = self.marks[i + 1] as Mark;

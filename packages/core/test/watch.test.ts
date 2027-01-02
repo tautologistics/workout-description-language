@@ -402,11 +402,13 @@ describe('watch: skipping', () => {
     w.wait(10);
     eq([w.walk.skip(to, w.now()), w.walk.at], [false, 1]);
   });
-  it('the movement after a skipped one waits for a press, and its round for its interval', () => {
+  it('the movement after a skipped one waits for a press, but not inside the same interval', () => {
     const w = watch('3 rounds:\n  - 1min Row\n  - 1min Bike').start().wait(20).skipOne();
     eq([w.walk.at, w.walk.holding()], [1, true]);
     w.wait(5).press().wait(61).stop();
     ok(w.times().startsWith('round 1 of 3:  // 1:25\n  - 1:00 Row in 0:20, skipped'), w.times());
+    const emom = watch('EMOM 3min:\n  - 30s Row\n  - 20s Bike').start().wait(10).skipOne();
+    eq([emom.walk.at, emom.walk.holding(), emom.walk.cueLeft(emom.now())], [1, false, 20000]);
   });
   it('Back takes the whole of it back, and the press after it is no skip', () => {
     const w = watch(TWO).start().done(40, 30).skip().back();
@@ -449,6 +451,10 @@ describe('watch: skipping', () => {
     eq([0, 1, 3].map((i) => [w.walk.skippedAt(i), w.walk.roundTook(i)]), [[false, -1], [true, -1], [false, 50000]]);
     const nest = watch('2 rounds:\n  - 2 rounds:\n    - 5 Dip\n    - 5 Curl\n  - 400m Run').start().done(9, 9, 9).skip().done(90);
     eq([nest.walk.marks.length, nest.walk.roundTook(4)], [6, -1]);
+    // Its first movement, skipped from the rest before it. A whole round skipped from there leaves the next one its time.
+    const one = watch(REST).start().done(40, 30).wait(5).skipOne().done(30).wait(61);
+    eq([one.walk.marks.map((m: any) => m.cue), one.walk.roundTook(4)], [[0, 1, 2, 4, 5, 6], -1]);
+    eq(watch(REST).start().done(40, 30).wait(5).skip().done(30, 20).walk.roundTook(4), 50000);
   });
   it('a link that skips past the end, or goes on after it, is refused', () => {
     const w = watch(TWO).start().done(40, 30).skip();

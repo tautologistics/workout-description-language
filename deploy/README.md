@@ -59,6 +59,7 @@ convenience backup, mode `600`) in `deploy/pocketbase/pocketbase.env` on the box
 | `dreamhost/deploy.sh` | publishes `origin/main` on the VPS; run by the GitHub Action (§11) |
 | `dreamhost/database.sh` | the part of `deploy.sh` that applies migrations and hooks, when a person starts it (§11, "Database changes") |
 | `dreamhost/deploy.test.mjs`, `dreamhost/database.test.mjs` | those two against a pretend VPS (`make test:deploy`, Linux) |
+| `dreamhost/connect.test.mjs` | when a run may connect again, with a pretend `ssh` |
 | `pocketbase/pb_hooks.test.mjs`, `pocketbase/pb_rules.test.mjs`, `pocketbase/proxy.test.mjs` | the hooks, the access rules and the request limit, asked of a real PocketBase. `pocketbase/test-server.mjs` starts it, and ends one that hangs |
 | `../.github/workflows/deploy.yaml` | on a push to `main`: tests, then `deploy.sh` over SSH. By hand with "database" ticked: the database step (§11) |
 | `../.github/workflows/test.yaml` | those tests, which every pull request runs too |
@@ -1352,6 +1353,9 @@ ls -l ~/pb/pb_database/before ~/pb/pb_migrations ~/pb/pb_hooks; ls -t ~/pb/pb_ba
 - **What is live:** `curl https://wex.androidempathy.com/commit.txt`. A site put
   there by `make deploy` has no such file and answers with the index page.
 - **Try again:** Actions → Deploy → Run workflow, or the script by hand.
+- **"The server didn't answer in three tries":** nothing was sent to it, so nothing ran. 4 of the first 82 runs met a server that
+  didn't answer for 20 seconds, two of them on 2027-01-02, while the site was up. Why isn't known. A run now tries three times, half a minute apart, and says
+  whether the server didn't take the connection or took it and then said nothing or hung up. That is worth telling DreamHost. It never tries again once something may have been sent.
 - **Go back to an older release:** revert the commit on `main` and push. If the
   site cannot wait: `ls ~/pb/pb_releases`, then `cd ~/pb && find
   pb_releases/<name> -type f -exec touch {} + && ln -sfn pb_releases/<name>

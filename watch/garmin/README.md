@@ -115,7 +115,7 @@ again. BACK takes it back, whole.
 - **To skip one movement of a round,** pick the line after it: DOWN three times and then START. The round goes on with the next one. It isn't there where the
   round has only that movement.
 - It isn't there in an AMRAP, and where skipping would leave nothing to do.
-- A hold or a timed movement after it waits for START, or for its interval.
+- A hold or a timed movement after it waits for START, or for its interval. One in the same interval starts at once, as after Next.
 - The session on WEX says *skipped*, as one from the board does, and doesn't count the round. So do the screen at the end and the lap in the Garmin activity.
 - It works for the workouts that were on the watch before it could do this.
 
