@@ -2,6 +2,8 @@
 
 # Bike Sprints
 
-10 rounds:
-  - 30s Bike @ 150% FTP
-  rest 4min30s
+sequence:
+  - 10min Bike @ 55% FTP
+  6 rounds:
+    - 30s max Bike
+    rest 4min30s

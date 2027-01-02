@@ -1271,7 +1271,7 @@
       "collectionName": "workouts",
       "owner": "org0wex00000001",
       "title": "Bike Sprints",
-      "source": "@id wex:bike-sprints\n\n# Bike Sprints\n\n10 rounds:\n  - 30s Bike @ 150% FTP\n  rest 4min30s\n",
+      "source": "@id wex:bike-sprints\n\n# Bike Sprints\n\nsequence:\n  - 10min Bike @ 55% FTP\n  6 rounds:\n    - 30s max Bike\n    rest 4min30s\n",
       "wdlId": "wex:bike-sprints",
       "visibility": "public",
       "facts": {
@@ -1282,7 +1282,7 @@
             "Bike"
           ]
         ],
-        "of": "1411nq5-87"
+        "of": "2xaneg-120"
       },
       "created": "2026-09-01 00:00:00.000Z",
       "updated": "2026-09-01 00:00:00.000Z"
@@ -1359,7 +1359,7 @@
       "collectionName": "workouts",
       "owner": "org0wex00000001",
       "title": "Drop Set: Bench Press",
-      "source": "@id wex:drop-set-bench\n\n# Drop Set: Bench Press\n\n3 sets:\n  - 8 Bench Presses @ 75% 1RM\n  - 8 Bench Presses @ 65% 1RM\n  - max Bench Press @ 50% 1RM\n  rest 3min\n",
+      "source": "@id wex:drop-set-bench\n\n# Drop Set: Bench Press\n\n3 sets:\n  - 8 Bench Presses @ 75% 1RM\n  - max Bench Press @ 65% 1RM\n  - max Bench Press @ 50% 1RM\n  rest 3min\n",
       "wdlId": "wex:drop-set-bench",
       "visibility": "public",
       "facts": {
@@ -1370,7 +1370,7 @@
             "Bench Press"
           ]
         ],
-        "of": "1dcq9e8-158"
+        "of": "1awozq-158"
       },
       "created": "2026-09-01 00:00:00.000Z",
       "updated": "2026-09-01 00:00:00.000Z"
@@ -1380,8 +1380,8 @@
       "collectionId": "mock_workouts",
       "collectionName": "workouts",
       "owner": "org0wex00000001",
-      "title": "8 × 400 m Run",
-      "source": "@id wex:eight-by-400m\n\n# 8 × 400 m Run\n\n8 rounds:\n  - 400m Run @ 5k pace\n  rest 1min30s\n",
+      "title": "8x400m Run",
+      "source": "@id wex:eight-by-400m\n\n# 8x400m Run\n\n8 rounds:\n  - 400m Run @ 5k pace\n  rest 1min30s\n",
       "wdlId": "wex:eight-by-400m",
       "visibility": "public",
       "facts": {
@@ -1392,7 +1392,7 @@
             "Run"
           ]
         ],
-        "of": "khrm3b-87"
+        "of": "1xpri0k-84"
       },
       "created": "2026-09-01 00:00:00.000Z",
       "updated": "2026-09-01 00:00:00.000Z"
@@ -1446,8 +1446,8 @@
       "collectionId": "mock_workouts",
       "collectionName": "workouts",
       "owner": "org0wex00000001",
-      "title": "5 × 1000 m Run",
-      "source": "@id wex:five-by-1000m\n\n# 5 × 1000 m Run\n\n5 rounds:\n  - 1000m Run @ 5k pace\n  rest 3min\n",
+      "title": "5x1000m Run",
+      "source": "@id wex:five-by-1000m\n\n# 5x1000m Run\n\n5 rounds:\n  - 1000m Run @ 5k pace\n  rest 3min\n",
       "wdlId": "wex:five-by-1000m",
       "visibility": "public",
       "facts": {
@@ -1458,7 +1458,7 @@
             "Run"
           ]
         ],
-        "of": "1v25zet-86"
+        "of": "w3qk5w-83"
       },
       "created": "2026-09-01 00:00:00.000Z",
       "updated": "2026-09-01 00:00:00.000Z"
@@ -1468,8 +1468,8 @@
       "collectionId": "mock_workouts",
       "collectionName": "workouts",
       "owner": "org0wex00000001",
-      "title": "5 × 5 Back Squat",
-      "source": "@id wex:five-by-five-back-squat\n\n# 5 × 5 Back Squat\n\n5 sets:\n  - 5 Back Squats @ 75% 1RM\n  rest 3min\n",
+      "title": "5x5 Back Squat",
+      "source": "@id wex:five-by-five-back-squat\n\n# 5x5 Back Squat\n\n5 sets:\n  - 5 Back Squats @ 75% 1RM\n  rest 3min\n",
       "wdlId": "wex:five-by-five-back-squat",
       "visibility": "public",
       "facts": {
@@ -1480,7 +1480,7 @@
             "Back Squat"
           ]
         ],
-        "of": "135j63v-100"
+        "of": "dw6zde-98"
       },
       "created": "2026-09-01 00:00:00.000Z",
       "updated": "2026-09-01 00:00:00.000Z"
@@ -1557,7 +1557,7 @@
       "collectionName": "workouts",
       "owner": "org0wex00000001",
       "title": "Hill Repeats",
-      "source": "@id wex:hill-repeats\n\n# Hill Repeats\n\nsequence:\n  - 15min Run @ easy pace\n  8 rounds:\n    - 1min30s Run @ 5k pace\n    rest 2min\n  - 10min Run @ easy pace\n",
+      "source": "@id wex:hill-repeats\n\n# Hill Repeats\n\n// Run the eight repeats uphill, at 5k effort, and walk or jog back down.\nsequence:\n  - 15min Run @ easy pace\n  8 rounds:\n    - 1min30s Run @ 5k pace\n    rest 2min\n  - 10min Run @ easy pace\n",
       "wdlId": "wex:hill-repeats",
       "visibility": "public",
       "facts": {
@@ -1568,7 +1568,7 @@
             "Run"
           ]
         ],
-        "of": "7yiylj-153"
+        "of": "11etobh-227"
       },
       "created": "2026-09-01 00:00:00.000Z",
       "updated": "2026-09-01 00:00:00.000Z"
@@ -1651,7 +1651,7 @@
       "collectionName": "workouts",
       "owner": "org0wex00000001",
       "title": "Barbell Complex: Clean, Squat, Jerk",
-      "source": "@id wex:olympic-complex\n\n# Barbell Complex: Clean, Squat, Jerk\n\n5 sets:\n  complex, unbroken:\n    - 1 Power Clean @ 75% 1RM\n    - 2 Front Squats @ 75% 1RM\n    - 1 Push Jerk @ 75% 1RM\n  rest 2min\n",
+      "source": "@id wex:olympic-complex\n\n# Barbell Complex: Clean, Squat, Jerk\n\n// One bar for all three: 75% of your power clean max.\n5 sets:\n  complex, unbroken:\n    - 1 Power Clean @ 75% 1RM\n    - 2 Front Squats\n    - 1 Push Jerk\n  rest 2min\n",
       "wdlId": "wex:olympic-complex",
       "visibility": "public",
       "facts": {
@@ -1668,7 +1668,7 @@
             "Push Jerk"
           ]
         ],
-        "of": "1vhb3xu-193"
+        "of": "ifrct8-228"
       },
       "created": "2026-09-01 00:00:00.000Z",
       "updated": "2026-09-01 00:00:00.000Z"
@@ -1949,18 +1949,18 @@
       "collectionName": "workouts",
       "owner": "org0wex00000001",
       "title": "Swim Pyramid",
-      "source": "@id wex:swim-pyramid\n\n# Swim Pyramid\n\nsequence:\n  - 400m Swim @ easy pace\n  - 100m Swim\n  - 200m Swim\n  - 300m Swim\n  - 400m Swim\n  - 300m Swim\n  - 200m Swim\n  - 100m Swim\n  - 200m Swim @ easy pace\n",
+      "source": "@id wex:swim-pyramid\n\n# Swim Pyramid\n\nsequence:\n  - 400m Swim @ easy pace\n  100-200-300-400-300-200-100 m:\n    - Swim\n    rest 30s\n  - 200m Swim @ easy pace\n",
       "wdlId": "wex:swim-pyramid",
       "visibility": "public",
       "facts": {
         "v": 2,
-        "format": "untimed",
+        "format": "intervals",
         "moves": [
           [
             "Swim"
           ]
         ],
-        "of": "9kjk55-197"
+        "of": "576q8t-156"
       },
       "created": "2026-09-01 00:00:00.000Z",
       "updated": "2026-09-01 00:00:00.000Z"
@@ -1992,8 +1992,8 @@
       "collectionId": "mock_workouts",
       "collectionName": "workouts",
       "owner": "org0wex00000001",
-      "title": "10 × 100 m Swim",
-      "source": "@id wex:ten-by-100m-swim\n\n# 10 × 100 m Swim\n\nevery 1min45s x 10:\n  - 100m Swim\n",
+      "title": "10x100m Swim",
+      "source": "@id wex:ten-by-100m-swim\n\n# 10x100m Swim\n\nevery 1min45s x 10:\n  - 100m Swim\n",
       "wdlId": "wex:ten-by-100m-swim",
       "visibility": "public",
       "facts": {
@@ -2004,7 +2004,7 @@
             "Swim"
           ]
         ],
-        "of": "19ayzai-78"
+        "of": "d2bkwb-75"
       },
       "created": "2026-09-01 00:00:00.000Z",
       "updated": "2026-09-01 00:00:00.000Z"
@@ -2014,8 +2014,8 @@
       "collectionId": "mock_workouts",
       "collectionName": "workouts",
       "owner": "org0wex00000001",
-      "title": "10 × 800 m Run",
-      "source": "@id wex:ten-by-800m\n\n# 10 × 800 m Run\n\n10 rounds:\n  - 800m Run @ 5k pace\n  rest 400m Jog\n",
+      "title": "10x800m Run",
+      "source": "@id wex:ten-by-800m\n\n# 10x800m Run\n\n10 rounds:\n  - 800m Run @ 5k pace\n  rest 400m Jog\n",
       "wdlId": "wex:ten-by-800m",
       "visibility": "public",
       "facts": {
@@ -2029,7 +2029,7 @@
             "Jog"
           ]
         ],
-        "of": "3ypmlx-88"
+        "of": "14mmf8o-85"
       },
       "created": "2026-09-01 00:00:00.000Z",
       "updated": "2026-09-01 00:00:00.000Z"
@@ -2039,8 +2039,8 @@
       "collectionId": "mock_workouts",
       "collectionName": "workouts",
       "owner": "org0wex00000001",
-      "title": "4 × 8 min Bike",
-      "source": "@id wex:threshold-bike-intervals\n\n# 4 × 8 min Bike\n\nsequence:\n  - 10min Bike, ramp 50% -> 75% FTP\n  4 rounds:\n    - 8min Bike @ 95% FTP\n    - 4min Bike @ 55% FTP\n  - 10min Bike @ 55% FTP\n",
+      "title": "4x8min Bike",
+      "source": "@id wex:threshold-bike-intervals\n\n# 4x8min Bike\n\nsequence:\n  - 10min Bike, ramp 50% -> 75% FTP\n  4 rounds:\n    - 8min Bike @ 95% FTP\n    - 4min Bike @ 55% FTP\n  - 10min Bike @ 55% FTP\n",
       "wdlId": "wex:threshold-bike-intervals",
       "visibility": "public",
       "facts": {
@@ -2051,7 +2051,7 @@
             "Bike"
           ]
         ],
-        "of": "vqob3q-186"
+        "of": "yso6b7-183"
       },
       "created": "2026-09-01 00:00:00.000Z",
       "updated": "2026-09-01 00:00:00.000Z"

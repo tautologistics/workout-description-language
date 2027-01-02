@@ -4,11 +4,7 @@
 
 sequence:
   - 400m Swim @ easy pace
-  - 100m Swim
-  - 200m Swim
-  - 300m Swim
-  - 400m Swim
-  - 300m Swim
-  - 200m Swim
-  - 100m Swim
+  100-200-300-400-300-200-100 m:
+    - Swim
+    rest 30s
   - 200m Swim @ easy pace

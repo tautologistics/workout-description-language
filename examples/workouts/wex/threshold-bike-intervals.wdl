@@ -1,6 +1,6 @@
 @id wex:threshold-bike-intervals
 
-# 4 × 8 min Bike
+# 4x8min Bike
 
 sequence:
   - 10min Bike, ramp 50% -> 75% FTP

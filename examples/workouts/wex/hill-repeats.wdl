@@ -2,6 +2,7 @@
 
 # Hill Repeats
 
+// Run the eight repeats uphill, at 5k effort, and walk or jog back down.
 sequence:
   - 15min Run @ easy pace
   8 rounds:

@@ -50,16 +50,16 @@ const repeats = (g: TimelineGroup) => (g.type === 'repeat' && (g.rounds ?? 1) > 
 const COUNTED = new Set(['reps', 'floor', 'range', 'max', 'maxEffort']);
 
 /**
- * Lifting, by what the text says of the load or the sets: attempts, a build, a percentage of a max
- * (and not of an FTP, which is riding), or sets of reps. `rounds` of reps say nothing of the kind,
- * and a set with a run in it isn't a lifter's.
+ * Lifting, by what the text says of the load or the sets: attempts, a build, reps at a percentage of a
+ * max or building up, or sets of reps. `500m Row @ 85% 2k pace` counts no reps and isn't lifting. `rounds`
+ * of reps say nothing of the kind, and a set with a run in it isn't a lifter's.
  */
 function isStrength(g: TimelineGroup): boolean {
   if (g.type === 'attempts' || g.type === 'build') return true;
   const steps = stepsOf(g);
   const ofAMax = (s: TimelineStep) => s.targets.some((t) => t.kind === 'load'
-    && (t.load.kind === 'reference' || (t.load.kind === 'percent' && !!t.load.of && !/^ftp$/i.test(t.load.of))));
-  if (steps.some((s) => s.flags.includes('building') || ofAMax(s))) return true;
+    && (t.load.kind === 'reference' || (t.load.kind === 'percent' && !!t.load.of)));
+  if (steps.some((s) => COUNTED.has(s.quantity.kind) && (s.flags.includes('building') || ofAMax(s)))) return true;
   // `5x5 Back Squat` with no rest on it is five steps of the one line.
   if (g.items.some((s, n) => s.kind === 'step' && n > 0 && s.line !== undefined && s.line === g.items[n - 1].line && COUNTED.has(s.quantity.kind))) return true;
   return repeats(g) && /\bsets$/.test(g.label) && steps.length > 0 && steps.every((s) => COUNTED.has(s.quantity.kind));

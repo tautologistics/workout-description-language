@@ -33,8 +33,8 @@ describe('describe — the format', () => {
   });
   it('of the WEX library: lifting is strength, and repeats with a rest are intervals', () => {
     const by = formats(rows.filter((r: any) => r.wdlId.startsWith('wex:')));
-    eq(Object.fromEntries(Object.entries(by).map(([k, ids]) => [k, ids.length]).sort()), { amrap: 3, 'for-time': 3, intervals: 16, strength: 15, untimed: 5 });
-    eq(by.untimed.sort(), ['wex:bike-run-brick', 'wex:progression-run', 'wex:swim-pyramid', 'wex:tempo-run', 'wex:triathlon']);
+    eq(Object.fromEntries(Object.entries(by).map(([k, ids]) => [k, ids.length]).sort()), { amrap: 3, 'for-time': 3, intervals: 17, strength: 15, untimed: 4 });
+    eq(by.untimed.sort(), ['wex:bike-run-brick', 'wex:progression-run', 'wex:tempo-run', 'wex:triathlon']);
     for (const id of ['five-by-five-back-squat', 'leg-day', 'heavy-double-power-clean', 'snatch-technique']) ok(by.strength.includes(`wex:${id}`), id);
   });
   it('is strength by a percentage of a max, by sets of reps, or by building up', () => {
@@ -42,8 +42,9 @@ describe('describe — the format', () => {
       '- 5 Deadlifts @ 75% TM\n- 3+ Deadlifts @ 85% TM\n', 'EMOM 10min:\n  - 2 Snatches @ 70% 1RM\n', 'every 2min x 5:\n  - 2 Front Squats, building\n',
       '5 sets:\n  complex:\n    - 1 Power Clean\n    - 1 Push Jerk\n  rest 2min\n', '3 sets:\n  - 5 Back Squats, +10lb each round\n  rest 2min\n']) eq(format(s), 'strength', s);
   });
-  it('is not strength by a percentage of an FTP, by rounds, by sets with a run in them, or inside another workout', () => {
+  it('is not strength by a percentage of a pace or a power, by rounds, by sets with a run in them, or inside another workout', () => {
     eq(format('4 rounds:\n  - 8min Bike @ 95% FTP\n  - 4min Bike @ 55% FTP\n'), 'intervals');
+    for (const s of ['4min Run @ 90% max HR', '500m Row @ 85% 2k pace', '4min Bike @ 90% CP', '400m Run, building', '1min Swim, building']) eq(format(`5 rounds:\n  - ${s}\n  rest 1min\n`), 'intervals', s);
     eq(format('5 rounds:\n  - 10 Deadlifts\n  - 10 Push-Ups\n'), 'untimed');
     eq(format('3 sets:\n  - 10 Push-Ups\n  - 400m Run\n'), 'untimed');
     eq(format('5 rounds for time:\n  - 5 Deadlifts @ 70% 1RM\n  - 400m Run\n'), 'for-time');

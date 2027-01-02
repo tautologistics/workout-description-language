@@ -2811,13 +2811,15 @@ block. Chris did not accept losing the labels.
 - **A fifth library account, `wex`** (`org0wex00000001`, `1799150000_add_wex_org.js`), with its workouts in `examples/workouts/wex/`. It is for workouts that are nobody's brand.
 - **The 42 come from `examples/corpus`, and aren't copies of those files.** The corpus is there to test the syntax, so what was odd as training was changed on the way: of nine squat workouts three became
   a power clean, a deadlift and a press; fixed weights became a percentage or none, since the board asks for the weight; the wave loading rests after each set; the drop set is done three times; the ruck march
-  is walked; the mile is for time. The corpus files stay as they were.
-- **Named programs were left out:** 5/3/1, Starting Strength, Texas Method, GZCLP, Smolov, Simple & Sinister and Armor Building Complex. *Yasso 800s* is in as `10 × 800 m Run`. The corpus doesn't say where
+  is walked; the mile is for time. The review added five more: one bar in the barbell complex, rests in the swim pyramid, a hill in the hill repeats, all-out sprints
+  with a warm-up on the bike, and no fixed reps in the middle of the drop set. The corpus files stay as they were.
+- **Named programs were left out:** 5/3/1, Starting Strength, Texas Method, GZCLP, Smolov, Simple & Sinister and Armor Building Complex. *Yasso 800s* is in as `10x800m Run`. The corpus doesn't say where
   its files came from.
-- **A format follows from what the text says of the load or the sets** (`isStrength` in `describe.ts`, `FACTS_VERSION` 2): attempts, a build, a percentage of a max that isn't an FTP, or sets of reps, also as `5x5`. It comes
+- **A format follows from what the text says of the load or the sets** (`isStrength` in `describe.ts`, `FACTS_VERSION` 2): attempts, a build, reps at a percentage of a max or building up, or sets of reps, also as `5x5`. A run or a row at a percentage counts no reps, so it isn't. It comes
   before intervals, so heavy doubles every 90 seconds are *Strength*. An AMRAP or a time score still comes first. `rounds` of reps say nothing of the kind and stay *Not timed*.
 - **The same distance again and again with a rest of a stated length between is *Intervals*** (`8 rounds: 400m Run, rest 90s`), though no clock ends the work. Before, it was *Not timed*.
 - **No workout of the other four libraries changed its format** by this, going by their files. So what is stored beside those stays right, and only its version is behind until `make workouts:describe` runs.
+- **Titles are typed the way people search:** `5x5 Back Squat` and not `5 × 5`, which the browse page's search doesn't find by `5x5` (found in the review).
 - **Not covered:** the weights dialog holds one weight a movement for each round, so the three weights of a wave or a drop set can't all be written down.
 
 ### DEC-050 One record of a session: the times are in the `.wdlr`, and JSON is printed from it
