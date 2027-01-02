@@ -1,0 +1,411 @@
+/*
+ * The board on a phone, upright or on its side. Loaded by the query on its link in
+ * `index.html`; nothing here applies anywhere else.
+ *
+ * Read from standing and pressed by someone out of breath, so the movement takes the
+ * size its space allows (`fit` in phone.js), nothing is under 15px, and nothing you
+ * press is under 44px. Type is in rem, so it follows the size set on the phone.
+ *
+ * Three colours mean something. Yellow is the step you are on and the button that is
+ * waiting for you. Orange is the time an AMRAP has left. A blue screen is time that is not work: a rest, or the countdown
+ * before the start, so that the change of color is the start.
+ */
+
+:root { --dim: #adb3bf; --deep: #0e1013; --panel: #1f232b; --edge: #596172; --blue: #12406b; }
+
+body { font-size: 1.0625rem; line-height: 1.4; -webkit-tap-highlight-color: transparent; }
+button { min-height: 2.75rem; border-color: var(--edge); font-size: 1rem; touch-action: manipulation; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+/* Only once `phone.js` runs: a browser that still holds the script from before a
+   publish has this sheet and no buttons of its own. */
+body[data-phase] footer { display: none; }
+main { position: relative; }
+
+.big {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 4.5rem;
+  border: 0;
+  border-radius: 1rem;
+  background: var(--now);
+  color: #14161a;
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+.big:active { filter: brightness(.88); }
+
+.choice { display: flex; flex-wrap: wrap; gap: .25rem; padding: .25rem; border-radius: .85rem; background: var(--panel); }
+.choice button { flex: 1; border: 0; border-radius: .65rem; font-weight: 600; }
+.choice button::first-letter { text-transform: uppercase; }
+.choice button[aria-pressed=true] { background: var(--ink); color: #14161a; }
+
+/* --- the workout as written ----------------------------------------------- */
+
+.board { padding: .5rem 1rem .5rem 0; font-size: 1.125rem; line-height: 1.35; }
+.row { gap: .4rem; padding: .28em 0; border-left: 6px solid transparent; }
+.row .mark { display: none; }
+/* The spaces a line opens with stay in it, so it hangs from its own first letter. */
+.row .text { padding-left: calc(var(--in) * 1ch + 2.6ch); text-indent: calc(var(--in) * -1ch - 2ch); overflow-wrap: anywhere; }
+.row.head:not(.now) .text { padding-left: calc(var(--in) * 1ch + .6ch); text-indent: calc(var(--in) * -1ch); color: var(--dim); }
+.row.done .text { color: #7b8290; }
+.row.now { border-left-color: var(--now); background: #33301f; }
+.row.now[data-count] .text::after {
+  content: 'now ' attr(data-count);
+  margin-left: .6ch;
+  padding: .05em .45em;
+  border-radius: .4em;
+  background: var(--now);
+  color: #14161a;
+  white-space: nowrap;
+}
+
+/* --- before the start -------------------------------------------------------- */
+
+body[data-phase=ready] :is(header, #glance, #pad-work),
+body[data-phase=work] :is(.meta, #ready-links, #pad-ready),
+body[data-phase=done] :is(.meta, #ready-links, #pad-ready, #bars, #board),
+body:not([data-phase]) :is(#bars, #glance, #ready-links, #pad),
+body:is(.recording, .editing) :is(header, .meta, #glance, #ready-links, #pad) { display: none; }
+
+.meta { --title-line: 2.43rem; display: block; padding: 1rem 1.25rem .4rem; border: 0; background: none; font-size: 1rem; }
+.meta .title { display: block; font-size: 2.25rem; line-height: 1.08; overflow-wrap: anywhere; }
+.meta .id { display: block; font-family: inherit; letter-spacing: 0; overflow-wrap: anywhere; }
+.meta .chips { margin-top: .5rem; gap: .4rem; }
+.meta .chip { font-size: .9375rem; }
+
+body[data-phase=ready]:not(.recording, .editing) main { display: block; overflow-y: auto; }
+body[data-phase=ready] .board { overflow: visible; }
+/* Under the workout, and in sight where the workout is longer than the screen. */
+#ready-links { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 0 1.4rem; margin: 0; padding: .3rem 1.25rem; background: var(--board); }
+#ready-links :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+
+#pad { display: block; }
+#pad-ready { display: grid; gap: .65rem; padding: .75rem 1rem 1rem; border-top: 1px solid var(--rule); background: var(--deep); }
+#pad-weights { display: flex; justify-content: space-between; align-items: center; min-height: 3.25rem; padding: 0 1.1rem; border-radius: .8rem; font-weight: 600; }
+#pad-watch { min-height: 3.25rem; border-radius: .8rem; font-weight: 600; }
+#pad-weights-n { color: var(--dim); font-weight: 400; }
+.act-ready { display: flex; gap: .65rem; }
+#pad-start { flex: 1; }
+/* The phone's own list of choices, on a button that says which one is on. */
+.lead-pick { position: relative; flex: 0 0 7.25rem; }
+.lead-pick label { position: absolute; inset: .7rem 0 auto 0; color: var(--dim); font-size: .9375rem; text-align: center; pointer-events: none; }
+.lead-pick select {
+  width: 100%;
+  height: 100%;
+  padding: 1.6rem 0 0;
+  appearance: none;
+  border: 1px solid var(--edge);
+  border-radius: 1rem;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.25rem;
+  font-weight: 650;
+  text-align: center;
+  text-align-last: center;
+}
+.lead-pick option { background: var(--panel); }
+
+/* --- during ------------------------------------------------------------------ */
+
+body { transition: background-color .2s; }
+body.resting { --dim: #c4d8ec; --rule: #2d608f; --edge: #6fa5d4; --panel: #0d2f50; background: var(--blue); }
+
+/* One number is large, the bars are under it, and the rest of the numbers are a row under
+   those. Which one is large is `largest` in glance.js. */
+header { flex-wrap: wrap; gap: 0 .4rem; justify-content: space-between; align-items: flex-start; align-content: flex-start; padding: .6rem 1.1rem 0; border: 0; background: none; }
+header > :is(.now, .bodymap) { display: none; }
+.stats { display: contents; }
+#bars { order: 1; }
+#stat-round { order: 2; } #stat-inner { order: 3; } #stat-step { order: 4; margin: 0; } #stat-lap { order: 5; } #stat-move { order: 6; } #stat-total { order: 7; }
+.stat { text-align: left; }
+#stat-move:not([hidden]) { display: block; }
+.stat .name { font-size: min(.9375rem, 4.2vw); }
+.stat .value { justify-items: start; font-size: min(2.5rem, 90vw / var(--ems)); }
+.stat .note { display: none; }
+:is([data-last=lap] #stat-lap, [data-last=step] #stat-step, [data-last=move] #stat-move, [data-last=total] #stat-total) { text-align: right; }
+:is([data-last=lap] #stat-lap, [data-last=step] #stat-step, [data-last=move] #stat-move, [data-last=total] #stat-total) .value { justify-items: end; }
+.resting .stat.live .value { color: var(--ink); }
+
+:is([data-big=total] #stat-total, [data-big=step] #stat-step, [data-big=lap] #stat-lap) {
+  order: 0;
+  flex: 1 0 100%;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  column-gap: .8rem;
+  text-align: left;
+}
+:is([data-big=total] #stat-total, [data-big=step] #stat-step, [data-big=lap] #stat-lap) .name { font-size: 1.0625rem; }
+:is([data-big=total] #stat-total, [data-big=step] #stat-step, [data-big=lap] #stat-lap) .value { grid-column: 1 / -1; grid-row: 2; justify-items: start; font-size: min(7.5rem, 20dvh - 2.6rem, 90vw / var(--big-ems)); line-height: .95; letter-spacing: -.03em; }
+/* What is left of a cap is a deadline, so it stays, over whichever clock is large. */
+:is(.capped[data-big=total] #stat-total, .capped[data-big=step] #stat-step, .capped[data-big=lap] #stat-lap) .note { display: block; color: var(--ink); font-size: 1.0625rem; font-weight: 600; text-align: right; }
+
+#bars { flex: 1 0 100%; display: grid; gap: 6px; padding: .5rem 0 .6rem; }
+#bars > div:not([hidden]) { display: flex; gap: 4px; }
+#bars:not(:has(> div:not([hidden]))) { padding: 0 0 .6rem; }
+#bars i { flex: 1; height: 10px; border-radius: 5px; background: var(--ahead); }
+body { --ahead: #3a404c; --left-of: #ff9d3c; }
+#bars .done { background: var(--ink); }
+#bars .now { background: var(--now); }
+#bars :is(.skipped, .partly) { border: 2px solid var(--ink); background: none; }
+#bars .partly { background: linear-gradient(90deg, var(--ink) 50%, transparent 0); }
+#bars .fill { background: linear-gradient(90deg, var(--ink) calc(var(--at) * 100%), var(--now) 0 calc(var(--at) * 100% + max(6px, var(--one) * 100%)), var(--ahead) 0); }
+#bars .left { background: linear-gradient(90deg, var(--left-of) var(--left), var(--ahead) 0); }
+#bars [hidden] { display: none; }
+.resting { --ahead: #2d608f; }
+.resting #bars { --now: #8fd0ff; }
+
+#glance {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+  padding: .7rem 1.1rem;
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -.02em;
+}
+#glance-count { color: var(--now); font-size: 1.7em; line-height: .95; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#glance-work > :not([hidden]) { display: block; }
+.beside #glance-work > :not([hidden]) { display: inline; font-size: 1em; }
+#glance-count small { margin-left: .06em; font-size: .5em; }
+#glance-load { margin-top: .22em; font-size: .72em; font-weight: 600; }
+.resting #glance-count { color: #fff; }
+
+body[data-phase=work][data-look=glance] #board, body[data-look=list][data-phase=work] :is(#glance, #then) { display: none; }
+body[data-phase=work] .board { padding-block: .3rem; font-size: 1.25rem; }
+body[data-phase=work] .row { padding-block: .38em; }
+.resting .row.now { border-left-color: #8fd0ff; background: #0d2f50; }
+.resting .row.now .text { color: #fff; }
+.resting .row.done .text { color: #a9c3dc; }
+
+.paused :is(header .value, #glance, #board) { opacity: .5; }
+
+#then { display: flex; flex-direction: column; justify-content: center; min-height: 5.4rem; padding: .7rem 1.1rem; border-top: 1.5px solid var(--rule); }
+#then-when { color: var(--dim); font-size: 1rem; }
+#then-what {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 1.625rem;
+  font-weight: 650;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+@media (max-height: 680px) { #then { min-height: 4.4rem; padding-block: .5rem; } #then-what { font-size: 1.375rem; } }
+
+/* A finger here is a press, however rough (`press.js`), so the browser is not to take it
+   for a scroll, a zoom, a selection or a reload. Only the list has something to scroll. */
+body[data-phase=work]:not(.recording, .editing) :is(header, main, #then), #pad-work { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#pad-work button { touch-action: none; }
+body[data-phase=work] #board { touch-action: pan-y; }
+html:has(body[data-phase=work]) { overscroll-behavior: none; }
+
+#pad-sleeps { margin: 0; padding: 0 1.1rem .4rem; color: var(--dim); font-size: .9375rem; }
+
+.act { display: flex; gap: .6rem; padding: .25rem .8rem 0; }
+#pad-next { height: clamp(4.75rem, 26dvh - 3.2rem, 11rem); flex: 2; font-size: min(2.25rem, 9.5vw); line-height: 1.1; }
+#pad-next.by-itself { border: 2px solid var(--edge); background: none; color: var(--ink); font-size: 1.5rem; }
+:is(#pad-leave, #pad-call-off) { flex: 1; border-width: 2px; border-radius: 1rem; font-size: 1.125rem; font-weight: 650; }
+
+.row-of-five { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(min-content, 1fr); gap: .3rem; padding: 1rem .6rem .6rem; }
+.row-of-five button { display: grid; justify-items: center; align-content: center; gap: .2rem; min-height: 4rem; padding: .25rem 0; border: 0; border-radius: .8rem; font-size: .9375rem; font-weight: 600; line-height: 1.2; }
+.row-of-five button:active { background: var(--panel); }
+.row-of-five button[aria-pressed=true] { background: var(--ink); color: #14161a; }
+.row-of-five svg { width: 1.7rem; height: 1.7rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Little is left for the movement (`makeRoom` in phone.js), so what is around it gives way. */
+.two-lines #then-what { min-height: 2.3em; }
+.tight header .stat .value { font-size: min(1.75rem, 90vw / var(--ems)); }
+:is(.tight[data-big=total] #stat-total, .tight[data-big=step] #stat-step, .tight[data-big=lap] #stat-lap) .value { font-size: min(3.5rem, 90vw / var(--big-ems)); }
+.tight .problems { max-height: 15dvh; }
+.tight #bars { gap: 4px; padding: .25rem 0; }
+.tight #glance { padding-block: .3rem; }
+@media (max-aspect-ratio: 5/4) {
+  .tight #then { min-height: 0; padding-block: .35rem; }
+  .tight #then-what { -webkit-line-clamp: 1; }
+  .tight #pad-next { height: 4.5rem; font-size: min(1.75rem, 8vw); }
+  .tight .row-of-five { padding-block: .5rem .4rem; }
+  .tight .row-of-five button { min-height: 3.25rem; }
+}
+
+/* --- changing the text -------------------------------------------------------- */
+
+.edit { gap: .6rem; padding: .7rem 1rem 1rem; }
+.edit-head button { font-weight: 600; }
+.edit p { font-size: 1rem; }
+#edit-text { padding: .8rem .9rem; border-color: var(--edge); font-size: 1.125rem; line-height: 1.5; }
+
+/* --- the strips under the workout ------------------------------------------- */
+
+.kept { padding: .6rem 1.1rem; font-size: 1rem; }
+.kept button { margin: .4rem 0 0; }
+/* Before the start the workout may be longer than the screen, and this is not to be under it. */
+body[data-phase=ready] .kept { position: sticky; bottom: 0; border-top: 1px solid var(--rule); background: var(--panel); }
+.problems { flex: none; max-height: 30dvh; overflow-y: auto; padding: .6rem 1.1rem; font-size: 1rem; overflow-wrap: anywhere; }
+body:not(.editing) #problems:not([hidden]) + #problems-hide { display: block; width: 100%; border-width: 0; border-radius: 0; background: #24140f; text-decoration: underline; text-underline-offset: .25em; }
+
+/* --- More --------------------------------------------------------------------- */
+
+#more[open] {
+  position: fixed;
+  inset: auto 0 0;
+  display: grid;
+  gap: .6rem;
+  width: 100%;
+  max-width: 34rem;
+  max-height: 92dvh;
+  margin: 0 auto;
+  overflow-y: auto;
+  padding: 1rem 1.1rem 1.2rem;
+  border: 0;
+  border-radius: 1.4rem 1.4rem 0 0;
+  background: #1a1d23;
+  color: var(--ink);
+}
+#more::backdrop { background: rgb(0 0 0 / .66); }
+#more > button { min-height: 3.25rem; padding: 0 1.1rem; border-radius: .8rem; font-size: 1.0625rem; font-weight: 600; text-align: left; }
+.more-head { display: flex; align-items: center; justify-content: space-between; }
+.more-head h2 { margin: 0; font-size: 1.375rem; }
+#more-reset { margin-top: 1.4rem; color: var(--warn); }
+
+/* --- the result ----------------------------------------------------------------- */
+
+.record { padding: .8rem 1.25rem 1.5rem; background: var(--board); }
+.record-head { flex-wrap: wrap; align-items: center; gap: .5rem; }
+.record-head > div { order: 1; flex: 1 0 100%; }
+#record-undo { display: block; }
+#record-close { margin-left: auto; }
+.before #record-undo { display: none; }
+.record h2 { font-size: 1.25rem; }
+.record h3 { font-size: 1.25rem; }
+.record .hint { font-size: 1rem; }
+.record > details > summary { padding: .75rem 0; }
+.record-part { margin-top: 1.7rem; }
+.record h2 + .hint, .record-head + .record-part { margin-top: .2rem; }
+
+.record-field:has(#record-score) { color: var(--dim); font-size: 1rem; font-weight: 600; }
+#record-score {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0 .1em;
+  border-color: transparent;
+  background: none;
+  color: var(--now);
+  font-size: min(5rem, 20vw);
+  font-weight: 750;
+  line-height: 1.15;
+  letter-spacing: -.03em;
+}
+#record-score:is(:focus, :placeholder-shown) { border-color: var(--edge); background: var(--deep); }
+#record-score::placeholder { font-size: 1.75rem; letter-spacing: 0; }
+
+.nudge { display: block; min-width: 3.25rem; height: 3.25rem; padding: 0; border-radius: .8rem; background: var(--panel); font-size: 1.75rem; line-height: 1; user-select: none; -webkit-user-select: none; }
+.stepper { display: flex; gap: .4rem; }
+#record-reps { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: .8rem; }
+#record-reps .stepper { flex: none; }
+#record-reps output { display: grid; place-items: center; min-width: 3.25rem; border: 1px solid var(--edge); border-radius: .8rem; background: var(--deep); font-size: 1.375rem; font-weight: 650; }
+
+.part-head { flex-wrap: wrap; }
+.weight { display: block; padding: .9rem 0; }
+.weight-name { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0; font-size: 1.125rem; font-weight: 600; }
+.weight-state { flex: none; font-size: 1rem; font-weight: 400; }
+.weight-values { margin-top: .6rem; }
+.weight-value { flex-wrap: wrap; gap: .4rem; }
+.weight-value .where { flex: 1 0 100%; font-size: 1rem; }
+.value-fields { flex: 1; }
+.value-fields :is(input, select) { height: 3.25rem; border-color: var(--edge); border-radius: .8rem; background: var(--deep); font-size: 1.125rem; }
+.value-fields .stepper { flex: 1 1 11rem; }
+.value-fields .stepper input { flex: 1; width: 0; min-width: 0; text-align: center; font-size: 1.5rem; font-weight: 650; }
+.rest-length { flex: 1; width: 0; min-width: 0; height: 3.25rem; border-color: var(--edge); border-radius: .8rem; background: var(--deep); text-align: center; font-size: 1.5rem; font-weight: 650; }
+.value-fields .of-what { font-size: 1rem; }
+.weight > .quiet { margin-top: .3rem; font-size: 1rem; }
+.pick-one { flex: 1 0 100%; gap: .4rem; }
+.pick-one button { flex: 1 1 auto; min-width: 4rem; min-height: 3.25rem; border-color: var(--edge); border-radius: .8rem; background: var(--deep); font-size: 1.125rem; font-weight: 600; }
+:is(#weight-add, #skip-add) { width: 100%; min-height: 3.25rem; border-color: var(--edge); }
+
+#times details { border-bottom: 1px solid var(--rule); }
+#times summary { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr) auto; align-items: center; gap: .7rem; min-height: 2.9rem; font-weight: 400; font-variant-numeric: tabular-nums; list-style: none; }
+#times summary::-webkit-details-marker { display: none; }
+#times summary small { margin-right: .5rem; color: var(--dim); font-size: .9375rem; font-weight: 400; }
+#times summary.untimed { grid-template-columns: 5.6rem minmax(0, 1fr); }
+#times .bar { display: block; height: .9rem; border-radius: .3rem; background: var(--now); }
+#times b { font-weight: 650; font-size: 1.125rem; }
+#times .untimed b { color: var(--dim); font-weight: 400; font-size: 1rem; }
+#times .times-list { margin: 0 0 .6rem; }
+#times details .times-list { padding-left: .9rem; border-left: 3px solid var(--edge); }
+#times .times-list li:last-child:not(.shared-box) { border-bottom: 0; }
+
+.record.before .record-go { margin: auto -1.25rem -1.5rem; padding: .75rem 1rem 1rem; background: var(--deep); }
+#record-done { width: 100%; min-height: 4.25rem; border-radius: 1rem; font-size: 1.5rem; font-weight: 700; }
+.before #weights-division:not([hidden]) { display: flex; margin: 0 0 1rem; }
+
+.record-actions { margin: 1.7rem -1.25rem -1.5rem; gap: .5rem; padding: .75rem 1rem 1rem; background: var(--deep); }
+.record-actions > :is(button, a) { flex: 1 1 100%; min-height: 3.25rem; border-radius: .8rem; font-size: 1.0625rem; font-weight: 600; }
+.record-actions > a { display: grid; place-items: center; }
+.record-actions > .primary { min-height: 4.25rem; border-radius: 1rem; font-size: 1.5rem; font-weight: 700; }
+.record-actions .said { font-size: 1rem; }
+.record-actions .said:empty { display: none; }
+#record-ways { display: block; }
+.record:not(.all-ways) :is(#record-json, #record-save, #record-copy) { display: none; }
+
+.empty { padding: 1.5rem 1.25rem; }
+.samples button { padding: 0 1rem; border-color: var(--edge); color: var(--ink); font-size: 1rem; }
+#paste { font-size: 1rem; }
+
+/* --- on its side: the movement on the left, what you press on the right ---------- */
+
+@media (min-aspect-ratio: 5/4) {
+  body[data-phase]:not(.recording, .editing) {
+    display: grid;
+    grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) min(42vw, 24rem);
+    column-gap: .5rem;
+  }
+  header, .meta, main { grid-column: 1; }
+  header { grid-row: 1; } .meta { grid-row: 2; } main { grid-row: 3; }
+  #pad { grid-area: 1 / 2 / 4 / 3; display: flex; flex-direction: column; min-height: 0; }
+  #pad-ready { flex: 1; align-content: end; border-top: 0; border-left: 1px solid var(--rule); }
+  #pad-work { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .stat .name { font-size: min(.9375rem, max(15px, 2.3vw)); }
+  .stat .value { font-size: min(1.875rem, 48vw / var(--ems)); }
+  .tight header .stat .value { font-size: min(1.625rem, 48vw / var(--ems)); }
+  :is([data-big=total] #stat-total, [data-big=step] #stat-step, [data-big=lap] #stat-lap) .value { font-size: min(5.5rem, 21dvh, 48vw / var(--big-ems)); }
+  :is(.tight[data-big=total] #stat-total, .tight[data-big=step] #stat-step, .tight[data-big=lap] #stat-lap) .value { font-size: min(2.75rem, 48vw / var(--big-ems)); }
+  header { padding-top: .35rem; }
+  #bars { gap: 5px; padding: .3rem 0 .35rem; }
+  #glance { padding-block: .35rem; }
+  #then { flex: 1; min-height: 0; border-top: 0; border-bottom: 1.5px solid var(--rule); }
+  #then-what { font-size: 1.375rem; }
+  #pad-sleeps { padding-top: .3rem; }
+  .act { flex: 1.25; min-height: 0; padding-top: .5rem; }
+  #pad-next { height: auto; min-height: 0; }
+  .row-of-five { padding: .3rem .4rem; }
+  .row-of-five button { min-height: 3.4rem; }
+  .meta { --title-line: 1.89rem; }
+  .meta .title { font-size: 1.75rem; }
+  .record { padding-inline: max(1.25rem, 12vw); }
+  .record-actions { flex-wrap: nowrap; }
+  .record-actions > :is(button, a) { flex: 1; }
+  .all-ways .record-actions { flex-wrap: wrap; }
+  .all-ways .record-actions > button { flex: 1 1 30%; }
+  .record-actions > .primary { min-height: 3.25rem; font-size: 1.125rem; }
+}
+
+@media (prefers-reduced-motion: reduce) { body { transition: none; } }
