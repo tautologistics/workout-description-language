@@ -212,7 +212,7 @@ export function writeView({ q = '', libraries = [], formats = [], has = [], with
   if (formats.length) parts.push(`format=${list(formats)}`);
   if (has.length) parts.push(`has=${list(has)}`);
   if (without.length) parts.push(`without=${list(without)}`);
-  if (sort !== PLAIN_SORT) parts.push(`sort=${sort}`);
+  if (sort !== PLAIN_SORT) parts.push(`sort=${encodeURIComponent(sort)}`);
   if (workout) parts.push(`w=${encodeURIComponent(workout).replaceAll('%3A', ':')}`);
   return parts.length ? `?${parts.join('&')}` : '';
 }

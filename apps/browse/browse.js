@@ -292,7 +292,8 @@ for (const pick of [el('has'), el('without')]) {
 }
 
 el('filters').addEventListener('change', ({ target }) => {
-  const part = target.name || target.id;
+  const part = ['libraries', 'formats', 'has', 'without'].find((name) => name === (target.name || target.id));
+  if (!part) return;
   const next = target.type === 'checkbox'
     ? [...el('filters').querySelectorAll(`input[name=${part}]:checked`)].map((box) => box.value)
     : [...view[part], target.value].filter(Boolean);
