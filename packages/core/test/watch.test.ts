@@ -62,6 +62,7 @@ function watch(text: string, made?: any) {
     stop() { walk.stop(now); return api; },
     /** From the list, where it says what would be skipped. */
     skip() { walk.skip(walk.skips()[0], now); return api; },
+    skipOne() { walk.skip(walk.skipsOne()[0], now); return api; },
     now: () => now,
     marks: () => walk.marks.map((m: any) => `${m.cue}${m.lap ? `#${m.lap}` : ''} ${BY[m.by]} ${m.at / 1000}`).join(', '),
     session: () => sessionOf(readRun(walk.said(plan.text, 1767000000)), laid),
@@ -243,7 +244,7 @@ describe('watch: the walk', () => {
     // The same presses every time, and not the same on every workout.
     let seed = 7;
     const chance = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
-    let [walked, skipped] = [0, 0];
+    let [walked, skipped, ones] = [0, 0, 0];
     for (const file of workouts()) {
       const w = watch(readFileSync(file, 'utf8'));
       if (!w.laid.cues.length) continue;
@@ -252,7 +253,8 @@ describe('watch: the walk', () => {
         w.wait(chance() < 0.2 ? chance() : chance() * 60);
         const what = chance();
         if (what < 0.72) w.press();
-        else if (what < 0.8) { if (w.walk.running && w.walk.skips().length) w.skip(); }
+        else if (what < 0.77) { if (w.walk.running && w.walk.skips().length) w.skip(); }
+        else if (what < 0.82) { if (w.walk.running && w.walk.skipsOne().length) { w.skipOne(); ones++; } }
         else if (what < 0.92) { w.back(); if (chance() < 0.5) w.wait(chance() * 4).press(); }
         else if (what < 0.96) w.pause().wait(9).resume();
         else w.leave();
@@ -266,7 +268,7 @@ describe('watch: the walk', () => {
       skipped += past.size;
       walked++;
     }
-    ok(walked > 200 && skipped > 200, `only ${walked}, ${skipped}`);
+    ok(walked > 200 && skipped > 200 && ones > 80, `only ${walked}, ${skipped}, ${ones}`);
   });
 });
 
@@ -372,6 +374,42 @@ describe('watch: skipping', () => {
     eq([w.walk.ended, w.walk.running, w.walk.at, w.walk.skippedAny()], [false, true, 4, false]);
     ok(!w.done(40, 30).times().includes('skipped'));
   });
+  it('one movement of a round can be skipped by itself, and the round goes on', () => {
+    const w = watch(TWO).start().done(40, 30).wait(8).skipOne().done(35).done(45, 33);
+    ok(w.walk.said('x', 1).endsWith('.s0p40000p30000k8000n0p35000p45000'), w.walk.said('x', 1));
+    eq(w.times(), 'round 1 of 3:  // 1:10\n  - 10 Burpees in 0:40\n  - 10 Dips in 0:30\nround 2 of 3:  // 0:43\n  - 10 Burpees in 0:08, skipped\n  - 10 Dips in 0:35\n'
+      + 'round 3 of 3:  // 1:18\n  - 10 Burpees in 0:45\n  - 10 Dips in 0:33');
+    const back = watch(TWO).start().done(40).skipOne().back();
+    eq([back.marks(), back.walk.skippedAny()], ['0 start 0, 1 press 40', false]);
+    const last = watch(TWO).start().done(40, 30, 42, 33, 45).wait(5).skipOne();
+    eq([last.walk.ended, last.walk.endHow, last.session().end.over], [true, 0, 0]);
+  });
+  it('is offered wherever its round has more than that movement, and nowhere else', () => {
+    /** What it would skip, from each place. */
+    const from = (text: string) => { const { walk } = watch(text).start(); return walk.cues.map((_: any, i: number) => { walk.at = i; return walk.skipsOne()[1]; }); };
+    eq(from(TWO), [0, 1, 2, 3, 4, 5]);
+    // During a rest it is the movement after it.
+    eq(from('2 rounds:\n  - 10 Burpee\n  rest 1min\n  - 10 Dip'), [0, 2, 2, 3, 4]);
+    // A set is a round of one movement, but the first of them opens a round that has more.
+    eq(from('2 rounds:\n  - 3x5 Back Squat\n  - 400m Run'), [0, undefined, undefined, 3, 4, undefined, undefined, 7]);
+    for (const none of ['for time:\n  - 50 Burpee\n  - 40 Dip', 'EMOM 3min:\n  - 10 Burpee', '5 rounds:\n  - 1min Row\n  rest 1min', CINDY]) eq(from(none).filter((x: any) => x !== undefined), [], none);
+    // Nobody owes what comes round, and the work after the rest before it is that.
+    eq(from('2 rounds:\n  - 400m Run\n  rest 1min\n  AMRAP 3min:\n    - 5 Dip\n    - 5 Curl\n  - 400m Row').slice(0, 5), [0, undefined, undefined, undefined, 4]);
+  });
+  it('a movement that a clock ended while the list was open is not skipped, nor the one after it', () => {
+    const w = watch('3 rounds:\n  - 30s Row\n  - 30s Bike\n  - 30s Ski').start().wait(25);
+    const [to] = w.walk.skipsOne();
+    w.wait(10);
+    eq([w.walk.skip(to, w.now()), w.walk.at], [false, 1]);
+  });
+  it('the movement after a skipped one waits for a press, but not inside the same interval', () => {
+    const w = watch('3 rounds:\n  - 1min Row\n  - 1min Bike').start().wait(20).skipOne();
+    eq([w.walk.at, w.walk.holding()], [1, true]);
+    w.wait(5).press().wait(61).stop();
+    ok(w.times().startsWith('round 1 of 3:  // 1:25\n  - 1:00 Row in 0:20, skipped'), w.times());
+    const emom = watch('EMOM 3min:\n  - 30s Row\n  - 20s Bike').start().wait(10).skipOne();
+    eq([emom.walk.at, emom.walk.holding(), emom.walk.cueLeft(emom.now())], [1, false, 20000]);
+  });
   it('Back takes the whole of it back, and the press after it is no skip', () => {
     const w = watch(TWO).start().done(40, 30).skip().back();
     eq(w.marks(), '0 start 0, 1 press 40, 2 press 70');
@@ -396,6 +434,8 @@ describe('watch: skipping', () => {
     eq(at(watch(TWO).start().done(40, 30).skip()), [[all, none], []]);
     eq(at(watch(TWO).start().done(40).skip().done(30)), [[some], [all]]);
     eq(at(watch(REST).start().done(40, 30).wait(5).skip()), [[all, none], []]);
+    eq(at(watch(TWO).start().done(40, 30).skipOne()), [[all], [none]]);
+    eq(at(watch(TWO).start().done(40, 30).skipOne().done(30)), [[all, some], []]);
     eq(at(watch('for time:\n  - 50 Burpee\n  - 40 Dip\n  - 30 Curl').start().done(40).skip()), [[], [all, none]]);
     // Sets of one movement in a round, and the round after it, and another block with as many rounds.
     const sets = watch('2 rounds:\n  - 3x5 Back Squat\n  - 400m Run\n2 rounds:\n  - 10 Dip\n  - 5 Curl').start().done(20).skip();
@@ -411,6 +451,10 @@ describe('watch: skipping', () => {
     eq([0, 1, 3].map((i) => [w.walk.skippedAt(i), w.walk.roundTook(i)]), [[false, -1], [true, -1], [false, 50000]]);
     const nest = watch('2 rounds:\n  - 2 rounds:\n    - 5 Dip\n    - 5 Curl\n  - 400m Run').start().done(9, 9, 9).skip().done(90);
     eq([nest.walk.marks.length, nest.walk.roundTook(4)], [6, -1]);
+    // Its first movement, skipped from the rest before it. A whole round skipped from there leaves the next one its time.
+    const one = watch(REST).start().done(40, 30).wait(5).skipOne().done(30).wait(61);
+    eq([one.walk.marks.map((m: any) => m.cue), one.walk.roundTook(4)], [[0, 1, 2, 4, 5, 6], -1]);
+    eq(watch(REST).start().done(40, 30).wait(5).skip().done(30, 20).walk.roundTook(4), 50000);
   });
   it('a link that skips past the end, or goes on after it, is refused', () => {
     const w = watch(TWO).start().done(40, 30).skip();

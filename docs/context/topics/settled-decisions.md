@@ -2776,6 +2776,14 @@ block. Chris did not accept losing the labels.
     The server took such a link before, so there is no database step. A page that was open since before the change says that it can't read it, keeps it, and reads it after a reload.
   - *On the bars it is as dark as what is ahead,* since green is what was really done, and a round that was partly skipped is half green. *Rejected:* an outline, as on the phone: the bars are 4 dots high.
   - *What a clock ends while the list is open isn't skipped for it.* If the workout has gone on to another round by then, nothing is skipped.
+- **One movement of a round, on the watch since version 1.3.0,** built 2027-01-02. Asked whether to, with the advice to leave it out, Chris said: "Add it". The rest is ours:
+  - *It is a line of its own under* Skip round 3, *Skip movement* with the movement's name: DOWN three times, then START. So the line for the round stays where it was.
+    It is there whenever the round has another movement, also at the last one, where both lines do the same unless the round ends with a rest, which *Skip movement* still takes: a list that is the same
+    everywhere is easier to press without reading.
+  - *Not where the round is only that movement,* like a set of 5x5 or the minute of an EMOM, and not inside an AMRAP.
+  - *At the first set of a round with sets in it* it is that one set, and the line above it is the whole round.
+  - *The link and WEX needed nothing new:* it is `k8000n0`, as in a workout without rounds. So there is no database step, and the page reads it as it is.
+  - *The board on the phone has no button for it.* There a movement can be marked afterwards. Chris was asked about the watch alone.
 - **Not covered:** the volume and muscle figures of `wdl result`
   still count the workout as it is written, as they do for one that was stopped halfway (known-debts.md). The check says so.
 
