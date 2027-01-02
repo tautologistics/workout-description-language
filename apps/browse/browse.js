@@ -6,9 +6,9 @@
  * some hundreds of workouts. docs/browse_page_plan.md says what changes past that.
  */
 import { listLibrary, countWorkoutSessions, currentUser, beginGoogleSignIn, needWatch } from '../shared/pocketbase.js';
-import { LIBRARIES } from '../shared/libraries.js';
 import {
-  toEntries, select, choices, described, movementsIn, preview, readView, writeView, sessionsBy, sessionsOf, FORMATS,
+  toEntries, select, choices, described, movementsIn, preview, readView, writeView, sessionsBy, sessionsOf,
+  shelves, inLibrary, SHOWN_LIBRARIES, FORMATS,
 } from '../shared/browse-model.js';
 import { workoutText } from '../shared/workout-text.js';
 import { copyLink } from '../shared/copy-link.js';
@@ -40,21 +40,44 @@ const fromOf = ({ library, format }) => [library.label, format && format.id !== 
 
 const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
-function card(entry) {
+/** `heading` is one level lower where a library's name is above it. */
+function card(entry, heading = 'h2') {
   const item = make('li');
   const box = make('div', 'card');
-  const heading = make('h2');
+  const title = make(heading, 'name');
   const link = make('a', '', entry.title);
   link.href = `./${writeView({ ...view, workout: entry.key })}`;
   link.dataset.key = entry.key;
-  heading.append(link);
+  title.append(link);
   const { text, more } = preview(entry.text);
   const written = make('pre');
   written.append(...workoutText(text));
-  box.append(heading, make('p', 'from', fromOf(entry)), written);
+  box.append(title, make('p', 'from', fromOf(entry)), written);
   if (more) box.append(make('p', 'more', `and ${plural(more, 'more line')}`));
   item.append(box);
   return item;
+}
+
+/** A link to a view of this page. Following one is a step that Back takes back. */
+function to(next, text, className) {
+  const link = make('a', className, text);
+  link.href = `./${writeView(next)}`;
+  return link;
+}
+
+/** A library's name, what it is, a few of its workouts, and the way to the rest. */
+function shelf({ library, count, first }) {
+  const box = make('section', 'shelf');
+  const all = inLibrary(entries, view, library.handle);
+  const name = make('h2');
+  name.append(to(all, library.label));
+  const cards = make('ul', 'row');
+  cards.append(...first.map((entry) => card(entry, 'h3')));
+  const top = make('div', 'shelf-top');
+  top.append(name, make('p', 'about', library.about));
+  box.append(top, cards);
+  if (count > first.length) box.append(to(all, `All ${count} from ${library.label}`, 'all'));
+  return box;
 }
 
 function drawList(missing) {
@@ -64,8 +87,12 @@ function drawList(missing) {
   drawFilters();
   if (!entries) return;
   const shown = select(entries, view);
-  el('show').textContent = shown.length ? `Show ${plural(shown.length, 'workout')}` : 'No workouts match';
-  el('cards').replaceChildren(...shown.map(card));
+  const rows = shelves(entries, view);
+  el('shelves').hidden = !rows;
+  el('shelves').replaceChildren(...(rows ?? []).map(shelf));
+  if (rows) el('shelves').append(to({ ...view, all: true }, `All ${plural(shown.length, 'workout')} in one list`, 'all button'));
+  el('order').hidden = Boolean(rows);
+  el('cards').replaceChildren(...(rows ? [] : shown.map((entry) => card(entry))));
   el('none').hidden = shown.length > 0 || entries.length === 0;
   const count = shown.length === entries.length
     ? plural(shown.length, 'workout')
@@ -73,19 +100,46 @@ function drawList(missing) {
   el('count').textContent = missing ? `That workout isn't in the library. ${count}` : count;
 }
 
-/** What is switched on, as buttons that switch it off again, and what each choice would leave. */
+/** The libraries and formats, each a link to the view with it, and the movements asked for. */
 function drawFilters() {
+  const known = Boolean(entries && described(entries));
+  const left = entries && choices(entries, view);
+  for (const tab of el('libraries').querySelectorAll('a')) {
+    const { handle } = tab.dataset;
+    tab.href = `./${writeView(inLibrary(entries, view, handle))}`;
+    mark(tab, handle ? view.libraries.includes(handle) : !view.libraries.length);
+  }
+  el('types').hidden = !known;
+  for (const tab of el('formats').querySelectorAll('a')) {
+    const { id } = tab.dataset;
+    const on = id ? view.formats.includes(id) : !view.formats.length;
+    // One that this library has none of stays where it is, and goes nowhere.
+    if (on || !id || left?.formats[id]) tab.href = `./${writeView({ ...view, formats: id ? [id] : [], workout: '' })}`;
+    else tab.removeAttribute('href');
+    tab.parentNode.hidden = id === 'other' && !on;
+    mark(tab, on);
+  }
+  const [library, second] = view.libraries;
+  const [format, another] = view.formats;
+  const about = [!second && SHOWN_LIBRARIES.find((l) => l.handle === library)?.about, known && !another && FORMATS.find((f) => f.id === format)?.about];
+  el('about').textContent = about.filter(Boolean).join(' ');
+  el('about').hidden = !el('about').textContent;
+
+  drawMovements(known, left);
+}
+function mark(tab, on) { if (on) tab.setAttribute('aria-current', 'true'); else tab.removeAttribute('aria-current'); }
+
+function drawMovements(known, left) {
   const names = new Map(movementsIn(entries ?? []).map((m) => [m.key, m.name]));
   // A link can ask for a movement that no workout here has.
   const named = (key) => names.get(key) ?? key.replaceAll('-', ' ');
   const inUse = [
-    ...view.libraries.map((h) => ['libraries', h, LIBRARIES.find((l) => l.handle === h).label]),
-    ...view.formats.map((id) => ['formats', id, FORMATS.find((f) => f.id === id).label]),
     ...view.has.map((key) => ['has', key, `Has ${named(key)}`]),
     ...view.without.map((key) => ['without', key, `Without ${named(key)}`]),
   ];
   const at = document.activeElement?.closest?.('#in-use button')?.textContent;
   el('in-use').hidden = !inUse.length;
+  el('hint').hidden = !view.without.length;
   el('in-use').replaceChildren(...inUse.map(([part, value, label]) => {
     const button = make('button', '', label);
     button.type = 'button';
@@ -100,19 +154,10 @@ function drawFilters() {
     return item;
   }));
   if (at) [...el('in-use').querySelectorAll('button')].find((b) => b.textContent === at)?.focus();
-  el('toggle').textContent = inUse.length ? `Filters (${inUse.length})` : 'Filters';
-
-  for (const box of el('filters').querySelectorAll('input')) box.checked = view[box.name].includes(box.value);
-  el('formats').hidden = el('movements').hidden = !(entries && described(entries));
-  if (!entries) return;
-  const left = choices(entries, view);
-  for (const box of el('filters').querySelectorAll('input')) {
-    const count = left[box.name][box.value] ?? 0;
-    box.parentNode.lastChild.textContent = count;
-    // A format that no workout has at all isn't a choice.
-    if (box.name === 'formats') box.parentNode.hidden = !entries.some((e) => e.format?.id === box.value);
-  }
-  drawPick(el('has'), view.has.length ? 'Add another' : 'Any', left.has, (m) => m.count);
+  el('toggle').textContent = inUse.length ? `By movement (${inUse.length})` : 'By movement';
+  el('toggle').hidden = el('movements').hidden = !known;
+  if (!left) return;
+  drawPick(el('has'), view.has.length ? 'Add another' : 'Any movement', left.has, (m) => m.count);
   drawPick(el('without'), view.without.length ? 'Add another' : 'Nothing', left.without, (m) => -m.count);
 }
 
@@ -232,7 +277,7 @@ function draw({ moved = false } = {}) {
     scrollTo(0, 0);
     el('title').focus({ preventScroll: true });
   } else if (closing) {
-    const link = [...el('cards').querySelectorAll('a')].find((a) => a.dataset.key === left.key);
+    const link = [...el('list').querySelectorAll('a[data-key]')].find((a) => a.dataset.key === left.key);
     (link ?? el('list-title')).focus({ preventScroll: true });
     scrollTo(0, left.y);
   }
@@ -242,6 +287,8 @@ function draw({ moved = false } = {}) {
 function go(next, { replace = false } = {}) {
   view = { ...view, ...next };
   try {
+    // How far down this one was, for Back.
+    if (!replace) history.replaceState({ ...history.state, y: scrollY }, '');
     history[replace ? 'replaceState' : 'pushState']({ inPage: !replace || history.state?.inPage }, '', `./${writeView(view)}`);
   } catch { /* Safari refuses a hundred changes in a few seconds; the next one catches up */ }
   draw({ moved: !replace });
@@ -250,11 +297,16 @@ function go(next, { replace = false } = {}) {
 /** A plain click, not one asking for a new tab or window. */
 const plain = (e) => e.button === 0 && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey);
 
-el('cards').addEventListener('click', (e) => {
-  const link = e.target.closest('a[data-key]');
+/** Every link in the list is to a view of this page: a workout, a library, a format. */
+el('list').addEventListener('click', (e) => {
+  const link = e.target.closest('a[href]');
   if (!link || !plain(e)) return;
   e.preventDefault();
-  go({ workout: link.dataset.key });
+  go(readView(link.search));
+  if (!link.closest('#shelves') || view.workout) return;
+  // From far down the page to another list, which starts at its top.
+  scrollTo(0, 0);
+  el('list').querySelector('[aria-current]').focus({ preventScroll: true });
 });
 
 el('back').addEventListener('click', (e) => {
@@ -265,7 +317,12 @@ el('back').addEventListener('click', (e) => {
   else go({ workout: '' });
 });
 
-addEventListener('popstate', () => { view = readView(location.search); draw({ moved: true }); });
+addEventListener('popstate', ({ state }) => {
+  const fromList = !el('list').hidden;
+  view = readView(location.search);
+  draw({ moved: true });
+  if (fromList && !el('list').hidden) scrollTo(0, state?.y ?? 0);
+});
 
 el('find').addEventListener('submit', (e) => { e.preventDefault(); el('q').blur(); });
 el('q').addEventListener('input', () => go({ q: el('q').value, workout: '' }, { replace: true }));
@@ -291,27 +348,16 @@ for (const pick of [el('has'), el('without')]) {
   pick.addEventListener('blur', () => { byKey = false; setTimeout(take); });
 }
 
-el('filters').addEventListener('change', ({ target }) => {
-  const part = ['libraries', 'formats', 'has', 'without'].find((name) => name === (target.name || target.id));
-  if (!part) return;
-  const next = target.type === 'checkbox'
-    ? [...el('filters').querySelectorAll(`input[name=${part}]:checked`)].map((box) => box.value)
-    : [...view[part], target.value].filter(Boolean);
-  go({ [part]: next, workout: '' }, { replace: true });
+el('movements').addEventListener('change', ({ target }) => {
+  const part = ['has', 'without'].find((name) => name === target.id);
+  if (part && target.value) go({ [part]: [...view[part], target.value], workout: '' }, { replace: true });
 });
-el('filters').addEventListener('submit', (e) => e.preventDefault());
-function openFilters(open) {
-  el('filters').classList.toggle('open', open);
-  el('toggle').setAttribute('aria-expanded', open);
-}
-el('toggle').addEventListener('click', () => openFilters(el('toggle').getAttribute('aria-expanded') !== 'true'));
-el('show').addEventListener('click', () => {
-  openFilters(false);
-  el('toggle').focus({ preventScroll: true });
-  el('toggle').scrollIntoView({ block: 'nearest' });
+el('movements').addEventListener('submit', (e) => e.preventDefault());
+el('toggle').addEventListener('click', () => {
+  el('toggle').setAttribute('aria-expanded', el('movements').classList.toggle('open'));
 });
 el('sort').addEventListener('change', () => go({ sort: el('sort').value, workout: '' }, { replace: true }));
-el('clear').addEventListener('click', () => { go({ q: '', libraries: [], formats: [], has: [], without: [] }, { replace: true }); el('q').focus(); });
+el('clear').addEventListener('click', () => { go({ ...readView(''), sort: view.sort }, { replace: true }); el('q').focus(); });
 
 async function load() {
   el('failed').hidden = true;
@@ -346,17 +392,15 @@ function drawIdentity() {
 }
 addEventListener('wdl-auth-change', drawIdentity);
 
-const option = (name, value, label) => {
-  const row = make('label', 'option');
-  const box = make('input');
-  box.type = 'checkbox';
-  box.name = name;
-  box.value = value;
-  row.append(box, make('span', '', label), make('span', 'left'));
-  return row;
-};
-el('libraries').append(...LIBRARIES.map(({ handle, label }) => option('libraries', handle, label)));
-el('formats').append(...FORMATS.map(({ id, label }) => option('formats', id, label)));
+const tabs = (list, data, choices) => list.append(...choices.map(([value, label]) => {
+  const item = make('li');
+  const tab = make('a', '', label);
+  tab.dataset[data] = value;
+  item.append(tab);
+  return item;
+}));
+tabs(el('libraries'), 'handle', [['', 'All'], ...SHOWN_LIBRARIES.map(({ handle, label }) => [handle, label])]);
+tabs(el('formats'), 'id', [['', 'Any'], ...FORMATS.map(({ id, label }) => [id, label])]);
 drawIdentity();
 draw();
 load();

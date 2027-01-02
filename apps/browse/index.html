@@ -41,10 +41,20 @@
       <input id="q" type="search" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
     </form>
 
+    <!-- In plain sight: what there is, for somebody who knows none of it. -->
+    <div class="tabs"><span id="from-what">From</span><ul id="libraries" aria-labelledby="from-what"></ul></div>
+    <!-- These two are for workouts whose facts are in the database, and are hidden until more than half are. -->
+    <div class="tabs" id="types" hidden><span id="what-type">Type</span><ul id="formats" aria-labelledby="what-type"></ul></div>
+    <p id="about" class="about" hidden></p>
+
     <div class="above">
       <p id="count" class="count" role="status">Loading workouts…</p>
-      <button id="toggle" type="button" aria-expanded="false" aria-controls="filters">Filters</button>
-      <label class="sort">Sort
+      <button id="toggle" type="button" aria-expanded="false" aria-controls="movements" hidden>By movement</button>
+      <form id="movements" aria-label="Movements" autocomplete="off" hidden>
+        <label>Has <select id="has"></select></label>
+        <label>Leaves out <select id="without"></select></label>
+      </form>
+      <label id="order" class="sort">Sort
         <select id="sort" autocomplete="off">
           <option value="title">Title, A to Z</option>
           <option value="title-desc">Title, Z to A</option>
@@ -53,30 +63,14 @@
         </select>
       </label>
     </div>
-    <ul id="in-use" class="in-use" aria-label="Filters in use" hidden></ul>
+    <ul id="in-use" class="in-use" aria-label="Movements asked for" hidden></ul>
+    <p id="hint" class="about" hidden>A choice like “Run or Row” stays when you leave out only one of them.</p>
 
-    <div class="body">
-      <!-- Beside the cards on a wide screen, and behind the button above on a narrow one. -->
-      <form id="filters" aria-label="Filters" autocomplete="off">
-        <!-- These two are for workouts whose facts are in the database, and are hidden until more than half are. -->
-        <div id="movements" hidden>
-          <label for="has">Has a movement</label>
-          <select id="has"></select>
-          <label for="without">Leaves out a movement</label>
-          <select id="without" aria-describedby="without-hint"></select>
-          <p id="without-hint" class="hint">“Run or Row” stays when you leave out Run, because you can row.</p>
-        </div>
-        <fieldset id="formats" hidden><legend>Format</legend></fieldset>
-        <fieldset id="libraries"><legend>Library</legend></fieldset>
-        <button id="show" type="button"></button>
-      </form>
-      <div>
-        <ul id="cards" class="cards"></ul>
-        <div id="none" class="notice" hidden>
-          <p>No workouts match all of that.</p>
-          <button type="button" id="clear">Clear search and filters</button>
-        </div>
-      </div>
+    <div id="shelves" hidden></div>
+    <ul id="cards" class="cards"></ul>
+    <div id="none" class="notice" hidden>
+      <p>No workouts match all of that.</p>
+      <button type="button" id="clear">Clear search and filters</button>
     </div>
     <div id="failed" class="notice" hidden>
       <p>The workouts couldn't be loaded. Check your connection, then try again.</p>

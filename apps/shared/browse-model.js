@@ -72,12 +72,12 @@ export const [PLAIN_SORT] = Object.keys(SORTS);
 
 /** The formats to choose from: what `describe()` calls each, and what the page does. */
 export const FORMATS = [
-  { id: 'for-time', label: 'For time' },
-  { id: 'amrap', label: 'AMRAP' },
-  { id: 'intervals', label: 'Intervals' },
-  { id: 'strength', label: 'Strength' },
-  { id: 'untimed', label: 'Not timed' },
-  { id: 'other', label: 'Other' },
+  { id: 'for-time', label: 'For time', about: 'All the work, as fast as you can.' },
+  { id: 'amrap', label: 'AMRAP', about: 'As many rounds as you can before the time is up.' },
+  { id: 'intervals', label: 'Intervals', about: 'Work and rest by the clock.' },
+  { id: 'strength', label: 'Strength', about: 'Heavy sets, with rest between them.' },
+  { id: 'untimed', label: 'Not timed', about: 'The workout names no clock.' },
+  { id: 'other', label: 'Other', about: '' },
 ];
 
 /**
@@ -180,6 +180,31 @@ export function choices(entries, view) {
   };
 }
 
+/** The libraries as the page shows them: what most people come for first, and the smallest last. */
+const ORDER = ['crossfit', 'hyrox', 'wex', 'breakfast-club', 'tabata'];
+const place = ({ handle }) => (ORDER.includes(handle) ? ORDER.indexOf(handle) : ORDER.length);
+export const SHOWN_LIBRARIES = [...LIBRARIES].sort((a, b) => place(a) - place(b));
+
+/**
+ * What somebody sees who has not asked for anything yet, or only for a format: a few from each
+ * library, so that the page says what there is. `null` where the view wants one list.
+ */
+export function shelves(entries, view) {
+  if (view.all || view.q.trim() || view.libraries.length || view.has.length || view.without.length || view.sort !== PLAIN_SORT) return null;
+  const shown = select(entries, view);
+  return SHOWN_LIBRARIES.flatMap((library) => {
+    const own = shown.filter((e) => e.library === library);
+    const at = (e) => { const i = (library.first ?? []).indexOf(e.key.slice(library.handle.length + 1)); return i < 0 ? Infinity : i; };
+    return own.length ? [{ library, count: own.length, first: [...own].sort((a, b) => (at(a) === at(b) ? 0 : at(a) - at(b))).slice(0, 4) }] : [];
+  });
+}
+
+/** Where a library's tab goes: to the same view of it, or to all of it where that would be empty. */
+export function inLibrary(entries, view, handle) {
+  const same = { ...view, libraries: handle ? [handle] : [], all: false, workout: '' };
+  return !entries || select(entries, same).length ? same : { ...readView(''), sort: view.sort, libraries: same.libraries };
+}
+
 /** The view an address asks for. Anything it doesn't recognise is dropped. */
 export function readView(search) {
   const params = new URLSearchParams(search);
@@ -194,6 +219,7 @@ export function readView(search) {
     has,
     without: movements('without').filter((key) => !has.includes(key)),
     sort: Object.hasOwn(SORTS, params.get('sort') ?? '') ? params.get('sort') : PLAIN_SORT,
+    all: params.has('all'),
     workout: params.get('w') ?? '',
   };
 }
@@ -204,7 +230,7 @@ export const sessionsBy = ({ sessions, people }) => `${sessions} public session$
   + ` by ${people === 1 ? '1 person' : `${people} people`}`;
 
 /** The address of a view: `''`, or a query string with only what differs from the plain list. */
-export function writeView({ q = '', libraries = [], formats = [], has = [], without = [], sort = PLAIN_SORT, workout = '' }) {
+export function writeView({ q = '', libraries = [], formats = [], has = [], without = [], sort = PLAIN_SORT, all = false, workout = '' }) {
   const parts = [];
   const list = (values) => values.map((v) => encodeURIComponent(v)).join(',');
   if (q.trim()) parts.push(`q=${encodeURIComponent(q.trim())}`);
@@ -213,6 +239,7 @@ export function writeView({ q = '', libraries = [], formats = [], has = [], with
   if (has.length) parts.push(`has=${list(has)}`);
   if (without.length) parts.push(`without=${list(without)}`);
   if (sort !== PLAIN_SORT) parts.push(`sort=${encodeURIComponent(sort)}`);
+  if (all) parts.push('all');
   if (workout) parts.push(`w=${encodeURIComponent(workout).replaceAll('%3A', ':')}`);
   return parts.length ? `?${parts.join('&')}` : '';
 }
