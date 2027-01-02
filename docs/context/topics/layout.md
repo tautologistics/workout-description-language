@@ -35,7 +35,7 @@ apps/display/          the board: a workout as written, with a marker for where 
 apps/sessions/         what you did: the sessions saved to your account, and each time a
                        workout was done side by side.
 apps/people/           what people share: public sessions, by person or by workout, no account needed.
-apps/settings/         your handle, and who can see your new sessions.
+apps/settings/         your handle, who can see your new sessions, your watch, and your account.
 apps/reports/          what people reported, for an admin (DEC-084).
 apps/privacy/          what WEX keeps about people. Garmin's store links to it, so its address stays.
 apps/shared/           ES modules both apps import by relative path (no bundler): body-map.js

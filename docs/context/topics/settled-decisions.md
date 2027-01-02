@@ -2536,6 +2536,11 @@ block. Chris did not accept losing the labels.
 - **The handle is changed on a settings page,** `apps/settings/`, reached by your name on every page
   and from the choice on the board. It was a pencil in the builder's menu, and it is now also the
   address of a page.
+- **Each group of settings is a card, with its title in it** (2027-01-02). Chris: "It's not clear, for example, that always on it is
+  talking about what is always on your watch", and to make them "into cards so that like each has like a little border and a
+  distinguishing background". *General* (the handle, who sees a new session), *Your watch* (with one or without), *Reports* (an
+  admin's) and *Account* (sign out, and deleting it under a line). A new setting goes in one of them or gets a card. A title
+  inside a card names its thing, and doesn't say "it".
 - **It waits for the server.** Until the migration has run, a user's record has no `shareSessions`, and
   the apps then offer nothing to do with sharing (`canShare`). So the merge and `make deploy:db` can
   come in either order.

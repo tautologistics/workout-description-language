@@ -43,43 +43,46 @@
     <p id="who" class="lead"></p>
     <p id="blocked" class="notice" hidden></p>
 
-    <form id="handle-form">
-      <label for="handle">Your handle</label>
-      <input id="handle" maxlength="63" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="handle-about handle-said">
-      <button id="handle-save">Save</button>
-      <p id="handle-about">The first part of your workouts' IDs, and the address of your public page. If you change it, links to your page under the old one stop working, and someone else could take it.</p>
-      <p id="handle-said" class="said" role="status"></p>
-    </form>
+    <section class="group">
+      <h2>General</h2>
+      <form id="handle-form">
+        <label for="handle">Your handle</label>
+        <input id="handle" maxlength="63" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="handle-about handle-said">
+        <button id="handle-save">Save</button>
+        <p id="handle-about">The first part of your workouts' IDs, and the address of your public page. If you change it, links to your page under the old one stop working, and someone else could take it.</p>
+        <p id="handle-said" class="said" role="status"></p>
+      </form>
 
-    <section id="sharing" hidden>
-      <label for="share">Who can see a new session</label>
-      <select id="share" aria-describedby="share-about share-said">
-        <option value="">Only you</option>
-        <option value="yes">Everyone</option>
-      </select>
-      <p id="share-about"></p>
-      <p id="share-said" class="said" role="status"></p>
-      <p><a id="page">Your public page</a></p>
+      <div id="sharing" hidden>
+        <label for="share">Who can see a new session</label>
+        <select id="share" aria-describedby="share-about share-said">
+          <option value="">Only you</option>
+          <option value="yes">Everyone</option>
+        </select>
+        <p id="share-about"></p>
+        <p id="share-said" class="said" role="status"></p>
+        <p><a id="page">Your public page</a></p>
+      </div>
     </section>
 
     <!-- For whoever has no watch connected, while ../shared/watch-app.js has an address. -->
-    <section id="no-watch" hidden>
+    <section id="no-watch" class="group" hidden>
       <h2>Your watch</h2>
       <p>Run a workout on your Garmin watch, and find its times in your sessions. <span id="no-watch-which"></span></p>
       <p><a id="get-app">Get the watch app</a></p>
       <p>Then open it on the watch, pick Connect to WEX, and press Connect on your phone.</p>
     </section>
 
-    <section id="watches" hidden>
+    <section id="watches" class="group" hidden>
       <h2>Your watch</h2>
       <p>What you do on it is saved when you open your sessions. It starts out public or private as any new session does.</p>
       <ul id="watch-list"></ul>
 
-      <h3>Always on it</h3>
+      <h3>Always on your watch</h3>
       <p id="kept-none">Nothing yet. Keep one of those below, and you never have to send it again.</p>
       <ul id="kept-list"></ul>
 
-      <h3>Sent to it</h3>
+      <h3>Sent to your watch</h3>
       <p>The last ten stay. To send one, <a href="../browse/">find a workout</a> and press Send to watch there or on the board.</p>
       <ul id="sent-list"></ul>
 
@@ -88,27 +91,29 @@
     </section>
 
     <!-- For an admin: what people reported (DEC-084). -->
-    <section id="admin" hidden>
+    <section id="admin" class="group" hidden>
       <h2>Reports</h2>
       <p>What people reported, and what you have hidden. <a href="../reports/">See the reports</a></p>
     </section>
 
-    <button type="button" id="sign-out">Sign out</button>
-
-    <section id="leave">
-      <button type="button" id="leave-ask" aria-expanded="false" aria-controls="leave-form">Delete my account…</button>
-      <form id="leave-form" hidden>
-        <h2 id="leave-title" tabindex="-1">Delete your account</h2>
-        <p>Your workouts, sessions, movement sets, goals and watch are erased from WEX at once, public ones too. This can't be undone.</p>
-        <p>What stays: your public workouts where other people copied or did them, and what your watch saved at Garmin. Backups keep the rest for some time longer.</p>
-        <label for="leave-word">To go on, type <span id="leave-what"></span></label>
-        <input id="leave-word" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="leave-said">
-        <div class="actions">
-          <button id="leave-go" class="danger">Delete everything</button>
-          <button type="button" id="leave-not">Keep my account</button>
-        </div>
-        <p id="leave-said" class="said" role="status"></p>
-      </form>
+    <section class="group">
+      <h2>Account</h2>
+      <button type="button" id="sign-out">Sign out</button>
+      <div id="leave">
+        <button type="button" id="leave-ask" aria-expanded="false" aria-controls="leave-form">Delete my account…</button>
+        <form id="leave-form" hidden>
+          <h3 id="leave-title" tabindex="-1">Delete your account</h3>
+          <p>Your workouts, sessions, movement sets, goals and watch are erased from WEX at once, public ones too. This can't be undone.</p>
+          <p>What stays: your public workouts where other people copied or did them, and what your watch saved at Garmin. Backups keep the rest for some time longer.</p>
+          <label for="leave-word">To go on, type <span id="leave-what"></span></label>
+          <input id="leave-word" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="leave-said">
+          <div class="actions">
+            <button id="leave-go" class="danger">Delete everything</button>
+            <button type="button" id="leave-not">Keep my account</button>
+          </div>
+          <p id="leave-said" class="said" role="status"></p>
+        </form>
+      </div>
     </section>
   </div>
   <p class="privacy"><a href="../privacy/">What WEX keeps about you</a></p>
