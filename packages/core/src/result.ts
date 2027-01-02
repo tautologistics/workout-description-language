@@ -926,7 +926,7 @@ export function resultData(r: Result, opts: ResolveOptions = {}) {
     startsAt += t.seconds;
     return t.work.map((w) => {
       const said = w.text === 'rest' ? undefined : readWork(w.text);
-      // `3:00 rest`, from before 0.9, when a rest with a dash was a movement (DEC-092).
+      // `3:00 rest`, from before 0.10, when a rest with a dash was a movement (DEC-092).
       const rest = w.text === 'rest' || said?.node === 'rest';
       const step = said?.node === 'step' ? said : undefined;
       const names = step ? (step.options?.map((o) => o.movement) ?? [step.movement]).map(named) : [];

@@ -47,7 +47,7 @@ export interface Version {
   changes: VersionChange[];
 }
 
-/** A rest in the tree, or a line that 0.8 took for a movement by that name. */
+/** A rest in the tree, or a line that 0.9 took for a movement by that name. */
 const A_REST = /"node":"rest"|^\s*(?:-\s+rest\b|(?:-\s+)?\d[\d:]*\s*[a-z]*\s+rest\b)/im;
 
 export const VERSIONS: Version[] = [
