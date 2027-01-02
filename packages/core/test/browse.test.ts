@@ -44,6 +44,11 @@ describe('browse — a workout that is in no list, opened by its link', () => {
     eq(of({ visibility: 'unlisted' }, 'abc'), ['abc', 'abc', '@sam · Unlisted', undefined]);
     eq(of({ visibility: 'private', wdlId: '' }, 'abc'), ['abc', '', 'Private', undefined]);
   });
+  it('gives the link that the list gives, where it is a library\'s', () => {
+    const [listed] = toEntries([row({ wdlId: 'crossfit:x' })]);
+    const apart = toEntry(row({ wdlId: 'crossfit:x', visibility: 'public' }), 'crossfit:x');
+    eq([apart.key, apart.link, apart.from], [listed.key, listed.link, listed.from]);
+  });
   it('has the same text as one from a list, and stays out of the lists', () => {
     eq(toEntry(own({}), 'abc').text, '10 Squats');
     eq(toEntries([own({ visibility: 'public' })]), []);

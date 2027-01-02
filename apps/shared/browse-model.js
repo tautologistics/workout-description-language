@@ -129,15 +129,15 @@ export function toEntries(rows) {
 
 /**
  * A workout that is in no list, for whoever has its link: `key` is its `linkKey`. It says whose it
- * is, and who can open it where that isn't everybody. `link` is what to give others, nothing for a
- * private one.
+ * is, and who can open it where that isn't everybody. `link` is what to give others: nothing for a
+ * private one, and for a library's what the list gives.
  */
 export function toEntry(row, key) {
   const entry = shown(row);
   const open = { private: 'Private', unlisted: 'Unlisted' }[row.visibility];
   const by = /^([^\s:]+):/.exec(row.wdlId ?? '')?.[1];
   return {
-    ...entry, key, link: row.visibility === 'private' ? '' : row.id,
+    ...entry, key, link: row.visibility === 'private' ? '' : entry.library ? key : row.id,
     from: [entry.library?.label ?? (by && `@${by}`), open].filter(Boolean).join(' · '),
   };
 }

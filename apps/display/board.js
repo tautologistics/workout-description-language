@@ -37,7 +37,7 @@ import { provide, has } from '../../build/web/core/env.js';
 import { exposures, musclesFor } from '../../build/web/core/muscles.js';
 import { mountBody, paintBody, aggregateStates, highlightStates, attachZoom } from '../shared/body-map.js';
 import {
-  currentUser, getByAnyId as pbGetByAnyId, linkKey, needWatch, boardUrl,
+  currentUser, refreshAuth, getByAnyId as pbGetByAnyId, linkKey, needWatch, boardUrl,
 } from '../shared/pocketbase.js';
 import { stepsDone, titleOf, whatWas, workoutLink } from '../shared/session-model.js';
 import { markOf } from '../shared/edit-history.js';
@@ -1256,9 +1256,11 @@ async function loadShared(id, show = showShared) {
     editor.takeUp();
   } catch (e) {
     // A `private` record 404s for a stranger; a bad id 404s too. Either way the
-    // board stays on its empty drop-zone with a line saying why.
+    // board stays on its empty drop-zone with a line saying why. Its owner is a
+    // stranger too, once the sign-in has run out.
+    const lapsed = e.status === 404 && currentUser() && !(await refreshAuth().catch(() => true));
     setProblems(e.status === 404 || e.message === 'empty'
-      ? 'That workout could not be found — the link may be wrong, or it may be private.'
+      ? `That workout could not be found — the link may be wrong, or it may be private.${lapsed ? ' Your sign-in has run out: sign in again in the builder if it is yours.' : ''}`
       : `Could not load that workout: ${e.message}`);
   }
 }

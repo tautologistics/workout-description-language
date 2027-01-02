@@ -6,7 +6,7 @@
  * some hundreds of workouts. docs/browse_page_plan.md says what changes past that.
  */
 import {
-  listLibrary, getByAnyId, linkKey, countWorkoutSessions, currentUser, beginGoogleSignIn, needWatch,
+  listLibrary, getByAnyId, linkKey, countWorkoutSessions, currentUser, refreshAuth, beginGoogleSignIn, needWatch,
 } from '../shared/pocketbase.js';
 import { libraryNamed } from '../shared/libraries.js';
 import {
@@ -229,7 +229,13 @@ function drawPick(pick, nothing, movements, most) {
   pick.disabled = !movements.length;
 }
 
+/** The one on the page. The list may bring it again while somebody is sending it to a watch, and then it stays as it is. */
+let drawn = null;
+const same = (a, b) => Boolean(a && b) && ['id', 'source', 'title', 'from', 'link'].every((part) => a[part] === b[part]);
+
 function drawWorkout(entry) {
+  if (same(drawn, entry)) return;
+  drawn = entry;
   el('back').href = `./${writeView({ ...view, workout: '' })}`;
   el('title').textContent = entry.title;
   workoutLink.to(entry.link && `./${writeView({ workout: entry.link })}`);
@@ -259,7 +265,7 @@ async function sendToWatch(entry, division) {
   if (sending) { el('said').textContent = 'The last one is still being sent. Press again in a moment.'; return; }
   sending = true;
   el('as').hidden = el('sent').hidden = el('no-watch').hidden = true;
-  const here = () => opened() === entry;
+  const here = () => opened()?.id === entry.id;
   const said = (text) => { if (here()) el('said').textContent = text; };
   said('Sending it to your watch…');
   try {
@@ -314,7 +320,7 @@ async function drawDone(entry) {
   let count;
   try { count = await countWorkoutSessions(key); }
   catch (e) { console.warn('could not count its sessions —', e.message); return; }
-  if (opened() !== entry) return;
+  if (opened()?.id !== entry.id) return;
   if (!count.sessions) { el('done').textContent = 'No public sessions yet'; return; }
   const link = make('a', '', sessionsBy(count));
   link.href = sessionsOf(key);
@@ -330,15 +336,18 @@ const opened = () => (view.workout
  * they shared. One that a library's name leads to is waited for, since the library is on its way.
  */
 const asking = new Set();
-async function fetchApart(key) {
-  if (apart.has(key) || asking.has(key) || (!entries && libraryNamed(key))) return;
+async function fetchApart(key, { again = false } = {}) {
+  if ((apart.has(key) && !again) || asking.has(key) || (!entries && libraryNamed(key))) return;
   asking.add(key);
   try {
     const row = await getByAnyId(key);
     apart.set(key, toEntry(row, linkKey(row)));
   } catch (e) {
-    if (e.status === 404) apart.set(key, null);
-    else console.warn('could not load that workout —', e.message);
+    if (e.status === 404) {
+      // Somebody whose sign-in has run out is a guest to the server, and the page should offer signing in again.
+      if (currentUser()) await refreshAuth().catch(() => {});
+      apart.set(key, null);
+    } else console.warn('could not load that workout —', e.message);
   }
   asking.delete(key);
   if (view.workout !== key) return;
@@ -352,7 +361,7 @@ function draw({ moved = false } = {}) {
   const closing = !entry && !el('workout').hidden;
   if (opening && moved) left.y = scrollY;
   if (entry) { drawWorkout(entry); left.key = entry.key; }
-  else drawList(view.workout);
+  else { drawn = null; drawList(view.workout); }
   el('list').hidden = Boolean(entry);
   el('workout').hidden = !entry;
   document.title = entry ? `${entry.title} — WEX` : HOME;
@@ -463,6 +472,19 @@ async function load() {
   }
 }
 el('retry').addEventListener('click', load);
+
+/**
+ * Back from the builder, the browser may show this page as it was left, with the text from before the
+ * edit. So it is asked for again, and stands until the answer is here.
+ */
+addEventListener('pageshow', ({ persisted }) => {
+  if (!persisted) return;
+  const key = view.workout;
+  const shown = apart.get(key);
+  apart.clear();
+  if (shown) { apart.set(key, shown); fetchApart(key, { again: true }); }
+  listLibrary().then((rows) => { entries = toEntries(rows); draw(); }, () => { /* what is here stays */ });
+});
 
 function drawIdentity() {
   const user = currentUser();

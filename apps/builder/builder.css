@@ -312,7 +312,7 @@ button:disabled { opacity: .5; cursor: default; }
 .outline .row .line:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
 .outline .row .line:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .outline .row .line i { font-style: normal; color: var(--dim); }
-/* At the end of the row that is picked. As high as the row and no higher, so that picking one moves nothing. */
+/* At the end of the row that is picked, and no higher than it. A line that only just fits wraps while it is there. */
 .outline .row .close { flex: none; padding: 0 .75rem; border: 0; border-radius: .4rem; background: none; color: color-mix(in srgb, var(--accent) 75%, var(--ink)); font: 500 .82rem/1 ui-sans-serif, system-ui, sans-serif; }
 .outline .row .close:hover { text-decoration: underline; }
 .outline .row .close:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
@@ -659,7 +659,7 @@ button:hover, .button:hover { border-color: var(--dim); }
   .outline .row .line { min-height: 2.25rem; padding-block: .3rem; }
   .outline .row[data-kind="directive"] .no-grip, .outline .row[data-kind="title"] .no-grip { width: .4rem; }
   .outline .row[data-kind="directive"] .line { min-height: 1.75rem; padding-block: .15rem; }
-  .outline .row .close { padding-inline: 1rem; font-size: .95rem; }
+  .outline .row .close { font-size: .95rem; }
   .item.block > .kids { padding-left: .5rem; }
   .add-here { min-height: 2.25rem; padding-left: 3rem; font-size: .95rem; }
   .add-row button { min-height: 2.75rem; font-size: .95rem; }
