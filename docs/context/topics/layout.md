@@ -41,7 +41,8 @@ apps/privacy/          what WEX keeps about people. Garmin's store links to it, 
 apps/shared/           ES modules both apps import by relative path (no bundler): body-map.js
                        (the SVG figure), pocketbase.js (hand-rolled ~8-call fetch client for
                        Google sign-in + the workouts collection — item 20), colored-text.js (a box to
-                       type a workout in, in its colors: the builder's and the board's).
+                       type a workout in, in its colors: the builder's and the board's),
+                       logo.svg (the logo, for every page's `<use>`).
 watch/garmin/          the board on a Garmin watch, in Monkey C. Built by `make watch:build` or watch.yaml;
                        never published with the site. Its README has the steps. store/ is the listing in
                        Garmin's store: words, pictures (scripts/store-pictures.mjs), watches and id (DEC-078).

@@ -33,12 +33,14 @@ p{margin:0}
 .small{margin-top:.9rem;font-size:.9375rem;color:var(--dim)}
 
 header{background:var(--night);color:var(--chalk);padding:.35rem max(5vw,1.15rem)}
-header .in{display:flex;align-items:center}
-.mark{margin-right:auto;font-weight:750;letter-spacing:.06em}
+header .in{display:flex;align-items:center;justify-content:flex-end}
 header a{display:inline-flex;align-items:center;min-height:2.75rem;padding-left:1.25rem;font-size:.95rem;text-decoration:none}
 header a:hover{text-decoration:underline}
 
-/* first screen */
+/* first screen. The drawing of the name is ../shared/logo.svg. */
+.logo{display:block;width:clamp(13rem,26vw,20.8rem);height:auto;margin-bottom:clamp(1.5rem,3.2vw,2.6rem)}
+.logo text{font-size:28.5px;font-weight:500;fill:var(--faint)}
+.logo tspan{font-weight:800;fill:var(--chalk)}
 #top{padding-top:clamp(1.75rem,4vw,3.5rem);padding-bottom:0;overflow:hidden}
 #top .in{display:grid;gap:2.5rem}
 .scene{position:relative;height:41rem}
@@ -50,9 +52,11 @@ header a:hover{text-decoration:underline}
 @media(min-width:62rem){
  h1{font-size:min(5.2vw,4.25rem)}
  #top .in{grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);align-items:start}
- #top .say{padding-block:2.5rem 5rem}
+ #top .say{padding-block:0 5rem}
  .scene{height:38.5rem}.scene .phone{top:0;width:19.5rem}.sheet{top:23.5rem;left:-1rem;font-size:.95rem}
 }
+/* A short window, such as a small laptop's: the first button stays on the first screen. */
+@media(max-height:45rem){#top{padding-top:1rem}.logo{width:min(14.75rem,36.5vh,max(13rem,26vw));margin-bottom:1.25rem}#top .lead{margin-top:.75rem}#top .btns{margin-top:1.25rem}}
 @media(min-width:40rem) and (max-width:61.99rem){.scene{height:31rem;max-width:41rem;width:100%;margin:0 auto}.scene .phone{top:0;width:18.5rem}.sheet{top:3.5rem;font-size:1.0625rem}}
 
 /* try it */

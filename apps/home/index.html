@@ -6,7 +6,7 @@
 <!--
   The front page: what opens at `/`, where deploy-web.mjs puts a copy, so every address
   in here starts at the root. The product's name is in this file and nowhere else in
-  apps/home/: the title, og:title and og:site_name, the header and the footer. The
+  apps/home/: the title, og:title and og:site_name, the logo with its line, and the footer. The
   pictures are cut so that they don't show it.
 -->
 <title>WEX: write a workout, then run it</title>
@@ -37,7 +37,6 @@ try {
 </head>
 <body>
 <header><div class="in">
-  <span class="mark">WEX</span>
   <a href="/apps/browse/">Workouts</a>
   <a href="/apps/builder/">Builder</a>
 </div></header>
@@ -45,6 +44,8 @@ try {
 <main>
 <section id="top" class="band night"><div class="in">
   <div class="say">
+    <!-- The line starts under the middle of the W, and textLength ends it at the edge of the X in any font. -->
+    <svg class="logo" viewBox="0 0 347 143" role="img" aria-label="WEX, Workout Exchange"><use href="/apps/shared/logo.svg#wex"/><text x="74" y="134" textLength="273"><tspan>W</tspan>orkout <tspan>EX</tspan>change</text></svg>
     <h1>Write it like the whiteboard. <span class="nb">Then press Start.</span></h1>
     <p class="lead">Type a workout the way you'd write it for the gym, and the board runs it: what's next, how many, which round, and the time on every movement.</p>
     <div class="btns">

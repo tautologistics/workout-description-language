@@ -136,10 +136,10 @@ async function watches() {
   await page.close();
 }
 
-/** What a chat or a feed shows for a link to the site: the first screen, without the header. */
+/** What a chat or a feed shows for a link to the site: the first screen, without the header and the logo. */
 async function card() {
   const page = await open('/apps/home/', { width: 1200, height: 800 });
-  await page.evaluate(() => { document.querySelector('header').remove(); document.querySelector('.btns').remove(); document.querySelector('#top .small').remove(); });
+  await page.evaluate(() => { document.querySelector('header').remove(); document.querySelector('.say .logo').remove(); document.querySelector('.btns').remove(); document.querySelector('#top .small').remove(); });
   await keep(await page.screenshot({ clip: { x: 0, y: 0, width: 1200, height: 630 } }), 'card', 1200, 'jpeg');
 }
 

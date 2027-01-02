@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 347 100">
+<!--
+  The logo (DEC-096). The E is three bars of the watch's (BoardView.mc): done, now and ahead. A page takes it with
+  <svg class="logo" viewBox="0 0 347 100" role="img" aria-label="WEX"><use href="../shared/logo.svg#wex"/></svg>
+  The letters get the color of the text around it, and the last bar `logo-ahead`, a custom property of the page's.
+  The small one, a W over the same bars, is ../home/img/icon.svg.
+-->
+<g id="wex">
+<path fill="currentColor" d="M74 40.3L88.6 100L120.7 100L147.9 0L122 0L105.1 62.2L89.8 0L58.1 0L42.8 62.2L25.9 0L0 0L27.2 100L59.3 100ZM242 0L278.4 50L242 100L274.2 100L294.5 72.1L314.8 100L347 100L310.6 50L347 0L314.8 0L294.5 27.9L274.2 0Z"/>
+<path fill="#0f0" d="M158 0h74v23h-74z"/>
+<path fill="#0af" d="M158 38.5h74v23h-74z"/>
+<path fill="#555" style="fill:var(--logo-ahead,#555)" d="M158 77h74v23h-74z"/>
+</g>
+</svg>

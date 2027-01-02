@@ -2568,7 +2568,8 @@ block. Chris did not accept losing the labels.
   invented person. Take them again when the pages change their looks. The workouts were written for
   the page. *Rejected: the benchmarks from the library.* They are other people's, and this is promotion.
 - **The product's name is in one file here,** `apps/home/index.html`, and in none of the pictures, so
-  that it is easy to change. The other pages have it in their titles and headers.
+  that it is easy to change. The other pages have it in their titles and headers. *Since 2027-01-02* its
+  drawing is a file of its own, for all of them (DEC-096).
 - **The watch is on it since 2026-12-30.** Chris: "The splash page should also be updated to include the
   Garmin app. Perhaps [...] some of the screens could be shown, or even shown like on a Phoenix 7." After the
   phone and the laptop, two screens drawn by the app's own `BoardView.mc` (`scripts/home-watch.mjs`), with
@@ -2791,6 +2792,22 @@ block. Chris did not accept losing the labels.
   - *The board on the phone has no button for it.* There a movement can be marked afterwards. Chris was asked about the watch alone.
 - **Not covered:** the volume and muscle figures of `wdl result`
   still count the workout as it is written, as they do for one that was stopped halfway (known-debts.md). The check says so.
+
+### DEC-096 The logo's E is the watch's three bars: done, now and ahead
+*Status: active. Chris, 2027-01-02: "the splash page needs WEX more prominently displayed", and a logo, "or at least a temporary one". Chris picked the drawing and the colors out of three rounds. How the pages take it is ours.*
+
+- **WEX, with an E of three stacked bars:** green for done, blue for now, gray for ahead, the watch's own colors from
+  `BoardView.mc` (DEC-068). The phone's board still has white and yellow, so the logo matches the watch and not the board.
+- **The small one is a W over the same three bars,** `apps/home/img/icon.svg`, in the browser tab of every page. Until now only the front page had an icon.
+- **On the front page it stands above the headline,** with "Workout EXchange" under it, since the letters alone don't say what WEX is
+  short for. The line starts under the middle of the W and ends with the X: Chris found it flush left on the first draw, and asked for it further in. It left the header there, or the name would be on the first screen twice. *Rejected: larger, in the header only.*
+- **One file, `apps/shared/logo.svg`,** taken with `<use>`, so that the letters get the color of the page's text in both themes. On a light page
+  the last bar is the light gray `--logo-ahead`, because a dark one looks as done as the first.
+- **Rejected by Chris:** a yellow stroke through the W ("just does not work"). Also drawn: one yellow bar in the E, bars under the word, marker
+  letters, Workout over EXchange, a W that is the E turned, and a W on a yellow tile.
+- **Away from WEX Inc.,** the payments company: red, small round letters, an arrow in its x. So no red, no lower case and no arrow.
+- *Not covered:* the watch app's icon, Garmin's store and Google's sign-in page, which are Chris's to change, the word WDL in the builder's
+  header, and the picture that a link to the site shows (`card.jpg`), which has no name on it.
 
 ### DEC-094 The rest between sets: on the line, once for all of them, or given before the start
 *Status: active. Chris, 2027-01-02: "if we're going to say that we're supporting strength training, then being able to properly and efficiently express a strength training session is important." The spelling is a pick of the session that Chris has been shown.*

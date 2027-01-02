@@ -467,6 +467,11 @@ Status: built 2027-01-02, after Chris found the filters of DEC-087 hard to disco
 *Org* on CrossFit and *Type* on All, one row, each a pill that opens its list. `START` in `browse-model.js` sets the two. A search looks in every org. The best known come first.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-091-the-browse-page-opens-on-one-org-and-the-org-and-the-type-are-one-pill-each)
 
+## DEC-096 — The logo's E is the watch's three bars: done, now and ahead
+Status: built 2027-01-02, on Chris's picks. May be temporary.
+Green, blue and gray, as on the watch. `apps/shared/logo.svg`, above the headline on the front page with "Workout EXchange" under it, and in the other pages' headers. In the browser tab, a W over the same bars.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-096-the-logos-e-is-the-watchs-three-bars-done-now-and-ahead)
+
 ## DEC-094 — The rest between sets: on the line, once for all of them, or given before the start
 Status: built 2027-01-02 on Chris's ask. WDL 0.11.
 `rest 2min between sets`, for the workout or a block; with no length it is asked for before the start. After each round of a superset (`superset x3:`), and not in work for time or on a clock.

@@ -12,7 +12,8 @@ of `index.html` at the root, so everything in it is addressed from there. On the
   of Garmin's, and none of its logos or pictures.
 - **The watch app's link** is the address in `../shared/watch-app.js`, and a test holds the two together.
 - **The box** runs on the board, or opens in the builder: `boardLink` and `builderLink` in `examples.js`.
-- **The product's name** is only in `index.html`: the title, two `og:` tags, the header and the footer.
+- **The product's name** is only in `index.html`: the title, two `og:` tags, the
+  logo with "Workout EXchange" under it, and the footer.
 - **A claim on this page is something that works in the apps today.** Change it when they change.
 
 Who sees it and who goes on to Browse: [DEC-074](../../docs/context/topics/settled-decisions.md#dec-074-a-front-page-for-people-who-dont-know-the-app-and-browse-for-those-who-do).
