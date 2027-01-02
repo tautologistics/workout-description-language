@@ -3022,7 +3022,7 @@ useful workouts", and "I think it will be a bad experience for someone new".*
   - *Corrected 2027-01-02, by Chris:* an implement listed beside `bodyweight` is one the movement can have, and not one it has.
     `60 Step-Ups` asked for a weight in lb and then a height, and the 24 for the box went in as 24lb. "Unless it's a weighted box
     step-up, it should just be asking about height. A weighted box step-up should be asking for both." So such a movement asks for a
-    weight only where the name, the line or `loads:` says that it has one. Of the 1,784 that asked, two change, `Step-up` and
+    weight only where the name, the line, `loads:` or what is worn says that it has one (Chad: `wearing 45lb Pack`, `worn` on a cue). Of the 1,784 that asked, two change, `Step-up` and
     `Russian Twist`: no other record lists both. *Not taken:* `none (bodyweight exercise)` as the same word. One source gives it to
     lifts, and `Box Squat` and `Good Morning` are asked about as before.
   - Every step-up has a height, `DB Step-Up` and `Weighted Step-Up` too, whose records list no box.

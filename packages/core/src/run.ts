@@ -69,6 +69,8 @@ export interface Cue {
   targets?: Target[];
   /** What women and men take, where nobody has said which of them is doing it. */
   rx?: Record<string, Load>;
+  /** What is worn while doing it, as the block around it says: `for time, wearing 45lb Pack:`. */
+  worn?: string[];
   /** Every movement the athlete may pick between, where the step offers a choice nobody has made. */
   choices?: string[];
   /**
@@ -197,8 +199,14 @@ export function run(t: Timeline, opts: RunOptions = {}): Run {
   const met = new Map<number, number>();
   const choosing: { cue: Cue; each: TimelineStep[] }[] = [];
 
-  /** `closes` is whether nothing comes after it in a round of the nearest block that repeats. */
   const walk = (item: TimelineItem, rounds: RoundContext[], spine: boolean, closes = false) => {
+    const from = cues.length;
+    lay(item, rounds, spine, closes);
+    if (item.kind !== 'group' || !item.equipment.length) return;
+    for (const cue of cues.slice(from)) if (cue.kind === 'step') cue.worn = [...item.equipment, ...(cue.worn ?? [])];
+  };
+  /** `closes` is whether nothing comes after it in a round of the nearest block that repeats. */
+  const lay = (item: TimelineItem, rounds: RoundContext[], spine: boolean, closes = false) => {
     if (cues.length >= maxCues) { truncated = true; return; }
 
     if (item.kind === 'step') {
@@ -288,7 +296,7 @@ export function run(t: Timeline, opts: RunOptions = {}): Run {
     /** The cue as the alternative picked that time, or the choice where nobody said. */
     const on = (n: number): Cue => {
       const one = each[pickAt(list, n)];
-      return one ? { ...stepCue(one, index, rounds), turn } : cue;
+      return one ? { ...stepCue(one, index, rounds), turn, ...(cue.worn ? { worn: cue.worn } : {}) } : cue;
     };
     if (turn.each) cue.atLap = (lap) => on(turn.nth + lap * turn.each!);
     else cues[index] = on(turn.nth);

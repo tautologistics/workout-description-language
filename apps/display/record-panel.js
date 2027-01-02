@@ -398,9 +398,16 @@ export function recordPanel({
 
   /** And which fields it has: those it is asked for, a weight it was given anyway, and whatever is recorded, so that none of it is lost. */
   function fieldsOf(row) {
-    const has = loadsOf({ value: recorded(record.loads, row, look)?.value ?? '' }).map(fields);
-    const any = (key) => row.sizes[key] || has.some((f) => f[key]);
-    return { ...row.sizes, weight: any('weight') || !row.sized || added.has(row.key), height: any('height'), band: any('band') };
+    const values = loadsOf({ value: recorded(record.loads, row, look)?.value ?? '' }).map(fields);
+    const has = (key) => values.some((f) => f[key]);
+    // A value is a band or a weight, so a band that is there takes the place of the weight it isn't asked for beside.
+    const banded = has('band') && !row.sizes.band;
+    return {
+      ...row.sizes,
+      weight: has('weight') || (!banded && (row.sizes.weight || !row.sized || added.has(row.key))),
+      height: row.sizes.height || has('height'),
+      band: row.sizes.band || has('band'),
+    };
   }
 
   function weights() {
@@ -461,7 +468,6 @@ export function recordPanel({
     add.onchange = () => {
       const row = rest.find((r) => r.key === add.value);
       if (row) added.add(row.key);
-      draw();
       weights();
     };
     el('weights-part').hidden = !all.length && !choosing.length;
@@ -469,6 +475,7 @@ export function recordPanel({
     el('weights-title').hidden = !all.length;
     offer(all);
     restFields();
+    naming();
     shape = shapeOf(all, choosing);
   }
   // The whole of each row, since any of it can change what is drawn: the larger movement list
@@ -633,13 +640,18 @@ export function recordPanel({
     return TITLES[said] ?? [`What ${said} will you use?`, `${said[0].toUpperCase()}${said.slice(1)}`];
   };
 
+  /** The title goes by the fields, and those also change where the session didn't: a weight added, or the larger movement list. */
+  const naming = () => {
+    el('record-title').textContent = saved || record.times.length ? title() : titles()[asking ? 0 : 1];
+  };
+
   function draw() {
     const { note, scoredBy, partway } = measured();
     const data = resultData(record);
     const begun = saved || record.times.length > 0;
     panel.classList.toggle('before', !begun);
     panel.classList.toggle('asking', asking);
-    el('record-title').textContent = begun ? title() : titles()[asking ? 0 : 1];
+    naming();
     const rounds = roundsOf(record).filter((r) => !r.within.length && !r.unfinished && !r.skipped && !r.partly);
     el('record-when').textContent = begun ? [
       dayAndTime(data.date), record.times.length ? clockText(totalOf(record)) : '', rounds.length > 1 ? `${rounds.length} ${rounds[0].is.word}s` : '',

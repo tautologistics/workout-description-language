@@ -28,7 +28,14 @@ describe('weights — what there is to choose', () => {
       ['Step-up height', 'Weighted Step-up weight height', 'KB Step-Ups weight height', 'Lateral Step-Ups height']);
     eq(kinds('- 60 Box Step-Ups @ 20lb'), ['Step-up weight height']);
     eq(kinds('- 60 Box Step-Ups (35/50lb)'), ['Step-up weight height']);
+    eq(kinds('- 60 Box Step-Ups @ 50% BW'), ['Step-up weight height']);
     eq(kinds('loads: Step-Up 20lb\n- 60 Step-Ups'), ['Step-up weight height']);
+  });
+  it('what is worn makes a step-up a weighted one, and says so', () => {
+    const [step, pull] = rows('for time, wearing 45lb Pack:\n  3 rounds:\n    - 20 Box Step-Ups @ 20in\n    - 5 Pull-Ups');
+    eq([step.sizes.weight, step.hint, pull.sizes.weight], [true, '45lb Pack', false]);
+    eq(rows('for time, wearing vest:\n  - 20 Step-Ups')[0].sizes.weight, true);
+    eq(rows('for time, wearing gloves:\n  - 20 Step-Ups')[0].sizes.weight, false);
   });
   it('bodyweight work and a rower have nothing to choose, and can still be given a weight', () => {
     const r = rows('- 500m Row\n- 1min Bike @ 90% FTP\n- 10 Burpee\n- 10 Pull-Up\n- 400m Run');

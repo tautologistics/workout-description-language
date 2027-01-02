@@ -81,7 +81,7 @@ export function weightRows(steps: { cue: Cue; where: string; id?: string }[], lo
       const targets = name === cue.movement ? cue.targets ?? [] : [];
       const asked = loadIn(targets);
       // `90% FTP` on a bike is an effort, and there is nothing to pick up.
-      const load = asked?.kind === 'percent' && !row.sizes.weight ? undefined : asked;
+      const load = asked?.kind === 'percent' && !row.sizes.weight && !row.sizes.optional ? undefined : asked;
       const height = targets.find((t) => t.kind === 'height');
       if (load) row.sizes.weight = true;
       if (height) row.sizes.height = true;
@@ -89,6 +89,9 @@ export function weightRows(steps: { cue: Cue; where: string; id?: string }[], lo
       if (load && load.kind !== 'absolute') row.hint ||= formatLoad(load);
       const split = name === cue.movement && cue.rx ? formatRx(cue.rx) : '';
       if (split) row.sizes.weight = true;
+      // `wearing 45lb Pack` makes a step-up a weighted one. A pull-up in a vest is asked for no weight, as before.
+      const worn = row.sizes.optional && cue.worn?.find((t) => /\d/.test(t) || sizesOf(t).weight);
+      if (worn) { row.sizes.weight = true; row.hint ||= worn; }
       const high = height ? `${height.value}${height.unit}` : '';
       row.asks.push([load ? formatLoad(load) : split, high].filter(Boolean).join(' to '));
       row.times.push({
