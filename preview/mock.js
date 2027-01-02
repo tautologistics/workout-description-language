@@ -1,3 +1,0 @@
-(() => { const real = fetch; window.fetch = async (u, o) => new URL(u, location.href).pathname.startsWith('/api/')
-  ? new Response(JSON.stringify({ items: [], page: 1, totalPages: 1, totalItems: 0 }), { headers: { 'Content-Type': 'application/json' } }) : real(u, o);
-  window.onerror = (m) => { top.document.title = 'ERROR ' + m; }; if (new URLSearchParams(location.search).has('fresh')) localStorage.clear(); })();
