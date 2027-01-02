@@ -192,6 +192,9 @@ header .bodymap { flex: none; }
   letter-spacing: 0.02em;
 }
 
+/* A finger high, without making the strip taller. */
+.meta .page { margin-block: -.8rem; padding-block: .8rem; color: var(--ink); text-underline-offset: .2em; }
+
 .meta .chips { display: flex; flex-wrap: wrap; gap: .8vmin; }
 
 .meta .chip {
@@ -445,20 +448,25 @@ button.quiet { border-color: transparent; color: var(--dim); text-decoration: un
 .edit p:empty { display: none; }
 .edit #edit-wrong { color: var(--warn); }
 .edit a { color: var(--ink); text-underline-offset: .2em; }
-#edit-text {
+.edit .colored {
   flex: 1;
   min-height: 4rem;
-  width: 100%;
-  padding: 1.6vmin 2vmin;
   border: 1px solid var(--rule);
   border-radius: .5rem;
   background: #0f1114;
-  color: var(--ink);
+  /* The dark ones of `workout-text.css`, which goes by the system. The board is dark in either theme. */
+  --part-block: #c084ff;
+  --part-amount: #8ccfff;
+  --part-load: #d2d66a;
+  --part-rest: #4fcaa2;
+  --part-quiet: #a0a7b5;
+}
+.edit .colored > * {
+  padding: 1.6vmin 2vmin;
   /* Under 16px a phone zooms the page to the field and leaves it zoomed. */
   font: 400 max(1.0625rem, 2.4vmin)/1.55 ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
-  resize: none;
 }
-#edit-text:focus-visible { outline: 2px solid var(--now); outline-offset: 1px; }
+.edit .colored:focus-within { outline: 2px solid var(--now); outline-offset: 1px; }
 /* `--seen` is what a phone's keyboard leaves of the screen (`edit-text.js`). */
 body.editing { height: var(--seen, 100dvh); }
 .editing :is(header, .meta, .board, .problems, .kept, footer) { display: none; }

@@ -314,6 +314,10 @@ button:disabled { opacity: .5; cursor: default; }
 .outline .row .line:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
 .outline .row .line:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .outline .row .line i { font-style: normal; color: var(--dim); }
+/* At the end of the row that is picked, and no higher than it. A line that only just fits wraps while it is there. */
+.outline .row .close { flex: none; padding: 0 .75rem; border: 0; border-radius: .4rem; background: none; color: color-mix(in srgb, var(--accent) 75%, var(--ink)); font: 500 .82rem/1 ui-sans-serif, system-ui, sans-serif; }
+.outline .row .close:hover { text-decoration: underline; }
+.outline .row .close:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
 .outline .row[data-kind="title"] .line { font-size: 1.15rem; }
 /* Where the title's row goes, and as tall, so nothing moves when one takes the other's place. */
@@ -385,7 +389,6 @@ body.row-dragging { cursor: grabbing; user-select: none; -webkit-user-select: no
   font: 400 .95rem ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 .line-edit input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
-.line-close { display: grid; place-items: center; width: 2.25rem; padding: 0; border-color: transparent; background: none; }
 .line-tools svg { width: 1.2rem; height: 1.2rem; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 
 .suggestions {
@@ -439,67 +442,20 @@ body.row-dragging { cursor: grabbing; user-select: none; -webkit-user-select: no
   background: none;
   font-size: .78rem;
 }
-.acts button:hover:not(:disabled), .line-close:hover { background: var(--rule); }
+.acts button:hover:not(:disabled) { background: var(--rule); }
 .acts button[data-key="delete"] { color: var(--error); }
 .line-tools button:disabled { opacity: .35; cursor: default; }
 
 /* --- text ----------------------------------------------------------------- */
 
-/* The text is a transparent <textarea> over a syntax-highlight layer, so
-   paste / undo / spellcheck / IME all keep working — the real control is still
-   a textarea. The layer (#text-hl) holds the same text, one element to a line,
-   repainted on every input in the colors of its parts (workout-text.css, shared
-   with the rows and the workout page). The two elements MUST agree on every
-   text-metric property or the caret drifts off the glyphs — hence the shared
-   rule below. `scrollbar-gutter` is reserved on both so a vertical scrollbar
-   does not rewrap one and not the other. */
-.text-wrap {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-}
-
-#text, #text-hl {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  padding: .75rem 1rem;
-  border: 0;
-  font: 400 .95rem/1.65 ui-monospace, SFMono-Regular, Menlo, monospace;
-  tab-size: 2;
-  white-space: pre-wrap;
-  overflow-wrap: break-word;
-  scrollbar-gutter: stable;
-}
-
-#text {
-  background: transparent;
-  color: transparent;
-  caret-color: var(--ink);
-  resize: none;
-  overflow: auto;
-}
-
-/* Transparent glyphs would take the selection colour with them; keep a visible
-   wash so a drag-select still reads. */
-#text::selection { background: color-mix(in srgb, var(--accent) 25%, transparent); }
-#text:focus { outline: none; }
-
-#text-hl {
-  overflow: hidden;
-  pointer-events: none;
-  color: var(--ink);
-}
+/* A box over the same text in its colors: `../shared/colored-text.css`. What is
+   set here is set on both, or the caret drifts off the letters. */
+.text-wrap { flex: 1; }
+#text, #text-hl { padding: .75rem 1rem; font: 400 .95rem/1.65 ui-monospace, SFMono-Regular, Menlo, monospace; }
 
 /* The line being worked on, here and among the blocks. */
 #text-hl .on { background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: -1rem 0 0 color-mix(in srgb, var(--accent) 16%, transparent), 1rem 0 0 color-mix(in srgb, var(--accent) 16%, transparent); }
 .outline .row.at { background: color-mix(in srgb, var(--accent) 12%, transparent); }
-
-/* Weight can change how wide a letter is, and the caret goes by the plain one, so
-   what is heavy elsewhere is drawn with a thicker line here. */
-#text-hl span { font-weight: inherit; }
-#text-hl :is(.p-clock, .p-repeat, .p-order, .p-section, .p-title) { -webkit-text-stroke: .035em currentColor; }
 
 /* --- the margin: tabs, a line on the workout, and a panel ----------------- */
 
@@ -720,6 +676,7 @@ button:hover, .button:hover { border-color: var(--dim); }
   .outline .row .line { min-height: 2.25rem; padding-block: .3rem; }
   .outline .row[data-kind="directive"] .no-grip, .outline .row[data-kind="title"] .no-grip { width: .4rem; }
   .outline .row[data-kind="directive"] .line { min-height: 1.75rem; padding-block: .15rem; }
+  .outline .row .close { font-size: .95rem; }
   #name { min-height: 2.25rem; padding-left: 1rem; }
   .item.block > .kids { padding-left: .5rem; }
   .add-here { min-height: 2.25rem; padding-left: 3rem; font-size: .95rem; }
@@ -736,7 +693,6 @@ button:hover, .button:hover { border-color: var(--dim); }
   }
   /* 16px at least, or iOS zooms the page to it. */
   .line-edit input { min-height: 2.75rem; font-size: 1.0625rem; }
-  .line-close { width: 2.75rem; }
   .suggestions { inset: auto 0 calc(100% + .2rem) 0; max-height: min(14rem, 40vh); }
   .suggestion { min-height: 2.5rem; font-size: 1rem; }
   /* Narrow enough for the three of a 21-15-9 to stand on one line. */

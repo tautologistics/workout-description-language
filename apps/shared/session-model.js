@@ -5,7 +5,8 @@
  */
 import { layOut } from '../display/choices.js';
 import { cueOn } from '../display/stats.js';
-import { board, time, toEntries, writeView } from './browse-model.js';
+import { board, time, writeView } from './browse-model.js';
+import { LIBRARIES } from './libraries.js';
 
 const squash = (s) => String(s ?? '').toLowerCase().replace(/\s+/g, ' ').trim();
 const titleLine = (source) => /^#[ \t]+(\S.*?)[ \t]*$/m.exec(source ?? '')?.[1] ?? '';
@@ -127,16 +128,12 @@ export function renamed(times, was, now) {
  */
 export const savedId = (result) => (/^[^\s:]+:[^\s:]+$/.test(result.workout ?? '') ? result.workout : '');
 
-/**
- * Where a workout that was found opens: its page under Browse where Browse lists
- * it, else the board. `key` is `linkKey` of the row.
- */
-export function workoutLink(row, key) {
-  const [listed] = row.visibility === 'public' ? toEntries([row]) : [];
-  return listed
-    ? { href: `../browse/${writeView({ workout: listed.key })}`, title: listed.title, from: listed.library.label }
-    : { href: `../display/?w=${encodeURIComponent(key)}`, title: row.title || row.wdlId || 'Untitled workout', from: '' };
-}
+/** The page of a workout that was found, for a link from any of the apps. `key` is `linkKey` of the row. */
+export const workoutLink = (row, key) => ({
+  href: `../browse/${writeView({ workout: key })}`,
+  title: row.title || row.wdlId || 'Untitled workout',
+  from: LIBRARIES.find((l) => l.id === row.owner)?.label ?? '',
+});
 
 /**
  * Rows of the collection, and what waits on this device, as one list, newest first. `open`

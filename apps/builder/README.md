@@ -37,7 +37,8 @@ line, the registry and the grammar, never off a list of properties.
 
 Pick a line and its tools open: under it on a computer, at the foot of the screen
 on a phone. They hold the line as text, − and + for every number in it, what else
-the line can take, and Swap, Up, Down, Copy, Insert, Group and Delete. See DEC-058.
+the line can take, and Swap, Up, Down, Copy, Insert, Group and Delete. *Close*, at the end of
+the picked row, puts them away, and so does Escape. See DEC-058.
 
 A workout without a name shows "Name of workout" in the header and above its blocks. Press
 either and type it. Until then that is only a hint, and not in the text.

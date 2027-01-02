@@ -1,0 +1,36 @@
+/*
+ * A box to type a workout in, over the same text in its colors (`colored-text.js`).
+ *
+ * The two must agree on everything that says where a letter stands, or the caret drifts off the
+ * letters. So a page sets the font, the size and the padding on `.colored > *`, never on one of
+ * the two. `scrollbar-gutter` is on both, so that a scrollbar doesn't wrap one and not the other.
+ */
+.colored { position: relative; min-height: 0; overflow: hidden; }
+.colored > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  tab-size: 2;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  scrollbar-gutter: stable;
+}
+.colored > textarea {
+  overflow: auto;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--ink);
+  resize: none;
+}
+/* Transparent letters would take the selection's color with them. */
+.colored > textarea::selection { background: color-mix(in srgb, var(--part-amount) 30%, transparent); }
+.colored > textarea:focus { outline: none; }   /* the page says where the focus is */
+.colored > pre { overflow: hidden; color: var(--ink); pointer-events: none; }
+
+/* Weight can change how wide a letter is, and the caret goes by the plain one, so
+   what is heavy elsewhere is drawn with a thicker line here. */
+.colored > pre span { font-weight: inherit; }
+.colored > pre :is(.p-clock, .p-repeat, .p-order, .p-section, .p-title) { -webkit-text-stroke: .035em currentColor; }
