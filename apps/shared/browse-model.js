@@ -63,6 +63,7 @@ const byTitle = (a, b) => titles(a.title, b.title) || a.key.localeCompare(b.key)
  * plain list's, which no address names. index.html has their labels.
  */
 const SORTS = {
+  known: (a, b) => a.known - b.known || byTitle(a, b),
   title: byTitle,
   'title-desc': (a, b) => byTitle(b, a),
   newest: (a, b) => b.batch - a.batch || byTitle(a, b),
@@ -106,8 +107,11 @@ export function toEntries(rows) {
     const text = board(row.source);
     const title = row.title || row.wdlId || 'Untitled workout';
     const facts = factsOf(row);
+    const known = (library.first ?? []).indexOf(String(row.wdlId).slice(library.handle.length + 1));
     return [{
       key: row.wdlId || row.id, id: row.id, title, text, source: row.source, library, added: time(row.created),
+      // Its place among the best known. The rest share the last.
+      known: known < 0 ? 1000 : known,
       format: FORMATS.find((f) => f.id === facts?.format) ?? null,
       // Each line's movements, more than one where it offers a choice. `null` is not known.
       moves: facts && facts.moves.map((line) => line.map((name) => ({ key: slugify(name), name }))),
@@ -213,8 +217,7 @@ export function shelves(entries, view) {
   const shown = select(entries, view);
   return ORGS.flatMap((library) => {
     const own = shown.filter((e) => e.library === library);
-    const at = (e) => { const i = (library.first ?? []).indexOf(e.key.slice(library.handle.length + 1)); return i < 0 ? Infinity : i; };
-    return own.length ? [{ library, count: own.length, first: [...own].sort((a, b) => (at(a) === at(b) ? 0 : at(a) - at(b))).slice(0, 4) }] : [];
+    return own.length ? [{ library, count: own.length, first: own.slice(0, 4) }] : [];
   });
 }
 

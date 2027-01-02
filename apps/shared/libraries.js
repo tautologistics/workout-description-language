@@ -10,15 +10,17 @@
  * and `1799150000_add_wex_org.js` insert, so adding an account means a migration and a
  * line here. `outsideRepo` is what stops `make workouts:dump`
  * from writing that library's workouts into this public repo. `about` is for somebody
- * who doesn't know the name, and `first` what the browse page opens the library with.
+ * who doesn't know the name, and `first` its best known workouts, which the browse page
+ * puts ahead of the rest. The first four stand for the library where all of them are shown.
  */
 export const LIBRARIES = [
   { handle: 'crossfit', label: 'CrossFit', id: 'org0crossfit001',
     about: 'The benchmark workouts, like Fran and Murph.',
-    first: ['fran', 'murph', 'cindy', 'helen'] },
+    first: ['fran', 'murph', 'cindy', 'helen', 'grace', 'diane', 'annie', 'karen', 'fight-gone-bad', 'filthy-fifty', 'dt', 'jackie', 'isabel'] },
   { handle: 'hyrox', label: 'HYROX', id: 'org0hyrox000001',
     about: 'The race, and each of its stations alone.',
-    first: ['race', 'wall-balls', 'sled-push', 'skierg'] },
+    // The race, then its stations in the order it has them.
+    first: ['race', 'skierg', 'sled-push', 'sled-pull', 'burpee-broad-jump', 'row', 'farmers-carry', 'sandbag-lunges', 'wall-balls'] },
   { handle: 'tabata', label: 'Tabata', id: 'org0tabata00001',
     about: '20 seconds of work and 10 of rest, 8 times.',
     first: ['protocol', 'something-else', 'this'] },

@@ -60,9 +60,9 @@ describe('browse — search', () => {
     eq(found('hyrox:race'), ['hyrox:race']);
   });
   it('finds a movement however it is written', () => {
-    const want = entries.filter((e: any) => /pull-ups?\b/i.test(e.text)).map((e: any) => e.key);
+    const want = entries.filter((e: any) => /pull-ups?\b/i.test(e.text)).map((e: any) => e.key).sort();
     ok(want.length > 10);
-    for (const q of ['pull-up', 'Pull-Ups', 'pullup', 'pullups', 'PULL-UP ']) eq(found(q), want, q);
+    for (const q of ['pull-up', 'Pull-Ups', 'pullup', 'pullups', 'PULL-UP ']) eq(found(q).sort(), want, q);
   });
   it('reads a hyphen as one phrase', () => {
     const only = toEntries([row({ source: '50m Sled Pull\n10 Push-Ups' })]);
@@ -209,7 +209,16 @@ describe('browse — the order', () => {
     added('Yankee', '23:00:00.000'), added('Zulu', '23:00:00.050'),
   ]);
   const order = (sort?: string, q = '') => select(list, { q, libraries: [], sort }).map((e: any) => e.title).join(' ');
-  it('is by title unless asked otherwise', () => {
+  it('starts with the best known, in the order libraries.js has them, and goes on by title', () => {
+    const titles = select(entries, { ...all, libraries: ['crossfit'] }).map((e: any) => e.title);
+    const { first } = LIBRARIES.find((l) => l.handle === 'crossfit')! as any;
+    eq(titles.slice(0, 4), ['Fran', 'Murph', 'Cindy', 'Helen']);
+    eq(titles.slice(first.length, first.length + 3), ['Angie', 'Barbara', 'Chad']);
+    eq(titles.length, 31);
+    eq(select(entries, { ...all, libraries: ['hyrox'] }).map((e: any) => e.key.slice(6)),
+      ['race', 'skierg', 'sled-push', 'sled-pull', 'burpee-broad-jump', 'row', 'farmers-carry', 'sandbag-lunges', 'wall-balls']);
+  });
+  it('is by title where none is better known, and where asked', () => {
     eq(order(), 'Alpha Bravo Charlie Lima Mike Yankee Zulu');
     eq(order('title'), order());
     eq(order('title-desc'), 'Zulu Yankee Mike Lima Charlie Bravo Alpha');
@@ -226,7 +235,7 @@ describe('browse — the order', () => {
   it('is offered on the page as the address calls it', () => {
     const html = readFileSync(join(root, 'apps/browse/index.html'), 'utf8');
     const offered = [...html.matchAll(/<option value="([^"]+)"/g)].map((m) => m[1]);
-    eq(offered, ['title', 'title-desc', 'newest', 'oldest']);
+    eq(offered, ['known', 'title', 'title-desc', 'newest', 'oldest']);
     for (const sort of offered) eq(readView(`?sort=${sort}`).sort, sort);
   });
 });
@@ -234,7 +243,7 @@ describe('browse — the order', () => {
 describe('browse — the address', () => {
   it('goes out and comes back', () => {
     for (const v of [
-      { q: '', libraries: [], formats: [], has: [], without: [], sort: 'title', workout: '' },
+      { q: '', libraries: [], formats: [], has: [], without: [], sort: 'known', workout: '' },
       { q: 'pull-up & "row" 100%', libraries: ['crossfit', 'tabata'], formats: ['amrap', 'untimed'], has: ['pull-up', 'row'], without: ['run'], sort: 'newest', workout: 'crossfit:fran' },
     ]) eq(readView(writeView(v)), v);
     eq(writeView({}), '');
@@ -243,10 +252,10 @@ describe('browse — the address', () => {
     eq(writeView({ formats: ['amrap'], has: ['pull-up'], without: ['run', 'row'] }), '?format=amrap&has=pull-up&without=run,row');
   });
   it('drops what it does not know', () => {
-    eq(readView('?lib=nope,hyrox,hyrox&x=1'), { q: '', libraries: ['hyrox'], formats: [], has: [], without: [], sort: 'title', workout: '' });
+    eq(readView('?lib=nope,hyrox,hyrox&x=1'), { q: '', libraries: ['hyrox'], formats: [], has: [], without: [], sort: 'known', workout: '' });
     const asked = readView('?format=slow,amrap&has=Run,run,run,"x",&without=run,-,row');
     eq([asked.formats, asked.has, asked.without], [['amrap'], ['run'], ['row']]);
-    for (const sort of ['popular', '', 'constructor']) eq(readView(`?sort=${sort}`).sort, 'title');
+    for (const sort of ['popular', '', 'constructor']) eq(readView(`?sort=${sort}`).sort, 'known');
   });
 });
 

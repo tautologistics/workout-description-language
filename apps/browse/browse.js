@@ -95,7 +95,6 @@ function drawList(missing) {
   const rows = shelves(entries, now);
   el('shelves').hidden = !rows;
   el('shelves').replaceChildren(...(rows ?? []).map(shelf));
-  el('order').hidden = Boolean(rows);
   el('cards').replaceChildren(...(rows ? [] : shown.map((entry) => card(entry))));
   const count = plural(shown.length, 'workout');
   el('count').textContent = missing ? `That workout isn't here. ${count}` : count;

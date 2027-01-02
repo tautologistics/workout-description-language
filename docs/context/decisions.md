@@ -456,6 +456,11 @@ Status: built 2027-01-02, stage 2 of the browse plan.
 Facts of another text count as none. A movement stands for all with its words in the name, except Row. *Without Run* keeps `Run or Row`. No duration.
 -> [topics/settled-decisions.md](topics/settled-decisions.md#dec-087-what-a-workout-is-filtered-by-is-worked-out-once-and-stored-beside-its-text)
 
+## DEC-091 — The browse page opens on one org, and the org and the type are one pill each
+Status: built 2027-01-02, after Chris found the filters of DEC-087 hard to discover.
+*Org* on CrossFit and *Type* on All, one row, each a pill that opens its list. `START` in `browse-model.js` sets the two. A search looks in every org. The best known come first.
+-> [topics/settled-decisions.md](topics/settled-decisions.md#dec-091-the-browse-page-opens-on-one-org-and-the-org-and-the-type-are-one-pill-each)
+
 ## DEC-090 — A weight for each implement is said once, on a line of its own
 Status: built 2027-01-02, on Chris's pick of the notation. WDL 0.8.
 `loads: KB 50lb, DB (women 35lb / men 50lb), box 24in`, for the workout or for a block. By the implement in the name, then by the movement list.
