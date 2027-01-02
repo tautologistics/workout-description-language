@@ -222,15 +222,12 @@ export function shelves(entries, view) {
 }
 
 /**
- * Where choosing an org goes, or `all`: to the same view of it, and without the type where the org has
- * none of that. A search or a movement stays, and so the page can say that nothing matches: somebody
- * who leaves out running isn't shown runs because they chose another org.
+ * What is checked after a press on `id`, one of `ids`, with `checked` before it. Nothing checked and
+ * everything checked are both `all`, and so is a press on `all` itself.
  */
-export function inOrg(entries, view, org) {
-  const same = { ...view, libraries: [org], workout: '' };
-  const any = { ...same, formats: ['all'] };
-  const has = (next) => select(entries, settle(next)).length > 0;
-  return entries && !has(same) && has(any) ? any : same;
+export function toggled(ids, checked, id) {
+  const next = id === 'all' ? [] : ids.filter((one) => checked.includes(one) !== (one === id));
+  return next.length && next.length < ids.length ? next : ['all'];
 }
 
 /** The view an address asks for. Anything it doesn't recognise is dropped. */

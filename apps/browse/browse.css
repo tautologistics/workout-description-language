@@ -129,27 +129,35 @@ main .ask button { display: flex; min-width: 0; min-height: 2.75rem; padding: 0;
   main .above.close { column-gap: .35rem; }
   .above.close .count { font-size: .85rem; }
   .above.close .sort select, main #toggle { padding-inline: .4rem; font-size: .9rem; }
+  .ask ~ .pills { gap: .5rem .35rem; }
+  main .pills li button { gap: .3rem; padding: 0 .6rem 0 .5rem; font-size: .9rem; }
 }
-@media (min-width: 40rem) { .asks { column-gap: 1.5rem; } }
+@media (max-width: 39.99rem) { .ask .wide { display: none; } }
+@media (min-width: 40rem) { .asks { column-gap: 1.5rem; } .ask .narrow { display: none; } }
 
 .pills { order: 1; flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: .5rem; margin: 0; padding: 0; list-style: none; animation: unfold .15s ease-out; }
 @keyframes unfold { from { opacity: 0; transform: translateY(-.5rem); } }
 @media (prefers-reduced-motion: reduce) { .pills { animation: none; } }
-.pills a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.75rem;
-  padding: 0 .9rem;
-  border: 1px solid var(--edge);
-  border-radius: 1.4rem;
-  background: var(--panel);
-  color: var(--ink);
-  font-size: .95rem;
-  text-decoration: none;
+/* A box in each says that any number can be checked. "All" has none: it unchecks the rest. */
+main .pills button { gap: .4rem; min-height: 2.75rem; padding: 0 .75rem 0 .65rem; border-radius: 1.4rem; font-size: .95rem; }
+main .pills [data-id=all] { padding-inline: .9rem; }
+main .pills button[aria-pressed=true] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.pills button:not([data-id=all])::before {
+  content: "";
+  flex: none;
+  box-sizing: border-box;
+  width: 15px;   /* the tick below is drawn in pixels */
+  height: 15px;
+  border: 1.5px solid;
+  border-radius: 3px;
 }
-.pills a[href]:hover { border-color: var(--ink); }
-.pills a[aria-current] { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 600; }
-.pills a:not([href]) { border-color: var(--rule); color: var(--dim); }
+.pills button:not([data-id=all])[aria-pressed=true]::before {
+  border: 0;
+  /* A tick cut out of the box, so that the pill shows through. */
+  background: currentColor;
+  clip-path: path(evenodd, "M0 0H15V15H0ZM2.6 7.7L6.2 11.3L12.4 5.1L11 3.7L6.2 8.5L4 6.3Z");
+}
+main .pills button[aria-disabled=true] { border-color: var(--rule); color: var(--dim); cursor: default; }
 .about { margin: .6rem 0 0; color: var(--dim); }
 
 #movements { display: none; flex: 1 1 100%; order: 1; gap: .75rem 1rem; }

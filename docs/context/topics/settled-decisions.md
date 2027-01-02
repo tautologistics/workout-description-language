@@ -2792,17 +2792,22 @@ block. Chris did not accept losing the labels.
 *Status: active. Built 2027-01-02. Chris that day, on the filters of DEC-087 behind a button: not "easily discoverable", newcomers get "blasted with a bunch of not necessarily interesting to
 useful workouts", and "I think it will be a bad experience for someone new".*
 
-- **One row: *Org* and *Type*, each a blue pill with the chosen one, and the number of the others tucked behind it.** A press opens the whole list under the row, and choosing closes it. Chris's
+- **One row: *Org* and *Type*, each a blue pill with the chosen one, and the number of the others tucked behind it.** A press opens the whole list under the row. Chris's
   words: "the active one, so be a blue pill", with "a couple of pills stacked behind it", because more orgs or types would "push the workouts that are shown further down".
   *Tried first and dropped:* every org and every type in view, as two rows of links. On a phone they wrapped to four lines, and the first workout was below the fold.
+- **Any number of orgs and of types can be checked, and none checked is all of them.** Chris, later that day: "those should be toggleable so that, again, if all get unchecked, it winds up flipping
+  to all", to "be able to search CrossFit and High Rocks at the same time". *Until then* choosing one replaced the other and closed the list; now the list stays open, and every one checked is *All* too.
+  The pill counts several, "2 orgs", and names two only on a wide screen. *Tried first:* both names on a phone. *Type* then went to a second line, and the list moved under the finger with the press. Several orgs are one list, the best known of each first. A press replaces the address, as the movements do, so Back leaves
+  the page and doesn't undo four checks one by one. Somebody who opens the page and wants only HYROX checks it and unchecks CrossFit: two presses, where it was one.
 - **It opens on CrossFit, and on every type.** `START` in `apps/shared/browse-model.js` is the setting Chris asked for. It is a constant because a change is rare and a publish is quick; in the database it
   would be one more request before the page can draw, and a form to keep. An address that names an org or a type goes by what it names, and `?lib=all` and `?format=all` ask for all of them.
 - **A search looks in every org until one is chosen.** Whoever types `sled` on a page that opened on CrossFit didn't ask for CrossFit's. The pill says *All* then.
 - **The best known come first** (Chris, the same day: "Best known first"). `first` in `apps/shared/libraries.js` names them, in order, and the rest follow by title. Title from A to Z is in the sort
   menu, at `?sort=title`. *Inferred:* the order of CrossFit's thirteen is a session's pick and not a count of anything. HYROX's is the race and then its stations as the race has them.
 - **All orgs show four workouts from each, under its name,** and one list as soon as somebody searches, asks for a movement or picks another order.
-- **Choosing an org keeps the search and the movements,** and says so where nothing matches, with a button to the other orgs. Only a type that the org has none of is dropped.
-  *Found in the review:* all of them were, so somebody leaving out running was shown runs again.
+- **Choosing an org keeps the search, the movements and the type,** and the page says so where nothing matches, with a button to the other orgs.
+  *Found in two reviews:* at first all of them were dropped, so somebody leaving out running was shown runs again. Then only a type that the org has none of was, which lost *Strength* to whoever
+  unchecked CrossFit on the way to another org. Now nothing is, and a second press always undoes the first.
 - **"Org" on the page, `lib` in the address.** Links from before still work, except that one which names no org now shows CrossFit's.
 - **Breakfast Club has no `first`,** because this repo names none of its workouts (DEC-047).
 

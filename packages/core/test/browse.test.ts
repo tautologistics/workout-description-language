@@ -7,7 +7,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it, eq, ok } from './lib.ts';
 // @ts-ignore plain browser modules with no types
-import { board, preview, toEntries, select, choices, described, movementsIn, readView, writeView, sessionsBy, sessionsOf, settle, shelves, inOrg, ORGS, START, FORMATS } from '../../../apps/shared/browse-model.js';
+import { board, preview, toEntries, select, choices, described, movementsIn, readView, writeView, sessionsBy, sessionsOf, settle, shelves, toggled, ORGS, START, FORMATS } from '../../../apps/shared/browse-model.js';
 // @ts-ignore
 import { markOf } from '../../../apps/shared/facts.js';
 // @ts-ignore
@@ -193,11 +193,22 @@ describe('browse — what somebody new sees', () => {
       for (const id of (l as any).first ?? []) ok(entries.some((e: any) => e.key === `${l.handle}:${id}`), `${l.handle}:${id}`);
     }
   });
-  it('choosing an org keeps the type where it has any, and the rest always', () => {
-    eq(writeView(inOrg(entries, view({ formats: ['strength'] }), 'wex')), '?lib=wex&format=strength');
-    eq(writeView(inOrg(entries, view({ formats: ['strength'], q: 'run' }), 'hyrox')), '?q=run&lib=hyrox&format=all');
-    eq(writeView(inOrg(entries, view({ q: 'sled', without: ['run'] }), 'crossfit')), '?q=sled&lib=crossfit&without=run');
-    eq(writeView(inOrg(entries, view({ libraries: ['hyrox'], formats: ['for-time'] }), 'all')), '?lib=all&format=for-time');
+  it('any number can be checked, and none of them is all of them', () => {
+    const ids = ['a', 'b', 'c'];
+    eq(toggled(ids, ['a'], 'b'), ['a', 'b']);
+    eq(toggled(ids, ['c'], 'a'), ['a', 'c'], 'in the order of the list');
+    eq(toggled(ids, ['a', 'b'], 'a'), ['b']);
+    eq(toggled(ids, ['a'], 'a'), ['all'], 'the last one unchecked');
+    eq(toggled(ids, ['a', 'b'], 'c'), ['all'], 'every one checked');
+    eq(toggled(ids, ['a', 'b'], 'all'), ['all']);
+    eq(toggled(ids, [], 'b'), ['b'], 'from all of them, only that one');
+  });
+  it('two orgs are one list, the best known of each first', () => {
+    const now = at('?lib=crossfit,hyrox');
+    eq(shelves(entries, now), null);
+    const keys = select(entries, now).map((e: any) => e.key);
+    eq(keys.length, 40);
+    eq(keys.slice(0, 4), ['crossfit:fran', 'hyrox:race', 'hyrox:skierg', 'crossfit:murph']);
   });
 });
 

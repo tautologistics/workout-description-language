@@ -17,7 +17,8 @@ open http://localhost:8081/apps/browse/
   [`../shared/workout-parts.js`](../shared/workout-parts.js), which works that out without the core.
 - **What a view holds** is in [`../shared/browse-model.js`](../shared/browse-model.js),
   with no DOM, and is tested by `packages/core/test/browse.test.ts`.
-- **It opens on one org and every type** (DEC-091): `START` in `browse-model.js`, one line to change. The org and the type are a pill each, which opens its list. A search
+- **It opens on one org and every type** (DEC-091): `START` in `browse-model.js`, one line to change. The org and the type are a pill each, which opens its list, where
+  any number can be checked and none checked is all of them. A search
   looks in every org until one is chosen. All of them (`?lib=all`) are shown as a few from each, until somebody asks for anything more.
 - **The best known come first:** `first` in [`../shared/libraries.js`](../shared/libraries.js), in that order, and then the rest by title.
 - **The filters** are by org, type, a movement it has and one it leaves out (DEC-087). The last three go by facts that are
