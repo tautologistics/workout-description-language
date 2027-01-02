@@ -55,9 +55,10 @@ for (const [when, since] of [['In the whole log', ''], [`In the last ${RECENT} m
   const loop = rows.filter((r) => r.sender.startsWith('127.'));
   const proxied = rows.filter((r) => fromHere(r.sender) && !loop.includes(r));
   const outside = rows.filter((r) => !fromHere(r.sender));
+  const visitors = proxied.filter((r) => !fromHere(r.visitor)), unknown = sum(proxied) - sum(visitors);
   const most = Math.max(0, ...Object.values(Object.groupBy(outside, (r) => r.sender)).map(sum));
   console.log(`${when}: ${sum(rows)} requests
-  from this server's own address, so through the proxy: ${sum(proxied)}, counted as ${different(proxied, 'visitor')} visitor(s)
+  from this server's own address, so through the proxy: ${sum(proxied)}, counted as ${different(visitors, 'visitor')} visitor(s)${unknown ? `, and ${unknown} of them as this server itself` : ''}
   from elsewhere, straight to PocketBase's port: ${sum(outside)}, from ${different(outside, 'sender')} address(es), ${most} of them from one
   from inside the server, like a tunnel or a check: ${sum(loop)}`);
 }

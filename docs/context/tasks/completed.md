@@ -4223,3 +4223,10 @@ and the body map on the cards, which were in the same stage of [the plan](../../
 
 **G8. ~~One load per implement, stated once.~~ DONE 2027-01-02 (DEC-090),** as `loads: KB 50lb, DB 30lb, box 24in`, WDL 0.8. G6, G7 and G9, from the
 same boards, stay in the queue.
+
+---
+
+**MOD1. ~~Reporting, hiding and blocking, before strangers are asked to sign in.~~ DONE 2027-01-02.** Reports, hiding and blocking are DEC-084. The
+request limit tells visitors apart since that day (DEC-088): Chris set the header, and `visitors.mjs` on the live server then said that a made-up address
+was not believed. Google's sign-in page says "to continue to WEX", with the logo, seen signed out after Chris's steps there
+([deploy/README.md](../../../deploy/README.md) §8). Two real visitors side by side were seen on a copy only.

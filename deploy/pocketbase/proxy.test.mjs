@@ -64,6 +64,12 @@ test('behind the proxy each visitor is counted alone, once its header is trusted
   const direct = `http://${MINE}:${PORT}`;
   await settings([]);
   assert.deepEqual(await from(direct, A, A, B), [200, 200, 429], 'without it, all are one');
+  let before = '';
+  for (let i = 0; i < 20 && !/the proxy: 3,/.test(before); i++) { // PocketBase writes its log every few seconds
+    await new Promise((done) => setTimeout(done, 500));
+    before = says();
+  }
+  assert.match(before, /the proxy: 3, counted as 0 visitor\(s\), and 3 of them as this server itself\n/);
   for (const proxy of [direct, LOCAL]) {
     await settings(['X-Forwarded-For']);
     assert.deepEqual(await from(proxy, A, A, A, B), [200, 200, 429, 200], proxy);
@@ -73,7 +79,7 @@ test('behind the proxy each visitor is counted alone, once its header is trusted
   assert.deepEqual(await from(direct, `${A}, ${C}`, `${B}, ${C}`, `${A}, ${B}, ${C}`), [200, 200, 429]);
   const said = says();
   assert.match(said, /Request limit: on\n  \/api\/: 2 in 60 s\nTrusted header: X-Forwarded-For\n/);
-  assert.match(said, /through the proxy: \d+, counted as [2-9] visitor/);
+  assert.match(said, /through the proxy: \d+, counted as 3 visitor\(s\), and 3 of them as this server itself\n/);
   // Nothing stands in front of this one to add the real address, so here it is believed.
   assert.match(said, /made-up address, sent through the site: BELIEVED/);
   assert.ok(!said.includes(MINE) && !said.includes(A), 'it names no address');
