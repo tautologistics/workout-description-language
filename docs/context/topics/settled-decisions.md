@@ -2890,6 +2890,29 @@ useful workouts", and "I think it will be a bad experience for someone new".*
 - **Not covered:** a height for women and another for men, which a step can't say either (a `variants:` table can). `medium` isn't a word for a weight, `moderate` is. Where a
   barbell and dumbbells are both listed, `Clean and Press` takes the barbell, as the movement list has it, and the note says so. The line can't be made from weights that are on the steps already.
 
+### DEC-092 A rest with a dash is the same rest as without one
+
+*Status: active. Chris, 2027-01-02, with `- rest 3min` under `- 10 Back Squats @ 50lbs` on the board: "it then moved to the 3-minute countdown for rest, but didn't just start. It waited for me to click space again", "There's no need for an explicit beginning of a rest." And: "Tidy" should make it "the normative `rest 3min`".*
+
+- **`- rest 3min`, `3min rest` and `- 3min rest` are `rest 3min`,** [spec §6](../../../spec/spec.md), WDL 0.10. `restOf` in `packages/core/src/headers.ts` says which lines those are,
+  and the parser, the headers without a colon and the tests all ask it. `fmt`, and so *Tidy up*, writes the one spelling.
+- **The fault was in the reading, not in the board.** A dash made a movement called "rest" with a time, and a timed movement waits for its press (DEC-063). It also came once more after the
+  last round, where a rest doesn't, and `fmt` settled it as `- 3min rest`. `check` only said that no movement is called that. *Rejected:* teaching the board that a movement
+  called "rest" is one. The total, the estimate, the exports and the watch would each have needed the same.
+- **No reason was found for keeping the two apart.** The spec said "a line beginning with `- ` is a step", and the dash was already decoration on a block. None of the corpus or library files has such a
+  rest, and none of their readings moved.
+- **A line that begins with the word is a rest even where its bound can't be read** (`- rest 2-3min`), and it is an error, as it was without the dash. What stands behind a rest it can read (`, easy`, `(walk)`, `@ easy`, `x3`, `each`)
+  is an error too, but the rest keeps its time. Before, `rest 3min, easy` was a rest with no end, and `rest 3min (walk)` recovery by a movement called `(walk)`. *The second was found in the review.* Lines indented under a rest were dropped without a word, and are held and reported now, as under a step (DEC-038).
+- **Left as steps:** `400m rest` and `50m rest`, which are distances, `90 rest`, whose unit is anybody's guess, `2-3 min rest`, `max rest`, `2min active rest` and `2min rest between rounds`.
+  Nothing reads those as rests yet, and they still wait for a press. So does a rest among the alternatives of a `choice:`, or as the body of an `every 2min:` overlay.
+- **Space during a rest still pauses it,** and the right arrow skips it. But the second half of a double press no longer does (`doubled` in `apps/display/session.js`): it left the rest it had just brought up standing at
+  3:00, which looks like the same fault. Next on a phone is still two moves for two taps, because Back undoes those.
+- **On the watch** nothing had to change: it plays what WEX worked out when the workout was sent, so one sent before this has to be sent again.
+- **Older sessions are still read.** A record that says `3:00 rest in 1:40` is a rest of three minutes in `resultData`. A session kept on the device whose text has lost its last rest
+  comes back without that mark, where it couldn't come back at all. Both found in the review. *Not covered:* with two such blocks the marks after the first stand one step
+  off, for a session begun before this and picked up after it within two hours.
+- Seen in Chromium and in WebKit, with the focus on Start and off it. Not in Firefox.
+
 ### DEC-050 One record of a session: the times are in the `.wdlr`, and JSON is printed from it
 *Status: active. Chris, 2026-12-27: "capture all of the metrics or all the stats, like time taken for every movement as it cycles through each round, time for every round, and total time", saved "to like a JSON file or something, or to their account", with "the weight or the scale of the equipment used, along with [...] the date and time".*
 

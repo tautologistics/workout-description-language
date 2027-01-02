@@ -1046,6 +1046,22 @@ export const SOURCES: { group: string; name: string; src: string }[] = [
   // one form where the fix could have left a double space behind, which is why
   // the pieces are joined rather than concatenated.
   { group: 'rest', name: 'after last with no bound', src: '5 sets:\n  - 30s Bike\n  rest after last' },
+  // With a dash, and with the time first (DEC-092): the same rest, whatever bounds it.
+  ...['rest 3min', 'rest', 'rest as needed', 'rest = work', 'rest until HR < 120bpm', 'rest 400m Jog', 'rest 1:30 after last',
+    '3min rest', '90 sec rest', '1 min 30 s rest', '3min rest after last']
+    .map((line) => ({ group: 'rest', name: `dashed, ${line}`, src: `5 sets:\n  - 5 Back Squat\n  - ${line}` })),
+  { group: 'rest', name: 'the time first, no dash', src: '5 sets:\n  - 5 Back Squat\n  3min rest' },
+  { group: 'rest', name: 'dashed, at the top level', src: '- 5 Back Squat\n- rest 3min\n- 5 Deadlift' },
+  { group: 'rest', name: 'dashed, in a one-line block', src: '4 rounds: { 10 Push-Up, - 30s rest }' },
+  { group: 'rest', name: 'dashed, in an EMOM', src: 'EMOM 9min:\n  min 1: 10 Push-Up\n  min 2: 30s rest\n  min 3: - rest' },
+  { group: 'rest', name: 'dashed, in an interval', src: '8 rounds:\n  work 20s: Row\n  - rest 10s' },
+  { group: 'rest', name: 'dashed, with more after a comma', src: '5 sets:\n  - 5 Back Squat\n  - 3min rest, note: "walk"' },
+  { group: 'rest', name: 'with brackets behind it', src: '5 sets:\n  - 5 Back Squat\n  - rest 3min (walk)' },
+  { group: 'rest', name: 'with a count behind it', src: '5 sets:\n  - 5 Back Squat\n  3min rest x3' },
+  { group: 'rest', name: 'dashed, with a line under it', src: '5 sets:\n  - 5 Back Squat\n  - rest 3min\n    - 10 Push-Up' },
+  { group: 'rest', name: 'a distance and a rest', src: '5 sets:\n  - 400m Run\n  - 400m rest' },
+  { group: 'rest', name: 'the number first and no unit', src: '5 sets:\n  - 5 Back Squat\n  - 90 rest' },
+  { group: 'rest', name: 'a name that begins with it', src: '5 sets:\n  - 5 Rest-Pause Squat\n  Rest-Pause Curl' },
   // Spelled-out duration words, which worked in a *step's* quantity position and
   // in none of these. `45 seconds Plank` was 45 seconds; `rest 45 seconds` was an
   // `unreadable rest duration` error **and** a rest with no bound at all, which

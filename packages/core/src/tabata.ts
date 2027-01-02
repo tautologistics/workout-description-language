@@ -84,10 +84,6 @@ function interval({ step, work, rest }: Turn, said: TabataSaid, whole: boolean):
 
 const isClocked = (n: Node) => n.node === 'interrupt' || (n.node === 'block' && ['work', 'cycleEntry', 'clock', 'amrap'].includes(n.type));
 
-/** `10s rest`, said the other way round. */
-const asRest = (n: Node): Node => (n.node === 'step' && /^rest$/i.test(n.movement) && n.quantity.kind === 'duration'
-  ? { node: 'rest', duration: n.quantity, afterLast: false, comments: n.comments, line: n.line } : n);
-
 /**
  * Write a Tabata's clock into the block that is called one. `used` is whether there was
  * anything to put it in, and `wrong` what is the matter where the rounds don't come
@@ -96,7 +92,7 @@ const asRest = (n: Node): Node => (n.node === 'step' && /^rest$/i.test(n.movemen
 export function clockTabata(block: Block, all: TabataSaid): { used: boolean; wrong?: string } {
   const { whole: short, ...plain } = all;
   const said: TabataSaid = short !== undefined && short < WHOLE ? { ...plain, work: all.work ?? short } : all;
-  const kids = block.children.map(asRest);
+  const kids = block.children;
   const time = (said.work ?? WORK) + (said.rest ?? REST);
   const isStep = (n: Node): n is Step => n.node === 'step';
 
@@ -104,7 +100,7 @@ export function clockTabata(block: Block, all: TabataSaid): { used: boolean; wro
   let used = false;
   for (const n of kids) {
     if (n.node !== 'block' || n.type !== 'repeat' || !n.children.some(isStep) || n.children.some(isClocked)) continue;
-    n.children = turnsOf(n.children.map(asRest), said, () => true, false).flatMap((t) => ('step' in t ? interval(t, said, false) : [t]));
+    n.children = turnsOf(n.children, said, () => true, false).flatMap((t) => ('step' in t ? interval(t, said, false) : [t]));
     used = true;
   }
 

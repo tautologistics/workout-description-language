@@ -20339,7 +20339,7 @@
   "fixpoint": true
  },
  "preamble :: version directive": {
-  "canonical": "@wdl 0.9\n\nfor time:\n  - 21 Thrusters @ 95lb",
+  "canonical": "@wdl 0.10\n\nfor time:\n  - 21 Thrusters @ 95lb",
   "errors": [],
   "ast": {
    "body": [
@@ -22031,6 +22031,911 @@
       {
        "afterLast": true,
        "node": "rest"
+      }
+     ],
+     "count": 5,
+     "flags": [
+      "sets"
+     ],
+     "node": "block",
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "rest :: dashed, rest 3min": {
+  "canonical": "5 sets:\n  - 5 Back Squats\n  rest 3min",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Back Squat",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 5
+       }
+      },
+      {
+       "afterLast": false,
+       "duration": {
+        "kind": "duration",
+        "seconds": 180
+       },
+       "node": "rest"
+      }
+     ],
+     "count": 5,
+     "flags": [
+      "sets"
+     ],
+     "node": "block",
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "rest :: dashed, rest": {
+  "canonical": "5 sets:\n  - 5 Back Squats\n  rest",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Back Squat",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 5
+       }
+      },
+      {
+       "afterLast": false,
+       "node": "rest"
+      }
+     ],
+     "count": 5,
+     "flags": [
+      "sets"
+     ],
+     "node": "block",
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "rest :: dashed, rest as needed": {
+  "canonical": "5 sets:\n  - 5 Back Squats\n  rest as needed",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Back Squat",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 5
+       }
+      },
+      {
+       "afterLast": false,
+       "dynamic": "as-needed",
+       "node": "rest"
+      }
+     ],
+     "count": 5,
+     "flags": [
+      "sets"
+     ],
+     "node": "block",
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "rest :: dashed, rest = work": {
+  "canonical": "5 sets:\n  - 5 Back Squats\n  rest = work",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Back Squat",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 5
+       }
+      },
+      {
+       "afterLast": false,
+       "dynamic": "equal-to-work",
+       "node": "rest"
+      }
+     ],
+     "count": 5,
+     "flags": [
+      "sets"
+     ],
+     "node": "block",
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "rest :: dashed, rest until HR < 120bpm": {
+  "canonical": "5 sets:\n  - 5 Back Squats\n  rest until HR < 120bpm",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Back Squat",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 5
+       }
+      },
+      {
+       "afterLast": false,
+       "duration": {
+        "compare": "lt",
+        "kind": "threshold",
+        "metric": "hr",
+        "unit": "bpm",
+        "value": 120
+       },
+       "node": "rest"
+      }
+     ],
+     "count": 5,
+     "flags": [
+      "sets"
+     ],
+     "node": "block",
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "rest :: dashed, rest 400m Jog": {
+  "canonical": "5 sets:\n  - 5 Back Squats\n  rest 400m Jog",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Back Squat",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 5
+       }
+      },
+      {
+       "active": {
+        "movement": "Jog",
+        "quantity": {
+         "kind": "distance",
+         "unit": "m",
+         "value": 400
+        }
+       },
+       "afterLast": false,
+       "node": "rest"
+      }
+     ],
+     "count": 5,
+     "flags": [
+      "sets"
+     ],
+     "node": "block",
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "rest :: dashed, rest 1:30 after last": {
+  "canonical": "5 sets:\n  - 5 Back Squats\n  rest 1min30s after last",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Back Squat",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 5
+       }
+      },
+      {
+       "afterLast": true,
+       "duration": {
+        "kind": "duration",
+        "seconds": 90
+       },
+       "node": "rest"
+      }
+     ],
+     "count": 5,
+     "flags": [
+      "sets"
+     ],
+     "node": "block",
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "rest :: dashed, 3min rest": {
+  "canonical": "5 sets:\n  - 5 Back Squats\n  rest 3min",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Back Squat",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 5
+       }
+      },
+      {
+       "afterLast": false,
+       "duration": {
+        "kind": "duration",
+        "seconds": 180
+       },
+       "node": "rest"
+      }
+     ],
+     "count": 5,
+     "flags": [
+      "sets"
+     ],
+     "node": "block",
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "rest :: dashed, 90 sec rest": {
+  "canonical": "5 sets:\n  - 5 Back Squats\n  rest 1min30s",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Back Squat",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 5
+       }
+      },
+      {
+       "afterLast": false,
+       "duration": {
+        "kind": "duration",
+        "seconds": 90
+       },
+       "node": "rest"
+      }
+     ],
+     "count": 5,
+     "flags": [
+      "sets"
+     ],
+     "node": "block",
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "rest :: dashed, 1 min 30 s rest": {
+  "canonical": "5 sets:\n  - 5 Back Squats\n  rest 1min30s",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Back Squat",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 5
+       }
+      },
+      {
+       "afterLast": false,
+       "duration": {
+        "kind": "duration",
+        "seconds": 90
+       },
+       "node": "rest"
+      }
+     ],
+     "count": 5,
+     "flags": [
+      "sets"
+     ],
+     "node": "block",
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "rest :: dashed, 3min rest after last": {
+  "canonical": "5 sets:\n  - 5 Back Squats\n  rest 3min after last",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Back Squat",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 5
+       }
+      },
+      {
+       "afterLast": true,
+       "duration": {
+        "kind": "duration",
+        "seconds": 180
+       },
+       "node": "rest"
+      }
+     ],
+     "count": 5,
+     "flags": [
+      "sets"
+     ],
+     "node": "block",
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "rest :: the time first, no dash": {
+  "canonical": "5 sets:\n  - 5 Back Squats\n  rest 3min",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Back Squat",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 5
+       }
+      },
+      {
+       "afterLast": false,
+       "duration": {
+        "kind": "duration",
+        "seconds": 180
+       },
+       "node": "rest"
+      }
+     ],
+     "count": 5,
+     "flags": [
+      "sets"
+     ],
+     "node": "block",
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "rest :: dashed, at the top level": {
+  "canonical": "- 5 Back Squats\nrest 3min\n- 5 Deadlifts",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "movement": "Back Squat",
+     "node": "step",
+     "quantity": {
+      "kind": "reps",
+      "value": 5
+     }
+    },
+    {
+     "afterLast": false,
+     "duration": {
+      "kind": "duration",
+      "seconds": 180
+     },
+     "node": "rest"
+    },
+    {
+     "movement": "Deadlift",
+     "node": "step",
+     "quantity": {
+      "kind": "reps",
+      "value": 5
+     }
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "rest :: dashed, in a one-line block": {
+  "canonical": "4 rounds:\n  - 10 Push-Ups\n  rest 30s",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Push-Up",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 10
+       }
+      },
+      {
+       "afterLast": false,
+       "duration": {
+        "kind": "duration",
+        "seconds": 30
+       },
+       "node": "rest"
+      }
+     ],
+     "count": 4,
+     "flags": [
+      "rounds"
+     ],
+     "node": "block",
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "rest :: dashed, in an EMOM": {
+  "canonical": "EMOM 9min:\n  min 1: 10 Push-Ups\n  min 2: rest 30s\n  min 3: rest",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "children": [
+        {
+         "movement": "Push-Up",
+         "node": "step",
+         "quantity": {
+          "kind": "reps",
+          "value": 10
+         }
+        }
+       ],
+       "count": 1,
+       "node": "block",
+       "type": "cycleEntry"
+      },
+      {
+       "children": [
+        {
+         "afterLast": false,
+         "duration": {
+          "kind": "duration",
+          "seconds": 30
+         },
+         "node": "rest"
+        }
+       ],
+       "count": 2,
+       "node": "block",
+       "type": "cycleEntry"
+      },
+      {
+       "children": [
+        {
+         "afterLast": false,
+         "node": "rest"
+        }
+       ],
+       "count": 3,
+       "node": "block",
+       "type": "cycleEntry"
+      }
+     ],
+     "duration": {
+      "kind": "duration",
+      "seconds": 540
+     },
+     "every": {
+      "kind": "duration",
+      "seconds": 60
+     },
+     "node": "block",
+     "type": "clock"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "rest :: dashed, in an interval": {
+  "canonical": "8 rounds:\n  work 20s: Row\n  rest 10s",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "children": [
+        {
+         "movement": "Row",
+         "node": "step",
+         "quantity": {
+          "kind": "open"
+         }
+        }
+       ],
+       "duration": {
+        "kind": "duration",
+        "seconds": 20
+       },
+       "node": "block",
+       "type": "work"
+      },
+      {
+       "afterLast": false,
+       "duration": {
+        "kind": "duration",
+        "seconds": 10
+       },
+       "node": "rest"
+      }
+     ],
+     "count": 8,
+     "flags": [
+      "rounds"
+     ],
+     "node": "block",
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "rest :: dashed, with more after a comma": {
+  "canonical": "5 sets:\n  - 5 Back Squats\n  rest 3min, note: \"walk\"",
+  "errors": [
+   "L3 `note: \"walk\"` is kept, but nothing reads it on a rest. For a note, write it after `//`."
+  ],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Back Squat",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 5
+       }
+      },
+      {
+       "afterLast": false,
+       "duration": {
+        "kind": "duration",
+        "seconds": 180
+       },
+       "node": "rest",
+       "unknown": [
+        "note: \"walk\""
+       ]
+      }
+     ],
+     "count": 5,
+     "flags": [
+      "sets"
+     ],
+     "node": "block",
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "rest :: with brackets behind it": {
+  "canonical": "5 sets:\n  - 5 Back Squats\n  rest 3min, (walk)",
+  "errors": [
+   "L3 `(walk)` is kept, but nothing reads it on a rest. For a note, write it after `//`."
+  ],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Back Squat",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 5
+       }
+      },
+      {
+       "afterLast": false,
+       "duration": {
+        "kind": "duration",
+        "seconds": 180
+       },
+       "node": "rest",
+       "unknown": [
+        "(walk)"
+       ]
+      }
+     ],
+     "count": 5,
+     "flags": [
+      "sets"
+     ],
+     "node": "block",
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "rest :: with a count behind it": {
+  "canonical": "5 sets:\n  - 5 Back Squats\n  rest 3min, x3",
+  "errors": [
+   "L3 `x3` is kept, but nothing reads it on a rest. For a note, write it after `//`."
+  ],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Back Squat",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 5
+       }
+      },
+      {
+       "afterLast": false,
+       "duration": {
+        "kind": "duration",
+        "seconds": 180
+       },
+       "node": "rest",
+       "unknown": [
+        "x3"
+       ]
+      }
+     ],
+     "count": 5,
+     "flags": [
+      "sets"
+     ],
+     "node": "block",
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "rest :: dashed, with a line under it": {
+  "canonical": "5 sets:\n  - 5 Back Squats\n  rest 3min\n    - 10 Push-Up",
+  "errors": [
+   "L4 `- 10 Push-Up` is indented under a rest, and a rest takes no child lines — kept as written, read by nothing. Put a note after `//`."
+  ],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Back Squat",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 5
+       }
+      },
+      {
+       "afterLast": false,
+       "duration": {
+        "kind": "duration",
+        "seconds": 180
+       },
+       "node": "rest",
+       "strayLines": [
+        "- 10 Push-Up"
+       ]
+      }
+     ],
+     "count": 5,
+     "flags": [
+      "sets"
+     ],
+     "node": "block",
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "rest :: a distance and a rest": {
+  "canonical": "5 sets:\n  - 400m Run\n  - 400m rest",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Run",
+       "node": "step",
+       "quantity": {
+        "kind": "distance",
+        "unit": "m",
+        "value": 400
+       }
+      },
+      {
+       "movement": "rest",
+       "node": "step",
+       "quantity": {
+        "kind": "distance",
+        "unit": "m",
+        "value": 400
+       }
+      }
+     ],
+     "count": 5,
+     "flags": [
+      "sets"
+     ],
+     "node": "block",
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "rest :: the number first and no unit": {
+  "canonical": "5 sets:\n  - 5 Back Squats\n  - 90 rests",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Back Squat",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 5
+       }
+      },
+      {
+       "movement": "rest",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 90
+       }
+      }
+     ],
+     "count": 5,
+     "flags": [
+      "sets"
+     ],
+     "node": "block",
+     "type": "repeat"
+    }
+   ],
+   "directives": {},
+   "node": "workout"
+  },
+  "fixpoint": true
+ },
+ "rest :: a name that begins with it": {
+  "canonical": "5 sets:\n  - 5 Rest-Pause Squats\n  - Rest-Pause Curl",
+  "errors": [],
+  "ast": {
+   "body": [
+    {
+     "children": [
+      {
+       "movement": "Rest-Pause Squat",
+       "node": "step",
+       "quantity": {
+        "kind": "reps",
+        "value": 5
+       }
+      },
+      {
+       "movement": "Rest-Pause Curl",
+       "node": "step",
+       "quantity": {
+        "kind": "open"
+       }
       }
      ],
      "count": 5,
