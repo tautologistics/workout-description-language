@@ -443,7 +443,9 @@ export function recordPanel({
     offer(all);
     shape = shapeOf(all, choosing);
   }
-  const shapeOf = (all, choosing) => JSON.stringify([all.map((r) => [r.key, r.sized, r.open, r.times]), choosing]);
+  // The whole of each row, since any of it can change what is drawn: the larger movement list
+  // may arrive after this opened, and give a lift its weight or take away its `pair of`.
+  const shapeOf = (all, choosing) => JSON.stringify([all, choosing]);
 
   /** One press for a workout done as written, there while any of it is unrecorded. */
   function offer(all) {
