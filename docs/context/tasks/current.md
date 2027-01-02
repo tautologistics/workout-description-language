@@ -33,7 +33,7 @@ No order has been set by Chris. Dispatchable as they stand:
 
 Need a design pass or a decision first:
 
-- **ST1: what lifting still can't say** (found 2027-01-02, after DEC-092 and DEC-093). Put to Chris as a list; none is decided. In the order they are worth building:
+- **ST1: what lifting still can't say** (found 2027-01-02, after DEC-093 and DEC-094). Put to Chris as a list; none is decided. In the order they are worth building:
   - *Another weight for each set, on one line:* `5-3-1 Back Squat @ 185-205-225lb`, or `5@185, 3@205, 1@225`. Today it takes a line for each set, and those rest as sets do. The commonest of these by far.
   - *What `fmt` writes:* `5x5 Back Squats @ 225lb` in place of `5 Back Squats @ 225lb x5`. See [known-debts.md](../topics/known-debts.md), "whether the leading `NxM` spelling should be the canonical one". It respells library workouts.
   - *More each set:* `5x5 Back Squat @ 185lb, +10lb each set`. `+10lb each round` reads in a block.

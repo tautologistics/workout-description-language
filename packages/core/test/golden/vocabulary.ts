@@ -557,7 +557,7 @@ export const STEP_FORMS: { group: string; lines: string[] }[] = [
     '5x5 Back Squat @ 225lb, rest 3min', '4x500m Row, 2 min rest', '3x10 Curl, rest 90 sec, tempo 31X1',
     '10 Curl, rest 60s, 3 sets', '6x400m Run, rest 200m Jog', '3x10 Curl, rest as needed', '3x10 Curl, rest = work',
     '3x10 Curl, rest 2min after last', '3xmax Bike, rest until HR < 130bpm',
-    // With no sets it comes after the line (DEC-093).
+    // With no sets it comes after the line (DEC-094).
     '10 Curl, rest 60s', '1x5 Curl, rest 60s',
     // A range, and a rest whose length is asked for before the start.
     '3x10 Curl, rest 2-3min', '3x10 Curl, rest 60-90s', '3x10 Curl, rest 90s to 2min', '3x10 Curl, rest 2-3', '3x10 Curl, 2-3min rest',
@@ -566,7 +566,7 @@ export const STEP_FORMS: { group: string; lines: string[] }[] = [
     // A bound nothing reads.
     '3x10 Curl, rest a bit',
   ] },
-  // Sets, reps and weight in one go (DEC-092).
+  // Sets, reps and weight in one go (DEC-093).
   { group: 'sets-by-reps-by-weight', lines: [
     '5x5x225lb Back Squat', '5x5x225 Back Squat', 'Back Squat 5x5x225lb', '5 x 5 x 225 pounds Back Squat', '5 sets of 5 x 100kg Back Squat',
     '5x5x80% Back Squat', '5x5x80% 1RM Back Squat', '5x5x1.5x BW Back Squat', '5x5x2x30lb DB Press', '3x8-12x50lb Curl', '3x5+x225lb Back Squat',
@@ -576,7 +576,7 @@ export const STEP_FORMS: { group: string; lines: string[] }[] = [
     // The weight first, as some logs have it: 225 sets.
     '225x5x5 Back Squat',
   ] },
-  // A weight by its unit, with no `@` (DEC-092).
+  // A weight by its unit, with no `@` (DEC-093).
   { group: 'a-weight-by-its-unit', lines: [
     '21 Thruster 95lb', '10 95lb Thruster', '95lb Thruster', '5x5 30lb Curl', '5x5 Back Squat 225lb', 'Back Squat 225lb 5x5', '10 2x35lb DB Snatch',
     '3 x 100kg Deadlift', '5 Back Squat 100 kilos', '10 50 pound Sandbag Clean', '95lb Thruster @ 65lb',
@@ -966,6 +966,9 @@ export const SOURCES: { group: string; name: string; src: string }[] = [
 
   // --- preamble ---
   { group: 'preamble', name: 'title', src: '# Fran\nfor time:\n  - 21 Thruster @ 95lb' },
+  { group: 'preamble', name: 'a title that ends in a colon', src: '# Day 1:\nfor time:\n  - 21 Thruster @ 95lb' },
+  { group: 'preamble', name: 'a title over an indented workout', src: '# Day 1\n  for time:\n    - 21 Thruster @ 95lb' },
+  { group: 'preamble', name: 'a title with an open brace', src: '# Day {1\nfor time:\n  - 21 Thruster @ 95lb' },
   { group: 'preamble', name: 'directive', src: '@id fran\nfor time:\n  - 21 Thruster @ 95lb' },
   { group: 'preamble', name: 'directives many', src: '@id fran\n@author chris\nfor time:\n  - 21 Thruster @ 95lb' },
   // Not one of the 190 corpus workouts writes a directive, so these five are the
@@ -1207,7 +1210,7 @@ export const SOURCES: { group: string; name: string; src: string }[] = [
 
   { group: 'header', name: '`for time` after a comma', src: '3 rounds, for time:\n  - 5 Burpee' },
 
-  // --- the rest between sets, said once (DEC-093) ---
+  // --- the rest between sets, said once (DEC-094) ---
   { group: 'rests', name: 'for the whole workout', src: 'rest 2min between sets\n- 5x5x225lb Back Squat\n- 3x10 Curl, rest 60s\n- 3x10 Dip' },
   { group: 'rests', name: 'open', src: 'rest between sets\n- 5x5 Back Squat\n- 3x10 Curl' },
   { group: 'rests', name: 'as a word with a colon', src: 'rests: 2-3min\n- 5x5 Back Squat' },
@@ -1225,7 +1228,7 @@ export const SOURCES: { group: string; name: string; src: string }[] = [
   { group: 'rests', name: 'a rest on a line in the middle of a round', src: '3 rounds:\n  - 10 Curl, rest 30s\n  - 10 Dip' },
   { group: 'rests', name: 'a rest on a line and under it', src: '3 rounds:\n  - 10 Curl, rest 30s\n  rest 2min' },
 
-  // --- supersets (DEC-093) ---
+  // --- supersets (DEC-094) ---
   { group: 'superset', name: 'with its rounds', src: 'superset x3:\n  - 10x30lb Curl\n  - 10 Dip\n  rest 90s' },
   { group: 'superset', name: 'with its rounds first', src: '3x superset:\n  - 10 Curl\n  - 10 Dip' },
   { group: 'superset', name: 'sets of a superset', src: '3 sets of superset:\n  - 10 Curl\n  - 10 Dip' },

@@ -1,7 +1,7 @@
 /**
- * Strength sessions: sets, reps and weight in one go (spec §4, DEC-092), and the rest
+ * Strength sessions: sets, reps and weight in one go (spec §4, DEC-093), and the rest
  * between sets, on a line, said once for all of them, or given before the start
- * (§6.1, DEC-093). Both shapes of a session are here: all the sets of one exercise and
+ * (§6.1, DEC-094). Both shapes of a session are here: all the sets of one exercise and
  * then the next, and supersets.
  */
 import { describe, it, eq, ok } from './lib.ts';
@@ -201,7 +201,7 @@ describe('strength — rests given before the start', () => {
     eq(formatResult(r).trim(), text.trim());
     eq(resultData(r).rests, [{ movement: null, text: '2:00' }, { movement: 'Back Squat', text: '3:00' }]);
     eq(run(compile(instantiate(read(OPEN), r).workout)).cues.map((c) => c.seconds ?? 'x').join(' '), 'x 180 x 180 x x 120 x');
-    eq(checkResult(parseResult(`${text}\nwdl: 0.9\nscore: 1:00`)).diagnostics, []);
+    eq(checkResult(parseResult(`${text}\nwdl: 0.11\nscore: 1:00`)).diagnostics, []);
     ok(checkResult(parseResult(text.replace('- Back Squat: 3:00', '- Deadlift: 3:00'))).diagnostics.some((d) => d.code === 'result-rest-unmatched'));
     eq(parseResult('result: x\nrests: a while').errors.length, 1);
   });

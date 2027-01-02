@@ -4,7 +4,7 @@
 
 The test of this draft is §13 — the hardest workouts in the corpus, written out. If any of them reads badly, the notation is wrong, not the workout.
 
-File extension `.wdl`. This is WDL 0.9, and a file may say so with `@wdl 0.9`. What each version added and changed is in [versions.md](versions.md).
+File extension `.wdl`. This is WDL 0.11, and a file may say so with `@wdl 0.11`. What each version added and changed is in [versions.md](versions.md).
 
 ---
 
@@ -23,7 +23,7 @@ Restating from the spec development plan, because they decide every question bel
 ## 2. File structure
 
 ```wdl
-@wdl 0.9
+@wdl 0.11
 @id crossfit:fran
 @date 2026-08-09
 @tags conditioning, benchmark
@@ -40,7 +40,7 @@ score: time
 
 - **Directives** (`@key value`) carry metadata and identity. All optional. `@id` is any unique string with an optional `namespace:` prefix; it must be unique within the repository holding the file, and is never derived from the file's contents (roadmap §3.2.1). *Hosting convention, not a language rule:* when a file is saved to a hosted account the namespace is by convention that account's editable handle (`crossfit:fran`, `chris:fran`), and the host rewrites `@id` to match on every save — a local file on disk still uses any namespace or none.
 - **`@wdl`** says which version of the language a file was written for. A file without it is read as the current one, and that is the normal case. There is one parser, so an older file is read as the current version too, and a note says so where something has come to mean something else. A newer one is read as far as it can be, with a warning, and `wdl fmt -w` won't write over it. `wdl fmt` brings an older number up to date, since what it writes is today's spelling, and never adds one.
-- **Title** is a single `#` heading. Optional.
+- **Title** is a single `#` heading. Optional. Its words are its own, and so are a directive's: `# Day 1:` opens no block, a `{` in one holds nothing together, and lines indented under one are the workout's, not its own.
 - **Body** is one or more blocks, or a bare list of steps — a single-step workout (`- 1mi Run`) is a valid file.
 - **One file is one workout**, however many blocks its body holds. Top-level steps and blocks are parts of that workout and run in the order written (§5.1), with no wrapper around them: two consecutive `3 rounds:` blocks are two parts, never two workouts. The same holds when the parts are a warm-up, a lift and a metcon. A top-level `score:` is the whole workout's; a part that is scored on its own carries its `score:` on its block (§9).
 
@@ -189,9 +189,9 @@ strength:
 - Goblet Squat 3 x 12 x 24kg
 ```
 
-The weight may leave its unit out and is then pounds, as it is after an `@` (§7). It is a weight and nothing else, so `3x5x100m Run` is not read as one. It goes last: `225x5x5`, as some logs have it, is 225 sets, and `wdl check` warns (`weight-first`). Canonical output writes the weight behind an `@`. *Read as of 2027-01-02 (0.9, DEC-092); until then the weight was in the movement's name.*
+The weight may leave its unit out and is then pounds, as it is after an `@` (§7). It is a weight and nothing else, so `3x5x100m Run` is not read as one. It goes last: `225x5x5`, as some logs have it, is 225 sets, and `wdl check` warns (`weight-first`). Canonical output writes the weight behind an `@`. *Read as of 2027-01-02 (0.11, DEC-093); until then the weight was in the movement's name.*
 
-**A weight with its unit needs no `@`** beside a movement: `21 Thrusters 95lb`, `10 95lb Thrusters`, `5x5 Back Squat 100kg`, `10 2x35lb DB Snatch`. A weight is the one amount a step can't be completed by, so the unit says what it is. A pair needs the count in front of it, since `2x35lb Farmers Carry` may be two carries. A height still needs its `@`, because `Box Jump 24in` may be a distance. *Read as of 2027-01-02 (0.9, DEC-092).*
+**A weight with its unit needs no `@`** beside a movement: `21 Thrusters 95lb`, `10 95lb Thrusters`, `5x5 Back Squat 100kg`, `10 2x35lb DB Snatch`. A weight is the one amount a step can't be completed by, so the unit says what it is. A pair needs the count in front of it, since `2x35lb Farmers Carry` may be two carries. A height still needs its `@`, because `Box Jump 24in` may be a distance. *Read as of 2027-01-02 (0.11, DEC-093).*
 
 **After a number with no unit, canonical output writes the count behind a comma:** `Bear Walk 2, 3 sets`, `5 Back Squats @ RPE 8, 5 sets`, and the same after `RPE 7.5`, `RPE 7-8` and `tempo 30X1`. An `x3` there would join the number: `Bear Walk 2 x3` is two sets of three. It is about how the text ends, whatever it says, so a target the language has no word for is safe too. After a unit or a word it is `x5` as ever: `@ 100kg x5`, `@ Z2 x5`. *As of 2026-12-29 (DEC-066).*
 
@@ -233,7 +233,7 @@ Some targets are a word and its number: `RPE 8`, `RIR 2`, `zone 2`, `level 5`, `
   - 10 Back Squat @ 135lb, rest 3min
 ```
 
-Where a rest follows on a line of its own as well, that one is the rest there, and `wdl check` says so (`rest-twice`). *Read as of 2027-01-02 (0.9, DEC-093). Until then it was held and reported, and somebody who wrote it and pressed Start had no rest and no word of it.*
+Where a rest follows on a line of its own as well, that one is the rest there, and `wdl check` says so (`rest-twice`). *Read as of 2027-01-02 (0.11, DEC-094). Until then it was held and reported, and somebody who wrote it and pressed Start had no rest and no word of it.*
 
 A rest in words that say no length, `rest a bit`, is held and reported (`step-rest`).
 
@@ -633,7 +633,7 @@ superset:
   - 3x12 Bent-Over Row @ 135lb, rest 2min
 ```
 
-Where the lines say different numbers of sets there are no rounds to go by, so it is all the sets of the first and then of the next, and `wdl check` warns (`superset-sets`). *Since 2027-01-02 (0.9, DEC-093). Until then the sets on the lines were always done in turn.*
+Where the lines say different numbers of sets there are no rounds to go by, so it is all the sets of the first and then of the next, and `wdl check` warns (`superset-sets`). *Since 2027-01-02 (0.11, DEC-094). Until then the sets on the lines were always done in turn.*
 
 ### 5.8 Interrupt overlay
 
@@ -749,7 +749,7 @@ rest = work           // dynamic: matches the preceding work interval
 rest 400m Jog         // active recovery — the interval is work, not a clock
 ```
 
-`rest 2-3min`, `rest 60-90s`, `rest 1:30-2:00` and `rest 90s to 2min` are at least the one and at most the other. A clock runs to the longer, and so do the totals. *Read as of 2027-01-02 (0.9, DEC-093). It is the one amount besides reps that may be a range (§4): whoever rests ends it when they are ready.*
+`rest 2-3min`, `rest 60-90s`, `rest 1:30-2:00` and `rest 90s to 2min` are at least the one and at most the other. A clock runs to the longer, and so do the totals. *Read as of 2027-01-02 (0.11, DEC-094). It is the one amount besides reps that may be a range (§4): whoever rests ends it when they are ready.*
 
 ### 6.1 The rest between sets, said once
 
@@ -783,7 +783,7 @@ It may also be written `rests: 2min`, `rests:`, `rest between sets: 2min`, `2min
 
 **What doesn't.** Work for time or on a clock: `5 rounds for time:`, an AMRAP, an EMOM, intervals, or anything in a workout with `score: time`. Teams and partners, any order, a build, a complex, a warm-up and a cool-down. `3 rounds:` with a run in them is conditioning as often as not, so it takes none, and `wdl check` says so (`rests-not-sets`): write `3 sets:` if they are. A line that no sets take is a warning (`rests-unused`).
 
-*Since 2027-01-02 (0.9, DEC-093).*
+*Since 2027-01-02 (0.11, DEC-094).*
 
 ---
 

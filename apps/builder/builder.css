@@ -6,7 +6,7 @@
  * grid — the editor (`.doc-col`, Outline / Text as two tabs) beside a tabbed
  * margin (`.right-col`): a sticky summary band, an [Analysis][Reads as] tab
  * strip, and one bounded, internally-scrolling panel per tab. The movement
- * palette is a summoned `.palette-modal` (⌘K / add-row), not a docked column.
+ * palette is a summoned `.palette-modal` (⌘K / Add), not a docked column.
  */
 
 /*
@@ -105,6 +105,8 @@ header .copy-link > p { left: 50%; translate: -50%; }
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.no-name { max-width: 100%; padding: 0; overflow: hidden; border: 0; background: none; color: var(--dim); font: inherit; text-overflow: ellipsis; }
+.no-name:hover { text-decoration: underline; }
 
 .file-cluster {
   display: flex;
@@ -219,7 +221,7 @@ button:disabled { opacity: .5; cursor: default; }
   border-color: transparent;
   background: transparent;
 }
-.steps { flex: none; display: flex; }
+.undo-redo { flex: none; display: flex; }
 .step-btn svg { width: 1.15rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .step-btn:hover:not(:disabled) { background: var(--rule); }
 .step-btn:disabled { opacity: .35; }
@@ -314,6 +316,22 @@ button:disabled { opacity: .5; cursor: default; }
 .outline .row .line i { font-style: normal; color: var(--dim); }
 
 .outline .row[data-kind="title"] .line { font-size: 1.15rem; }
+/* Where the title's row goes, and as tall, so nothing moves when one takes the other's place. */
+#name {
+  display: block;
+  width: 100%;
+  min-height: 2rem;
+  padding: .3rem .6rem .3rem 2.2rem;
+  border: 0;
+  border-radius: .4rem;
+  background: none;
+  color: inherit;
+  font: 650 1.15rem/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+#name::placeholder { color: var(--dim); font-weight: 400; opacity: 1; }
+#name:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+#name:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.outline.named:not(.naming) #name, .outline.naming .row[data-kind="title"] { display: none; }
 .outline .row[data-kind="directive"] .line { min-height: 0; padding-block: .1rem; font-size: .82rem; }
 .outline .row.bad .line { box-shadow: inset 0 0 0 1px var(--error); }
 
@@ -329,6 +347,8 @@ button:disabled { opacity: .5; cursor: default; }
   text-align: left;
 }
 .add-here:hover { text-decoration: underline; }
+/* The workout's own, level with the edge of the blocks and not with what is in them. */
+#add { margin-top: .4rem; padding-left: .1rem; }
 
 /* Under the pointer while a row is dragged, and the gap it would go in. */
 .drag-ghost {
@@ -422,9 +442,6 @@ body.row-dragging { cursor: grabbing; user-select: none; -webkit-user-select: no
 .acts button:hover:not(:disabled), .line-close:hover { background: var(--rule); }
 .acts button[data-key="delete"] { color: var(--error); }
 .line-tools button:disabled { opacity: .35; cursor: default; }
-
-.add-row { padding: .6rem 1rem; border-top: 1px solid var(--rule); }
-.add-row button { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* --- text ----------------------------------------------------------------- */
 
@@ -703,9 +720,10 @@ button:hover, .button:hover { border-color: var(--dim); }
   .outline .row .line { min-height: 2.25rem; padding-block: .3rem; }
   .outline .row[data-kind="directive"] .no-grip, .outline .row[data-kind="title"] .no-grip { width: .4rem; }
   .outline .row[data-kind="directive"] .line { min-height: 1.75rem; padding-block: .15rem; }
+  #name { min-height: 2.25rem; padding-left: 1rem; }
   .item.block > .kids { padding-left: .5rem; }
   .add-here { min-height: 2.25rem; padding-left: 3rem; font-size: .95rem; }
-  .add-row button { min-height: 2.75rem; font-size: .95rem; }
+  #add { min-height: 2.75rem; }
 
   .dock { position: fixed; z-index: 15; inset: auto 0 0; }
   .dock .line-tools {
@@ -734,7 +752,7 @@ button:hover, .button:hover { border-color: var(--dim); }
   header .copy-link { min-width: 3rem; justify-content: start; }
   header .copy-link > p { left: 0; translate: none; }
   .step-btn { width: 2.75rem; height: 2.5rem; }
-  .steps { margin-left: auto; align-self: center; }
+  .undo-redo { margin-left: auto; align-self: center; }
   .toolbar-btn { margin-inline: .25rem; }
   #canon { order: 1; }
   .save > button { min-height: 2.5rem; }

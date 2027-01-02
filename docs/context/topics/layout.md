@@ -12,7 +12,7 @@ packages/core/src/loads.ts  the `loads:` line: which step takes which entry, and
                        which implement a name means, is sizes.ts.
 packages/core/src/rests.ts  the rest between sets: which places take the one said for all,
                        where a rest on a step's line goes, and the lengths given before the
-                       start (DEC-093). `compile()` calls `withRests`.
+                       start (DEC-094). `compile()` calls `withRests`.
 packages/core/src/estimate.ts  how a time that several movements share likely splits, by
                        the rounds where each was timed. An offer, never a measurement.
 packages/core/src/choices.ts  which alternative of `A or B` was picked, each time round: the

@@ -166,7 +166,7 @@ describe('validation: warnings', () => {
   it('says when a rest on the step line has no length it can read', () => {
     const says = (line: string) => validate(parse(`- ${line}`).workout).find((d) => d.code === 'step-rest')?.message ?? '';
     eq(says('5x5 Back Squat, rest 3min'), '', 'between sets it reads (DEC-042)');
-    eq(says('5x5 Back Squat, rest 2-3min'), '', 'a range too (DEC-093)');
+    eq(says('5x5 Back Squat, rest 2-3min'), '', 'a range too (DEC-094)');
     eq(says('10 Curl, rest 60s'), '', 'and with no sets, after the line');
     ok(says('5x5 Back Squat, rest a bit').includes('not a length'), says('5x5 Back Squat, rest a bit'));
   });

@@ -144,5 +144,8 @@ export function marked(lines: string[]): string[] {
 /** `loads:` holds what is indented under it, and never takes in the work that comes next. `rests:` holds nothing. */
 const holdsNone = ({ text, below }: Place) => isShared(text) && (!below?.deeper || saysRests(text));
 
+/** The title and the `@` lines. `# Day 1:` is a name, and the workout under it is not inside it. */
+export const isPreamble = (text: string) => /^[#@]/.test(text);
+
 /** Phase 1 for a workout: the line tree, with the headers that have no colon in it. */
-export const readTree = (source: string): Line[] => readLines(source, { opens: opensBare, shut: holdsNone, aside: isShared });
+export const readTree = (source: string): Line[] => readLines(source, { opens: opensBare, shut: holdsNone, aside: isShared, words: isPreamble });

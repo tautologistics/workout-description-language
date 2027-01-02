@@ -491,11 +491,11 @@ export function readParts(source) {
   /** Whether the lines may still be saying something of the Tabata over them. */
   let tabata = false;
   for (let i = 0; i < raw.length; i++) {
-    // A `{` keeps the next lines on this one until its `}`.
+    // A `{` keeps the next lines on this one until its `}`, but not in a title or an `@` line.
     let whole = raw[i];
     const from = i;
     const open = () => (whole.match(/\{/g)?.length ?? 0) - (whole.match(/\}/g)?.length ?? 0);
-    while (open() > 0 && i + 1 < raw.length) whole += `\n${raw[++i]}`;
+    while (!/^\s*[#@]/.test(raw[from]) && open() > 0 && i + 1 < raw.length) whole += `\n${raw[++i]}`;
     const code = whole.slice(0, commentAt(whole));
     const comment = whole.slice(code.length);
 

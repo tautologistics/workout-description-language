@@ -4221,7 +4221,7 @@ and the body map on the cards, which were in the same stage of [the plan](../../
 
 ---
 
-**ST0. ~~Strength sessions, written properly.~~ DONE 2027-01-02 (DEC-092, DEC-093),** Chris's ask of that day. Of 45 common ways to write lifting, about half read wrongly or not at all. What is left is ST1 in the queue.
+**ST0. ~~Strength sessions, written properly.~~ DONE 2027-01-02 (DEC-093, DEC-094),** Chris's ask of that day. Of 45 common ways to write lifting, about half read wrongly or not at all. What is left is ST1 in the queue.
 
 ---
 

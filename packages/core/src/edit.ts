@@ -38,7 +38,7 @@
  */
 
 import type { Line } from './lines.ts';
-import { marked, readTree, saysRests } from './headers.ts';
+import { isPreamble as isPreambleText, marked, readTree, saysRests } from './headers.ts';
 
 export interface Span {
   node: Line;
@@ -66,6 +66,7 @@ const indentOf = (line: string) => line.length - line.trimStart().length;
  * several, and phase 1 joins them.
  */
 export function logicalEnd(lines: string[], line: number): number {
+  if (isPreambleText((lines[line - 1] ?? '').trim())) return line;   // its words are its own (`readTree`)
   let to = line;
   let depth = 0;
   while (to <= lines.length) {
@@ -205,9 +206,9 @@ export interface Placed { lines: string[]; line: number }
  *  takes in whatever comes after it (spec §2). */
 const BLANK = '-';
 
-const opens = (item: Item) => item.text.endsWith(':');
+const opens = (item: Item) => item.text.endsWith(':') && !isPreamble(item);
 const isBlank = (item: Item) => item.text === BLANK && !item.kids.length;
-const isPreamble = (item: Item) => /^[#@]/.test(item.text);
+const isPreamble = (item: Item) => isPreambleText(item.text);
 const TABLE = /^(?:variants|loads):$/i;
 /** The lines `parse` lifts out to the workout when nobody indented them: see `liftScores`. */
 const SCORE = /^(?:score|on cap|tiebreak|loads)\s*:/i;

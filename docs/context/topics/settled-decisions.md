@@ -1807,7 +1807,7 @@ movement editor offers.*
   held-and-inert must not also be lossy). DEC-010 / `Step.unknown`, one construct
   over.
 - Still an error, not a note: a rest bound is read-or-wrong, and `check` already
-  said so. Whether a rest range becomes syntax is not decided here. *It did, 2027-01-02 (DEC-093).*
+  said so. Whether a rest range becomes syntax is not decided here. *It did, 2027-01-02 (DEC-094).*
 - Tests: `errors.test.ts`, "fmt round-trips an unreadable rest".
 
 What was *tried* and turned out wrong is in
@@ -2787,10 +2787,10 @@ block. Chris did not accept losing the labels.
 - **Not covered:** the volume and muscle figures of `wdl result`
   still count the workout as it is written, as they do for one that was stopped halfway (known-debts.md). The check says so.
 
-### DEC-093 The rest between sets: on the line, once for all of them, or given before the start
+### DEC-094 The rest between sets: on the line, once for all of them, or given before the start
 *Status: active. Chris, 2027-01-02: "if we're going to say that we're supporting strength training, then being able to properly and efficiently express a strength training session is important." The spelling is a pick of the session that Chris has been shown.*
 
-- **`rest 2min between sets`**, [spec §6.1](../../../spec/spec.md), WDL 0.9, for the workout or for a block. Chris: it "would cover breaks between sets only".
+- **`rest 2min between sets`**, [spec §6.1](../../../spec/spec.md), WDL 0.11, for the workout or for a block. Chris: it "would cover breaks between sets only".
   `rests: 2min` reads as well, in the image of `loads:`. *Why it isn't what `fmt` writes:* beside `rest 2min`, which is one rest, a single `s` is easy to miss on a board. `rest: 2min` is an error for the same reason.
 - **Both ways to train.** All the sets of one exercise and then the next, each on one line with no block around it. And supersets, "the way I actually do things a lot of times": the rest comes after each
   round but the last, and not between the exercises. `superset x3:` says the rounds, which `superset:` couldn't. With `3x10` on each of its lines a `superset:` is three rounds too. It was all the sets of one and then all of the next, which is no superset.
@@ -2815,8 +2815,8 @@ and never the ten seconds. And whether a line is the shared rest is for the gram
 (`saysRests` asks `tryRests`): a pattern over the words also took `- 3x10 Curl, rest 60s between sets`,
 and moved the curls out of their block without a word.
 
-### DEC-092 Sets, reps and weight in one go, and a weight is known by its unit
-*Status: active. Chris, 2027-01-02, asked to write "5 sets of 5 reps at 25 pounds" as one thing. WDL 0.9.*
+### DEC-093 Sets, reps and weight in one go, and a weight is known by its unit
+*Status: active. Chris, 2027-01-02, asked to write "5 sets of 5 reps at 25 pounds" as one thing. WDL 0.11.*
 
 - **`5x5x225lb Back Squat`**, before the name or after it, with a percentage, bodyweight or a pair as well. It makes the tree that `5x5 Back Squat @ 225lb` makes, and `fmt` writes the `@`.
 - **The third number is pounds where it has no unit** (DEC-022), and no weight where it has another one: `3x5x100m`.
@@ -3409,7 +3409,7 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
   under `5 sets:`, and it is what the rest on a sets line means in all five of the
   everyday lines that carry one.
 - **Only with sets.** `10 Curl, rest 60s` could be a rest after the step or between
-  sets nobody wrote, so it is held and reported. *Reversed 2027-01-02 by DEC-093:* it is the rest
+  sets nobody wrote, so it is held and reported. *Reversed 2027-01-02 by DEC-094:* it is the rest
   after the step. Chris wrote one in `5 Rounds:`, and a report that only `check` makes didn't reach them.
 - **Cost.** `Step` gains one optional field, `rest`, and a rest can now be written
   two ways. `fmt` keeps whichever was written.
@@ -4241,6 +4241,22 @@ anything that normally has a trailing ":")". Spec §2, "Headers without their co
   writes a workout without touching the rows.
 - **The end of the workout is outside its last block.** `add()` with nothing picked went into it. The
   button now says where it adds, "to 5 rounds", "after 10 Push-Up" or "to the workout", and does that.
+  *Corrected 2027-01-02: that button was the only way to the end of the workout, and with any row picked
+  it said something else, so Chris couldn't find a way to add a top-level line. It also stood at the foot
+  of the window, "where no one is ever going to look". Now* + Add to the workout *is a link under the last
+  row, level with the edge of the blocks, and goes to the workout itself whatever is picked. Adding after
+  a step is* Insert*, among that step's tools. Ctrl or ⌘ K still goes by the row that is picked.*
+- **A workout without a name says so** *(2027-01-02, Chris: "people not realize that titles are, you know,
+  something to do").* "Name of workout" stands dimmed in the header and above the blocks, and a press on
+  either starts typing it. It is a placeholder and never in the text, so it isn't saved or shared. A new
+  workout no longer starts as `# New workout`, which hid that it had no name of its own; saved without one
+  it is "Untitled workout" in the lists, as any other was. *Rejected:* putting an empty `#` line in the
+  text on the press, because it stays there if nothing is typed.
+  *Found in review:* `# Day 1:` was read as a block with the whole workout inside it, without an error,
+  and deleting that title deleted the workout. An open `{` did the same. The words of a title or an `@`
+  line over the workout are now only words (WDL 0.9, `words` in `lines.ts`), also where the workout is
+  indented under it, which was lost the same way. A `#` line in the middle of a flat block is still read
+  as a line of that block, with an error.
 - **A swap keeps the amount, the weight and the notes,** but not what the new movement can't have:
   400 m of Pull-Up, or a count split between the sides of a squat. With nothing typed it offers what
   works the same muscles in the same way.
